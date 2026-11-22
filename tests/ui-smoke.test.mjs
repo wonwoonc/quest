@@ -1857,7 +1857,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="rk-tab"[^>]*>이번 주|이번 주/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
   assert.match(app,/class="rkme/); assert.match(app,/214/);
   h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
-  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/누적 레벨 순/); assert.match(app,/class="rkme/);
+  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/누적 경험치 순/); assert.match(app,/class="rkme/); assert.match(app,/지금까지 받은 XP 합계 순이에요/);
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
 });
 test('trial edition hides ranking',async () => {
@@ -1920,4 +1920,13 @@ test('Q-H03: 코인 내역 lists earned (+), spent and undone (−) lines from t
   assert.match(html,new RegExp(`지금 코인</span><b class="num">${bal.toLocaleString('en-US')}</b>`));
   assert.match(html,/완료 취소 · 미션 완료 · 미션 tm[\s\S]*?−30코인/);assert.match(html,/미션 완료 · 미션 tm[\s\S]*?\+30코인/);
   h.click('logf',{v:'in'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/완료 취소/);
+});
+test('Q-H05: tied scores share a rank with 공동, banner rank equals the list, all rows use XP',async () => {
+  const h = harness(), html = await readFile(root+'/dist/quest-demo.html','utf8');
+  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
+  h.context.setTimeout = (f) => { setImmediate(f); return 1; };
+  h.route('rank'); await new Promise(r => setTimeout(r, 20)); await h.settle();
+  const app = h.nodes.get('app').innerHTML;
+  assert.match(app,/rkpd p1[\s\S]*?\+[\d,]+ XP/,'podium shows XP unit');assert.match(app,/rkrow[\s\S]*?\+[\d,]+<small> XP<\/small>/,'rows show the same unit');
+  assert.match(app,/이번 주 월요일\(한국 시간\)부터 받은 XP 합계예요/);
 });

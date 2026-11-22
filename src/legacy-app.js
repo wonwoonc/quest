@@ -1211,21 +1211,26 @@ function rkLoad(tab, force){ const c = S.rk[tab]; if (!ranking || (c && (c.loadi
 function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[tab]; rkLoad(tab);
   const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","이번 주"],["all","전체"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
-  const note = tab === "week" ? `<p class="rknote"><span>${ws.txt} · 이번 주 경험치</span><span>${ws.left ? ws.left + "일 남음" : "오늘 마감"}</span></p>` : `<p class="rknote"><span>누적 레벨 순 · 상위 100명</span></p>`;
+  const asOf = c && c.at ? new Date(c.at).toTimeString().slice(0,5) : "";
+  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : "누적 경험치 순 · 상위 100명"}</span><span>${tab === "week" ? (ws.left ? ws.left + "일 남음" : "오늘 마감") : ""}${asOf ? ` · ${asOf} 기준` : ""}</span></p>
+    <p class="rkhow">${tab === "week" ? "이번 주 월요일(한국 시간)부터 받은 XP 합계예요. 완료를 취소하면 빠지고, 하루에 600 XP까지만 세요. 비공개 계정은 나오지 않아요." : "지금까지 받은 XP 합계 순이에요. 레벨은 표시만 해요. 하루에 600 XP까지만 세고, 비공개 계정은 나오지 않아요."}</p>`;
   if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
   if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
-  const rows = c.rows, lv = x => levelOf(x).L, val = r => tab === "week" ? `${fmt(r.score)}<small> XP</small>` : `Lv ${lv(r.xp)}`;
-  const sub = r => tab === "week" ? `Lv ${lv(r.xp)}` : `달성 메인 퀘스트 ${fmt(r.done)}개`;
-  const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${i + 1}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
-  const me = c.me, myL = statsOf(S.me).L; let mine = "";
-  if (me){ const above = me.rank > 1 && me.rank <= rows.length + 1 ? rows[me.rank - 2] : null, gap = above ? Math.max(1, above.score - me.score + (above.score === me.score ? 1 : 0)) : 0;
+  /* Q-H05: 배너·시상대·목록이 같은 결과를 쓴다. 동점은 같은 순위(1, 1, 3…) + 공동. 단위는 모두 XP. 레벨은 서버 누적 XP로. */
+  const rows = c.rows, lv = x => levelOf(x).L, rk = []; rows.forEach((r, i) => { rk[i] = i && rows[i - 1].score === r.score ? rk[i - 1] : i + 1; });
+  const tie = i => rows.some((r, j) => j !== i && r.score === rows[i].score);
+  const val = r => tab === "week" ? `+${fmt(r.score)}<small> XP</small>` : `${fmt(r.score)}<small> XP</small>`;
+  const sub = r => tab === "week" ? `Lv ${lv(r.xp)}` : `Lv ${lv(r.xp)} · 달성 메인 퀘스트 ${fmt(r.done)}개`;
+  const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${rk[i]}${tie(i) ? `<em class="rktie">공동</em>` : ""}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
+  const me = c.me, mi = rows.findIndex(r => r.uid === S.me), myRank = mi >= 0 ? rk[mi] : me && me.rank, myL = me ? lv(me.xp) : statsOf(S.me).L; let mine = "";
+  if (me){ const higher = rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0;
     mine = `<div class="rkme${me.score > 0 && !me.hidden ? "" : " none"}" role="status">${me.hidden ? `<span class="rknm"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`
-      : me.score > 0 ? `<span class="rkn num">${fmt(me.rank)}위</span><span class="rknm"><b>내 순위</b><small>Lv ${myL}${gap ? ` · 다음 순위까지 ${fmt(gap)} XP` : ""}</small></span><span class="rkv num">${tab === "week" ? "+" + fmt(me.score) + "<small> XP</small>" : "Lv " + myL}</span>`
+      : me.score > 0 ? `<span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b>내 순위 · Lv ${myL}</b><small>${gap ? `${fmt(nxRank)}위까지 ${fmt(gap)} XP` : myRank === 1 ? "지금 1위예요" : ""}</small></span><span class="rkv num">${tab === "week" ? "+" : ""}${fmt(me.score)}<small> XP</small></span>`
       : `<span class="rknm"><b>아직 순위가 없어요</b><small>${tab === "week" ? "이번 주 퀘스트를 해내면 순위에 올라요" : "퀘스트를 해내면 순위에 올라요"}</small></span>`}</div>`; }
   let h = seg + note + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
   else { const top = tab === "week" ? rows.slice(0, 3) : [];
-    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkrk num">${i + 1}</span>${av(r.uid, 44, false)}<b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)}</small></button>`; }).join("")}</div>`;
+    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkrk num">${rk[i]}</span>${av(r.uid, 44, false)}<b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
 /* 공개한 달성 퀘스트(프로필) */
