@@ -2200,6 +2200,7 @@ a.row{color:inherit;text-decoration:none}
 .ledsum{padding:16px 18px}.ledtot{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub)}.ledtot b{font-size:24px;color:var(--ink)}.ledsum small{color:var(--muted);font-size:12px}.ledf{margin:4px 0 10px}.shoplog .slcost{display:flex;flex-direction:column;align-items:flex-end;font-weight:700}.shoplog .slcost small{font-weight:400;font-size:11px;color:var(--muted)}.shoplog .slcost.pos{color:var(--accent)}.shoplog .slcost.neg{color:var(--sub)}.shoplog .rev b{color:var(--sub)}
 .fnote{flex-basis:100%;font-size:12px;color:var(--sub);margin:0 0 4px}
 .rkhow{margin:-4px 2px 12px;font-size:12px;line-height:1.5;color:var(--sub)}.rktie{display:block;font-style:normal;font-size:10px;color:var(--sub);font-weight:600;line-height:1}
+.rpdesc{font-size:14px;color:var(--sub);line-height:1.6;margin:0 0 12px}.rpdesc a{color:var(--accent)}.rpreasons{border:0;margin:0 0 12px;padding:0}.rpopt{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;text-align:left;padding:8px 4px}.rpopt i{width:20px;height:20px;border-radius:50%;border:2px solid var(--chk);flex:none}.rpopt[aria-checked="true"] i{border:6px solid var(--accent)}.req{color:#C62828}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <script>
 (function(){"use strict";
@@ -5713,6 +5714,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
       <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div></div>
       <button class="btn big full" data-act="submit-mlog" ${S.busy?"disabled":""}>기록하기</button>`); }
+  if (c.type === "report"){ const T = {post:"이 스토리를 신고할까요?", reply:"이 답글을 신고할까요?", user:"이 계정을 신고할까요?"}[c.kind] || "신고할까요?";
+    return sheetWrap(T, "", `<p class="rpdesc">운영자가 내용을 확인하고, <a href="/community-policy" target="_blank" rel="noopener">커뮤니티 운영정책</a>에 어긋나면 숨기거나 제한할 수 있어요. 신고한 사실은 상대에게 알리지 않아요.</p>
+      <fieldset class="rpreasons"><legend class="lab">신고 사유 <span class="req">*</span><span class="sr-only">필수</span></legend>${REPORT_REASONS.map(([k, l]) => `<button class="row rpopt" data-act="rp-reason" data-v="${k}" role="radio" aria-checked="${c.reason === k}"><i aria-hidden="true"></i><span>${l}</span></button>`).join("")}</fieldset>
+      ${c.reason === "etc" ? `<label class="lab" for="rp-text">설명 <span class="hint">선택 · 500자까지</span></label><textarea id="rp-text" rows="3" maxlength="500" placeholder="어떤 점이 문제인지 적어 주세요">${D("rp-text")}</textarea>` : ""}
+      ${c.err ? `<p class="ferr" role="alert">${esc(c.err)}</p>` : ""}
+      <div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big cfdel" data-act="rp-send" ${c.busy ? "disabled" : ""}>${c.busy ? "보내는 중…" : "신고하기"}</button></div>`); }
   if (c.type === "umenu"){ const u = c.u, bl = isBlocked(u);
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-u="${esc(u)}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
     return sheetWrap(esc(nameOf(u)), "", `<div class="sheetlist mlist">${bl ? item("unblock", "차단 해제", "다시 스토리와 답글이 보여요") : item("block", "차단", "이 사람의 스토리와 답글이 모두 안 보여요", true)}${TRIAL ? "" : item("ureport", "신고", "부적절한 프로필이나 활동을 알려 주세요", true)}</div>`); }
@@ -5846,6 +5853,7 @@ const rewardSheet = o => openSheet({type:"reward-got", ...o});
 
 /* ================= toast / level up ================= */
 // In-app confirm (browser confirm() is blocked inside the hosted artifact viewer).
+const REPORT_REASONS = [["spam","스팸·광고"],["abuse","욕설·혐오·괴롭힘"],["sexual","음란·선정적"],["rights","권리 침해"],["etc","기타"]];
 const UNDO_ASK = {t:"완료를 취소할까요?", d:"완료 보상이 함께 회수돼요.", ok:"완료 취소"};
 /* Q-B01: 완료·취소는 항목 ID로만. 받은 만큼(원장 줄 그대로) 되돌리고, 알림 숫자는 실제 증감값. */
 const claimOf = (...p) => ((S.economy && S.economy.claims) || {})[JSON.stringify(p)];
@@ -6107,9 +6115,7 @@ document.addEventListener("click", e => {
     case "block": { if (S.armed !== "bl"+u){ arm("bl"+u); if (S.compose) renderSheet(); return; } S.armed = null; const st = getSet(); if (S.compose && (S.compose.type === "pmenu" || S.compose.type === "umenu" || S.compose.type === "rmenu")) closeSheet();
       run(async () => { await api.putMine("settings", {kind:"settings", ...st, blocked:[...new Set([...st.blocked, u])]}); if (isFollowing(S.me, u)) await api.follow(u, false); }, () => toast(`${esc(nameOf(u))}님을 차단했어요`)); return; }
     case "umenu": openSheet({type:"umenu", u}); return;
-    case "ureport": case "preport": { const send = () => { closeSheet(); const done = () => toast("신고가 접수됐어요. 검토 후 조치할게요");
-        if (!community) return done(); community.report(a === "preport" ? "post" : "user", a === "preport" ? pid : u).then(done, e => toast(esc(e.message || "신고하지 못했어요. 잠시 후 다시 시도해 주세요."))); };
-      if (a === "preport") ask({t:"이 스토리를 신고할까요?", d:"운영자가 내용을 확인하고, 운영 정책에 어긋나면 숨기는 등 조치해요. 신고한 사실은 상대에게 알리지 않아요.", ok:"신고하기"}, send); else send(); return; }
+    case "ureport": case "preport": closeSheet(); openSheet({type:"report", kind:a === "preport" ? "post" : "user", id:a === "preport" ? pid : u}); return;
     case "reditreply": closeSheet(); delete S.drafts["re-text"]; openSheet({type:"replyedit", rid:b.dataset.c}); return;
     case "submit-replyedit": { const text = ($("#re-text").value||"").trim(); if (!text){ toast("답글을 적어 주세요"); return; } const rid = c.rid;
       if (!S.replies[rid] || S.replies[rid].text === text){ closeSheet(); return; }
@@ -6117,9 +6123,16 @@ document.addEventListener("click", e => {
     case "pmore": S.openPosts = {...(S.openPosts || {}), [pid]:true}; schedule(); return;
     case "rdelreply": { const rid = b.dataset.c; if (S.armed !== "rx"+rid){ arm("rx"+rid); renderSheet(); return; } S.armed = null;
       run(() => api.delReply(rid), () => { closeSheet(); toast("답글을 삭제했어요"); }); return; }
-    case "rreport": { const rid = b.dataset.c; closeSheet();
-      const done = () => toast("신고가 접수됐어요. 검토 후 조치할게요"); if (!community) return done();
-      community.report("reply", rid).then(done, e => toast(esc(e.message || "신고하지 못했어요. 잠시 후 다시 시도해 주세요."))); return; }
+    case "rreport": closeSheet(); openSheet({type:"report", kind:"reply", id:b.dataset.c}); return;
+    case "rp-reason": if (c && c.type === "report"){ c.reason = b.dataset.v; c.err = ""; preserveSheetDrafts && preserveSheetDrafts(); renderSheet(); } return;
+    case "rp-send": { if (!c || c.type !== "report") return; if (!c.reason){ c.err = "신고 사유를 하나 골라 주세요."; renderSheet(); return; }
+      const R = REPORT_REASONS.find(x => x[0] === c.reason), extra = c.reason === "etc" ? (($("#rp-text") || {}).value || "").trim().slice(0, 500) : "";
+      /* 처리할 때 원문이 바뀌거나 지워져도 볼 수 있게, 신고 당시 대상 내용 일부를 함께 남긴다 */
+      const t = c.kind === "post" ? S.feed[c.id] : c.kind === "reply" ? S.replies[c.id] : null, snap = t ? String(t.text || "").replace(/\s+/g, " ").slice(0, 160) : c.kind === "user" ? nameOf(c.id) : "";
+      const reason = `${R[1]}${extra ? `: ${extra}` : ""}${snap ? ` | 신고 당시: ${snap}` : ""}`.slice(0, 500), kind = c.kind, id = c.id;
+      const done = () => { closeSheet(); toast(`신고가 접수됐어요. 검토 후 필요하면 조치하고, 처리 결과는 알림 또는 문의 회신으로 알려 드릴게요.${kind === "post" ? ` <button class="btn xs" data-act="phide" data-p="${esc(id)}">이 글 숨기기</button>` : ""}`, 6000); };
+      if (!community) return done(); c.busy = true; renderSheet();
+      community.report(kind, id, reason).then(done, e => { c.busy = false; renderSheet(); toast(esc(e.message || "신고하지 못했어요. 잠시 후 다시 시도해 주세요.")); }); return; }
     case "freq-ok": case "freq-no": { if (!community) return; const ok = a === "freq-ok";
       community[ok ? "accept" : "reject"](u).then(() => { S.followReqs = (S.followReqs || []).filter(x => x.uid !== u); toast(ok ? "팔로우 요청을 수락했어요" : "팔로우 요청을 거절했어요"); schedule(); community.refresh(); }, e => toast(esc(e.message || "처리하지 못했어요"))); return; }
     case "unblock": { if (S.compose && S.compose.type === "umenu") closeSheet(); const st = getSet(); run(() => api.putMine("settings", {kind:"settings", ...st, blocked:st.blocked.filter(x => x !== u)}), () => toast("차단을 해제했어요")); return; }

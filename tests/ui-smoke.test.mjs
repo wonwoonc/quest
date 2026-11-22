@@ -1941,3 +1941,15 @@ test('Q-H06: journals count in 전체, show up in 전체 search, and have a row 
   h.click('nt-cat',{v:'memo'});html=h.nodes.get('app').innerHTML;assert.match(html,/‘일요일’와 맞는 메모이 없어요[\s\S]*전체에서 찾기/);
   h.click('dr-manage');assert.match(h.nodes.get('overlay').innerHTML,/저널<\/b><small>기본 서랍/);
 });
+test('X-09: every report (story, reply, account) needs a reason and a confirmation; one tap never files a report',async()=>{
+  const base=await profileUI(),s=base.snapshot();s.feed.ox={id:'ox',author:'other',text:'광고 글',createdAt:1,reactions:{},joiners:{}};s.profiles.other={uid:'other',nick:'남',stats:{xp:0,gold:0}};
+  s.replies.rx={id:'rx',postId:'ox',author:'other',text:'나쁜 답글',createdAt:2};
+  const h=await profileUI(s);
+  for(const [act,data,title] of [['preport',{p:'ox'},'이 스토리를 신고할까요?'],['rreport',{c:'rx'},'이 답글을 신고할까요?'],['ureport',{u:'other'},'이 계정을 신고할까요?']]){
+    h.click(act,data);let o=h.nodes.get('overlay').innerHTML;assert.match(o,new RegExp(title.replace('?','\\?')));assert.match(o,/스팸·광고[\s\S]*욕설·혐오·괴롭힘[\s\S]*음란·선정적[\s\S]*권리 침해[\s\S]*기타/);
+    assert.doesNotMatch(h.nodes.get('toast').innerHTML,/신고가 접수됐어요/,'opening the menu files nothing');
+    h.click('rp-send');assert.match(h.nodes.get('overlay').innerHTML,/신고 사유를 하나 골라 주세요/);
+    h.click('rp-reason',{v:'spam'});h.click('rp-send');await h.settle();assert.match(h.nodes.get('toast').innerHTML,/신고가 접수됐어요\. 검토 후 필요하면 조치하고/);
+    h.nodes.get('toast').innerHTML='';
+  }
+});
