@@ -41,13 +41,13 @@ export function authView(st) {
 }
 
 /* 화면 상태와 이벤트. actions: {signIn, signUp, resend, recover, updatePassword, retry, logout} — 모두 Promise. 실패 시 Error.message를 보여 준다. */
-export function mountAuth({root, body, actions, initial = {view:'login'}}) {
+export function mountAuth({root, body, actions, initial = {view:'login'}, onView = () => {}}) {
   let st = {email:'', ...initial};
   let shown = null;
   // 같은 화면을 다시 그릴 때(오류 표시 등) 입력한 값과 동의 체크를 유지한다.
   const draw = () => {
     const keep = shown === st.view ? [...root.querySelectorAll('input[id]')].map(el => [el.id, el.type === 'checkbox' ? el.checked : el.value]) : [];
-    body.classList.add('onboarding'); root.dataset.v = 'login'; root.innerHTML = authView(st); shown = st.view;
+    body.classList.add('onboarding'); root.dataset.v = 'login'; root.innerHTML = authView(st); if (shown !== st.view) try { onView(st.view); } catch {} shown = st.view;
     for (const [id, v] of keep){ const el = root.querySelector('#' + id); if (!el) continue; if (el.type === 'checkbox') el.checked = v; else el.value = v; }
   };
   const set = patch => { st = {...st, ...patch}; draw(); };
