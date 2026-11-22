@@ -128,7 +128,7 @@ async function refreshCommunity(force){
 
 (async () => {
   // X-05: #terms·#privacy는 로그인 없이 전문 페이지로
-  const legal = {'#terms':'/terms', '#privacy':'/privacy'}[host.location.hash];
+  const legal = {'#terms':'/terms', '#privacy':'/privacy', '#policy':'/community-policy'}[host.location.hash];
   if (legal && host.location.replace){ host.location.replace(legal); return; }
   const hashed = cloud.handleRedirect(host.location.hash);
   if (hashed) host.history.replaceState(null, '', site);

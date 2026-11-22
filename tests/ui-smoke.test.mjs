@@ -2021,3 +2021,23 @@ test('Q-M26/M28: empty note says so, save state and done button in the editor, d
   h.click('nt-new');h.click('nt-kind',{v:'memo'});assert.match(h.nodes.get('overlay').innerHTML,/id="ntsave"[^>]*>나가면 자동으로 담겨요[\s\S]*?class="ntfin" data-act="submit-note">완료/);
   h.click('sheet-close');await h.settle();assert.match(h.nodes.get('toast').innerHTML,/빈 자료는 저장하지 않았어요/);
 });
+
+test('Q-M22/M23/M24/X-16: going public asks first and the lock chip shows, blocked list has an empty state, policy sheet and public page exist',async()=>{
+  const h=await profileUI(),ov=()=>h.nodes.get('overlay').innerHTML;
+  h.route('settings');h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,true,'비공개로는 바로');
+  h.route('me');assert.match(h.nodes.get('app').innerHTML,/<p class="privchip"><svg class="lockic"[\s\S]*?<\/svg>비공개 계정<\/p>/);
+  h.route('settings');h.click('setpriv');assert.match(ov(),/계정을 공개로 바꿀까요\?[\s\S]*?닉네임, 프로필 사진, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.[\s\S]*?공개로 바꾸기/);
+  assert.equal(h.snapshot().profiles.me.private,true,'묻기 전에는 그대로');h.click('cfok');await h.settle();assert.equal(h.snapshot().profiles.me.private,false);
+  h.route('settings');h.click('toggle',{k:'blk'});assert.match(h.nodes.get('app').innerHTML,/차단한 계정이 없어요/);
+  assert.match(h.nodes.get('app').innerHTML,/data-k="policy"><span class="t"><b>커뮤니티 운영정책<\/b>/);h.click('sheet',{k:'policy'});assert.match(ov(),/커뮤니티 운영정책[\s\S]*?올리면 안 되는 내용[\s\S]*?문의하기로 이의를 제기할 수 있어요/);
+  const pg=await readFile(root+'/dist/cloudflare/community-policy.html','utf8');assert.match(pg,/<title>커뮤니티 운영정책 · 퀘스트<\/title>[\s\S]*신고부터 결과까지[\s\S]*닉네임, 프로필 사진\(아바타\), 레벨/);assert.doesNotMatch(pg,/<script/);
+});
+
+test('Q-M22: unfollow asks first, the row stays with a follow button, and the notice can undo',async()=>{
+  const base=await profileUI(),s=base.snapshot();s.profiles.u2={nick:'친구',color:'#888'};s.follows={...(s.follows||{}),'me~u2':{from:'me',to:'u2',at:1}};
+  const h=await profileUI(s),ov=()=>h.nodes.get('overlay').innerHTML;
+  h.click('flist',{v:'following',u:'me'});assert.match(ov(),/data-act="follow" data-u="u2">팔로잉 ✓</);
+  h.click('follow',{u:'u2'});assert.match(ov(),/친구님 팔로우를 취소할까요\?[\s\S]*?data-act="cfno">닫기<[\s\S]*?>팔로우 취소</);assert.ok(Object.values(h.snapshot().follows).some(f=>f.to==='u2'),'묻기 전에는 그대로');
+  h.click('cfok');await h.settle();assert.ok(!Object.values(h.snapshot().follows).some(f=>f.from==='me'&&f.to==='u2'));
+  assert.match(ov(),/data-act="follow" data-u="u2">팔로우</,'행은 남고 버튼만 팔로우');assert.match(h.nodes.get('toast').innerHTML,/팔로우를 취소했어요 <button class="btn xs" data-act="follow" data-u="u2">되돌리기/);
+});

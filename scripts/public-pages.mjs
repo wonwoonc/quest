@@ -16,10 +16,10 @@ section{background:var(--card);border-radius:20px;padding:22px 22px 18px;margin:
 p,li{color:var(--sub);font-size:15px}p{margin:0 0 8px}ul,ol{margin:0 0 8px;padding-left:20px}li b{color:var(--ink)}a{color:var(--accent)}
 .box{background:var(--fill);border-radius:14px;padding:14px 16px;margin:8px 0}footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}footer a{color:var(--muted)}
 </style></head><body><main><header><a href="/">퀘스트</a></header>${body}
-<footer><a href="/terms">이용약관</a> · <a href="/privacy"><b>개인정보 처리방침</b></a> · <a href="/delete-account">계정 삭제</a> · (주)원운컴퍼니</footer></main></body></html>`;
+<footer><a href="/terms">이용약관</a> · <a href="/privacy"><b>개인정보 처리방침</b></a> · <a href="/community-policy">커뮤니티 운영정책</a> · <a href="/delete-account">계정 삭제</a> · (주)원운컴퍼니</footer></main></body></html>`;
 
 export async function publicPages(root) {
-  const {PRIVACY, TERMS, LEGAL_META, EFFECTIVE_LABEL} = await import(pathToFileURL(path.join(root, 'src/legal.js')).href + '?t=' + Date.now());
+  const {PRIVACY, TERMS, POLICY, LEGAL_META, EFFECTIVE_LABEL} = await import(pathToFileURL(path.join(root, 'src/legal.js')).href + '?t=' + Date.now());
   const M = LEGAL_META;
   const privacy = page('개인정보 처리방침', `<h1>개인정보 처리방침</h1><p class="meta">${EFFECTIVE_LABEL} · ${M.operator}</p>
 ${PRIVACY.map(([t, b]) => `<section><h2>${t}</h2>${b}</section>`).join('\n')}`);
@@ -32,5 +32,7 @@ ${PRIVACY.map(([t, b]) => `<section><h2>${t}</h2>${b}</section>`).join('\n')}`);
 <section><h2>삭제 후에도 보관되는 정보</h2><ul><li>서비스 접속 기록: 통신비밀보호법에 따라 3개월 보관 후 삭제</li><li>서버 백업에 남은 사본: 백업 보관 주기가 지나면 함께 삭제</li></ul><p>자세한 내용은 <a href="/privacy">개인정보 처리방침</a>을 확인해 주세요.</p></section>`);
   const terms = page('이용약관', `<h1>이용약관</h1><p class="meta">${EFFECTIVE_LABEL} · ${M.operator}</p>
 ${TERMS.map(([t, b]) => `<section><h2>${t}</h2>${b}</section>`).join('\n')}`);
-  return {'privacy.html':privacy, 'terms.html':terms, 'delete-account.html':del};
+  const policy = page('커뮤니티 운영정책', `<h1>커뮤니티 운영정책</h1><p class="meta">${EFFECTIVE_LABEL} · ${M.operator} · 변호사 확인 전 초안</p>
+${POLICY.map(([t, b]) => `<section><h2>${t}</h2>${b}</section>`).join('\n')}`);
+  return {'privacy.html':privacy, 'terms.html':terms, 'community-policy.html':policy, 'delete-account.html':del};
 }
