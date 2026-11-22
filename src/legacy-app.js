@@ -1208,15 +1208,16 @@ function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[ta
   const rows = c.rows, lv = x => levelOf(x).L, val = r => tab === "week" ? `${fmt(r.score)}<small> XP</small>` : `Lv ${lv(r.xp)}`;
   const sub = r => tab === "week" ? `Lv ${lv(r.xp)}` : `달성 메인 퀘스트 ${fmt(r.done)}개`;
   const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${i + 1}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
-  let h = seg + note;
+  const me = c.me, myL = statsOf(S.me).L; let mine = "";
+  if (me){ const above = me.rank > 1 && me.rank <= rows.length + 1 ? rows[me.rank - 2] : null, gap = above ? Math.max(1, above.score - me.score + (above.score === me.score ? 1 : 0)) : 0;
+    mine = `<div class="rkme${me.score > 0 && !me.hidden ? "" : " none"}" role="status">${me.hidden ? `<span class="rknm"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`
+      : me.score > 0 ? `<span class="rkn num">${fmt(me.rank)}위</span><span class="rknm"><b>내 순위</b><small>Lv ${myL}${gap ? ` · 다음 순위까지 ${fmt(gap)} XP` : ""}</small></span><span class="rkv num">${tab === "week" ? "+" + fmt(me.score) + "<small> XP</small>" : "Lv " + myL}</span>`
+      : `<span class="rknm"><b>아직 순위가 없어요</b><small>${tab === "week" ? "이번 주 퀘스트를 해내면 순위에 올라요" : "퀘스트를 해내면 순위에 올라요"}</small></span>`}</div>`; }
+  let h = seg + note + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
   else { const top = tab === "week" ? rows.slice(0, 3) : [];
     if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkrk num">${i + 1}</span>${av(r.uid, 44, false)}<b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)}</small></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
-  const me = c.me, myL = statsOf(S.me).L;
-  if (me){ const above = me.rank > 1 && me.rank <= rows.length + 1 ? rows[me.rank - 2] : null, gap = above ? Math.max(1, above.score - me.score + (above.score === me.score ? 1 : 0)) : 0;
-    h += `<div class="rkme" role="status">${me.hidden ? `<span class="rknm"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`
-      : `<span class="rkn num">${me.score > 0 ? fmt(me.rank) + "위" : "-"}</span><span class="rknm"><b>나</b><small>Lv ${myL}${gap ? ` · 다음 순위까지 ${fmt(gap)} XP` : me.score > 0 ? "" : tab === "week" ? " · 이번 주 퀘스트를 해내면 순위에 올라요" : ""}</small></span><span class="rkv num">${tab === "week" ? "+" + fmt(me.score) : "Lv " + myL}</span>`}</div>`; }
   return h; }
 /* 공개한 달성 퀘스트(프로필) */
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
