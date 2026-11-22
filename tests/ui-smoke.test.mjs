@@ -385,7 +385,7 @@ test('brain dump: lives on the plus page (not qmanage), pour lines in, list + so
 test('자료실: 4 base drawers, learn note completion grants XP/coins/stat once, task link, custom drawer, legacy mapping',async () => {
   const h = await linkedUI(); h.route('notes'); const app = () => h.nodes.get('app').innerHTML, ov = () => h.nodes.get('overlay').innerHTML;
   assert.match(h.nodes.get('nav').innerHTML,/href="#notes"/);
-  for (const k of ['아이디어','참고자료','학습','메모','aria-label="서랍 관리"']) assert.ok(app().includes(k),k);
+  for (const k of ['아이디어','참고자료','학습','메모','+ 서랍']) assert.ok(app().includes(k),k);
   const notes = () => Object.values(h.snapshot().mine).filter(m => m.kind === 'note'), xp = () => balances(h.snapshot()).xp;
   const x0 = xp();
   h.click('nt-new'); assert.match(ov(),/ntpickpop/); assert.match(ov(),/서랍 고르기/); h.click('nt-kind',{v:'idea'}); assert.doesNotMatch(ov(),/완성 조건|XP|코인/); assert.match(ov(),/class="nttitle"/);
@@ -2004,11 +2004,11 @@ test('Q-M14/M15: reward cards never leave an empty image box, repeat rewards say
   assert.doesNotMatch(app,/class="coinnote"/,'상점에는 코인 설명 문단이 없다');
 });
 
-test('Q-M26/M28: empty note says so, save state and done button in the editor, drawer manage beside search, chips wrap',async()=>{
+test('Q-M26: empty note says so, save state and done button in the editor; drawer chips keep the + 서랍 chip',async()=>{
   const base=await profileUI(),s=base.snapshot();
   s.mine.n0={id:'n0',kind:'note',cat:'memo',f:{title:'옛 메모'},createdAt:new Date('2026-11-18T03:00:00Z').getTime(),updatedAt:new Date('2026-11-22T03:00:00Z').getTime()};
   const h=await profileUI(s);h.route('notes');let app=h.nodes.get('app').innerHTML;
-  assert.match(app,/data-act="dr-manage" aria-label="서랍 관리"/);assert.doesNotMatch(app,/\+ 서랍</);assert.match(app,/class="chips ntcats wrap"/);
+  assert.match(app,/<button class="chip ntmng" data-act="dr-manage">\+ 서랍<\/button>/);assert.match(app,/class="chips ntcats" role="group" aria-label="서랍" data-swipe/);
   h.click('nt-view',{v:'list'});
   h.click('nt-new');h.click('nt-kind',{v:'memo'});assert.match(h.nodes.get('overlay').innerHTML,/id="ntsave"[^>]*>나가면 자동으로 담겨요[\s\S]*?class="ntfin" data-act="submit-note">완료/);
   h.click('sheet-close');await h.settle();assert.match(h.nodes.get('toast').innerHTML,/빈 자료는 저장하지 않았어요/);
