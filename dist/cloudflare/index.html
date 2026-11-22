@@ -4925,11 +4925,11 @@ function viewFeed(){
   if (!items.length){
     return h + `<div class="card empty"><strong>아직 스토리가 없어요</strong>${TRIAL ? "오늘 해낸 일을 첫 스토리로 남겨 보세요." : "첫 퀘스트를 생성하고 각오를 공유해 보세요."}</div>` + suggestCard();
   }
-  const fresh = S.feedSeen ? items.filter(p => p.createdAt > S.feedSeen && p.author !== S.me) : [];
-  const rest = items.filter(p => !fresh.includes(p));
+  /* 완전한 최신순. 지난번에 본 위치(앱을 마지막으로 연 때)에만 구분선 */
+  const rest = items, n = S.feedN || 20, shown = rest.slice(0, n);
+  const fresh = S.feedSeen ? shown.filter(p => p.createdAt > S.feedSeen && p.author !== S.me).length : 0, cut = fresh ? shown.findIndex(p => p.createdAt <= S.feedSeen) : -1;
   let count = 0; const emit = p => { h += `<article class="card feedcard">${postRow(p)}</article>`; if (++count === 3) h += suggestCard(); };
-  if (fresh.length){ h += `<p class="sect">새 스토리 ${fresh.length}개</p>`; fresh.forEach(emit); h += `<div class="caught"><b><span>${I.check}</span>새 스토리를 모두 봤어요</b>지난 스토리를 이어서 보여드릴게요</div>`; }
-  const n = S.feedN || 20; rest.slice(0, n).forEach(emit);
+  shown.forEach((p, i) => { if (i === cut && i > 0) h += `<div class="caught"><b><span>${I.check}</span>여기까지 봤어요</b>새 스토리 ${fresh}개를 모두 봤어요</div>`; emit(p); });
   if (count < 3) h += suggestCard();
   const more = rest.length > n;
   if (more) h += `<div class="feedmore" id="feedmore">${S.loadingMore ? "불러오는 중…" : "스토리를 더 불러오고 있어요"}</div>`;
