@@ -1233,7 +1233,8 @@ test('sub quest create is one sheet everywhere, with 속성; sub area overrides 
   saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active',area:['health']}};
   const h=await profileUI(saved);h.click('project',{p:'m1'});h.click('sheet',{k:'sub',p:'m1'});
   const ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/스테이지 생성/);assert.match(ov,/data-act="aset" data-v="money"/);assert.doesNotMatch(ov,/최초 생성|data-act="ntopen"/);
-  h.nodes.set('ad-name',{value:'장비 구입'});h.click('dppick',{k:'end',v:'2099-06-01'});h.click('aset',{v:'money'});h.click('submit-add');await h.settle();
+  assert.match(ov,/data-act="aset" data-v="health" aria-pressed="true"/,'Q-L21 상위 퀘스트 영역이 기본으로 골라져 있다');
+  h.nodes.set('ad-name',{value:'장비 구입'});h.click('dppick',{k:'end',v:'2099-06-01'});h.click('aset',{v:'health'});h.click('aset',{v:'money'});h.click('submit-add');await h.settle();
   const sub=Object.values(h.snapshot().projects).find(p=>p.title==='장비 구입');assert.equal(sub.parentId,'m1');assert.deepEqual(sub.area,['money']);
 });
 test('main / sub quest page shows selected 속성 tags; sub without its own shows the inherited one',async()=>{
@@ -2057,4 +2058,17 @@ test('Q-M30: help and guide-again rows in settings, help sheet explains how thin
   assert.match(set,/data-k="help"><span class="t"><b>도움말<\/b>[\s\S]*?data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기/);
   h.click('sheet',{k:'help'});assert.match(h.nodes.get('overlay').innerHTML,/습관은 어디서 관리하나요\?[\s\S]*?일일 퀘스트에서 관리해요/);
   const {authView}=await import('../src/auth-screen.js');assert.match(authView({view:'login'}),/큰 목표는 메인 퀘스트로[\s\S]*매일 할 일은 일일 퀘스트로[\s\S]*해낸 만큼 XP와 코인이 쌓여요/);
+});
+
+test('Q-L05/L06/L13/L19: short coins say how many more, empty item tab explains, XP guide reads the real table, deleted notes can be undone',async()=>{
+  const base=await profileUI(),s=base.snapshot();s.mine.rx={id:'rx',kind:'reward',name:'큰 보상',cost:999999,repeat:'repeat',rt:'do',createdAt:1};
+  s.mine.n1={id:'n1',kind:'note',cat:'memo',f:{title:'지울 메모'},createdAt:1};
+  const h=await profileUI(s);h.route('shop');let app=h.nodes.get('app').innerHTML;
+  assert.match(app,/<p class="rneed">코인 [\d,]+개 더 필요해요<\/p>/);assert.doesNotMatch(app,/data-act="buy" data-id="rx"/);
+  h.click('shoptab',{v:'get'});assert.match(h.nodes.get('app').innerHTML,/갖고 싶은 물건을 보상으로 걸어 보세요[\s\S]*?예: 새 운동화, 읽고 싶은 책/);
+  h.click('sheet',{k:'xpguide'});const ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/일일 퀘스트 완료[\s\S]*?아주 쉬움 <b class="num">\+5 XP · 5코인[\s\S]*?미션 완료[\s\S]*?아주 어려움 <b class="num">\+50 XP · 50코인/);h.click('sheet-close');
+  h.click('nt-edit',{id:'n1'});h.click('nt-del',{id:'n1'});h.click('nt-del',{id:'n1'});
+  if(/자료를 삭제할까요/.test(h.nodes.get('overlay').innerHTML)){h.click('cfok');}
+  await h.settle();assert.ok(!h.snapshot().mine.n1);assert.match(h.nodes.get('toast').innerHTML,/자료를 삭제했어요 <button class="btn xs" data-act="nt-undo" data-id="n1">되돌리기/);
+  h.click('nt-undo',{id:'n1'});await h.settle();assert.equal(h.snapshot().mine.n1.f.title,'지울 메모');
 });

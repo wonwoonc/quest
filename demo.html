@@ -2260,6 +2260,16 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 
 /* 시작 가이드 제목 한 줄 */
 .fgh b{white-space:nowrap}
+
+/* Q-L12 긴 퀘스트·스테이지 이름은 두 줄까지 보이고 말줄임(전체는 상세·툴팁에서) */
+.pgc h3 .pgtt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+
+/* Q-L16 체크: 꼬리 달린 Q 모양(돋보기처럼 보임) 대신 빈 원 / 채운 원 + 흰 체크 */
+.check::before,.wchk::before{-webkit-mask:none!important;mask:none!important;background:transparent!important;border:2px solid var(--qtail,var(--chk));border-radius:50%;box-sizing:border-box}
+.check.on::before,.wchk.on::before{background:var(--qtail)!important}
+.check.on,.wchk.on{color:#fff!important}.check svg,.wchk svg{position:relative;z-index:1}
+
+.rneed{margin:0;font-size:13px;line-height:1.4;color:var(--sub)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
