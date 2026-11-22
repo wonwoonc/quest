@@ -142,8 +142,11 @@ test('auth screen: login / sign-up (required consents + terms) / sent views esca
   assert.match(login, /data-auth-form="login"[\s\S]*id="auth-email"[\s\S]*id="auth-pw"[\s\S]*로그인[\s\S]*비밀번호를 잊으셨나요[\s\S]*이메일로 가입하기/);
   assert.ok(!login.includes('<x>@a.co')); assert.match(login, /&lt;x&gt;@a\.co/);
   const su = authView({view:'signup'});
-  assert.match(su, /만 14세 이상[\s\S]*이용약관에 동의[\s\S]*이용약관 보기[\s\S]*개인정보 수집·이용에 동의[\s\S]*개인정보처리방침 보기/);
-  assert.equal((su.match(/class="auth-req"/g) || []).length, 3); assert.match(su, /제1조 목적/);
+  assert.match(su, /모두 동의[\s\S]*선택 항목은 하지 않아도 가입할 수 있어요[\s\S]*만 14세 이상[\s\S]*이용약관에 동의[\s\S]*href="\/terms"[^>]*>보기[\s\S]*개인정보 수집·이용에 동의[\s\S]*href="\/privacy"[^>]*>보기/);
+  assert.equal((su.match(/class="auth-req"/g) || []).length, 3);
+  for (const v of ['login', 'signup', 'forgot']) assert.match(authView({view:v}), /class="authfoot"><a href="\/terms"[^>]*>이용약관<\/a>[\s\S]*href="\/privacy"[^>]*><b>개인정보 처리방침<\/b>/, `X-05 footer on ${v}`);
+  const bad = authView({view:'signup', errs:{'auth-email':'이메일을 입력해 주세요.', 'auth-pw':'비밀번호를 입력해 주세요.', 'auth-age':'필수 항목에 동의해 주세요.'}});
+  assert.match(bad, /id="auth-email"[^>]*aria-invalid="true" aria-describedby="auth-email-err"[\s\S]*id="auth-email-err">이메일을 입력해 주세요[\s\S]*id="auth-pw-err">비밀번호를 입력해 주세요[\s\S]*id="auth-age-err">필수 항목에 동의해 주세요/);
   assert.match(authView({view:'sent', email:'a@b.co'}), /인증 메일을 보냈어요[\s\S]*a@b\.co[\s\S]*data-auth="resend"/);
   assert.match(authView({view:'login', error:'<b>오류</b>'}), /role="alert">&lt;b&gt;오류/);
   assert.ok(!authView({view:'login'}).includes('authchoice'));

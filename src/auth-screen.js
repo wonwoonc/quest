@@ -1,12 +1,13 @@
 /* 로그인·가입 화면(배포판 전용). 앱이 시작되기 전에 #app에 그린다. 앱과 같은 카드·버튼 스타일(body.onboarding)을 쓴다.
  * view: login | signup | sent | forgot | forgot-sent | reset | loading | error */
-import {TERMS, PRIVACY} from './legal.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MIN_PW = 8;
-const doc = (title, list) => `<details class="authdoc"><summary>${title} 보기</summary><div class="helplist">${list.map(([t, b]) => `<div class="helpitem"><b>${t}</b>${b}</div>`).join('')}</div></details>`;
 const head = (title, copy) => `<p class="login-brand">퀘스트</p><h1 id="auth-title" class="authh">${title}</h1>${copy ? `<p class="login-copy">${copy}</p>` : ''}`;
-const field = (id, label, type, ac, value = '') => `<label class="field authf"><span class="lab">${label}</span><input type="${type}" id="${id}" autocomplete="${ac}" value="${esc(value)}"${type === 'email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : ''} required></label>`;
+const field = (id, label, type, ac, value = '', err = '', hint = '') => `<label class="field authf${err ? ' bad' : ''}"><span class="lab">${label}</span><input type="${type}" id="${id}" autocomplete="${ac}" value="${esc(value)}"${type === 'email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : ''} required${err ? ` aria-invalid="true" aria-describedby="${id}-err"` : ''}></label>${err ? `<p class="ferr" id="${id}-err">${esc(err)}</p>` : ''}${hint}`;
+const E = st => st.errs || {};
+const req = (id, label, href, st) => `<div class="agrow${E(st)[id] ? ' bad' : ''}"><label class="toggle"><input type="checkbox" class="auth-req" id="${id}"${E(st)[id] ? ` aria-invalid="true" aria-describedby="${id}-err"` : ''}> ${label}</label>${href ? `<a class="agview" href="${href}" target="_blank" rel="noopener">보기</a>` : ''}</div>${E(st)[id] ? `<p class="ferr" id="${id}-err">${esc(E(st)[id])}</p>` : ''}`;
+const FOOT = `<p class="authfoot"><a href="/terms" target="_blank" rel="noopener">이용약관</a><span aria-hidden="true"> | </span><a href="/privacy" target="_blank" rel="noopener"><b>개인정보 처리방침</b></a></p>`;
 
 export function authView(st) {
   const msg = st.error ? `<p class="autherr" role="alert">${esc(st.error)}</p>` : st.info ? `<p class="authinfo" role="status">${esc(st.info)}</p>` : '';
@@ -16,25 +17,25 @@ export function authView(st) {
     case 'loading': body = `${head('불러오는 중…', esc(st.info || '계정 기록을 확인하고 있어요.'))}`; return `<section class="card login-card authcard" aria-busy="true">${body}</section>`;
     case 'error': body = `${head('연결하지 못했어요', '')}<p class="autherr" role="alert">${esc(st.error)}</p><button type="button" class="btn big full" data-auth="retry">다시 시도</button><button type="button" class="link authlink" data-auth="logout">다른 계정으로 로그인</button>`; break;
     case 'signup': body = `${head('이메일로 가입하기', '')}
-      <form data-auth-form="signup" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email)}${field('auth-pw', `비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password')}${field('auth-pw2', '비밀번호 확인', 'password', 'new-password')}
-      <div class="authagree"><label class="toggle"><input type="checkbox" id="auth-all"> <b>모두 동의</b></label>
-      <label class="toggle"><input type="checkbox" class="auth-req" id="auth-age"> 만 14세 이상이에요 (필수)</label>
-      <label class="toggle"><input type="checkbox" class="auth-req" id="auth-terms"> 이용약관에 동의해요 (필수)</label>${doc('이용약관', TERMS)}
-      <label class="toggle"><input type="checkbox" class="auth-req" id="auth-privacy"> 개인정보 수집·이용에 동의해요 (필수)</label>${doc('개인정보처리방침', PRIVACY)}</div>
+      <form data-auth-form="signup" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', `비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}
+      <div class="authagree"><div class="agrow"><label class="toggle"><input type="checkbox" id="auth-all"> <b>모두 동의</b></label></div><p class="aghint">필수 항목과 선택 항목을 모두 포함해요. 선택 항목은 하지 않아도 가입할 수 있어요.</p>
+      ${req('auth-age', '만 14세 이상이에요 (필수)', '', st)}
+      ${req('auth-terms', '이용약관에 동의해요 (필수)', '/terms', st)}
+      ${req('auth-privacy', '개인정보 수집·이용에 동의해요 (필수)', '/privacy', st)}</div>
       ${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '가입하는 중…' : '가입하기'}</button></form>
-      <button type="button" class="link authlink" data-auth="go" data-v="login">이미 계정이 있어요. 로그인하기</button>`; break;
+      <button type="button" class="link authlink" data-auth="go" data-v="login">이미 계정이 있어요. 로그인하기</button>${FOOT}`; break;
     case 'sent': body = `${head('인증 메일을 보냈어요', `<b>${esc(st.email)}</b>로 보낸 메일의 링크를 누르면 가입이 끝나요. 메일이 안 보이면 스팸함도 확인해 주세요.`)}
       ${msg}<button type="button" class="btn big full sec" data-auth="resend"${busy}>인증 메일 다시 받기</button><button type="button" class="btn big full" data-auth="go" data-v="login">로그인 화면으로</button>`; break;
     case 'forgot': body = `${head('비밀번호 찾기', '가입한 이메일로 비밀번호를 다시 정하는 링크를 보내 드려요.')}
-      <form data-auth-form="forgot" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email)}${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '보내는 중…' : '링크 받기'}</button></form>
-      <button type="button" class="link authlink" data-auth="go" data-v="login">로그인 화면으로</button>`; break;
+      <form data-auth-form="forgot" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '보내는 중…' : '링크 받기'}</button></form>
+      <button type="button" class="link authlink" data-auth="go" data-v="login">로그인 화면으로</button>${FOOT}`; break;
     case 'forgot-sent': body = `${head('메일을 보냈어요', `<b>${esc(st.email)}</b>로 보낸 메일의 링크를 눌러 새 비밀번호를 정해 주세요.`)}<button type="button" class="btn big full" data-auth="go" data-v="login">로그인 화면으로</button>`; break;
-    case 'reset': body = `${head('새 비밀번호 정하기', '')}<form data-auth-form="reset" novalidate>${field('auth-pw', `새 비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password')}${field('auth-pw2', '새 비밀번호 확인', 'password', 'new-password')}${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '바꾸는 중…' : '비밀번호 바꾸기'}</button></form>`; break;
+    case 'reset': body = `${head('새 비밀번호 정하기', '')}<form data-auth-form="reset" novalidate>${field('auth-pw', `새 비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '새 비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '바꾸는 중…' : '비밀번호 바꾸기'}</button></form>`; break;
     default: body = `${head('작은 실천으로<br>시작하는 나의 모험', '')}
-      <form data-auth-form="login" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email)}${field('auth-pw', '비밀번호', 'password', 'current-password')}${msg}
+      <form data-auth-form="login" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', '비밀번호', 'password', 'current-password', '', E(st)['auth-pw'])}${msg}
       <button type="submit" class="btn big full"${busy}>${st.busy ? '로그인하는 중…' : '로그인'}</button></form>
       <button type="button" class="link authlink" data-auth="go" data-v="forgot">비밀번호를 잊으셨나요?</button>
-      <p class="login-divider">처음 오셨나요?</p><button type="button" class="btn big full sec" data-auth="go" data-v="signup">이메일로 가입하기</button>`;
+      <p class="login-divider">처음 오셨나요?</p><button type="button" class="btn big full sec" data-auth="go" data-v="signup">이메일로 가입하기</button>${FOOT}`;
   }
   return `<section class="card login-card authcard" aria-labelledby="auth-title">${body}</section>`;
 }
@@ -55,32 +56,39 @@ export function mountAuth({root, body, actions, initial = {view:'login'}}) {
   function onClick(e){
     const b = e.target.closest('[data-auth]'); if (!b || st.busy) return;
     const a = b.dataset.auth;
-    if (a === 'go') set({view:b.dataset.v, error:'', info:''});
+    if (a === 'go') set({view:b.dataset.v, error:'', info:'', errs:{}});
     else if (a === 'resend') run(() => actions.resend(st.email), () => set({busy:false, info:'인증 메일을 다시 보냈어요.'}));
     else if (a === 'retry') actions.retry();
     else if (a === 'logout') actions.logout();
   }
   function onChange(e){
-    if (e.target.id === 'auth-all') root.querySelectorAll('.auth-req').forEach(x => { x.checked = e.target.checked; });
-    else if (e.target.classList && e.target.classList.contains('auth-req')){ const all = root.querySelector('#auth-all'); if (all) all.checked = [...root.querySelectorAll('.auth-req')].every(x => x.checked); }
+    if (e.target.id === 'auth-all') root.querySelectorAll('.auth-req').forEach(x => { x.checked = e.target.checked; if (x.checked) clearErr(x.id); });
+    else if (e.target.classList && e.target.classList.contains('auth-req')){ if (e.target.checked) clearErr(e.target.id); const all = root.querySelector('#auth-all'); if (all) all.checked = [...root.querySelectorAll('.auth-req')].every(x => x.checked); }
   }
   function onSubmit(e){
     const f = e.target.closest('[data-auth-form]'); if (!f) return; e.preventDefault(); if (st.busy) return;
     const kind = f.dataset.authForm, email = val('auth-email').trim(), pw = val('auth-pw'), pw2 = val('auth-pw2');
-    const bad = m => set({error:m, info:'', email:email || st.email});
-    if (kind !== 'reset' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('이메일 주소를 다시 확인해 주세요.');
-    if (kind === 'login'){ if (!pw) return bad('비밀번호를 입력해 주세요.'); st.email = email; return run(() => actions.signIn(email, pw), () => {}); }
+    // 폼 오류: 틀린 칸마다 칸 아래 문구를 한꺼번에 보여 주고 첫 오류 칸으로 포커스(X-06·Q-M01).
+    const errs = {};
+    if (kind !== 'reset'){ if (!email) errs['auth-email'] = '이메일을 입력해 주세요.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs['auth-email'] = '이메일 형식이 맞지 않아요. 예: name@example.com'; }
+    if (kind === 'login' && !pw) errs['auth-pw'] = '비밀번호를 입력해 주세요.';
+    if (kind === 'signup' || kind === 'reset'){ if (!pw) errs['auth-pw'] = '비밀번호를 입력해 주세요.'; else if (pw.length < MIN_PW) errs['auth-pw'] = `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.`; if (pw && pw2 !== pw) errs['auth-pw2'] = '비밀번호가 서로 달라요.'; }
+    if (kind === 'signup') root.querySelectorAll('.auth-req').forEach(x => { if (!x.checked) errs[x.id] = '필수 항목에 동의해 주세요.'; });
+    if (Object.keys(errs).length){ set({errs, error:'', info:'', email:email || st.email}); const first = root.querySelector('[aria-invalid="true"]'); if (first && first.focus) first.focus(); return; }
+    if (st.errs && Object.keys(st.errs).length) st.errs = {};
+    if (kind === 'login'){ st.email = email; return run(() => actions.signIn(email, pw), () => {}); }
     if (kind === 'forgot'){ st.email = email; return run(() => actions.recover(email), () => set({busy:false, view:'forgot-sent'})); }
-    if (pw.length < MIN_PW) return bad(`비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.`);
-    if (pw !== pw2) return bad('비밀번호 확인이 일치하지 않아요.');
     if (kind === 'reset') return run(() => actions.updatePassword(pw), () => {});
-    if (![...root.querySelectorAll('.auth-req')].every(x => x.checked)) return bad('필수 항목에 모두 동의해 주세요.');
     st.email = email; run(() => actions.signUp(email, pw), r => { if (r && r.confirm) set({busy:false, view:'sent'}); });
   }
-  root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('submit', onSubmit);
+  // 고친 칸의 오류 문구는 바로 지운다(다시 그리지 않고 그 칸만).
+  function clearErr(id){ if (!st.errs || !st.errs[id]) return; const n = {...st.errs}; delete n[id]; st = {...st, errs:n};
+    const el = root.querySelector('#' + id), m = root.querySelector('#' + id + '-err'); if (m && m.remove) m.remove(); if (el){ el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); const w = el.closest && el.closest('.bad'); if (w && w.classList) w.classList.remove('bad'); } }
+  function onInput(e){ const t = e.target; if (t && t.id) clearErr(t.id); }
+  root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('submit', onSubmit); root.addEventListener('input', onInput);
   draw();
   return {
     set, state:() => st,
-    unmount(){ root.removeEventListener('click', onClick); root.removeEventListener('change', onChange); root.removeEventListener('submit', onSubmit); root.innerHTML = ''; }
+    unmount(){ root.removeEventListener('click', onClick); root.removeEventListener('change', onChange); root.removeEventListener('submit', onSubmit); root.removeEventListener('input', onInput); root.innerHTML = ''; }
   };
 }

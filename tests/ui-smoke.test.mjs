@@ -1431,8 +1431,8 @@ test('daily quests: time order with chained habits kept after their predecessor;
 });
 test('release info: terms, privacy policy and contact in main edition only; sheets render every section',async()=>{
   const h=await profileUI();h.route('settings');const set=h.nodes.get('app').innerHTML;
-  assert.match(set,/data-k="terms"[\s\S]*이용약관/);assert.match(set,/data-k="privacy"[\s\S]*개인정보처리방침/);assert.match(set,/href="mailto:wonwoonc10@gmail\.com"><span class="t"><b>문의하기<\/b><small>wonwoonc10@gmail\.com/);
-  h.click('sheet',{k:'terms'});let o=h.nodes.get('overlay').innerHTML;assert.match(o,/제1조 목적[\s\S]*제6조 코인·경험치·보상[\s\S]*부칙/);assert.match(o,/만 14세 이상/);
+  assert.match(set,/data-k="terms"[\s\S]*이용약관/);assert.match(set,/data-k="privacy"[\s\S]*<b>개인정보 처리방침<\/b>/);assert.match(set,/href="mailto:wonwoonc10@gmail\.com"><span class="t"><b>문의하기<\/b><small>wonwoonc10@gmail\.com/);
+  h.click('sheet',{k:'terms'});let o=h.nodes.get('overlay').innerHTML;assert.match(o,/시행일 확정 후 게시 · \(주\)원운컴퍼니[\s\S]*제1조 목적[\s\S]*제6조 코인·경험치·보상[\s\S]*부칙/);assert.match(o,/만 14세 이상/);
   h.click('sheet-close');h.click('sheet',{k:'privacy'});o=h.nodes.get('overlay').innerHTML;assert.match(o,/1\. 처리 목적[\s\S]*5\. 처리 위탁과 국외 이전[\s\S]*10\. 개인정보 보호책임자[\s\S]*12\. 방침의 변경/);
   const t=await profileUI(undefined,'',{trial:true});t.route('settings');assert.doesNotMatch(t.nodes.get('app').innerHTML,/data-k="terms"|data-k="privacy"|문의하기/);
 });
