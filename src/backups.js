@@ -33,7 +33,7 @@ export function installBackups({document, storage, getState, confirm, alert, rel
             storage.import(text); reload();
           } catch (error) { alert('백업 가져오기 실패: '+error.message); }
         }; input.click();
-      } else if (await confirm('모든 기록을 지우고 처음부터 시작할까요? 되돌릴 수 없어요.')) {
+      } else if (b.disabled) { return; } else if (b.dataset.confirmed === '1' || await confirm('모든 기록을 지우고 처음부터 시작할까요? 되돌릴 수 없어요.')) { // 앱 안 확인 창(‘삭제’ 입력)을 거친 버튼은 다시 묻지 않는다
         storage.reset(); reload();
       }
     } catch (error) { alert('백업 작업 실패: '+error.message); }

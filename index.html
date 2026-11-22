@@ -2233,6 +2233,14 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* Q-M23 비공개 표시 · Q-M24 차단 빈 상태 */
 .privchip{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:var(--fill);color:var(--sub);font-size:12.5px;font-weight:700}.lockic{width:14px;height:14px}
 .empty-row.nested{padding:10px 20px 14px;margin:0;color:var(--sub);font-size:14px}
+
+/* Q-M13 글자 수 */
+.fcnt{margin:4px 2px 0;font-size:12px;color:var(--sub);text-align:right}.fcnt.full{color:#C62828;font-weight:700}
+:root[data-theme="dark"] .fcnt.full{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fcnt.full{color:var(--warn)}}
+
+/* Q-M25 위험 구역 */
+.sect3.setgap{margin-top:32px}.danger-h{color:#C62828}.dangerzone{border:1.5px solid color-mix(in srgb,#C62828 35%,transparent)}.dzdesc{margin:0;padding:14px 20px 4px;font-size:13px;color:var(--sub)}
+:root[data-theme="dark"] .danger-h{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .danger-h{color:var(--warn)}}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

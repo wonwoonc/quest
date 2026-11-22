@@ -2233,6 +2233,14 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* Q-M23 비공개 표시 · Q-M24 차단 빈 상태 */
 .privchip{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:var(--fill);color:var(--sub);font-size:12.5px;font-weight:700}.lockic{width:14px;height:14px}
 .empty-row.nested{padding:10px 20px 14px;margin:0;color:var(--sub);font-size:14px}
+
+/* Q-M13 글자 수 */
+.fcnt{margin:4px 2px 0;font-size:12px;color:var(--sub);text-align:right}.fcnt.full{color:#C62828;font-weight:700}
+:root[data-theme="dark"] .fcnt.full{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fcnt.full{color:var(--warn)}}
+
+/* Q-M25 위험 구역 */
+.sect3.setgap{margin-top:32px}.danger-h{color:#C62828}.dangerzone{border:1.5px solid color-mix(in srgb,#C62828 35%,transparent)}.dzdesc{margin:0;padding:14px 20px 4px;font-size:13px;color:var(--sub)}
+:root[data-theme="dark"] .danger-h{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .danger-h{color:var(--warn)}}
 </style>
 <script>
 (function(){"use strict";
@@ -4511,6 +4519,9 @@ document.addEventListener("paste", e => { if (!LP) return; if (crossSel()) cross
   const nb = lines.filter((l, k) => l.trim() || k < lines.length - 1).map(parse); const cur = LP.blocks[i];
   if (cur && !bkText(cur).trim() && cur.t === "p"){ LP.blocks.splice(i, 1, ...nb); } else LP.blocks.splice(i + 1, 0, ...nb);
   bkRedraw(nb[nb.length - 1].id); bkSave(); }, true);
+/* Q-M13: 한도보다 긴 글을 붙여 넣으면 잘렸다고 알린다 */
+document.addEventListener("paste", e => { const t = e.target; if (!t || !t.dataset || !t.dataset.cnt) return; const mx = +t.dataset.cnt, txt = (e.clipboardData && e.clipboardData.getData("text")) || "", cur = t.value || "", sel = (t.selectionEnd || 0) - (t.selectionStart || 0);
+  if ([...cur].length - sel + [...txt].length > mx) setTimeout(() => toast(`${t.id === "ep-bio" ? "소개" : "닉네임"}은 ${mx}자까지 쓸 수 있어요.`), 0); });
 /* Q-M29: 자료 제목에서 Enter는 줄바꿈 대신 본문으로 넘어간다(한글 조합 중 Enter는 그대로 둔다). 붙여 넣은 줄바꿈은 공백으로 */
 document.addEventListener("keydown", e => { if (!e.target || e.target.id !== "nf-title" || e.key !== "Enter" || e.isComposing || e.keyCode === 229) return; e.preventDefault();
   const ed = $("#nfed"); if (ed && ed.focus){ ed.focus(); try { const r = document.createRange(); r.selectNodeContents(ed.firstElementChild || ed); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch(err){} } });
@@ -4784,15 +4795,17 @@ function viewSettings(){
   h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
     <button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
   h += notifSection(st) + privacySection(st, me);
-  h += `<p class="sect3">데이터</p><section class="card tight">
-    <button class="row" data-act="bkexp"><span class="t"><b>기록 파일로 저장</b><small>내 기기에 백업 파일로 저장해요</small></span>${I.chev}</button>
-    <button class="row" data-act="bkimp"><span class="t"><b>파일에서 기록 불러오기</b><small>${account ? "계정의 기록이 파일 내용으로 바뀌어요" : "지금 기록이 파일 내용으로 바뀌어요"}</small></span>${I.chev}</button>
-    <button class="row" data-act="bkreset"><span class="t"><b>기록 전체 삭제</b><small>모든 기록을 지우고 처음부터 시작해요</small></span>${I.chev}</button></section>`;
+  /* Q-M25: 데이터 카드에는 저장·불러오기만. 삭제·탈퇴는 맨 아래 따로(위험 구역) */
+  h += `<p class="sect3 setgap">데이터</p><section class="card tight">
+    <button class="row" data-act="bkexp-ask"><span class="t"><b>기록 파일로 저장</b><small>내 기기에 백업 파일로 저장해요</small></span>${I.chev}</button>
+    <button class="row" data-act="bkimp"><span class="t"><b>파일에서 기록 불러오기</b><small>${account ? "계정의 기록이 파일 내용으로 바뀌어요" : "지금 기록이 파일 내용으로 바뀌어요"}</small></span>${I.chev}</button></section>`;
   h += `<p class="sect3">정보</p><section class="card tight"><div class="row"><span class="t"><b>앱 버전</b><small>${APP_VERSION}</small></span></div>
     <button class="row" data-act="sheet" data-k="terms"><span class="t"><b>이용약관</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="privacy"><span class="t"><b>개인정보 처리방침</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="policy"><span class="t"><b>커뮤니티 운영정책</b><small>올리면 안 되는 내용과 신고 처리</small></span>${I.chev}</button>
     ${contact ? `<a class="row" href="${esc(contact)}" target="_blank" rel="noopener noreferrer"><span class="t"><b>문의하기</b><small>카카오톡 오픈채팅</small></span>${I.chev}</a>` : `<a class="row" href="mailto:${esc(LEGAL_META.email)}"><span class="t"><b>문의하기</b><small>${esc(LEGAL_META.email)}</small></span>${I.chev}</a>`}
     <button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b><small>폰트 · 아이콘 출처</small></span>${I.chev}</button></section>`;
-  if (account) h += `<button class="link setdel" data-act="acct-delete">회원 탈퇴</button>`;
+  h += `<p class="sect3 setgap danger-h">데이터 삭제</p><section class="card tight dangerzone"><p class="dzdesc">기록을 지우거나 계정을 삭제해요. 이 두 가지는 달라요.</p>
+    <button class="row" data-act="bkreset-ask"><span class="t"><b class="warn-t">기록 전체 삭제</b><small>퀘스트·저널 등 기록만 지워요. 로그인 계정은 그대로예요.</small></span>${I.chev}</button>
+    ${account ? `<button class="row" data-act="acct-delete"><span class="t"><b class="warn-t">회원 탈퇴</b><small>계정과 서버에 저장된 기록을 삭제하고 서비스를 더 이상 이용하지 않아요.</small></span>${I.chev}</button>` : ""}</section>`;
   return h;
 }
 function viewSettingsTrial(){
@@ -5235,7 +5248,7 @@ function onboarding(){
   return `<h1 class="hello">캐릭터 만들기</h1><p class="setup-copy">어떤 모험가로 시작할까요?</p>
     <section class="card" aria-label="캐릭터 만들기"><form data-form="profile">
       ${faceBlock(S.ob.face, S.ob.making, S.swatch, S.ob)}
-      <div class="field"><label class="lab" for="nick">닉네임</label><input type="text" id="nick" maxlength="20" value="${esc(S.drafts.nick||"")}" required></div>
+      <div class="field"><label class="lab" for="nick">닉네임</label><input type="text" id="nick" maxlength="20" data-cnt="20" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/20</p></div>
       <button class="btn big full" type="submit" ${S.busy || S.ob.making ? "disabled":""}>모험 시작하기</button></form></section>`;
 }
 
@@ -5564,8 +5577,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "profile"){ const p = prof(S.me), fc = c.face === undefined ? p.face : c.face;
     return sheetWrap("프로필 편집", "", `
     ${faceBlock(fc || "", c.making, S.swatch, {...c, avatarStyle:c.avatarStyle ?? p.avatarStyle})}
-    <div class="field"><label class="lab" for="ep-nick">닉네임 ${reqMark}</label><input type="text" id="ep-nick" maxlength="20" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}</div>
-    <div class="field"><label class="lab" for="ep-bio">소개</label><textarea id="ep-bio" rows="2" maxlength="120" placeholder="예: 매일 1% 성장하는 직장인">${esc(S.drafts["ep-bio"] ?? p.bio ?? "")}</textarea></div>
+    <div class="field"><label class="lab" for="ep-nick">닉네임 ${reqMark}</label><input type="text" id="ep-nick" maxlength="20" data-cnt="20" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/20</p></div>
+    <div class="field"><label class="lab" for="ep-bio">소개 <span class="hint">선택</span></label><textarea id="ep-bio" rows="2" maxlength="80" data-cnt="80" aria-describedby="cnt-ep-bio" placeholder="예: 매일 1% 성장하는 직장인">${esc(S.drafts["ep-bio"] ?? p.bio ?? "")}</textarea><p class="fcnt" id="cnt-ep-bio">${[...String(S.drafts["ep-bio"] ?? p.bio ?? "")].length}/80</p></div>
     <button class="btn big full" data-act="submit-profile" ${c.making ? 'disabled' : ''}>저장하기</button>`); }
   if (c.type === "reply") return replySheet();
   if (c.type === "tedit"){ const m = S.mine[c.id]; if (!m){ closeSheet(); return; }
@@ -5647,6 +5660,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "confirm"){ const par = S.parentSheet; /* 작성 화면에서 묻는 확인 창은 그 화면 위에 바로 띄운다 */
     if (par && (par.type === "note" || par.type === "diary")){ const box = `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">${c.no || "취소"}</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`; S.compose = par; renderSheet(); S.compose = c; const pop = `<div class="ntqpop cfpop" data-act="cfno"><div class="ntqpop-in" data-act="dpstay" role="alertdialog">${box}</div></div>`, sh = $("#overlay .sheet") || $("#overlay"); if (sh){ if (sh.insertAdjacentHTML) sh.insertAdjacentHTML("beforeend", pop); else sh.innerHTML += pop; } return; } }
   if (c.type === "confirm") return sheetWrap("", "", `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">${c.no || "취소"}</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`);
+  /* Q-M25 저장 전 확인 · 기록 전체 삭제 확인('삭제'를 직접 적어야 버튼이 켜진다) */
+  if (c.type === "bkask") return sheetWrap("", "", `<div class="cfbox"><h3>내 기록을 파일로 저장할까요?</h3><p>이 기기에 백업 파일이 저장돼요. 파일에는 퀘스트, 저널, 설정 등 앱에 있는 내 기록이 포함될 수 있어요. 개인 기록이니 안전한 곳에만 보관해 주세요.</p><div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="bkexp">파일로 저장</button></div></div>`);
+  if (c.type === "resetask"){ const okw = String(S.drafts["rs-word"] || "").trim() === "삭제";
+    return sheetWrap("", "", `<div class="cfbox"><h3>기록을 모두 삭제할까요?</h3><p>퀘스트, 미션, 저널, 자료실, 상점 기록이 삭제되고 되돌릴 수 없어요. 로그인 계정은 삭제되지 않아요. 계정을 지우려면 회원 탈퇴를 이용해 주세요. 필요하면 먼저 기록 파일로 저장해 두세요.</p>
+      <div class="field"><label class="lab" for="rs-word">확인을 위해 <b>삭제</b>라고 적어 주세요</label><input type="text" id="rs-word" autocomplete="off" value="${esc(S.drafts["rs-word"] || "")}"></div>
+      <div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big cfdel" id="rs-ok" data-act="bkreset" data-confirmed="1" ${okw ? "" : "disabled"}>기록만 삭제</button></div></div>`); }
   if (c.type === "metricon"){ const pj = S.projects[c.pid]; if (!pj){ closeSheet(); return; }
     return sheetWrap("수치 켜기", "", `<p class="mlog-t">${esc(pj.title)}</p>${metricFields(c, true)}<button class="btn big full" data-act="submit-metricon" ${S.busy?"disabled":""}>켜기</button>`); }
   if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = ownVal(pj), u = esc(m.unit), sg = stageGain(pj);
@@ -5996,7 +6015,10 @@ document.addEventListener("click", e => {
     case "navedit": openSheet({type:"navedit"}); return;
     case "nav-mv": { const o = navOrder(), i = o.indexOf(b.dataset.v), j = i + +b.dataset.d; if (i < 0 || j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; LS.set("navOrder", o); renderNav(); renderSheet(); return; }
     case "nav-reset": LS.set("navOrder", []); renderNav(); renderSheet(); return;
-    case "bkexp": if (c && c.type === "bknudge") closeSheet(); return;
+    case "bkexp": if (c && (c.type === "bknudge" || c.type === "bkask")) closeSheet(); return;
+    case "bkexp-ask": openSheet({type:"bkask"}); return;
+    case "bkreset-ask": delete S.drafts["rs-word"]; openSheet({type:"resetask"}); return;
+    case "bkreset": if (c && c.type === "resetask") closeSheet(); return;
     case "fg-off": LS.set("fgOff", 1); break;
     case "inphoto": choosePhotos(true, list => { S.inPhotos = (S.inPhotos || []).concat(list).slice(0, MAX_IMGS); schedule(); }); return;
     case "inunphoto": S.inPhotos.splice(+b.dataset.i, 1); break;
@@ -6043,7 +6065,7 @@ document.addEventListener("click", e => {
         ask({t:"계정을 공개로 바꿀까요?", d:"계정을 공개하면 닉네임, 프로필 사진, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.", ok:"공개로 바꾸기", safe:true}, () => { document.body.appendChild(fb); fb.click(); fb.remove(); }); return; }
       run(() => api.saveProfile({private:pr}), () => toast(pr ? "계정을 비공개로 바꿨어요" : "계정을 공개로 바꿨어요")); return; }
     case "acct-logout": if (account) account.signOut().catch(e => toast(esc(e.message || "로그아웃하지 못했어요"))); return;
-    case "acct-delete": if (account) ask({t:"정말 탈퇴할까요?", d:"계정과 서버에 저장된 모든 기록(캐릭터, 퀘스트, 미션, 저널, 자료실, 상점)이 지워지고 되돌릴 수 없어요. 필요하면 먼저 설정 → 기록 파일로 저장으로 내려받아 두세요.", ok:"탈퇴하기"}, () => { toast("탈퇴를 처리하고 있어요…"); account.deleteAccount().catch(e => toast(esc(e.message || "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요."))); }); return;
+    case "acct-delete": if (account) ask({t:"정말 탈퇴할까요?", d:"계정과 서버에 저장된 모든 기록(캐릭터, 퀘스트, 미션, 저널, 자료실, 상점)이 지워지고 되돌릴 수 없어요. 필요하면 먼저 설정 → 기록 파일로 저장으로 내려받아 두세요. 이것은 ‘기록 전체 삭제’와 달라요. 탈퇴하면 같은 이메일로도 기존 기록을 되살릴 수 없어요.", ok:"탈퇴하기"}, () => { toast("탈퇴를 처리하고 있어요…", 20000); account.deleteAccount().catch(e => toast(esc(e.message || "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요."))); }); return;
     case "dpane": { if (!["daily", "mission", "journal"].includes(b.dataset.v)) return; S.dashPane = b.dataset.v; render(); return; }
     case "cdaystep": { const v = b.dataset.v; if (activityDate(v) !== v || v >= today()) return; S.view = {name:"calday", date:v}; rememberView(S.view, "#calday"); render(); window.scrollTo?.(0, 0); return; }
     case "cdate": { const v = b.dataset.v; if (activityDate(v) !== v) return;
@@ -6094,7 +6116,7 @@ document.addEventListener("click", e => {
       const k = b.dataset.k; if (k === "post") return openCompose();
       if (k === "add" && b.dataset.v === "daily"){ const base0 = {type:"add", kind:"daily", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], rpt:"", due:"", period:"", projectId:pid && S.projects[pid] && !S.projects[pid].parentId ? pid : null, parentId:null, unit:null, area:[]}; return openSheet(base0); }
       if (k === "sub") return openSheet({type:"add", kind:"sub", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:pid || null, unit:null, area:[]});
-      if (k === "profile") S.swatch = prof(S.me).color || S.swatch;
+      if (k === "profile"){ S.swatch = prof(S.me).color || S.swatch; delete S.drafts["ep-nick"]; delete S.drafts["ep-bio"]; } /* Q-M12: 열 때마다 저장된 값으로 다시 채운다 */
        if (k === "reward"){delete S.drafts["rw-name"];delete S.drafts['rw-cost'];}
       if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:!!d}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
        const base = {add:{kind:b.dataset.v || "once", more:b.dataset.v === "big" || b.dataset.v === "sub" || !!pid, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:b.dataset.d != null ? b.dataset.d : (!b.dataset.v || b.dataset.v === "once" ? today() : ""), period:b.dataset.per || "", projectId:pid || null, parentId:pid || null, unit:null}, mission:{today:true, projectId:null, lv:"normal"}, quest:{days:[0,1,2,3,4,5,6], lv:"easy"}, project:{unit:null}, sub:{parentId:pid || (S.view.name === "project" && S.projects[S.view.pid] && !S.projects[S.view.pid].parentId ? S.view.pid : null)}, reward:{cost:"", repeat:"repeat", rt:b.dataset.v === "get" ? "get" : "do"}, profile:{}}[k] || {};
@@ -6527,6 +6549,9 @@ document.addEventListener("keydown", e => {
 document.addEventListener("paste", e => { if (e.target.id !== "bd-in") return; const t = (e.clipboardData || window.clipboardData)?.getData("text") || ""; if (/\n/.test(t.trim())){ e.preventDefault(); bdAdd(t); } });
 document.addEventListener("scroll", e => { const t = e.target; if (t && t.classList && t.classList.contains("wd-ggrid") && t.closest(".wd-goals")) S.wdGs = t.scrollLeft; }, true);
 document.addEventListener("input", e => {
+  if (e.target.id === "rs-word"){ const okb = $("#rs-ok"); if (okb) okb.disabled = String(e.target.value || "").trim() !== "삭제"; }
+  /* Q-M13 글자 수: 카운터를 바로 고치고, 한도에 닿으면 오류색 */
+  if (e.target.dataset && e.target.dataset.cnt){ const mx = +e.target.dataset.cnt, n0 = [...(e.target.value || "")].length, ce = document.getElementById("cnt-" + e.target.id); if (ce){ ce.textContent = `${n0}/${mx}`; ce.classList && ce.classList.toggle("full", n0 >= mx); } }
   /* Q-M04 숫자 칸: 숫자·쉼표·점 말고는 들어가지 않게 */
   if (e.target.dataset && e.target.dataset.num !== undefined && /[^0-9.,]/.test(e.target.value || "")) e.target.value = e.target.value.replace(/[^0-9.,]/g, "");
   if (e.target.id) S.drafts[e.target.id] = e.target.value;
@@ -6811,7 +6836,7 @@ function installBackups({document, storage, getState, confirm, alert, reload, UR
             storage.import(text); reload();
           } catch (error) { alert('백업 가져오기 실패: '+error.message); }
         }; input.click();
-      } else if (await confirm('모든 기록을 지우고 처음부터 시작할까요? 되돌릴 수 없어요.')) {
+      } else if (b.disabled) { return; } else if (b.dataset.confirmed === '1' || await confirm('모든 기록을 지우고 처음부터 시작할까요? 되돌릴 수 없어요.')) { // 앱 안 확인 창(‘삭제’ 입력)을 거친 버튼은 다시 묻지 않는다
         storage.reset(); reload();
       }
     } catch (error) { alert('백업 작업 실패: '+error.message); }

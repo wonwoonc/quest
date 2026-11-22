@@ -1409,7 +1409,7 @@ test('main edition: checklist yes, no trial notice or reminder; settings = 계�
   const h=await profileUI();h.route('qmanage');assert.match(h.nodes.get('app').innerHTML,/첫 게임 시작하기[\s\S]*일일 퀘스트 하나 만들기/,'main edition also shows the checklist');
   h.route('feed');assert.doesNotMatch(h.nodes.get('app').innerHTML,/정식 버전에서 열려요/);
   h.route('settings');const set=h.nodes.get('app').innerHTML;
-  assert.equal((set.match(/class="sect3">([^<]+)</g)||[]).map(x=>x.replace(/.*>/,'').replace(/<$/,'')).join(','),'계정,화면,알림,개인정보 보호,데이터,정보');
+  assert.equal((set.match(/class="sect3[^"]*">([^<]+)</g)||[]).map(x=>x.replace(/.*>/,'').replace(/<$/,'')).join(','),'계정,화면,알림,개인정보 보호,데이터,정보,데이터 삭제');
   assert.doesNotMatch(set,/로컬 비공개 표시|저장 위치|프로토타입|로컬 테스트 프로필|data-act="acct-|함께하기/,'no account rows without login');
   assert.match(set,/data-act="setn" data-k="like"[\s\S]*data-k="follow"[\s\S]*<b>계정 비공개<\/b>[\s\S]*data-act="setpriv"[\s\S]*차단한 계정[\s\S]*숨길 단어/);
   const p0=!!h.snapshot().profiles.me.private;h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,!p0,'switch flips');assert.match(h.nodes.get('toast').innerHTML,p0?/공개로 바꿨어요/:/비공개로 바꿨어요/);
@@ -2040,4 +2040,14 @@ test('Q-M22: unfollow asks first, the row stays with a follow button, and the no
   h.click('follow',{u:'u2'});assert.match(ov(),/친구님 팔로우를 취소할까요\?[\s\S]*?data-act="cfno">닫기<[\s\S]*?>팔로우 취소</);assert.ok(Object.values(h.snapshot().follows).some(f=>f.to==='u2'),'묻기 전에는 그대로');
   h.click('cfok');await h.settle();assert.ok(!Object.values(h.snapshot().follows).some(f=>f.from==='me'&&f.to==='u2'));
   assert.match(ov(),/data-act="follow" data-u="u2">팔로우</,'행은 남고 버튼만 팔로우');assert.match(h.nodes.get('toast').innerHTML,/팔로우를 취소했어요 <button class="btn xs" data-act="follow" data-u="u2">되돌리기/);
+});
+
+test('Q-M12/M13/M25: profile sheet refills each time with counters, backup asks first, wiping needs the typed word, danger zone is separate',async()=>{
+  const h=await profileUI(),ov=()=>h.nodes.get('overlay').innerHTML;
+  h.click('sheet',{k:'profile'});const n0=h.snapshot().profiles.me.nick;assert.match(ov(),new RegExp(`id="ep-nick" maxlength="20" data-cnt="20" value="${n0}"`));assert.match(ov(),/id="cnt-ep-nick">\d+\/20<[\s\S]*?maxlength="80" data-cnt="80"[\s\S]*?id="cnt-ep-bio">\d+\/80</);
+  for(const fn of h.events.input||[])fn({target:{id:'ep-nick',value:'',dataset:{}}});h.click('sheet-close');h.click('sheet',{k:'profile'});assert.match(ov(),new RegExp(`id="ep-nick" maxlength="20" data-cnt="20" value="${n0}"`),'다시 열면 저장된 닉네임');h.click('sheet-close');
+  h.route('settings');const set=h.nodes.get('app').innerHTML;assert.match(set,/data-act="bkexp-ask"/);assert.doesNotMatch(set,/data-act="bkexp"[ >]/);
+  assert.match(set,/데이터<\/p><section class="card tight">[\s\S]*?파일에서 기록 불러오기[\s\S]*?<\/section>[\s\S]*?데이터 삭제[\s\S]*?dangerzone[\s\S]*?기록을 지우거나 계정을 삭제해요. 이 두 가지는 달라요.[\s\S]*?data-act="bkreset-ask"/);
+  h.click('bkexp-ask');assert.match(ov(),/내 기록을 파일로 저장할까요\?[\s\S]*?data-act="sheet-close">취소<[\s\S]*?data-act="bkexp">파일로 저장</);h.click('sheet-close');
+  h.click('bkreset-ask');assert.match(ov(),/기록을 모두 삭제할까요\?[\s\S]*?id="rs-ok" data-act="bkreset" data-confirmed="1" disabled>기록만 삭제/);
 });
