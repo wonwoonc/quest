@@ -987,10 +987,10 @@ test('shop: 경험 / 아이템 / 획득 내역 tabs (no style catalog); rewards 
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/data-act="shoptab" data-v="do" aria-pressed="true">경험[\s\S]*data-v="get"[^>]*>아이템[\s\S]*data-v="log"[^>]*>획득 내역/);
+  assert.match(html,/data-act="shoptab" data-v="do" aria-pressed="true">경험[\s\S]*data-v="get"[^>]*>아이템[\s\S]*data-v="log"[^>]*>코인 내역/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('shoptab',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
-  h.click('shoptab',{v:'log'});html=h.nodes.get('app').innerHTML;assert.match(html,/아직 획득한 보상이 없어요/);
+  h.click('shoptab',{v:'log'});html=h.nodes.get('app').innerHTML;assert.match(html,/지금 코인|아직 코인 내역이 없어요/);
 });
 
 // Small markup tree reader: validates actual built output ancestry, not a source substring only.
@@ -1910,4 +1910,14 @@ test('Q-H02: main and stage number records never overwrite each other; stage gai
   assert.match(html,/250<\/b><span>개<\/span><small class="num">\/ 1,?000개<\/small><em class="num">25%<\/em>[\s\S]*?스테이지 기록 \+50개 포함/,'main = 200 (own) + 50 (stage)');
   assert.match(html,/1단계[\s\S]*?50<\/b><span>개<\/span><small class="num">\/ 300개<\/small><em class="num">17%<\/em>/,'stage keeps its own 50');
   h.click('mlog',{p:'mm'});assert.match(h.nodes.get('overlay').innerHTML,/지난 기록 200개[\s\S]*|스테이지에 남긴 \+50개는 따로 더해져요/);
+});
+
+test('Q-H03: 코인 내역 lists earned (+), spent and undone (−) lines from the ledger and its total equals the balance',async()=>{
+  const h=await linkedUI();h.route('today');h.click('mcheck',{id:'tm'});await h.settle();
+  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});h.click('cfok');await h.settle();
+  h.route('shop');h.click('shoptab',{v:'log'});const html=h.nodes.get('app').innerHTML;
+  const bal=h.snapshot().economy.events.reduce((n,x)=>n+x.coins,0);
+  assert.match(html,new RegExp(`지금 코인</span><b class="num">${bal.toLocaleString('en-US')}</b>`));
+  assert.match(html,/완료 취소 · 미션 완료 · 미션 tm[\s\S]*?−30코인/);assert.match(html,/미션 완료 · 미션 tm[\s\S]*?\+30코인/);
+  h.click('logf',{v:'in'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/완료 취소/);
 });

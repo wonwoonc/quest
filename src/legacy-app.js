@@ -1911,14 +1911,30 @@ function viewSettingsTrial(){
 
 /* ================= shop ================= */
 /* 상점 분류: 경험(하고 싶은 것) · 아이템(갖고 싶은 것) · 획득 내역. 예전 보상(종류 없음)은 경험으로 본다. */
-const RTYPES = [["do","경험","하고 싶은 것"],["get","아이템","갖고 싶은 것"]], RTABS = [["do","경험"],["get","아이템"],["log","획득 내역"]];
+const RTYPES = [["do","경험","하고 싶은 것"],["get","아이템","갖고 싶은 것"]], RTABS = [["do","경험"],["get","아이템"],["log","코인 내역"]];
 const rType = r => r && r.rt === "get" ? "get" : "do";
-function shopLog(){ const ps = Object.values((S.economy && S.economy.purchases) || {}).filter(p => p && p.state !== "cancelled" && (p.kind === "buy" || p.rewardId || p.legacy) && p.name).sort((a, b) => (b.at || 0) - (a.at || 0));
-  if (!ps.length) return `<div class="card empty"><strong>아직 획득한 보상이 없어요</strong>코인을 모아 경험이나 아이템을 받아 보세요.</div>`;
-  let last = "", h = `<section class="card tight qlist shoplog">`;
-  for (const p of ps){ const d = p.at ? koreaDate(p.at) : ""; if (d !== last){ last = d; const D0 = d ? pd(d) : null; h += `<div class="mday">${D0 ? `${D0.getMonth()+1}/${D0.getDate()} (${WD[D0.getDay()]})` : "날짜 없음"}</div>`; }
-    const r = p.rewardId && S.mine[p.rewardId], img = p.img || (r && r.img);
-    h += `<div class="row slrow"><span class="slimg">${img ? `<img src="${esc(img)}" alt="">` : "🎁"}</span><span class="t"><b>${esc(p.name)}</b><small>${r ? (rType(r) === "get" ? "아이템" : "경험") : "보상"}</small></span><span class="slcost num">−${fmt(num(p.cost))} 🪙</span></div>`; }
+/* Q-H03: 코인 내역 = 기기 장부(economy.events)를 그대로 읽는다. 받은(+)·쓴(−)·취소가 모두 한 줄씩, 맨 위 합계 = 지금 코인. */
+function ledgerLabel(r){ let k; try { k = JSON.parse(r.source); } catch (e) { k = [r.source]; } const t = Array.isArray(k) ? k : [k], kind = t[0], id = t[1];
+  const nm = x => x ? ` · ${esc(x)}` : "", pj = id && S.projects[id], m = id && S.mine[id], pu = id && S.economy && S.economy.purchases && S.economy.purchases[id];
+  if (r.type === "baseline") return "기존 잔액(이전 기록)";
+  if (r.type === "spend") return `보상 구매${nm(pu && pu.name)}`;
+  if (r.type === "refund") return `구매 취소 환불${nm(pu && pu.name)}`;
+  const base = kind === "habit" ? `일일 퀘스트 완료${nm(m && m.name)}` : kind === "task" ? `미션 완료${nm(m && m.name)}` : kind === "goal" ? `${pj && pj.parentId ? "스테이지 완료" : "메인 퀘스트 달성"}${nm(pj && pj.title)}`
+    : kind === "create" ? `메인 퀘스트 만들기${nm(pj && pj.title)}` : kind === "journal" ? "저널 쓰기" : kind === "note" || kind === "study" ? `자료 완성${nm(m && m.f && m.f.title)}` : kind === "first" ? "첫 완료 보너스"
+    : kind === "weekly" ? `주간 보너스 (${t[2] || ""}일 활동)` : kind === "guide" ? (id === "all" ? "첫 게임 모두 완료" : "첫 게임 단계 보상") : "보상";
+  return r.type === "reverse" ? `완료 취소 · ${base}` : r.type === "restore" ? `다시 완료 · ${base}` : base; }
+function shopLog(){ const ev = ((S.economy && S.economy.events) || []).filter(r => r.coins || r.xp), F = ["all","in","out","xp"].includes(S.logF) ? S.logF : "all";
+  if (!ev.length) return `<div class="card empty"><strong>아직 코인 내역이 없어요</strong>퀘스트를 끝내면 받은 코인이 여기에 쌓여요.</div>`;
+  let bal = 0; const rows = ev.map(r => { bal += r.coins || 0; return {...r, after:bal}; });
+  const inC = ev.filter(r => r.coins > 0).reduce((n, r) => n + r.coins, 0), outC = ev.filter(r => r.coins < 0).reduce((n, r) => n - r.coins, 0);
+  const show = rows.filter(r => F === "in" ? r.coins > 0 : F === "out" ? r.coins < 0 : F === "xp" ? !!r.xp : true).reverse();
+  let h = `<section class="card ledsum"><div class="ledtot"><span>지금 코인</span><b class="num">${fmt(bal)}</b></div><small class="num">받은 코인 ${fmt(inC)} − 쓴·되돌린 코인 ${fmt(outC)}</small></section>
+    <div class="chips ledf" role="group" aria-label="내역 거르기">${[["all","전체"],["in","받은 것"],["out","쓴 것·취소"],["xp","XP"]].map(([k,l]) => `<button class="chip" data-act="logf" data-v="${k}" aria-pressed="${F === k}">${l}</button>`).join("")}</div>`;
+  let last = ""; h += `<section class="card tight qlist shoplog">`;
+  for (const r of show.slice(0, S.logN || 60)){ const d = r.date || (r.at ? koreaDate(r.at) : ""); if (d !== last){ last = d; const D0 = d ? pd(d) : null; h += `<div class="mday">${D0 ? `${D0.getMonth()+1}/${D0.getDate()} (${WD[D0.getDay()]})` : "날짜 없음"}</div>`; }
+    const tm = r.at ? new Date(r.at).toTimeString().slice(0,5) : "", sg = v => `${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}`;
+    h += `<div class="row slrow ${r.type === "reverse" ? "rev" : ""}"><span class="t"><b>${ledgerLabel(r)}</b><small class="num">${tm}${r.xp ? ` · ${sg(r.xp)} XP` : ""}</small></span><span class="slcost num ${r.coins < 0 ? "neg" : r.coins > 0 ? "pos" : ""}">${r.coins ? `${sg(r.coins)}코인` : ""}<small>잔액 ${fmt(r.after)}</small></span></div>`; }
+  if (show.length > (S.logN || 60)) h += `<button class="btn sec full" data-act="logmore">더 보기</button>`;
   return h + `</section>`; }
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
@@ -3041,6 +3057,8 @@ document.addEventListener("click", e => {
     case "jrw": if (S.planner){ S.planner = {...S.planner, ro:false}; renderSheet(); setTimeout(() => { const ed = $("#nfed"); if (ed && ed.focus) ed.focus(); }, 0); } return;
     case "back": if (S.vstack && S.vstack.length){ if (HS){ HS.back(); return; } S.view = S.vstack.pop(); schedule(); scrollTo(0,0); return; } history.length > 1 ? history.back() : go("today"); return;
     case "go": go(b.dataset.v); return;
+    case "logf": S.logF = b.dataset.v; render(); return;
+    case "logmore": S.logN = (S.logN || 60) + 60; render(); return;
     case "feednew": S.feedFreeze = null; render(); try { window.scrollTo(0, 0); } catch (e2) {} return;
     case "drawer": drawer(!document.body.classList.contains("drawer")); return;
     case "drawer-x": drawer(false); return;
