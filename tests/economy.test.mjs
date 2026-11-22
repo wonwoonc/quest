@@ -62,19 +62,32 @@ test('social operations never reward XP or coins',async()=>{
   const h=setup();delta(await h.api.saveProfile({nick:'changed'}),0,0);delta(await h.api.addPost({text:'hello'}),0,0);
   delta(await h.api.addReply('id1','reply'),0,0);delta(await h.api.like('id1',true),0,0);delta(await h.api.likeReply('id2',true),0,0);delta(await h.api.follow('someone',true),0,0);delta(await h.api.join('id1'),0,0);
 });
-test('main and sub creation have no weekly limits; same-title recreation stays deduped',async()=>{
-  const h=setup();delta(await h.api.putProject('main',goal('main')),20,10);
-   delta(await h.api.putProject('main2',goal('main2')),20,10);
-   delta(await h.api.putProject('sub1',goal('sub1','main')),10,5);delta(await h.api.putProject('sub2',goal('sub2','main')),10,5);delta(await h.api.putProject('sub3',goal('sub3','main')),10,5);
+test('Q-B03: creation bonus is held (PENDING) and paid with a gated achievement; same-title recreation stays deduped',async()=>{
+  const h=setup();delta(await h.api.putProject('main',goal('main')),0,0);
+  assert.equal(h.state.economy.events.at(-1).type,'pending');assert.equal(h.state.economy.events.at(-1).pendingXp,20);assert.equal(h.state.economy.events.at(-1).pendingCoins,10);
+  delta(await h.api.putProject('main2',goal('main2')),0,0);
+  for(const id of ['sub1','sub2','sub3'])delta(await h.api.putProject(id,goal(id,'main')),0,0);
   await h.api.delProject('main');h.at('2026-11-09');delta(await h.api.putProject('recreated',goal('main')),0,0);
-  delta(await h.api.putProject('fresh',goal('fresh')),20,10);
+  await putTask(h,'tf','tiny','fresh');await h.api.putProject('fresh',goal('fresh'));await putTask(h,'tf2','tiny','fresh');
+  delta(await h.api.putProject('fresh',{...h.state.projects.fresh,status:'done'}),220,110);
+  delta(await h.api.putProject('fresh',{...h.state.projects.fresh,status:'active'}),-220,-110);
+  delta(await h.api.putProject('fresh',{...h.state.projects.fresh,status:'done'}),220,110);
 });
-test('deleting a main quest or stage takes back its creation XP and coins (recreate still pays nothing)',async()=>{
-  const h=setup();delta(await h.api.putProject('main',goal('main')),20,10);delta(await h.api.putProject('sub',goal('sub','main')),10,5);
-  delta(await h.api.delProject('sub'),-10,-5);delta(await h.api.delProject('main'),-20,-10);
+test('deleting a main quest or stage before achievement pays nothing and takes nothing (bonus was only held)',async()=>{
+  const h=setup();delta(await h.api.putProject('main',goal('main')),0,0);delta(await h.api.putProject('sub',goal('sub','main')),0,0);
+  delta(await h.api.delProject('sub'),0,0);delta(await h.api.delProject('main'),0,0);
   assert.equal(balances(h.state).xp,0);
   delta(await h.api.putProject('again',goal('main')),0,0);
   delta(await h.api.delProject('again'),0,0);
+});
+test('Q-B03: an empty main quest or empty stage can be marked achieved but pays 0 (gate_failed); later real progress still pays once',async()=>{
+  const h=setup();await h.api.putProject('g',goal('g'));await h.api.putProject('s',goal('s','g'));
+  delta(await h.api.putProject('s',{...h.state.projects.s,status:'done'}),0,0);assert.equal(h.state.economy.events.at(-1).rule,'gate_failed');
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),0,0);assert.equal(h.state.economy.events.at(-1).rule,'gate_failed');
+  for(let i=0;i<10;i++){await h.api.putProject('g',{...h.state.projects.g,status:'active'});delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),0,0);}
+  assert.equal(balances(h.state).xp,0,'create → achieve loops never grow XP');
+  await h.api.putProject('g',{...h.state.projects.g,status:'active'});await putTask(h,'t','tiny','g');
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),220,110);
 });
 test('invalid creation has zero payout, existing/imported goals never get creation reward on edit',async()=>{
   const state=emptySnapshot();state.projects.old={id:'old',...goal('old')};const h=setup({state});
@@ -88,22 +101,23 @@ test('goal activity history tracks distinct task and metric dates without gating
   h.at('2026-11-03');await h.api.putMine('ml',{kind:'mlog',projectId:'g',logs:[{v:0,at:1}]});assert.equal(goalEligibility(h.state,h.state.projects.g).days,1);
   await h.api.putMine('ml',{kind:'mlog',projectId:'g',logs:[{v:0,at:1},{v:1,at:2},{v:1,at:3}]});assert.equal(goalEligibility(h.state,h.state.projects.g).days,2);
   h.at('2026-11-04');await h.api.addPost({ref:{id:'s'},value:2,text:'metric'});assert.equal(goalEligibility(h.state,h.state.projects.g).days,3);
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100);
-  await h.api.putProject('g',{...h.state.projects.g,status:'active'});delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100); // restore, not a new lifetime issue
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),220,110);
+  await h.api.putProject('g',{...h.state.projects.g,status:'active'});delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),220,110); // restore, not a new lifetime issue
   assert.equal(h.state.economy.events.filter(r=>r.type==='issue'&&r.source===JSON.stringify(['goal','g'])).length,1);
 });
-test('manual goal completion without activity pays once; repeat transitions restore original claim',async()=>{
-  const h=setup();await h.api.putProject('g',goal('g'));assert.equal(goalEligibility(h.state,h.state.projects.g).eligible,true);delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100);assert.equal(h.state.projects.g.status,'done');
+test('manual goal completion without activity pays 0; after real activity it pays once and repeat transitions restore the original claim',async()=>{
+  const h=setup();await h.api.putProject('g',goal('g'));assert.equal(goalEligibility(h.state,h.state.projects.g).eligible,true);assert.equal(goalEligibility(h.state,h.state.projects.g).gate,false);
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),0,0);assert.equal(h.state.projects.g.status,'done');
   await h.api.putProject('g',{...h.state.projects.g,status:'active'});for(const [i,d] of ['2026-11-02','2026-11-03','2026-11-04'].entries()){h.at(d);await putTask(h,'t'+i,'tiny','g');}
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100);
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),220,110);
   assert.equal(h.state.economy.events.filter(r=>r.type==='issue'&&r.source===JSON.stringify(['goal','g'])).length,1);
 });
 test('sub completions beyond five and main completions beyond one pay in the same week',async()=>{
   const h=setup();await h.api.putProject('g',goal('g'));await h.api.putProject('g2',goal('g2'));
   for(let i=0;i<6;i++)await h.api.putProject('s'+i,goal('s'+i,'g'));
   for(const [n,d] of ['2026-11-02','2026-11-03','2026-11-04'].entries()){h.at(d);for(let i=0;i<6;i++)await putTask(h,`t${i}-${n}`,'tiny','s'+i);await putTask(h,'other'+n,'tiny','g2');}
-  for(let i=0;i<6;i++){const r=await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'});delta(r,60,30);}
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100);delta(await h.api.putProject('g2',{...h.state.projects.g2,status:'done'}),200,100);
+  for(let i=0;i<6;i++){const r=await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'});delta(r,70,35);}
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),220,110);delta(await h.api.putProject('g2',{...h.state.projects.g2,status:'done'}),220,110);
 });
 test('weekly 3 + 5 distinct actual days automatic once, undo previous week reverses and restores',async()=>{
   const h=setup();for(let i=0;i<5;i++){h.at(`2026-11-0${i+2}`);const r=await putTask(h,'t'+i,'tiny');delta(r,10+(i===2?60:i===4?40:0),10+(i===0?30:i===2?30:i===4?20:0));}
@@ -219,12 +233,12 @@ test('version 1 ledger amounts including partial and zero claims survive import,
   assert.equal(h.state.economy.version,1);
 });
 test('goal lifetime dedupe survives deletion, rename, duplicate IDs and repeated undo',async()=>{
-  const h=setup();await h.api.putProject('g',goal('Target'));await h.api.putProject('duplicate',goal(' Target '));
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100);
+  const h=setup();await h.api.putProject('g',goal('Target'));await h.api.putProject('duplicate',goal(' Target '));await putTask(h,'tg','tiny','g');await putTask(h,'td','tiny','duplicate');
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),220,110);
   delta(await h.api.putProject('duplicate',{...h.state.projects.duplicate,status:'done'}),0,0);
   for(let i=0;i<3;i++){
-    delta(await h.api.putProject('g',{...h.state.projects.g,status:'active'}),-200,-100);
-    delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100);
+    delta(await h.api.putProject('g',{...h.state.projects.g,status:'active'}),-220,-110);
+    delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),220,110);
   }
   await h.api.putProject('g',{...h.state.projects.g,title:'Renamed'});await h.api.delProject('g');
   delta(await h.api.putProject('recreated',{...goal('Target'),status:'done'}),0,0);

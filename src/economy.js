@@ -122,7 +122,10 @@ export function goalEligibility(s,p,at=Date.now(),me='me') {
     return (c.goalFingerprint||(original&&fingerprint(s,original)))===fp;
   });
   const eligible=p.owner===me&&!prior&&!duplicate;
-  return {days:days.size,eligible,xp:eligible?(p.parentId?60:200):0,coins:eligible?(p.parentId?30:100):0,reason:p.owner!==me?'내 목표만 완료 보상 지급':prior||duplicate?'이미 완료 판정됨':'최초 완료 확인 시 지급'};
+  // Q-B03 보상 게이트: 만든 뒤 한 일(미션 완료·수치 기록, 메인은 보상을 받은 스테이지 포함)이 하나도 없으면 달성은 기록하되 보상은 0.
+  const stageDone=!p.parentId&&Object.values(s.projects).some(x=>x.parentId===p.id&&s.economy?.claims[key('goal',x.id)]?.active&&s.economy.claims[key('goal',x.id)].xp>0);
+  const gate=days.size>0||stageDone;
+  return {days:days.size,eligible,gate,xp:eligible&&gate?(p.parentId?60:200):0,coins:eligible&&gate?(p.parentId?30:100):0,reason:p.owner!==me?'내 목표만 완료 보상 지급':prior||duplicate?'이미 완료 판정됨':!gate?'보상 조건 전(진행 기록 없음)':'최초 완료 확인 시 지급'};
 }
 function metric(s,pid,v,at){if(!s.projects[pid]||!Number.isFinite(v))return;const e=s.economy,k=key(pid),prev=Object.hasOwn(e.metricLast,k)?e.metricLast[k]:s.projects[pid].metric?.start;e.metricLast[k]=v;if(prev!==v)event(e,at,'metric',key('metric',pid),0,0,{value:v,projects:ancestors(s,pid),nonactivity:!!s.mine.rest?.days?.[koreaDate(at)]});}
 function isMilestone(L){return L===2||L===3||L===5||(L>=10&&L%5===0);}
@@ -158,10 +161,16 @@ export function processEconomy(s,before,at,me='me') {
   for(const [id,old] of Object.entries(before.mine))if(old.kind==='note'&&!s.mine[id]){if(noteComplete(before,old))reverse(s,key('note',id),at); /* 보상 규칙이 바뀌어 지금은 미완성인 예전 자료(참고자료 등)는 받은 보상을 회수하지 않는다 */for(const x of old.sessions||[])reverse(s,key('study',id,x.id),at);}
   for(const [id,p] of Object.entries(s.feed)){const old=before.feed[id];if(p.author===me&&p.ref&&Number.isFinite(p.value)&&p.value!==old?.value)metric(s,p.ref.id,p.value,at);}
   for(const [id,p] of Object.entries(s.projects))if(p.owner===me){const old=before.projects[id],fp=fingerprint(s,p);
-    if(!old&&!e.seenGoals[key('id',id)]){const seen=e.seenGoals[fp];e.seenGoals[key('id',id)]=true;e.seenGoals[fp]=true;const sub=!!p.parentId;claim(s,key('create',id),sub?'subCreate':'mainCreate',{xp:sub?10:20,coins:sub?5:10},at,{eligible:!seen&&!!norm(p.title)&&(sub?!!s.projects[p.parentId]&&!s.projects[p.parentId].parentId:!!p.end)});}
-    if(p.status==='done'&&old?.status!=='done'){const q=goalEligibility(s,p,at,me);claim(s,key('goal',id),p.parentId?'subDone':'mainDone',{xp:q.xp,coins:q.coins},at,{eligible:q.eligible});}
+    // 만들기 보너스는 바로 주지 않고 보류(PENDING)했다가, 보상 조건을 채운 달성 때 함께 지급한다(Q-B03, 경제 R6). 금액은 그대로.
+    if(!old&&!e.seenGoals[key('id',id)]){const seen=e.seenGoals[fp];e.seenGoals[key('id',id)]=true;e.seenGoals[fp]=true;const sub=!!p.parentId,want={xp:sub?10:20,coins:sub?5:10},ok=!seen&&!!norm(p.title)&&(sub?!!s.projects[p.parentId]&&!s.projects[p.parentId].parentId:!!p.end);
+      if(ok){e.pending=e.pending||{};e.pending[key('create',id)]={...want,kind:sub?'subCreate':'mainCreate'};event(e,at,'pending',key('create',id),0,0,{pendingXp:want.xp,pendingCoins:want.coins});}
+      else claim(s,key('create',id),sub?'subCreate':'mainCreate',want,at,{eligible:false});}
+    if(p.status==='done'&&old?.status!=='done'){const q=goalEligibility(s,p,at,me),src=key('goal',id),pc=e.pending?.[key('create',id)];
+      if(e.claims[src]||q.gate||!q.eligible){claim(s,src,p.parentId?'subDone':'mainDone',{xp:q.xp,coins:q.coins},at,{eligible:q.eligible});
+        if(pc&&e.claims[src]?.active&&(e.claims[src].xp>0||e.claims[key('create',id)])){claim(s,key('create',id),pc.kind,{xp:pc.xp,coins:pc.coins},at);e.claims[key('create',id)].viaGoal=true;}}
+      else event(e,at,'gate',src,0,0,{rule:'gate_failed',note:'보상 조건 전이라 보상 없음'});}
     const completed=e.claims[key('goal',id)];if(completed&&!completed.goalFingerprint)completed.goalFingerprint=fp;
-    if(p.status!=='done'&&old?.status==='done')reverse(s,key('goal',id),at);
+    if(p.status!=='done'&&old?.status==='done'){reverse(s,key('goal',id),at);if(e.claims[key('create',id)]?.viaGoal)reverse(s,key('create',id),at);}
     e.seenGoals[fp]=true;
   }
   // 메인 퀘스트·스테이지를 삭제하면 생성 때 받은 경험치·코인을 되돌린다(같은 목표 재생성은 원래대로 추가 지급 없음).

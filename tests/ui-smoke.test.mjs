@@ -930,14 +930,15 @@ for(const field of ['lv','hlv'])test(`${field}: difficulty chips rerender the se
 });
 test('completion UI uses approved amounts, confirmation protects undo, manual goal completion is possible',async()=>{
   const h=await linkedUI();h.route('today');h.click('mcheck',{id:'tm'});await h.settle();
-  assert.doesNotMatch(h.nodes.get('toast').innerHTML,/XP|코인/);assert.ok(h.snapshot().economy.claims[JSON.stringify(['task','tm'])]?.xp>0||Object.values(h.snapshot().economy.claims).some(c=>c.active&&c.xp>0),'reward still granted');
-  const before=h.snapshot();h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'undo waits for the in-app confirmation');
-  assert.match(h.nodes.get('overlay').innerHTML,/완료를 취소할까요\?[\s\S]*완료 보상이 함께 회수돼요/);assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/XP|코인/);h.click('cfno');await h.settle();assert.deepEqual(h.snapshot(),before,'cancel keeps completion');
+  assert.match(h.nodes.get('toast').innerHTML,/완료했어요 · <b class="num">\+30 XP · \+\d+코인<\/b>/,'Q-B01: toast shows the amount actually granted');assert.ok(h.snapshot().economy.claims[JSON.stringify(['task','tm'])]?.xp===30,'reward granted');
+  const before=h.snapshot();h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'a re-tap right after completing is ignored (row held in place)');
+  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'undo waits for the in-app confirmation');
+  assert.match(h.nodes.get('overlay').innerHTML,/완료를 취소할까요\?[\s\S]*받은 보상 \+30 XP · \d+코인을 되돌려요/);h.click('cfno');await h.settle();assert.deepEqual(h.snapshot(),before,'cancel keeps completion');
   h.click('mcheck',{id:'tm'});h.click('cfok');await h.settle();assert.equal(h.snapshot().mine.tm.done,false);
-  assert.doesNotMatch(h.nodes.get('toast').innerHTML,/XP|코인/);
+  assert.match(h.nodes.get('toast').innerHTML,/완료를 취소했어요 · <span class="num">−30 XP · −\d+코인<\/span>/,'undo toast shows the exact amount taken back');
   h.click('project',{p:'main'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/활동일·주간 횟수 제한 없음|지금 완료 시|같은 목표는 평생 한 번만 지급/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/XP|코인/);
   h.click('pdone',{p:'main'});await h.settle();assert.notEqual(h.snapshot().projects.main.status,'done','open stage/missions block 달성');
-  h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
+  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
   h.click('pdone',{p:'main'});h.click('pdone',{p:'main'});await h.settle();
   assert.equal(h.snapshot().projects.main.status,'done');
   const claim=h.snapshot().economy.claims[JSON.stringify(['goal','main'])];assert.equal(claim.xp,200);assert.equal(claim.coins,100);
@@ -1107,7 +1108,7 @@ test('daily quest undo uses the in-app confirm sheet (browser confirm is never c
   const base=await profileUI(),saved=base.snapshot();saved.mine.qz={id:'qz',kind:'quest',name:'취소 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:1};
   const h=await profileUI(saved);h.route('today');h.context.confirm=()=>{throw new Error('native confirm used');};const q=saved.mine.qz;
   h.click('qcheck',{id:q.id});await h.settle();const k=Object.keys(h.snapshot().mine[q.id].done||{}).length;assert.ok(k>=1);
-  h.click('qcheck',{id:q.id});await h.settle();assert.match(h.nodes.get('overlay').innerHTML,/data-act="cfok"/);
+  await new Promise(r=>setTimeout(r,650));h.click('qcheck',{id:q.id});await h.settle();assert.match(h.nodes.get('overlay').innerHTML,/data-act="cfok"/);
   h.click('cfok');await h.settle();assert.equal(Object.keys(h.snapshot().mine[q.id].done||{}).length,k-1);
 });
 test('main and sub quests can be created as planned (시작 전) and toggled to in progress',async()=>{
@@ -1860,4 +1861,30 @@ test('trial edition hides ranking',async () => {
   const h = harness(), html = await readFile(root+'/dist/quest.html','utf8');
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
   assert.doesNotMatch(h.nodes.get('nav').innerHTML+h.nodes.get('app').innerHTML,/#rank|data-act="rk-/);
+});
+
+test('Q-B01: daily complete → undo returns exactly what was granted for every difficulty; a fast double tap completes only the tapped row',async()=>{
+  const base=await profileUI(),saved=base.snapshot();
+  for(const [i,lv] of ['tiny','easy','normal','hard','epic'].entries())saved.mine['qb'+i]={id:'qb'+i,kind:'quest',name:'난이도 '+lv,repeat:{type:'daily'},days:[],lv,active:true,done:{},createdAt:1};
+  const h=await profileUI(saved);h.route('today');
+  const bal=()=>{const e=h.snapshot().economy.events;return [e.reduce((n,x)=>n+x.xp,0),e.reduce((n,x)=>n+x.coins,0)];};
+  for(let i=0;i<5;i++){const s0=bal();
+    for(let rep=0;rep<3;rep++){
+      h.click('qcheck',{id:'qb'+i});await h.settle();const s1=bal();assert.ok(s1[0]>s0[0],'granted');
+      const m=h.nodes.get('toast').innerHTML.match(/\+(\d+) XP · \+(\d+)코인/);assert.ok(m,'toast has amounts');assert.deepEqual([+m[1],+m[2]],[s1[0]-s0[0],s1[1]-s0[1]],'toast = actual increase');
+      await new Promise(r=>setTimeout(r,650));h.click('qcheck',{id:'qb'+i});await h.settle();h.click('cfok');await h.settle();
+      assert.deepEqual(bal(),s0,`difficulty #${i}: undo restores the starting balance (round ${rep+1})`);}
+  }
+  h.click('qcheck',{id:'qb0'});await h.settle();h.click('qcheck',{id:'qb0'});h.click('qcheck',{id:'qb0'});await h.settle();
+  const done=Object.values(h.snapshot().mine).filter(q=>q.kind==='quest'&&Object.keys(q.done||{}).length).map(q=>q.id);
+  assert.deepEqual(done,['qb0'],'rapid taps toggle only the tapped quest once');
+});
+test('Q-B03: achieving an empty main quest shows the no-reward notice and pays nothing',async()=>{
+  const base=await profileUI(),saved=base.snapshot();saved.projects.eg={id:'eg',owner:base.snapshot().me||Object.keys(saved.profiles)[0],title:'빈 퀘스트',end:'2099-12-31',status:'active',start:'2026-01-01',createdAt:1};
+  const h=await profileUI(saved);
+  const xp0=h.snapshot().economy.events.reduce((n,x)=>n+x.xp,0);
+  h.click('pdone',{p:'eg'});h.click('pdone',{p:'eg'});await h.settle();
+  assert.equal(h.snapshot().projects.eg.status,'done');
+  assert.equal(h.snapshot().economy.events.reduce((n,x)=>n+x.xp,0),xp0,'no XP for an empty achievement');
+  assert.match(h.nodes.get('overlay').innerHTML,/보상 조건 전이라 보상은 없어요/);
 });

@@ -859,17 +859,17 @@ function viewToday(){
   const k = today();
   const hs = todayHabits();
   const items = hs.map(q => ({q, done:!!(q.done||{})[k], xp:HLV[lvKey(q.lv)].xp}));
-  const todo = items.filter(x => !x.done), done = items.filter(x => x.done), total = items.length;
-  const all = total > 0 && !todo.length;
+  const todo = items.filter(x => !x.done || held(x.q.id)), done = items.filter(x => x.done && !held(x.q.id)), total = items.length, nDone = items.filter(x => x.done).length;
+  const all = total > 0 && nDone === total;
   const tab = S.qTab === "sub" ? "main" : (S.qTab || "daily");
   let h = `<div class="seg" role="group" aria-label="퀘스트 종류"><button data-act="qtab" data-t="daily" aria-pressed="${tab==="daily"}">일일</button><button data-act="qtab" data-t="task" aria-pressed="${tab==="task"}">미션</button><button data-act="qtab" data-t="main" aria-pressed="${tab==="main"}">메인</button></div>`;
   if (tab === "main"){ S._noToday = true; try{ return h + mainTab(); } finally { S._noToday = false; } }
   if (tab === "sub"){ S._noToday = true; try{ return h + subTab(); } finally { S._noToday = false; } }
   if (tab === "task"){ S._noToday = true; try{ return h + taskTab({noUp:true, noNone:true}); } finally { S._noToday = false; } }
   h += `<section class="card today"><button class="iconbtn gear wd-cgear" data-act="hset" aria-label="일일 퀘스트 설정">${I.menu}</button>
-    <div class="ringwrap">${ring(done.length, total)}<b class="num">${done.length}/${total}</b></div>
+    <div class="ringwrap">${ring(nDone, total)}<b class="num">${nDone}/${total}</b></div>
     <div class="tinfo"><small>일일 퀘스트</small>
-      <h2>${restDays()[today()] && !all ? "🛡️ 오늘은 쉬는 날이에요" : all ? "일일 퀘스트 완료! 🎉" : total ? `${todo.length}개 남았어요` : "오늘의 일일 퀘스트"}</h2>
+      <h2>${restDays()[today()] && !all ? "🛡️ 오늘은 쉬는 날이에요" : all ? "일일 퀘스트 완료! 🎉" : total ? `${total - nDone}개 남았어요` : "오늘의 일일 퀘스트"}</h2>
 </div></section>`;
   const row = x => x.q ? habitRow(x.q) : taskRow(x.m);
   h += `<section class="card tight qlist" aria-label="일일 퀘스트">`;
@@ -2071,7 +2071,7 @@ function lhRow(q){ const done = !!(q.done || {})[today()], st = streakOf(q), nd 
 const habitChk = pid => { const n = isProj(S.projects[pid]) ? 0 : linkedHabits(pid).length; return n ? {label:`연결된 일일 퀘스트 ${n}개도 보관하기`, on:false} : null; };
 async function archiveLinked(pid){ for (const q of linkedHabits(pid)) await api.putMine(q.id, {...q, active:false}); }
 function doneProject(pid){ const p = S.projects[pid], sp = isProj(p); if (!p) return; { const L = goalLeft(p); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } }
-  run(() => api.putProject(pid, {...p, status:"done", doneAt:Date.now(), progress:goalProgress(p)}), r => { S.quietXp = true; if (sp) syncProgress(p.parentId); rewardSheet({emoji:"🏆", title:sp ? "스테이지 완료!" : "메인 퀘스트 달성!", desc:esc(p.title), pubPid:!sp && ranking && !TRIAL ? pid : null, share:{ref:{type:"project_done", id:pid, label:p.title, sub:sp}, title:sp ? "🔗 스테이지<br>완료!" : "🏆 메인 퀘스트<br>달성!"}}); }); }
+  run(() => api.putProject(pid, {...p, status:"done", doneAt:Date.now(), progress:goalProgress(p)}), r => { S.quietXp = true; if (sp) syncProgress(p.parentId); const gated = !(r && (r.xp || r.coins)) && (r && r.events || []).some(x => x.type === "gate"); rewardSheet({emoji:"🏆", title:sp ? "스테이지 완료!" : "메인 퀘스트 달성!", desc:esc(p.title) + (gated ? `<br><small class="rwgate">기록했어요 · 보상 조건 전이라 보상은 없어요</small>` : ""), xp:r && r.xp, g:r && r.coins, pubPid:!sp && ranking && !TRIAL ? pid : null, share:{ref:{type:"project_done", id:pid, label:p.title, sub:sp}, title:sp ? "🔗 스테이지<br>완료!" : "🏆 메인 퀘스트<br>달성!"}}); }); }
 /* 포기: 퀘스트(와 끝내지 않은 스테이지)는 '포기'로 보관, 끝내지 않은 미션은 정리. 끝낸 미션·스토리·수치 기록은 그대로 남는다. 보상 없음. */
 function cancelProject(pid){ const p = S.projects[pid]; if (!p) return; const sp = isProj(p), at = Date.now();
   const kids = sp ? [] : subsOf(pid).filter(x => x.status !== "done"), ids = [pid, ...kids.map(x => x.id)];
@@ -2770,7 +2770,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "archive"){ const qs = mineOf("quest").filter(q => q.active === false).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
     return sheetWrap(`보관한 일일 퀘스트${qs.length ? ` <span class="num" style="color:var(--accent)">${qs.length}</span>` : ""}`, "", qs.length ? `<div class="sheetlist">${qs.map(q => { const st = streakOf(q); return `<div class="row"><span class="t tap" data-act="hedit" data-id="${esc(q.id)}" role="button" tabindex="0"><b>${esc(q.name)}</b><small>${repeatLabel(q)} · 최장 ${st.best}${streakUnit(q)} · 총 ${st.total}회</small></span><button class="btn soft sm" data-act="unarch" data-id="${esc(q.id)}">보관 해제</button></div>`; }).join("")}</div>` : `<p class="empty-row" style="padding:4px 0 16px">보관한 일일 퀘스트가 없어요.<br>일일 퀘스트를 눌러 '보관'하면 여기로 옮겨져요.</p>`); }
   if (c.type === "reward-got") return sheetWrap("", "", `<div class="reward"><div class="big">${c.emoji}</div><h2 style="justify-content:center">${c.title}</h2><p class="desc" style="margin:0">${c.desc}</p>
-    <div class="gain">${c.g ? `<span>${c.g > 0 ? "+" : ""}${fmt(c.g)} 코인</span>` : ""}</div>
+    <div class="gain">${c.xp ? `<span class="num">${c.xp > 0 ? "+" : "−"}${fmt(Math.abs(c.xp))} XP</span>` : ""}${c.g ? `<span class="num">${c.g > 0 ? "+" : "−"}${fmt(Math.abs(c.g))} 코인</span>` : ""}</div>
     ${c.pubPid && S.projects[c.pubPid] ? `<div class="rwpub"><span class="t"><b>프로필에 공개</b><small>랭킹에서 내 프로필을 누른 사람이 볼 수 있어요</small></span>${sw("pub-done", !!S.projects[c.pubPid].pub, `data-id="${esc(c.pubPid)}" aria-label="프로필에 공개"`)}</div>` : ""}
     ${c.share ? `<button class="btn big full" data-act="share-after">커뮤니티에 공유하기</button><button class="link" style="margin-top:14px" data-act="sheet-close">다음에 할게요</button>` : `<button class="btn big full" data-act="sheet-close">확인</button>`}</div>`);
 }
@@ -2823,6 +2823,18 @@ const rewardSheet = o => openSheet({type:"reward-got", ...o});
 /* ================= toast / level up ================= */
 // In-app confirm (browser confirm() is blocked inside the hosted artifact viewer).
 const UNDO_ASK = {t:"완료를 취소할까요?", d:"완료 보상이 함께 회수돼요.", ok:"완료 취소"};
+/* Q-B01: 완료·취소는 항목 ID로만. 받은 만큼(원장 줄 그대로) 되돌리고, 알림 숫자는 실제 증감값. */
+const claimOf = (...p) => ((S.economy && S.economy.claims) || {})[JSON.stringify(p)];
+function undoAsk(...p){ const c = claimOf(...p), f = S.economy && S.economy.firstSource === JSON.stringify(p) && claimOf("first");
+  if (!c || !c.active) return UNDO_ASK; const coins = (c.coins || 0) + (f && f.active ? f.coins || 0 : 0);
+  return {t:"완료를 취소할까요?", d:c.xp || coins ? `받은 보상 +${fmt(c.xp || 0)} XP · ${fmt(coins)}코인을 되돌려요. 다시 완료하면 다시 받아요.` : "이 완료로 받은 보상은 없어요.", ok:"완료 취소"}; }
+const gainTxt = r => { const x = r && r.xp || 0, c = r && r.coins || 0; return x || c ? `${x < 0 ? "−" : "+"}${fmt(Math.abs(x))} XP · ${c < 0 ? "−" : "+"}${fmt(Math.abs(c))}코인` : ""; };
+function doneToast(on, r, label){ const g = gainTxt(r); toast(on ? (g ? `완료했어요 · <b class="num">${g}</b>` : `${label || "완료했어요"}`) : (g ? `완료를 취소했어요 · <span class="num">${g}</span>` : "완료를 취소했어요")); }
+/* 연타 막기: 방금 완료한 줄은 0.5초 제자리에 두고(목록에서 내려가지 않게), 그동안 같은 체크를 다시 눌러도 무시한다 */
+const held = id => !!(S.hold && S.hold[id] > Date.now());
+function chkGo(b, on, go){ const id = b && b.dataset && b.dataset.id; if (id && held(id)) return;
+  const end = () => {}; if (on && id){ S.hold = {...(S.hold || {}), [id]:Date.now() + 600}; setTimeout(() => schedule(), 650); }
+  go(end); }
 function ask(o, cb){ if (S.compose && (S.compose.type === "note" || S.compose.type === "diary")) preserveSheetDrafts(); S.parentSheet = S.compose && S.compose.type !== "confirm" ? S.compose : null; S.compose = {type:"confirm", t:esc(o.t), d:esc(o.d || ""), ok:esc(o.ok || "확인"), safe:!!o.safe, chk:o.check ? {label:esc(o.check.label), on:!!o.check.on} : null, cb}; renderSheet(); }
 function askAsync(text){ return new Promise(res => { let done = false; ask({t:text, ok:"확인"}, () => { done = true; res(true); }); const c0 = S.compose; const iv = setInterval(() => { if (S.compose !== c0 && !done){ clearInterval(iv); res(false); } else if (done) clearInterval(iv); }, 200); }); }
 let tt = 0;
@@ -3350,14 +3362,14 @@ document.addEventListener("click", e => {
       if (!text && !(p.imgs) && patch.value === undefined && !p.ref){ toast("내용을 넣어 주세요"); return; }
       patch.editedAt = Date.now();
       run(() => api.editPost(c.pid, patch), () => { delete S.drafts["ep-text"]; delete S.drafts["ep-val"]; closeSheet(); toast("스토리를 수정했어요"); }); return; }
-    case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const done = {...(q.done||{})}, k = today(), was = !!done[k];
-      if (was) delete done[k]; else done[k] = Date.now();
-      const go0 = () => run(() => api.putMine(id, {...S.mine[id], done}),r=>{if(!was)S.pop={id,at:Date.now()};const nx = was ? null : chainSort(todayHabits()).find(x => x.afterId === id && !(x.done||{})[k]);if (nx) toast(`다음 습관: <b>${esc(nx.name)}</b> <button class="btn xs" data-act="qcheck" data-id="${nx.id}">완료</button>`, 5000);});
-      if (was) ask(UNDO_ASK, go0); else go0(); return; }
+    case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const k = today(), was = !!(q.done||{})[k];
+      const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const done = {...(cur.done||{})}; if (!!done[k] !== was){ end(); return; } if (was) delete done[k]; else done[k] = Date.now();
+        run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};const nx = was ? null : chainSort(todayHabits()).find(x => x.afterId === id && !(x.done||{})[k]);if (nx) toast(`${gainTxt(r) ? `<span class="num">${gainTxt(r)}</span> · ` : ""}다음 습관: <b>${esc(nx.name)}</b> <button class="btn xs" data-act="qcheck" data-id="${nx.id}">완료</button>`, 5000);}).finally(end); };
+      if (was) ask(undoAsk("habit", id, k), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "shareq": { const q = S.mine[id]; if (!q) return; openCompose({ref:habitSnap(q), fixed:true, title:`🔥 ${esc(q.name)}<br>${streakOf(q).cur}일째 해냈어요`}); return; }
     case "mcheck": { const m = S.mine[id]; if (!m || !S.canWrite) return; const nd = !m.done;
-      const go0 = () => run(() => api.putMine(id, {...S.mine[id], done:nd, doneAt:nd ? Date.now() : null}), () => {if(nd)S.pop={id,at:Date.now()};if (m.projectId) syncProgress(m.projectId); });
-      if (!nd) ask(UNDO_ASK, go0); else go0(); return; }
+      const go0 = end => { const cur = S.mine[id]; if (!cur || !!cur.done === nd){ end(); return; } run(() => api.putMine(id, {...cur, done:nd, doneAt:nd ? Date.now() : null}), r => { doneToast(nd, r); if(nd)S.pop={id,at:Date.now()};if (m.projectId) syncProgress(m.projectId); }).finally(end); };
+      if (!nd) ask(undoAsk("task", id), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "sharem": { const m = S.mine[id], pj = m && S.projects[m.projectId]; if (!pj) return; openCompose({ref:{type:"mission", id:pj.id, label:pj.title, mission:m.name}, fixed:true, title:"✅ 미션 완료"}); return; }
     case "buy": { const r = S.mine[id], pr = priceOf(r); if ((MY ? MY.gold : 0) < pr) return;
       openSheet({type:"buyconf", id}); return; }
@@ -3432,7 +3444,9 @@ document.addEventListener("click", e => {
     case "hday": preserveSheetDrafts(); c.dayT = c.dayT || c.time || "09:00"; c._tk = "dayT"; c._tw = true; c._pp = null; renderSheet(); return;
     case "hrevert": preserveSheetDrafts(); c.dayT = null; if (TK(c) === "dayT") c._tw = false; renderSheet(); return;
     case "htoggle": { const q = S.mine[c.id]; run(() => api.putMine(c.id, {...q, active:q.active === false}), () => { closeSheet(); toast(q.active === false ? "보관을 해제했어요" : "보관했어요"); }); return; }
-    case "hcheckd": { e.stopPropagation(); const q = S.mine[id]; if (!q) return; const d = b.dataset.d; if (d !== today()){ toast("지난 날짜의 완료는 바꿀 수 없어요"); return; } const dn = {...(q.done||{})}; if (dn[d]) delete dn[d]; else dn[d] = Date.now(); run(() => api.putMine(id, {...q, done:dn}), () => { toast(dn[d] ? "완료했어요" : "완료를 취소했어요"); }); return; }
+    case "hcheckd": { e.stopPropagation(); const q = S.mine[id]; if (!q || !S.canWrite) return; const d = b.dataset.d; if (d !== today()){ toast("지난 날짜는 바꿀 수 없어요"); return; } const was = !!(q.done||{})[d];
+      const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const dn = {...(cur.done||{})}; if (!!dn[d] !== was){ end(); return; } if (was) delete dn[d]; else dn[d] = Date.now(); run(() => api.putMine(id, {...cur, done:dn}), r => doneToast(!was, r)).finally(end); };
+      if (was) ask(undoAsk("habit", id, d), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "hdel": { const hid = c.id; if (S.armed !== "hd"+hid){ arm("hd"+hid); renderSheet(); return; } S.armed = null; run(() => api.delMine(hid), () => { closeSheet(); toast("일일 퀘스트를 삭제했어요"); }); return; }
     case "submit-add": { const name = ($("#ad-name").value||"").trim(); if (!name){ toast("무엇을 할지 적어 주세요"); $("#ad-name").focus(); return; }
       const K = c.kind, nid0 = c.noteId, done0 = () => { ["ad-name","ad-end","pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); dumpDone(c); if (nid0) markNoteSent(nid0); };
@@ -3441,12 +3455,12 @@ document.addEventListener("click", e => {
       if (K === "daily"){ if (!c.rpt){ toast("반복을 골라 주세요"); return; } const rp = buildRepeat(c); if (needsDays(rp.type) && !rp.days.length){ toast("요일을 골라 주세요"); return; } if (!c.time){ toast("시간을 골라 주세요"); return; } if (dupQ(name)){ toast(DUPMSG); return; } run(() => api.putMine(uid8(), {kind:"quest", name, ...(c.noteId ? {noteId:c.noteId} : {}), ...readPlan(c, true), time:c.time, repeat:rp, days:rp.days||[], lv:c.hlv||"easy", area:c.area||[], projectId:c.projectId || null, active:true, done:{}, ...(c.noteId ? {noteId:c.noteId} : {}), createdAt:Date.now()}), () => { done0(); toast("🔥 일일 퀘스트를 만들었어요"); }); return; }
       if (K === "sub"){ if (!c.end){ toast("마감일을 골라 주세요"); return; } if (!c.parentId){ toast("메인 퀘스트를 골라 주세요"); return; } const mt = readMetric(c); if (mt === false) return; const pidN = uid8(), par = c.parentId, end = c.end || "";
         run(async () => { await api.putProject(pidN, {cover:await saveCover(c), owner:S.me, parentId:par, title:name, start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric:mt, progress:{done:0,total:0}, createdAt:Date.now()}); },
-          () => { done0(); syncProgress(par); toast("🔗 스테이지를 만들었어요"); openGoal(pidN); }); return; }
+          () => { done0(); syncProgress(par); toast("🔗 스테이지를 만들었어요 · 완료하면 +5코인"); openGoal(pidN); }); return; }
       if (!c.end){ toast("마감일을 골라 주세요"); return; }
       let metric = null; if (c.unit){ const s0 = parseNum(($("#pj-ms")||{}).value), t0 = parseNum(($("#pj-mt")||{}).value); if (s0 == null || t0 == null || s0 === t0){ toast("지금 숫자와 목표 숫자를 넣어 주세요"); return; } const unit = c.unit === "__c" ? (($("#pj-unit")||{}).value||"").trim() : c.unit; if (!unit){ toast("단위를 적어 주세요"); return; } metric = {unit, start:s0, target:t0}; }
       const pidN = uid8(), end = c.end || "";
       run(async () => { await api.putProject(pidN, {cover:await saveCover(c), owner:S.me, title:name, ...(c.noteId ? {noteId:c.noteId} : {}), start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric, progress:{done:0,total:0}, createdAt:Date.now()}); },
-        () => { done0(); toast("🎯 메인 퀘스트를 만들었어요"); openGoal(pidN); }); return; }
+        () => { done0(); toast("🎯 메인 퀘스트를 만들었어요 · 달성하면 +10코인"); openGoal(pidN); }); return; }
     case "tedit": { e.stopPropagation(); const m = S.mine[id]; if (!m || !S.canWrite) return; S.drafts["te-name"] = m.name; S.drafts["te-note"] = m.note || ""; openSheet({type:"tedit", id, area:areasOf(m).length ? areasOf(m) : (m.projectId ? areaUp(m.projectId).slice(0, 2) : []), place:m.place || "", time:m.time || "", etime:m.etime || "", lv:m.lv || "normal", due:m.period ? m.due : dueOf(m), period:m.period || "", projectId:m.projectId || null}); return; }
     case "submit-tedit": { const m = S.mine[c.id], name = ($("#te-name").value||"").trim(); if (!name){ toast("이름을 적어 주세요"); return; } if (!c.due){ toast("날짜를 골라 주세요"); return; } if (!c.time){ toast("시간을 골라 주세요"); return; }
       const old = m.projectId, nm = {...m, name, ...readPlan(c, false), note:($("#te-note").value||"").trim(), lv:c.lv, area:(c.area||[]).slice(0,2), projectId:c.projectId || null, due:c.due || "", time:c.due ? (c.time||"") : "", etime:c.due && c.time && c.etime > c.time ? c.etime : "", period:c.due ? (c.period||"") : "", today:false};
