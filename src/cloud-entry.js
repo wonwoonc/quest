@@ -6,12 +6,13 @@ import {createCloud, loadState, createSync, applyPrefs} from './cloud.js';
 import {createCommunity, mergeView, ownOnly} from './community.js';
 import {mountAuth} from './auth-screen.js';
 import {createRanking} from './ranking.js';
+import {createTelemetry} from './telemetry.js';
 
 const host = window, ls = host.localStorage, KEY = NAMESPACES.empty, PREF_KEY = KEY + ':preferences';
 const site = host.location.origin + host.location.pathname;
 const cloud = createCloud({fetch:host.fetch.bind(host), ls, site});
 const root = host.document.querySelector('#app');
-let auth = null, sync = null, app = null, comm = null, leaving = false;
+let auth = null, sync = null, app = null, comm = null, leaving = false, telemetry = null, entryEvent = '';
 
 function download(label, snapshot){
   try {
@@ -22,8 +23,8 @@ function download(label, snapshot){
   } catch { /* 내려받기를 막는 환경: 기록 선택은 그대로 진행 */ }
 }
 const actions = {
-  signIn:async (email, pw) => { await cloud.signIn(email, pw); await enter(); },
-  signUp:async (email, pw) => { const r = await cloud.signUp(email, pw); if (!r.confirm) await enter(); return r; },
+  signIn:async (email, pw) => { await cloud.signIn(email, pw); entryEvent = 'login_completed'; await enter(); },
+  signUp:async (email, pw) => { const r = await cloud.signUp(email, pw); if (!r.confirm){ entryEvent = 'signup_completed'; await enter(); } return r; },
   resend:email => cloud.resend(email),
   recover:email => cloud.recover(email),
   updatePassword:async pw => { await cloud.updatePassword(pw); await enter('비밀번호를 바꿨어요'); },
@@ -69,7 +70,7 @@ function saveBar(){
 function start(notice, st, view){
   if (auth){ auth.unmount(); auth = null; }
   bar = saveBar();
-  sync = createSync({cloud, ls, key:KEY, initial:st.text, at:st.at, onState:s => bar('rec', s), shape:ownOnly, onChange:text => { try { comm.change(JSON.parse(text)); } catch { /* 다음 저장 때 */ } }});
+  sync = createSync({cloud, ls, key:KEY, initial:st.text, at:st.at, onState:s => { if ((s === 'error' || s === 'offline') && telemetry) telemetry.track('save_failed', {src:'record', state:s}); bar('rec', s); }, shape:ownOnly, onChange:text => { try { comm.change(JSON.parse(text)); } catch { /* 다음 저장 때 */ } }});
   const leave = go => { leaving = true; go(); };
   const account = {
     email:cloud.user().email,
@@ -84,12 +85,15 @@ function start(notice, st, view){
     leave(() => host.location.reload());
   };
   const community = {
-    report:(type, id) => comm.report(type, id),
+    report:(type, id, reason) => comm.report(type, id, reason),
     accept:uid => comm.accept(uid), reject:uid => comm.reject(uid),
     refresh:() => refreshCommunity(true)
   };
   const ranking = createRanking({rest:cloud.rest, me:() => cloud.user().id});
-  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking});
+  telemetry = createTelemetry({rest:cloud.rest, me:() => cloud.user() && cloud.user().id, ls, route:() => host.location.hash, viewport:() => host.innerWidth});
+  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking, telemetry});
+  telemetry.track('app_open', {entry:entryEvent ? 'login' : 'direct'}); if (entryEvent) telemetry.track(entryEvent, {method:'email'}); entryEvent = '';
+  host.document.addEventListener('visibilitychange', () => { if (host.document.visibilityState === 'hidden') telemetry.flush(); });
   if (view) adoptView(view);
   if (notice) setTimeout(() => app.notify(notice), 300);
   host.addEventListener('beforeunload', e => { if (leaving || !(sync.pending() || comm.pending())) return; sync.flush(); comm.flush(); e.preventDefault(); e.returnValue = ''; });
@@ -129,7 +133,7 @@ async function refreshCommunity(force){
   if (hashed && hashed.error) return showAuth({view:'login', error:hashed.error});
   if (hashed && hashed.pending){
     showAuth({view:'loading', info:'메일 링크를 확인하고 있어요.'});
-    try { const type = await cloud.adopt(hashed.pending); if (type === 'recovery') return auth.set({view:'reset', busy:false}); return enter(type === 'signup' ? '이메일 인증을 마쳤어요. 환영해요!' : ''); }
+    try { const type = await cloud.adopt(hashed.pending); if (type === 'recovery') return auth.set({view:'reset', busy:false}); if (type === 'signup') entryEvent = 'signup_completed'; return enter(type === 'signup' ? '이메일 인증을 마쳤어요. 환영해요!' : ''); }
     catch (e) { return auth.set({view:'login', error:e.message, busy:false}); }
   }
   if (!cloud.user()) return showAuth({view:'login'});

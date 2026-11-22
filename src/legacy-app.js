@@ -1,8 +1,9 @@
 import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS} from './economy.js';
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL} from './legal.js';
+import {eventsFromLedger} from './telemetry.js';
 import {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} from './day-activities.js';
-export function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null}) {
+export function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null}) {
 const entryParams = new URLSearchParams(location.search || '');
 // UI routes only. These flags are not an authentication/session boundary.
 const requestedScreen = entryParams.get('screen') || document.documentElement.dataset.entryScreen;
@@ -3624,6 +3625,17 @@ if (hasProfile() && !LS.get("firstSeen", 0)) LS.set("firstSeen", Date.now());
 const bkDue = () => { const now = Date.now(), first = LS.get("firstSeen", 0), last = Math.max(LS.get("lastBackup", 0), LS.get("bkNudgeAt", 0));
   return TRIAL && hasProfile() && first && now - first >= 3 * DAY && now - last >= 14 * DAY && (Object.keys(S.mine).length > 0 || Object.keys(S.projects).length > 0); };
 api = runtime.createAPI({state:S, storage, id:uid8, now:Date.now, color:COLORS[0]});
+/* X-10: 배포판에서만 핵심 행동을 이벤트로 남긴다(장부 줄에서 금액을 그대로 가져온다). 글 본문·제목은 넣지 않는다. */
+if (telemetry){ const lvNow = () => levelOf(((S.economy && S.economy.events) || []).reduce((n, r) => n + (r.xp || 0), 0)).L;
+  for (const k of Object.keys(api)){ const f = api[k]; if (typeof f !== "function") continue;
+    api[k] = async (...args) => { const L0 = lvNow(), isNew = k === "putProject" && !S.projects[args[0]]; const r = await f(...args);
+      try { for (const [n, p] of eventsFromLedger(r && r.events, {L:L0}, {L:lvNow()})) telemetry.track(n, p);
+        if (isNew) telemetry.track("quest_created", {sub:!!(args[1] && args[1].parentId), has_metric:!!(args[1] && args[1].metric)});
+        else if (k === "addPost") telemetry.track("story_posted", {imgs:(args[1] || []).length, len:String((args[0] || {}).text || "").length, linked:!!(args[0] || {}).ref});
+        else if (k === "addReply") telemetry.track("reply_posted", {len:String(args[1] || "").length, nested:!!args[2]});
+        else if (k === "like" || k === "likeReply") telemetry.track("like_toggled", {target:k === "like" ? "post" : "reply", on:!!args[1]});
+        else if (k === "follow") telemetry.track("follow_toggled", {on:!!args[1]}); } catch (e) { /* 기록 실패가 앱 동작을 막지 않게 */ }
+      return r; }; } }
 MY = computeMine(); S.lastXp = MY.xp; S.lastLv = MY.L;
 applyTheme(); route(); schedule();
 if (!entryScreen && bkDue()){ LS.set("bkNudgeAt", Date.now()); openSheet({type:"bknudge"}); }

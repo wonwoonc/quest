@@ -156,3 +156,17 @@ test('Q-H04: a failed photo upload is reported; the story goes up without photos
   assert.ok(states.includes('photo-failed'), 'the failure is surfaced');
   assert.deepEqual(posted.map(p => [p.id, p.data.imgs]), [['t1', 0]], 'text story goes up without photos; photo-only story is not created');
 });
+test('X-10: telemetry keeps P0 events, strips text/email, dedupes by event_id and retries failed sends', async () => {
+  const {createTelemetry, eventsFromLedger, P0_EVENTS} = await import('../src/telemetry.js');
+  assert.equal(P0_EVENTS.length, 19);
+  const map = new Map(), ls = {getItem:k => map.get(k) ?? null, setItem:(k, v) => map.set(k, v)};
+  let fail = true; const sent = [];
+  const t = createTelemetry({rest:async (path, o) => { if (fail) throw new Error('down'); sent.push(...o.body); }, me:() => 'u1', ls, setTimer:() => 1});
+  t.track('story_posted', {len:12, imgs:1, text:'비밀 본문', email:'a@b.co', title:'목표'});
+  await t.flush(); assert.equal(t.pending(), 1, 'kept for retry');
+  fail = false; await t.flush(); assert.equal(t.pending(), 0);
+  assert.deepEqual(sent[0].props, {len:12, imgs:1}); assert.equal(sent[0].user_id, 'u1'); assert.match(sent[0].event_id, /^[0-9a-f-]{36}$/);
+  const ev = eventsFromLedger([{type:'issue', source:JSON.stringify(['task','m1']), xp:30, coins:30, seq:5}, {type:'reverse', source:JSON.stringify(['habit','q','2026-11-22']), xp:-10, coins:-10, seq:6}, {type:'spend', source:'x', xp:0, coins:-40, seq:7}], {L:3}, {L:4});
+  assert.deepEqual(ev.map(x => x[0]), ['mission_completed', 'daily_quest_uncompleted', 'shop_purchase_completed', 'level_up']);
+  assert.equal(ev[0][1].toast_xp_shown, ev[0][1].xp_delta);
+});

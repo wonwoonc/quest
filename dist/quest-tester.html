@@ -2218,7 +2218,7 @@ const {createAPI} = __require("runtime.js");
 const {startLegacyApp} = __require("legacy-app.js");
 const {installBackups} = __require("backups.js");
 
-function bootstrap({mode = 'empty', seed = null, host = window, driver = null, account = null, reload = null, community = null, ranking = null} = {}) {
+function bootstrap({mode = 'empty', seed = null, host = window, driver = null, account = null, reload = null, community = null, ranking = null, telemetry = null} = {}) {
   try {
     // Access can itself fail for file:// or disabled persistence. Do not pretend success.
     const storage = createStorage({driver:driver || host.localStorage, mode, onError:error => host.alert('로컬 저장 실패: '+error.message)});
@@ -2226,7 +2226,7 @@ function bootstrap({mode = 'empty', seed = null, host = window, driver = null, a
     const label = host.document.querySelector('#demo-label');
     // Release builds hide the dev banner; only the demo build shows it, as a sample-data notice.
     if (mode === 'demo' && label && host.document.documentElement.dataset.edition !== 'trial') { label.textContent = ' · 가상 데이터 데모'; if (label.parentNode) label.parentNode.hidden = false; }
-    const app = startLegacyApp({runtime:{createAPI}, storage, seed, account, community, ranking});
+    const app = startLegacyApp({runtime:{createAPI}, storage, seed, account, community, ranking, telemetry});
     installBackups({document:host.document, storage, getState:() => app.state,
       confirm:app.confirm || host.confirm.bind(host), alert:app.notify || host.alert.bind(host), reload:reload || (() => host.location.reload()), URL:host.URL, Blob:host.Blob,
       onExport:() => app.refresh && app.refresh(),
@@ -2837,8 +2837,9 @@ Object.assign(__exports,{NOTE_POOL,BASE_DRAWERS,NOTE_TPLS,userTpls,noteTpls,note
 const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS} = __require("economy.js");
 const {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} = __require("notes.js");
 const {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL} = __require("legal.js");
+const {eventsFromLedger} = __require("telemetry.js");
 const {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} = __require("day-activities.js");
-function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null}) {
+function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null}) {
 const entryParams = new URLSearchParams(location.search || '');
 // UI routes only. These flags are not an authentication/session boundary.
 const requestedScreen = entryParams.get('screen') || document.documentElement.dataset.entryScreen;
@@ -6460,6 +6461,17 @@ if (hasProfile() && !LS.get("firstSeen", 0)) LS.set("firstSeen", Date.now());
 const bkDue = () => { const now = Date.now(), first = LS.get("firstSeen", 0), last = Math.max(LS.get("lastBackup", 0), LS.get("bkNudgeAt", 0));
   return TRIAL && hasProfile() && first && now - first >= 3 * DAY && now - last >= 14 * DAY && (Object.keys(S.mine).length > 0 || Object.keys(S.projects).length > 0); };
 api = runtime.createAPI({state:S, storage, id:uid8, now:Date.now, color:COLORS[0]});
+/* X-10: 배포판에서만 핵심 행동을 이벤트로 남긴다(장부 줄에서 금액을 그대로 가져온다). 글 본문·제목은 넣지 않는다. */
+if (telemetry){ const lvNow = () => levelOf(((S.economy && S.economy.events) || []).reduce((n, r) => n + (r.xp || 0), 0)).L;
+  for (const k of Object.keys(api)){ const f = api[k]; if (typeof f !== "function") continue;
+    api[k] = async (...args) => { const L0 = lvNow(), isNew = k === "putProject" && !S.projects[args[0]]; const r = await f(...args);
+      try { for (const [n, p] of eventsFromLedger(r && r.events, {L:L0}, {L:lvNow()})) telemetry.track(n, p);
+        if (isNew) telemetry.track("quest_created", {sub:!!(args[1] && args[1].parentId), has_metric:!!(args[1] && args[1].metric)});
+        else if (k === "addPost") telemetry.track("story_posted", {imgs:(args[1] || []).length, len:String((args[0] || {}).text || "").length, linked:!!(args[0] || {}).ref});
+        else if (k === "addReply") telemetry.track("reply_posted", {len:String(args[1] || "").length, nested:!!args[2]});
+        else if (k === "like" || k === "likeReply") telemetry.track("like_toggled", {target:k === "like" ? "post" : "reply", on:!!args[1]});
+        else if (k === "follow") telemetry.track("follow_toggled", {on:!!args[1]}); } catch (e) { /* 기록 실패가 앱 동작을 막지 않게 */ }
+      return r; }; } }
 MY = computeMine(); S.lastXp = MY.xp; S.lastLv = MY.L;
 applyTheme(); route(); schedule();
 if (!entryScreen && bkDue()){ LS.set("bkNudgeAt", Date.now()); openSheet({type:"bknudge"}); }
@@ -6519,13 +6531,72 @@ const PRIVACY = [
   ["6. 이용자의 권리", `<p>이용자는 언제든 자신의 개인정보를 열람·정정·삭제하거나 처리 정지를 요구할 수 있어요. 대부분은 앱 설정에서 직접 할 수 있고, 그 밖의 요청은 문의하기로 보내 주면 지체 없이 처리해요. 설정의 데이터 내보내기로 내 기록을 파일로 받을 수도 있어요. 이 파일은 앱 기록의 백업이며, 법령상 열람·전송 요구에 대한 전체 개인정보와 다를 수 있습니다. 추가로 필요하면 문의하기로 요청해 주세요.</p>`],
   ["7. 파기 절차와 방법", `<p>보유 기간이 끝나거나 처리 목적을 달성한 정보는 지체 없이 파기해요. 전자 파일은 복구할 수 없는 방법으로 지우고, 서버 백업에 남은 사본도 백업 보관 주기가 지나면 함께 지워져요.</p>`],
   ["8. 안전성 확보 조치", `<ul><li>모든 통신은 암호화(HTTPS)해서 주고받아요</li><li>개인정보에 접근할 수 있는 사람을 최소한으로 제한해요</li><li>다른 이용자의 비공개 기록에 접근할 수 없도록 계정별 접근 권한을 설정해요</li><li>접속 기록을 보관하고 이상 접근을 점검해요</li></ul>`],
-  ["9. 자동 수집 장치", `<p>로그인 유지와 화면 설정, 기록 캐시를 위해 브라우저의 로컬 저장소·세션 저장소·기기 내 파일 저장소(IndexedDB)를 사용해요. 기록의 원본은 서버에 저장되고, 이 기기에는 로그인 상태와 설정·캐시가 남을 수 있어요. 자료실에 첨부한 파일은 첨부한 기기의 파일 저장소에 보관돼요. 브라우저 설정에서 거부할 수 있지만, 그러면 로그인이 유지되지 않을 수 있어요. 광고·행동 분석 도구는 사용하지 않아요. 글꼴 표시를 위해 외부 글꼴 서비스에 연결할 수 있어요. 사진을 생성형 AI 등 외부 서비스로 보내지 않아요.</p>`],
+  ["9. 자동 수집 장치", `<p>로그인 유지와 화면 설정, 기록 캐시를 위해 브라우저의 로컬 저장소·세션 저장소·기기 내 파일 저장소(IndexedDB)를 사용해요. 기록의 원본은 서버에 저장되고, 이 기기에는 로그인 상태와 설정·캐시가 남을 수 있어요. 자료실에 첨부한 파일은 첨부한 기기의 파일 저장소에 보관돼요. 브라우저 설정에서 거부할 수 있지만, 그러면 로그인이 유지되지 않을 수 있어요. 광고·행동 분석 도구는 사용하지 않아요. 다만 오류 확인과 서비스 개선을 위해 어떤 기능을 언제 썼는지(예: 미션 완료, 스토리 올림)를 운영자 서버에 기록해요. 이 기록에는 글 내용, 이메일, 비밀번호가 들어가지 않아요. 글꼴 표시를 위해 외부 글꼴 서비스에 연결할 수 있어요. 사진을 생성형 AI 등 외부 서비스로 보내지 않아요.</p>`],
   ["10. 개인정보 보호책임자", `<ul><li><b>책임자</b> (주)원운컴퍼니 개인정보 보호 담당 부서</li><li><b>연락처</b> wonwoonc10@gmail.com</li></ul>`],
   ["11. 권익 침해 구제", `<p>개인정보 침해로 상담이나 구제가 필요하면 아래 기관에 문의할 수 있어요.</p><ul><li>개인정보침해신고센터 (국번 없이) 118 · privacy.kisa.or.kr</li><li>개인정보분쟁조정위원회 1833-6972 · kopico.go.kr</li><li>대검찰청 (국번 없이) 1301</li><li>경찰청 (국번 없이) 182</li></ul>`],
   ["12. 방침의 변경", `<p>이 방침은 ${FROM} 시행해요. 내용이 바뀌면 시행 7일 전부터 서비스 안에 알려요.</p>`],
 ];
 
 Object.assign(__exports,{LEGAL_META,EFFECTIVE_LABEL,TERMS,PRIVACY});
+},
+"telemetry.js":function(__require,__exports){
+"use strict";
+/* X-10 이벤트 로깅(배포판 전용). 핵심 행동마다 한 줄씩 서버 events 테이블에 남긴다.
+ * - 날짜·주간 판정은 서버가 받은 시각(received_at)으로 한다. 기기 시각(client_ts)은 참고용.
+ * - event_id(UUID)로 중복을 막는다. 보내지 못한 줄은 이 기기에 잠시 모았다가 다시 보낸다.
+ * - 이메일·비밀번호·글 본문·제목은 넣지 않는다(글은 길이만). 광고·행동 분석 도구는 쓰지 않는다. */
+const P0_EVENTS = ['app_open', 'signup_completed', 'login_completed', 'onboarding_step_completed', 'quest_created', 'quest_progress_recorded', 'quest_achieved',
+  'mission_completed', 'mission_uncompleted', 'daily_quest_completed', 'daily_quest_uncompleted', 'day_closed', 'level_up', 'shop_purchase_completed',
+  'story_posted', 'reply_posted', 'like_toggled', 'follow_toggled', 'save_failed'];
+const BANNED = /^(text|body|title|name|email|password|pw|nick|bio|label|value_text)$/i;
+const clean = props => { const o = {}; for (const [k, v] of Object.entries(props || {})) { if (BANNED.test(k)) continue; if (v == null || ['number', 'boolean'].includes(typeof v)) o[k] = v; else if (typeof v === 'string') o[k] = v.slice(0, 64); } return o; };
+const uuid = () => (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+
+function createTelemetry({rest, me, ls, now = Date.now, version = '1.0', route = () => '', viewport = () => 0, setTimer = (f, ms) => setTimeout(f, ms)}) {
+  const QK = 'quest:events:queue', AK = 'quest:events:anon';
+  let queue = []; try { queue = JSON.parse(ls.getItem(QK) || '[]').slice(-200); } catch { queue = []; }
+  let anon = ''; try { anon = ls.getItem(AK) || ''; if (!anon) { anon = uuid(); ls.setItem(AK, anon); } } catch { anon = uuid(); }
+  let session = uuid(), last = now(), timer = null, sending = false;
+  const save = () => { try { ls.setItem(QK, JSON.stringify(queue.slice(-200))); } catch { /* 저장 공간 부족: 메모리에만 */ } };
+  function track(name, props = {}) {
+    if (!P0_EVENTS.includes(name) && !/^[a-z_]{3,40}$/.test(name)) return;
+    const t = now(); if (t - last > 30 * 60000) session = uuid(); last = t;
+    let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { tz = ''; }
+    queue.push({event_id:uuid(), event_name:name, anon_id:anon, session_id:session, client_ts:new Date(t).toISOString(), client_tz:tz, route:String(route() || '').slice(0, 40), app_version:version, viewport_w:viewport() || null, props:clean(props)});
+    save(); if (!timer) timer = setTimer(() => { timer = null; flush(); }, 3000);
+  }
+  async function flush() {
+    if (sending || !queue.length || !me()) return; sending = true;
+    const batch = queue.slice(0, 50);
+    try { await rest('/rest/v1/events?on_conflict=event_id', {method:'POST', body:batch.map(e => ({...e, user_id:me()})), prefer:'resolution=ignore-duplicates,return=minimal'});
+      const ids = new Set(batch.map(e => e.event_id)); queue = queue.filter(e => !ids.has(e.event_id)); save(); }
+    catch { /* 다음에 다시: 같은 event_id라 두 번 들어가지 않는다 */ }
+    finally { sending = false; }
+    if (queue.length && batch.length === 50) flush();
+  }
+  return {track, flush, pending:() => queue.length};
+}
+
+/* 앱 동작 결과(장부 줄)에서 핵심 이벤트를 뽑는다. 금액은 장부 값 그대로(토스트에 보인 값과 같다). */
+function eventsFromLedger(rows, before = {}, after = {}) {
+  const out = [];
+  for (const r of rows || []) {
+    let k = []; try { k = JSON.parse(r.source); } catch { k = [r.source]; }
+    const kind = Array.isArray(k) ? k[0] : k, on = r.type === 'issue' || r.type === 'restore', off = r.type === 'reverse';
+    const amt = {xp_delta:r.xp || 0, coin_delta:r.coins || 0, seq:r.seq};
+    if (kind === 'task' && (on || off)) out.push([on ? 'mission_completed' : 'mission_uncompleted', {...amt, toast_xp_shown:r.xp || 0}]);
+    else if (kind === 'habit' && (on || off)) out.push([on ? 'daily_quest_completed' : 'daily_quest_uncompleted', {...amt, kst_day:k[2]}]);
+    else if (kind === 'goal' && on) out.push(['quest_achieved', {...amt, sub:r.kind === 'subDone'}]);
+    else if (kind === 'guide' && on) out.push(['onboarding_step_completed', {...amt, step:k[1]}]);
+    else if (r.type === 'spend') out.push(['shop_purchase_completed', {coin_delta:r.coins || 0, seq:r.seq}]);
+    else if (r.type === 'gate') out.push(['quest_achieved', {xp_delta:0, coin_delta:0, rule:'gate_failed'}]);
+    else if (r.type === 'metric') out.push(['quest_progress_recorded', {seq:r.seq}]);
+  }
+  if (after.L > (before.L || 0)) out.push(['level_up', {level_after:after.L, level_before:before.L || 0}]);
+  return out;
+}
+
+Object.assign(__exports,{P0_EVENTS,createTelemetry,eventsFromLedger});
 },
 "day-activities.js":function(__require,__exports){
 "use strict";
