@@ -34,15 +34,10 @@ let api = null, MY = null;
 const LS = storage.preferences;
 /* 테스트판(전자책 독자용 체험판, <html data-edition="trial">): 혼자 쓰는 로컬 저장이라 커뮤니티·신고·소식 알림은 숨기고,
    개발용 문구 대신 체험판 안내를 보여 준다. 본판(출시판 1.0)과 데모는 이 분기와 무관하다. */
-const APP_VERSION = "1.0", APP_BUILD = "__BUILD__"; /* X-20 출시판 빌드가 커밋·날짜로 바꿔 넣는다 */
-const verLabel = () => APP_VERSION + (APP_BUILD.startsWith("__") ? "" : ` (${APP_BUILD})`);
+const APP_VERSION = "1.0";
 const TRIAL = document.documentElement.dataset.edition === "trial" && storage.mode !== "demo";
 S.qTab = LS.get("qTab", "daily");
 let actSeen = LS.get("actSeen", 0);
-/* Q-L02: 알림은 연 것만 읽음. 화면을 열기만 해서는 모두 읽음이 되지 않고, [모두 읽음]으로 한 번에 */
-let actRead = new Set((() => { const v = LS.get("actRead", []); return Array.isArray(v) ? v : []; })());
-const actKey = x => `${x.type}:${x.who}:${x.at}`, actUnread = x => x.at > actSeen && !actRead.has(actKey(x));
-const actMark = k => { if (!k || actRead.has(k)) return; actRead.add(k); LS.set("actRead", [...actRead].slice(-300)); };
 S.feedSeen = LS.get("feedSeen", 0); LS.set("feedSeen", Date.now());
 
 /* ================= helpers ================= */
@@ -455,9 +450,7 @@ function IX(){ if (IXC) return IXC; const rb = new Map(), vb = new Map();
   return IXC = {rb, vb}; }
 const valHist = id => IX().vb.get(id) || [];
 const valLatest = id => { const h = valHist(id); return h.length ? h[h.length-1] : undefined; };
-const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && (!hiddenHit(r.text) || (S.showHid && S.showHid[pid]))));
-/* Q-L09 숨길 단어에 걸린 답글 수(차단한 사람 글 제외) */
-const hiddenRepN = pid => (IX().rb.get(pid) || []).filter(r => r.author !== S.me && !isBlocked(r.author) && hiddenHit(r.text)).length;
+const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && !hiddenHit(r.text)));
 const feedSorted = () => Object.values(S.feed).filter(canSee).sort((a,b) => b.createdAt - a.createdAt);
 function applyTheme(){ const t = LS.get("theme", "system"), el = document.documentElement; if (t === "system") el.removeAttribute("data-theme"); else el.setAttribute("data-theme", t); }
 function goalProgress(p){
@@ -553,7 +546,7 @@ try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
   const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
   const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
-  const n = activityItems().filter(actUnread).length + followReqs().filter(x => !(x.at <= actSeen)).length;
+  const n = activityItems().filter(x => x.at > actSeen).length + followReqs().filter(x => !(x.at <= actSeen)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
     ${S.me && !TRIAL && v !== "settings" ? `<button class="iconbtn" data-act="go" data-v="activity" aria-label="알림"${v === "activity" ? ' aria-current="page"' : ""}>${I.bell}${n ? `<span class="dot num">${n>99?"99+":n}</span>` : ""}</button>` : ""}
     ${hasProfile() && v !== "settings" ? `<a class="iconbtn" href="#me" aria-label="프로필"${isMine() ? ' aria-current="page"' : ""}>${PROFILE_SVG}</a>` : ""}`);
@@ -578,12 +571,12 @@ const MENU_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 function renderNav(){
   const v = S.view.name, cur = c => c ? 'aria-current="page"' : "", order = navOrder();
   // 휴대폰 하단: 앞의 두 메뉴 · 스토리 쓰기(+) · 다음 두 메뉴. PC 사이드바에서는 +를 숨긴다.
-  const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="새로 만들기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
+  const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="스토리 쓰기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
   const bar = order.slice(0, NAV_BAR), list = bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
   // PC 사이드바 맨 위: 쓰기 버튼(스토리 · 브레인 덤프). 휴대폰에서는 하단 + 버튼을 쓰므로 숨긴다.
-  const pcw = hasProfile() && S.canWrite ? `<a href="#write" class="pcwr" aria-label="새로 만들기" ${cur(v === "write")}>${PLUS_SVG}<span>새로 만들기</span></a>` : "";
-  setHtml($("#nav"), `${pcw}${list.map(h => { const [l, svg, on] = NAV[h], bi = bar.indexOf(h); return (bi === 2 ? write : "") + `<a href="${h}"${bi < 0 ? ' class="nm"' : ""} aria-label="${l}" ${cur(on(v))}>${svg}<span>${h === "#dash" ? `<i class="nl-d">${l}</i><i class="nl-m">홈</i>` : l}</span></a>`; }).join("")}
+  const pcw = hasProfile() && S.canWrite ? `<a href="#write" class="pcwr" aria-label="남기기" ${cur(v === "write")}>${PLUS_SVG}<span>남기기</span></a>` : "";
+  setHtml($("#nav"), `${pcw}${list.map(h => { const [l, svg, on] = NAV[h], bi = bar.indexOf(h); return (bi === 2 ? write : "") + `<a href="${h}"${bi < 0 ? ' class="nm"' : ""} aria-label="${l}" ${cur(on(v))}>${svg}<span>${l}</span></a>`; }).join("")}
     <a href="#settings" class="nset" aria-label="설정" ${cur(v === "settings")}>${I.gear}<span>설정</span></a>
     <button class="navtog" data-act="navtog" aria-label="${S.navMini ? "사이드바 펼치기" : "사이드바 접기"}" title="${S.navMini ? "펼치기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="${S.navMini ? "M13.5 10l2 2-2 2" : "M16 10l-2 2 2 2"}" stroke-linecap="round"/></svg></button>`);
   document.body.classList.toggle("navmini", !!S.navMini);
@@ -624,7 +617,7 @@ function renderReplyBar(){
   const to = S.replyTo && S.replies[S.replyTo], who = to ? to.author : p.author;
   const old = $("#rb-text"), typed = old ? old.value : (S.drafts["rb-text"] || "");
   const changed = setHtml($("#replybar"), `<div class="replybar"><div class="rbbox">${to ? `<div class="rbto"><span>${esc(nameOf(who))}님에게 답글</span><button type="button" data-act="rbto-x" aria-label="답글 대상 취소">취소</button></div>` : ""}
-    <div class="rbrow">${av(S.me, 30, false)}<textarea id="rb-text" rows="1" maxlength="500" placeholder="${who === S.me ? "답글 남기기…" : esc(nameOf(who)) + "님에게 답글 남기기…"}${WEB.matches ? " · Ctrl+Enter로 보내기" : ""}" aria-label="답글 입력"></textarea>
+    <div class="rbrow">${av(S.me, 30, false)}<textarea id="rb-text" rows="1" maxlength="500" placeholder="${who === S.me ? "답글 남기기…" : esc(nameOf(who)) + "님에게 답글 남기기…"}" aria-label="답글 입력"></textarea>
     <button type="button" class="rbsend" data-act="send-reply" data-p="${p.id}" aria-label="답글 보내기" disabled>${SEND_SVG}</button></div></div></div>`);
   if (changed){ const t = $("#rb-text"); if (t){ t.value = typed; rbFit(t); } }
 }
@@ -856,7 +849,7 @@ function viewStats(gains = null){
   const tiles = [["레벨", `Lv${s.L}`], ["총 경험치", `${fmt(s.xp)} XP`], ["보유 코인", `🪙 ${fmt(s.gold)}`]];
   return `<section class="card stprof"><div class="stpf">${av(S.me, 120, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
       <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
-      <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div>${gains ? "" : `<button class="link xpg" data-act="sheet" data-k="xpguide">XP 받는 방법</button>`}</div>
+      <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
     <div class="sttiles">${tiles.map(([l, v]) => `<div><small>${l}</small><b class="num">${v}</b></div>`).join("")}</div></section>
     <section class="card stcard2"><div class="ch"><h2>능력치</h2></div>${statCard(gains)}</section>`;
@@ -903,7 +896,7 @@ function viewToday(){
   if (tab === "main"){ S._noToday = true; try{ return h + mainTab(); } finally { S._noToday = false; } }
   if (tab === "sub"){ S._noToday = true; try{ return h + subTab(); } finally { S._noToday = false; } }
   if (tab === "task"){ S._noToday = true; try{ return h + taskTab({noUp:true, noNone:true}); } finally { S._noToday = false; } }
-  h += `<section class="card today"><button class="iconbtn gear wd-cgear" data-act="hset" aria-label="일일 퀘스트 설정"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
+  h += `<section class="card today"><button class="iconbtn gear wd-cgear" data-act="hset" aria-label="일일 퀘스트 설정">${I.menu}</button>
     <div class="ringwrap">${ring(nDone, total)}<b class="num">${nDone}/${total}</b></div>
     <div class="tinfo"><small>일일 퀘스트</small>
       <h2>${restDays()[today()] && !all ? "🛡️ 오늘은 쉬는 날이에요" : all ? "일일 퀘스트 완료! 🎉" : total ? `${total - nDone}개 남았어요` : "오늘의 일일 퀘스트"}</h2>
@@ -1650,13 +1643,6 @@ document.addEventListener("paste", e => { if (!LP) return; if (crossSel()) cross
   const nb = lines.filter((l, k) => l.trim() || k < lines.length - 1).map(parse); const cur = LP.blocks[i];
   if (cur && !bkText(cur).trim() && cur.t === "p"){ LP.blocks.splice(i, 1, ...nb); } else LP.blocks.splice(i + 1, 0, ...nb);
   bkRedraw(nb[nb.length - 1].id); bkSave(); }, true);
-document.addEventListener("click", e => { const r = e.target && e.target.closest && e.target.closest("[data-ak]"); if (r) actMark(r.dataset.ak); }, true);
-/* Q-L17 Enter 규칙: 창 안 한 줄 칸(이름·숫자)은 Enter로 저장, 여러 줄 칸은 줄바꿈이고 Ctrl/⌘+Enter로 보내기. 한글 조합 중 Enter는 무시 */
-document.addEventListener("keydown", e => { if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return; const t = e.target; if (!t || !t.closest) return;
-  const mod = e.ctrlKey || e.metaKey, sh = t.closest("#overlay .sheet"), rb = t.id === "rb-text";
-  if (rb){ if (mod){ e.preventDefault(); const sb = document.querySelector('#replybar [data-act="send-reply"]'); if (sb && !sb.disabled) sb.click(); } return; }
-  if (!sh) return; const one = t.tagName === "INPUT" && /^(text|number|search|url|email|)$/.test(t.type || "") && !t.classList.contains("twinput") && !t.classList.contains("tw-edit") && !t.closest("form");
-  if (!one && !(mod && t.tagName === "TEXTAREA")) return; const go = sh.querySelector('[data-act^="submit-"]:not([disabled])'); if (!go) return; e.preventDefault(); go.click(); });
 /* Q-M13: 한도보다 긴 글을 붙여 넣으면 잘렸다고 알린다 */
 document.addEventListener("paste", e => { const t = e.target; if (!t || !t.dataset || !t.dataset.cnt) return; const mx = +t.dataset.cnt, txt = (e.clipboardData && e.clipboardData.getData("text")) || "", cur = t.value || "", sel = (t.selectionEnd || 0) - (t.selectionStart || 0);
   if ([...cur].length - sel + [...txt].length > mx) setTimeout(() => toast(`${t.id === "ep-bio" ? "소개" : "닉네임"}은 ${mx}자까지 쓸 수 있어요.`), 0); });
@@ -1913,15 +1899,13 @@ const sw = (act, on0, extra = "") => `<button class="sw ${on0 ? "on" : ""}" data
 /* 본판 설정: 계정 · 화면 · 알림 · 개인정보 보호 · 데이터 · 정보, 맨 아래 회원 탈퇴. */
 const notifSection = st => `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b><small>${d}</small></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
 /* Q-M24: 펼치면 0명일 때도 빈 상태를 보인다 */
-/* Q-L23 화면 공유·캡처에 이메일 전체가 찍히지 않게: ab***@g***.com, [보기]로 3초만 전체 */
-const maskEmail = e => { const m = /^([^@]*)@([^.]*)(\..*)?$/.exec(String(e || "")); if (!m) return "로그인한 계정"; return `${m[1].slice(0, 2)}***@${m[2].slice(0, 1)}***${m[3] || ""}`; };
 const blkRows = st => st.blocked.length ? st.blocked.map(u => `<div class="row nested">${av(u, 36, false)}<span class="t"><b>${esc(nameOf(u))}</b></span><button class="btn sec xs" data-act="unblock" data-u="${esc(u)}">차단 해제</button></div>`).join("") : `<p class="empty-row nested">차단한 계정이 없어요</p>`;
 const LOCK = `<svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 const privacySection = (st, me) => `<p class="sect3">개인정보 보호</p><section class="card tight">
     <div class="row"><span class="t"><b>계정 비공개</b><small>${community ? "내가 수락한 팔로워만 내 스토리를 볼 수 있어요" : "팔로워만 내 스토리를 볼 수 있어요"}</small></span>${sw("setpriv", !!me.private)}</div>
     <button class="row" data-act="toggle" data-k="blk" aria-expanded="${!!S.openBlk}"><span class="t"><b>차단한 계정</b><small>${st.blocked.length ? `${st.blocked.length}명` : "없음"}</small></span><span class="chev2 ${S.openBlk?"open":""}">${I.chev}</span></button>
     ${S.openBlk ? blkRows(st) : ""}
-    <div class="row" style="flex-wrap:wrap"><span class="t"><b>숨길 단어</b><small>이 단어가 들어간 답글을 가려요. 스토리 본문은 가리지 않아요.</small></span></div>
+    <div class="row" style="flex-wrap:wrap"><span class="t"><b>숨길 단어</b><small>이 단어가 들어간 답글은 보이지 않아요</small></span></div>
     <form class="addline" data-form="hide" style="padding-top:0"><input type="text" id="set-hide" placeholder="단어 입력 후 추가" value="${D("set-hide")}" aria-label="숨길 단어"><button class="btn sm sec" type="submit">추가</button></form>
     ${st.hidden.length ? `<div class="chips" style="padding:0 20px 14px">${st.hidden.map((w,i) => `<button class="chip" data-act="unhide" data-i="${i}">${esc(w)} ✕</button>`).join("")}</div>` : ""}</section>`;
 function viewSettings(){
@@ -1929,21 +1913,21 @@ function viewSettings(){
   if (TRIAL) return viewSettingsTrial();
   const th = LS.get("theme", "system"), contact = safeUrl(LEGAL_META.contactUrl), st = getSet(), me = prof(S.me);
   let h = `<p class="sect3">계정</p><section class="card tight">
-    ${account ? `<div class="row"><span class="t"><b class="num">${esc(S.showEmail ? (account.email || "로그인한 계정") : maskEmail(account.email))}</b><small>이메일로 로그인 중 · 기록이 계정에 저장돼요</small></span>${account.email ? `<button class="btn sec sm" data-act="email-show" aria-pressed="${!!S.showEmail}">${S.showEmail ? "숨기기" : "보기"}</button>` : ""}</div>` : ""}
+    ${account ? `<div class="row"><span class="t"><b>${esc(account.email || "로그인한 계정")}</b><small>이메일로 로그인 중 · 기록이 계정에 저장돼요</small></span></div>` : ""}
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b><small>닉네임 · 소개 · 프로필 사진</small></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b></span>${I.chev}</button>` : ""}</section>`;
-  h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","기기 설정 따르기"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
-    <button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>하단 메뉴: ${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
+  h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
+    <button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
   h += notifSection(st) + privacySection(st, me);
   /* Q-M25: 데이터 카드에는 저장·불러오기만. 삭제·탈퇴는 맨 아래 따로(위험 구역) */
   h += `<p class="sect3 setgap">데이터</p><section class="card tight">
     <button class="row" data-act="bkexp-ask"><span class="t"><b>기록 파일로 저장</b><small>내 기기에 백업 파일로 저장해요</small></span>${I.chev}</button>
     <button class="row" data-act="bkimp"><span class="t"><b>파일에서 기록 불러오기</b><small>${account ? "계정의 기록이 파일 내용으로 바뀌어요" : "지금 기록이 파일 내용으로 바뀌어요"}</small></span>${I.chev}</button></section>`;
-  h += `<p class="sect3">정보</p><section class="card tight"><div class="row"><span class="t"><b>앱 버전</b><small>${verLabel()}</small></span></div>
+  h += `<p class="sect3">정보</p><section class="card tight"><div class="row"><span class="t"><b>앱 버전</b><small>${APP_VERSION}</small></span></div>
     <button class="row" data-act="sheet" data-k="terms"><span class="t"><b>이용약관</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="privacy"><span class="t"><b>개인정보 처리방침</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="policy"><span class="t"><b>커뮤니티 운영정책</b><small>올리면 안 되는 내용과 신고 처리</small></span>${I.chev}</button>
     <button class="row" data-act="sheet" data-k="help"><span class="t"><b>도움말</b><small>퀘스트·스테이지·미션·일일 퀘스트 관계와 자주 묻는 질문</small></span>${I.chev}</button><button class="row" data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기</b></span>${I.chev}</button>
     ${contact ? `<a class="row" href="${esc(contact)}" target="_blank" rel="noopener noreferrer"><span class="t"><b>문의하기</b><small>카카오톡 오픈채팅</small></span>${I.chev}</a>` : `<a class="row" href="mailto:${esc(LEGAL_META.email)}"><span class="t"><b>문의하기</b><small>${esc(LEGAL_META.email)}</small></span>${I.chev}</a>`}
-    <button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b><small>사용한 글꼴·아이콘의 라이선스</small></span>${I.chev}</button></section>`;
+    <button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b><small>폰트 · 아이콘 출처</small></span>${I.chev}</button></section>`;
   h += `<p class="sect3 setgap danger-h">데이터 삭제</p><section class="card tight dangerzone"><p class="dzdesc">기록을 지우거나 계정을 삭제해요. 이 두 가지는 달라요.</p>
     <button class="row" data-act="bkreset-ask"><span class="t"><b class="warn-t">기록 전체 삭제</b><small>퀘스트·저널 등 기록만 지워요. 로그인 계정은 그대로예요.</small></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-delete"><span class="t"><b class="warn-t">회원 탈퇴</b><small>계정과 서버에 저장된 기록을 삭제하고 서비스를 더 이상 이용하지 않아요.</small></span>${I.chev}</button>` : ""}</section>`;
@@ -1956,22 +1940,22 @@ function viewSettingsTrial(){
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b><small>닉네임 · 소개 · 프로필 사진</small></span>${I.chev}</button>
     </section>`;
   if (!TRIAL) h += `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b><small>${d}</small></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
-  h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>하단 메뉴: ${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
-  h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","기기 설정 따르기"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></section>`;
+  h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
+  h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></section>`;
   if (!TRIAL) h += `<p class="sect3">개인정보 보호</p><section class="card tight">
     <button class="row" data-act="toggle" data-k="blk" aria-expanded="${!!S.openBlk}"><span class="t"><b>차단한 계정</b><small>${st.blocked.length ? `${st.blocked.length}명` : "없음"}</small></span><span class="chev2 ${S.openBlk?"open":""}">${I.chev}</span></button>
     ${S.openBlk ? blkRows(st) : ""}
-    <div class="row" style="flex-wrap:wrap"><span class="t"><b>숨길 단어</b><small>이 단어가 들어간 답글을 가려요. 스토리 본문은 가리지 않아요.</small></span></div>
+    <div class="row" style="flex-wrap:wrap"><span class="t"><b>숨길 단어</b><small>이 단어가 들어간 답글은 보이지 않아요</small></span></div>
     <form class="addline" data-form="hide" style="padding-top:0"><input type="text" id="set-hide" placeholder="단어 입력 후 추가" value="${D("set-hide")}" aria-label="숨길 단어"><button class="btn sm sec" type="submit">추가</button></form>
     ${st.hidden.length ? `<div class="chips" style="padding:0 20px 14px">${st.hidden.map((w,i) => `<button class="chip" data-act="unhide" data-i="${i}">${esc(w)} ✕</button>`).join("")}</div>` : ""}</section>`;
-  if (account) h += `<p class="sect3">로그인</p><section class="card tight"><div class="row"><span class="t"><b class="num">${esc(maskEmail(account.email))}</b><small>이메일 계정 · 기록이 계정에 저장돼요</small></span></div>
+  if (account) h += `<p class="sect3">로그인</p><section class="card tight"><div class="row"><span class="t"><b>${esc(account.email || "로그인한 계정")}</b><small>이메일 계정 · 기록이 계정에 저장돼요</small></span></div>
     <button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b><small>이 기기에서 로그아웃하고 기기의 기록 사본을 지워요</small></span>${I.chev}</button>
     <button class="row" data-act="acct-delete"><span class="t"><b class="warn-t">회원 탈퇴</b><small>계정과 서버의 모든 기록을 지워요</small></span>${I.chev}</button></section>`;
   h += `<p class="sect3">데이터</p><section class="card tight">
     <button class="row" data-act="bkexp"><span class="t"><b>백업 내보내기</b><small>${!TRIAL ? "지금까지 기록을 JSON 파일로 저장" : LS.get("lastBackup", 0) ? `마지막 백업 ${fmtD(koreaDate(LS.get("lastBackup", 0)))}` : "아직 백업한 적이 없어요"}</small></span>${I.chev}</button>
     <button class="row" data-act="bkimp"><span class="t"><b>백업 불러오기</b><small>저장한 JSON 파일로 복원</small></span>${I.chev}</button>
     <button class="row" data-act="bkreset"><span class="t"><b>전체 초기화</b><small>모든 기록을 지우고 처음부터</small></span>${I.chev}</button></section>`;
-  h += `<p class="sect3">정보</p><section class="card tight">${TRIAL ? `<div class="row"><span class="t"><b>체험판</b><small>기록은 이 기기의 이 브라우저에만 저장돼요</small></span></div>` : `<div class="row"><span class="t"><b>저장 위치</b><small>${account ? "계정에 저장돼 여러 기기에서 이어서 쓸 수 있어요" : "기록은 이 기기의 이 브라우저에만 저장돼요"}</small></span></div>`}<div class="row"><span class="t"><b>앱 버전</b><small>${verLabel()}</small></span></div>${TRIAL ? "" : `<button class="row" data-act="sheet" data-k="terms"><span class="t"><b>이용약관</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="privacy"><span class="t"><b>개인정보 처리방침</b></span>${I.chev}</button>${safeUrl(LEGAL_META.contactUrl) ? `<a class="row" href="${esc(safeUrl(LEGAL_META.contactUrl))}" target="_blank" rel="noopener noreferrer"><span class="t"><b>문의하기</b><small>카카오톡 오픈채팅</small></span>${I.chev}</a>` : `<div class="row"><span class="t"><b>문의하기</b><small>카카오톡 오픈채팅 · 준비 중</small></span></div>`}`}<button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b><small>사용한 글꼴·아이콘의 라이선스</small></span>${I.chev}</button></section>`;
+  h += `<p class="sect3">정보</p><section class="card tight">${TRIAL ? `<div class="row"><span class="t"><b>체험판</b><small>기록은 이 기기의 이 브라우저에만 저장돼요</small></span></div>` : `<div class="row"><span class="t"><b>저장 위치</b><small>${account ? "계정에 저장돼 여러 기기에서 이어서 쓸 수 있어요" : "기록은 이 기기의 이 브라우저에만 저장돼요"}</small></span></div>`}<div class="row"><span class="t"><b>앱 버전</b><small>${APP_VERSION}</small></span></div>${TRIAL ? "" : `<button class="row" data-act="sheet" data-k="terms"><span class="t"><b>이용약관</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="privacy"><span class="t"><b>개인정보 처리방침</b></span>${I.chev}</button>${safeUrl(LEGAL_META.contactUrl) ? `<a class="row" href="${esc(safeUrl(LEGAL_META.contactUrl))}" target="_blank" rel="noopener noreferrer"><span class="t"><b>문의하기</b><small>카카오톡 오픈채팅</small></span>${I.chev}</a>` : `<div class="row"><span class="t"><b>문의하기</b><small>카카오톡 오픈채팅 · 준비 중</small></span></div>`}`}<button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b><small>폰트 · 아이콘 출처</small></span>${I.chev}</button></section>`;
   return h;
 }
 
@@ -2010,11 +1994,9 @@ function viewShop(){
   const tab=["do","get","log"].includes(S.shopTab)?S.shopTab:"do";
   h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${RTABS.map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   if(tab==="log")return h+shopLog();
-  /* Q-L06 빈 탭 안내 */
-  if (!mineOf('reward').some(r=>rType(r)===tab)) h+=`<section class="card empty"><strong>${tab==="get" ? "갖고 싶은 물건을 보상으로 걸어 보세요" : "하고 싶은 일을 보상으로 걸어 보세요"}</strong>${tab==="get" ? "예: 새 운동화, 읽고 싶은 책" : "예: 좋아하는 카페 디저트, 영화 한 편"}</section>`;
   h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
-    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><small>${fmt(priceOf(r))}코인${once ? "" : ` <em class="rrep">여러 번</em>`}${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}${!once && bought.length ? ` · ${bought.length}번 샀어요` : ""}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : (q.gold < priceOf(r) ? `<p class="rneed">${q.gold < 0 ? `취소로 ${fmt(-q.gold)}코인이 회수돼서 −${fmt(-q.gold)}예요. 다음 보상으로 채워져요` : `코인 ${fmt(priceOf(r) - q.gold)}개 더 필요해요`}</p>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}">구매</button>`)}</div></div></div>`; })()}` /* Q-L05 모자라면 흐린 버튼 대신 이유 */).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ ${tab === "get" ? "아이템" : "경험"} 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
+    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><small>${fmt(priceOf(r))}코인${once ? "" : ` <em class="rrep">여러 번</em>`}${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}${!once && bought.length ? ` · ${bought.length}번 샀어요` : ""}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ ${tab === "get" ? "아이템" : "경험"} 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
   return h;
 }
 
@@ -2076,10 +2058,10 @@ function spark(vals, w = 96, h = 40){
 function postRow(p, o = {}){
   const a = p.author, s = statsOf(a), lk = liked(p), n0 = likeN(p), n = p.hideLikes && a !== S.me ? 0 : n0, reps = repliesOf(p.id), imgs = p.imgs || 0;
   return `<div class="tp ${o.focus?"focus":""}">
-    <div class="rail">${av(a, 40).replace(/^<button /, '<button tabindex="-1" ')}${o.line ? '<span class="ln"></span>' : ""}</div>
+    <div class="rail">${av(a, 40)}${o.line ? '<span class="ln"></span>' : ""}</div>
     <div class="body">
       <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span><time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>
-        ${hasProfile() && S.canWrite ? `<button class="pmenu" data-act="pmenu" data-p="${p.id}" aria-label="스토리 메뉴"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>` : ""}</div>
+        ${hasProfile() && S.canWrite ? `<button class="pmenu" data-act="pmenu" data-p="${p.id}" aria-label="게시물 메뉴">${I.menu}</button>` : ""}</div>
       ${p.modHidden && a === S.me ? `<p class="modnote">운영자가 숨긴 스토리예요. 지금은 나에게만 보여요.</p>` : ""}${refHtml(p) || (o.noFree ? "" : `<div class="ref noq hasm"><span class="ri">💬</span><span class="rt"><b>자유 스토리</b><small>연결된 퀘스트 없음</small></span>${EMPTY_MSIM}</div>`)}
 
       ${p.text ? `<div class="txtwrap"><p class="txt${o.focus || (S.openPosts && S.openPosts[p.id]) ? "" : " pclamp"}" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}>${esc(p.text)}</p><button class="tmore" data-act="pmore" data-p="${p.id}" hidden>더보기</button><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
@@ -2136,12 +2118,10 @@ function viewPost(){
   const p = S.feed[S.view.pid];
   if (!p) return `<div class="card empty"><strong>지워진 글이에요</strong>작성자가 이 글을 삭제했어요.</div>`;
   let h = `<article class="card feedcard">${postRow(p, {focus:true})}</article>`;
-  /* 부모 답글이 숨겨져도 아래 답글은 사라지지 않고 맨 위 줄로 보인다 */
-  const reps = repliesOf(p.id), ids0 = new Set(reps.map(r => r.id)), tops = reps.filter(r => !r.parentId || !ids0.has(r.parentId)), hn = S.showHid && S.showHid[p.id] ? 0 : hiddenRepN(p.id);
-  h += `<section class="card flush" aria-label="답글"><div class="ch" style="padding:14px 20px 0;margin-bottom:0"><h2>답글 ${reps.length + hn}개${hn ? ` <small class="hidn">(${hn}개 숨김)</small>` : ""}</h2></div>`;
+  const reps = repliesOf(p.id), tops = reps.filter(r => !r.parentId || !S.replies[r.parentId]);
+  h += `<section class="card flush" aria-label="답글"><div class="ch" style="padding:14px 20px 0;margin-bottom:0"><h2>답글 ${reps.length}개</h2></div>`;
   if (!reps.length) h += `<p class="empty" style="padding:24px 20px">${canAct() ? "첫 답글로 응원을 건네 보세요." : "아직 답글이 없어요."}</p>`;
   for (const r of tops){ const kids = reps.filter(x => x.parentId === r.id); h += replyRow(r, false, kids.length > 0) + kids.map(k => replyRow(k, true, false)).join(""); }
-  if (hn) h += `<p class="hidrep">숨길 단어가 들어간 답글 ${hn}개를 가렸어요 · <button class="link" data-act="showhid" data-p="${p.id}">보기</button></p>`;
   return h + `<div style="height:8px"></div></section>`;
 }
 function replyRow(c, child, line){
@@ -2207,7 +2187,7 @@ function viewGoal(){
   const cvUp = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`, cvOpen = (LS.get("cvopen", [])).includes(p.id);
   let h = `<section class="card thead">
     ${cvOpen ? `<div class="cvwrap thcv">${coverHtml(p, {badge:false})}<button class="cvtog" data-act="cvfold" data-p="${p.id}" aria-label="표지 접기">${cvUp}</button></div>` : `<button class="cvopen thcv" data-act="cvfold" data-p="${p.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${cvUp}</span></button>`}
-    <div class="gth"><h2>${esc(p.title)}</h2>${mine ? `<button class="pmenu" data-act="gmenu" data-p="${p.id}" aria-label="${kind} 메뉴"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>` : ""}</div>
+    <div class="gth"><h2>${esc(p.title)}</h2>${mine ? `<button class="pmenu" data-act="gmenu" data-p="${p.id}" aria-label="${kind} 메뉴">${I.menu}</button>` : ""}</div>
     ${par ? `<button class="parentlink" data-act="project" data-p="${par.id}">🎯 ${esc(par.title)} ${I.chev}</button>` : ""}
     <div class="tags">${isCx(p) ? `<span class="tag">포기</span>` : p.status !== "done" ? (isPlanned(p) ? `<span class="tag">예정</span>` : `<span class="tag dd">진행 중</span>`) : ""}${p.end && p.status !== "done" && !isCx(p) ? `<span class="tag dd">${dday(p.end)}</span>` : ""}${(() => { const own = areasOf(p), inh = own.length ? own : areaUp(p.parentId); return inh.map(k => { const A = AREAS.find(a => a[0] === k); return `<span class="tag atag ${own.length ? "" : "inh"}" title="${own.length ? "영역" : "메인 퀘스트 영역"}">${aIcon(k)}${A[3]}</span>`; }).join(""); })()}</div>
     ${pr.total && p.metric ? `<div class="prog"><span class="num">미션 ${pr.done}/${pr.total}</span></div>` : ""}
@@ -2215,7 +2195,7 @@ function viewGoal(){
     ${p.status === "done" ? `<div class="trophyline">🏆 ${ago(p.doneAt)} 전에 ${sp ? "완료" : "달성"}했어요${mine ? `<button class="trundo" data-act="pundone" data-p="${p.id}">${sp ? "완료" : "달성"} 취소</button>` : ""}</div>` : ""}
     ${isCx(p) ? `<div class="trophyline cxline">${p.cancelAt ? `${ago(p.cancelAt)} 전에 ` : ""}포기한 ${kind}예요</div>${mine && !(par && isCx(par)) ? `<button class="btn sec full" data-act="prestore" data-p="${p.id}">다시 진행하기</button>` : ""}` : ""}
     ${mine && p.status !== "done" && !isCx(p) ? (() => { const L = goalLeft(p), lock = !!(L.st || L.m); /* Q-M09: 달성할 수 없으면 버튼을 잠근 모양으로 두고 이유를 버튼 아래에 늘 보인다 */
-      return `<div class="btnrow three">${p.metric ? `<button class="btn soft mlogbtn" data-act="mlog" data-p="${p.id}">📈 수치 기록</button>` : `<button class="btn sec mlogbtn" data-act="mon" data-p="${p.id}">📈 수치 기록 켜기</button>`}<button class="btn" data-act="compose" data-p="${p.id}">스토리</button><button class="btn gold${lock ? " locked" : ""}" data-act="pdone" data-p="${p.id}"${lock ? ` aria-disabled="true" aria-describedby="pl-${p.id}"` : ""}>${S.armed==="pd"+p.id ? "한 번 더 누르면 " + (sp ? "완료" : "달성") : (sp ? "✓ 완료" : "🏆 달성")}</button></div>${lock ? `<p class="plock" id="pl-${p.id}">${goalLeftMsg(L).replace(/^아직 /, "")}</p>` : ""}`; })() : ""}
+      return `<div class="btnrow three">${p.metric ? `<button class="btn soft mlogbtn" data-act="mlog" data-p="${p.id}">📈 수치 기록</button>` : `<button class="btn sec mlogbtn" data-act="mon" data-p="${p.id}">📈 수치 켜기</button>`}<button class="btn" data-act="compose" data-p="${p.id}">스토리</button><button class="btn gold${lock ? " locked" : ""}" data-act="pdone" data-p="${p.id}"${lock ? ` aria-disabled="true" aria-describedby="pl-${p.id}"` : ""}>${S.armed==="pd"+p.id ? "한 번 더 누르면 " + (sp ? "완료" : "달성") : (sp ? "✓ 완료" : "🏆 달성")}</button></div>${lock ? `<p class="plock" id="pl-${p.id}">${goalLeftMsg(L).replace(/^아직 /, "")}</p>` : ""}`; })() : ""}
   </section>`;
   if (!sp && (subs.length || mine)){ const addable = mine && p.status !== "done" && !isCx(p), cxs = Object.values(S.projects).filter(x => x.parentId === p.id && isCx(x));
     h += `<div class="subhead"><h2>스테이지 <span class="num">${subs.filter(x => x.status === "done").length}/${subs.length}</span></h2></div>
@@ -2260,7 +2240,7 @@ function pgCard(g){
   if (m) meta.push(`✅ 미션 ${pr.done}/${pr.total}`); // 수치가 없으면 막대가 미션 진행도라 중복 표시 안 함
   return `<section class="card pgc ${done ? "done" : ""}" data-act="project" data-p="${g.id}" role="button" tabindex="0">
     ${coverHtml(g, {badge:false})}
-    <div class="pgtl"><h3 title="${esc(g.title)}"><span class="pgtt">${esc(g.title)}</span>${g.parentId && S.projects[g.parentId] ? `<span class="parlab">🎯 ${esc(S.projects[g.parentId].title)}</span>` : ""}</h3>${!done && g.end && !isCx(g) ? `<span class="st dd">${dday(g.end)}</span>` : ""}</div>
+    <div class="pgtl"><h3>${esc(g.title)}${g.parentId && S.projects[g.parentId] ? `<span class="parlab">🎯 ${esc(S.projects[g.parentId].title)}</span>` : ""}</h3>${!done && g.end && !isCx(g) ? `<span class="st dd">${dday(g.end)}</span>` : ""}</div>
     ${done ? `<div class="pgtop"><span class="st done">🏆 ${g.doneAt ? `${new Date(g.doneAt).getMonth()+1}/${new Date(g.doneAt).getDate()} 달성` : "달성"}</span></div>` : isCx(g) || isPlanned(g) ? `<div class="pgtop">${stChip(g)}</div>` : ""}
     ${metricBox(g)}
     ${meta.length ? `<div class="pgmeta">${meta.map(x => `<span>${x}</span>`).join("")}</div>` : ""}
@@ -2271,13 +2251,12 @@ function pgCard(g){
 /* ================= profile ================= */
 function storyComposer(page = false){
   const ph = S.inPhotos || [], selQ = S.inRef && S.inRef.startsWith("q:") && S.mine[S.inRef.slice(2)], sel = selQ ? null : S.inRef && S.projects[S.inRef];
-  const sd = LS.get("storyDraft", ""), ask0 = sd && !S.drafts["ps-text"] && !S.sdAsked ? `<div class="sdask" role="status"><span>쓰던 글을 이어서 쓸까요?</span><button class="btn sm" data-act="sd-resume">이어 쓰기</button><button class="btn sec sm" data-act="sd-new">새로 쓰기</button></div>` : "";
-  return `${ask0}<section class="card scomp${page ? " page" : ""}">
-    <div class="srow">${av(S.me, page ? 32 : 36, false)}<textarea id="ps-text" data-grow rows="4"${page ? ' class="tall"' : ""} maxlength="1000" data-cnt="1000" placeholder="새 스토리를 써 보세요" aria-label="스토리" aria-describedby="cnt-ps-text">${D("ps-text")}</textarea></div><p class="fcnt" id="cnt-ps-text">${[...String(S.drafts["ps-text"] || "")].length}/1000</p>
+  return `<section class="card scomp${page ? " page" : ""}">
+    <div class="srow">${av(S.me, page ? 32 : 36, false)}<textarea id="ps-text" data-grow rows="4"${page ? ' class="tall"' : ""} maxlength="1000" placeholder="새 스토리를 써 보세요" aria-label="스토리">${D("ps-text")}</textarea></div>
     ${ph.length ? `<div class="thumbs">${ph.map((src,i) => `<div><img src="${esc(src)}" alt="첨부 사진 ${i+1}"><button data-act="inunphoto" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")}</div>` : ""}
     ${sel || selQ ? `<span class="qsel"><button class="btn soft sm" data-act="qpick">${sel ? esc(goalLabel(sel)) : "🔥 " + esc(selQ.name)}</button><button class="qx" data-act="inref" data-v="" aria-label="퀘스트 연결 빼기">×</button></span>` : ""}
     ${sel && sel.metric ? (() => { const lv = ownVal(sel); return `<div class="field svalf"><label class="lab" for="ps-val">오늘의 숫자 <span class="hint">지난 기록 ${numFmt(lv)}${esc(sel.metric.unit)} · 목표 ${numFmt(sel.metric.target)}${esc(sel.metric.unit)}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ps-val" placeholder="${numFmt(lv)}" value="${D("ps-val")}"><span>${esc(sel.metric.unit)}</span></div></div>`; })() : ""}
-    <div class="sact"><div class="sbtns"><button class="btn sec sm ibtn" data-act="qpick">${I.target}${sel || selQ ? "퀘스트 바꾸기" : "퀘스트 연결"}</button><button class="btn sec sm ibtn" data-act="inphoto" ${ph.length >= MAX_IMGS ? "disabled" : ""}>${I.camera}사진</button></div><button class="btn sm" data-act="inpost" ${S.busy?"disabled":""}>공유하기</button></div></section>`;
+    <div class="sact"><div class="sbtns"><button class="btn sec sm ibtn" data-act="qpick">${I.target}퀘스트</button><button class="btn sec sm ibtn" data-act="inphoto" ${ph.length >= MAX_IMGS ? "disabled" : ""}>${I.camera}사진</button></div><button class="btn sm" data-act="inpost" ${S.busy?"disabled":""}>공유하기</button></div></section>`;
 }
 /* 스토리 쓰기 페이지(하단 +): 프로필의 스토리 작성 박스와 같은 박스(같은 입력·퀘스트 연결·사진 상태를 함께 쓴다) */
 /* + 버튼 페이지: 스토리 쓰기 / 브레인 덤프 */
@@ -2323,7 +2302,7 @@ function dashChips(){ const k = today(), pane = S.dashPane || "mission";
   const ms = mineOf("mission"), mDone = ms.filter(m => m.done && m.doneAt && dk(m.doneAt) === k).length, mLeft = ms.filter(m => !m.done && dueOf(m) && (dueOf(m) <= k && !m.period || (m.period && isToday(m)))).length;
   const wrote = mineOf("diary").some(x => x.date === k);
   const chip = (v, label, badge) => `<button data-act="dpane" data-v="${v}" aria-pressed="${pane === v}">${label}${badge}</button>`;
-  return `<div class="wd-chips"><div class="seg" role="group" aria-label="오늘 보기" data-swipe>${chip("daily", "일일", hs.length ? `<span class="num">${hDone}/${hs.length}</span>` : "")}${chip("mission", "미션", mDone + mLeft ? `<span class="num">${mDone}/${mDone + mLeft}</span>` : "")}${chip("journal", "저널", wrote ? `<span class="ck">${I.check}</span>` : "")}</div></div>`; }
+  return `<div class="wd-chips"><div class="seg" role="group" aria-label="오늘 보기" data-swipe>${chip("daily", "일퀘", hs.length ? `<span class="num">${hDone}/${hs.length}</span>` : "")}${chip("mission", "미션", mDone + mLeft ? `<span class="num">${mDone}/${mDone + mLeft}</span>` : "")}${chip("journal", "저널", wrote ? `<span class="ck">${I.check}</span>` : "")}</div></div>`; }
 function viewWebDash(){
   const uid = S.me, gs = goalsOf(uid).filter(g => g.status !== "done" && !isPlanned(g)).sort(gOrder);
   const save = S.qTab; S.qTab = "daily"; let d = viewToday(); S.qTab = save;
@@ -2419,8 +2398,8 @@ function actText(x){
 }
 const snippet = p => p.text || (p.ref ? p.ref.label : "") || "사진";
 function viewActivity(){
-  const items = activityItems(), newN = items.filter(actUnread).length;
-  let h = newN ? `<div class="acthead"><b>안 읽은 알림 <span class="num">${newN}</span></b><button class="btn sec sm" data-act="act-allread">모두 읽음</button></div>` : "";
+  const items = activityItems(), newN = items.filter(x => x.at > S.actSeenView).length;
+  let h = `<h2 class="hello">${newN ? `새 알림이<br><em>${newN}개</em> 있어요` : "새 알림을<br>모두 확인했어요"}</h2>`;
   const reqs = followReqs();
   if (reqs.length) h += `<p class="sect3">팔로우 요청 ${reqs.length}</p><section class="card tight freqs">${reqs.map(x => `<div class="row">${av(x.uid, 40)}<span class="t"><b>${esc(nameOf(x.uid))}</b><small>${ago(x.at)}</small></span><button class="btn sm" data-act="freq-ok" data-u="${esc(x.uid)}">수락</button><button class="btn sec sm" data-act="freq-no" data-u="${esc(x.uid)}">거절</button></div>`).join("")}</section>`;
   if (!items.length) return h + (reqs.length ? "" : `<div class="card empty">기록을 공유하면 공감과 답글이 여기 쌓여요.</div>`);
@@ -2430,14 +2409,11 @@ function viewActivity(){
     else if (x.type === "rlike"){ title = `${nm}님이 내 답글에 공감했어요`; sub = x.text; right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
     else if (x.type === "reply"){ title = x.toMe ? `${nm}님이 내 답글에 답했어요` : `${nm}님이 답글을 남겼어요`; sub = x.text; }
     else { title = `${nm}님이 회원님을 팔로우해요`; sub = ago(x.at); right = isFollowing(S.me, x.who) || !S.canWrite ? "" : `<button class="btn soft sm" data-act="follow" data-u="${esc(x.who)}">맞팔로우</button>`; }
-    const un = actUnread(x);
-    return `<div class="row actrow${un ? " new" : ""}" data-ak="${esc(actKey(x))}" ${x.p?`data-act="open" data-p="${x.p.id}" role="button" tabindex="0"`:""}>${un ? `<span class="undot" aria-label="안 읽음"></span>` : ""}${av(x.who, 42)}<span class="t"><b style="white-space:normal;font-weight:500">${title}</b><small>${esc(sub)}${x.type!=="follow"?` · ${ago(x.at)}`:""}</small></span>${right}</div>`;
+    return `<div class="row ${x.at > S.actSeenView ? "new":""}" ${x.p?`data-act="open" data-p="${x.p.id}" role="button" tabindex="0"`:""}>${av(x.who, 42)}<span class="t"><b style="white-space:normal;font-weight:500">${title}</b><small>${esc(sub)}${x.type!=="follow"?` · ${ago(x.at)}`:""}</small></span>${right}</div>`;
   };
-  /* 날짜 묶음: 오늘 · 어제 · 이번 주 · 이전(한국 날짜 기준) */
-  const shown = items.slice(0, S.actN || 10), t0 = today(), y0 = addD(t0, -1), w0 = addD(t0, -6), grp = x => { const d = koreaDate(x.at); return d === t0 ? "오늘" : d === y0 ? "어제" : d >= w0 ? "이번 주" : "이전 알림"; };
-  return h + ["오늘", "어제", "이번 주", "이전 알림"].map(g => { const xs = shown.filter(x => grp(x) === g); return xs.length ? `<section class="card tight"><div class="ch"><h2>${g}</h2></div>${xs.map(row).join("")}</section>` : ""; }).join("")
-    + (items.length > shown.length ? `<button class="btn sec full" data-act="actmore">더 보기 <span class="num" style="margin-left:4px;color:var(--muted)">${items.length - shown.length}</span></button>` : "")
-    + (!newN ? `<p class="actdone">새 알림을 모두 확인했어요</p>` : "");
+  const shown = items.slice(0, S.actN || 10), td = shown.filter(x => Date.now()-x.at < DAY), old = shown.filter(x => Date.now()-x.at >= DAY);
+  return h + (td.length ? `<section class="card tight"><div class="ch"><h2>오늘</h2></div>${td.map(row).join("")}</section>` : "") + (old.length ? `<section class="card tight"><div class="ch"><h2>이전 알림</h2></div>${old.map(row).join("")}</section>` : "")
+    + (items.length > shown.length ? `<button class="btn sec full" data-act="actmore">더 보기 <span class="num" style="margin-left:4px;color:var(--muted)">${items.length - shown.length}</span></button>` : "");
 }
 
 /* ================= pill, stories, media ================= */
@@ -2766,7 +2742,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     <button class="btn big full" style="margin-top:12px" data-act="submit-replyedit" ${S.busy?"disabled":""}>저장하기</button>`); }
   if (c.type === "navedit"){ const order = navOrder(), up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>`, dn = up.replace("M6 15l6-6 6 6", "M6 9l6 6 6-6");
     const row = (h, i) => { const [l, svg] = NAV[h]; return `<div class="row navedit-row"><span class="nvic">${svg}</span><span class="t"><b>${l}</b></span><button class="iconbtn" data-act="nav-mv" data-v="${h}" data-d="-1" aria-label="${l} 위로" ${i ? "" : "disabled"}>${up}</button><button class="iconbtn" data-act="nav-mv" data-v="${h}" data-d="1" aria-label="${l} 아래로" ${i < order.length - 1 ? "" : "disabled"}>${dn}</button></div>`; };
-    return sheetWrap("메뉴 순서", "", `<p class="navedit-hint">화살표로 순서를 바꿔요. 위 ${NAV_BAR}개는 하단 메뉴에, 나머지는 ☰ 메뉴에 들어가요. 바꾸는 즉시 적용돼요.</p>
+    return sheetWrap("메뉴 순서", "", `<p class="navedit-hint">화살표로 순서를 바꿔요. 휴대폰에서는 위의 ${NAV_BAR}개가 하단 메뉴에 보여요. 전체 메뉴는 왼쪽 위 메뉴 버튼에서 열 수 있어요.</p>
       <div class="navedit"><p class="navedit-sec">하단 메뉴</p>${order.slice(0, NAV_BAR).map(row).join("")}<p class="navedit-sec">메뉴 버튼에만</p>${order.slice(NAV_BAR).map((h, i) => row(h, i + NAV_BAR)).join("")}</div>
       <div class="btnrow"><button class="btn sec big" data-act="nav-reset">기본 순서로</button><button class="btn big" data-act="sheet-close">완료</button></div>`); }
   if (c.type === "bknudge") return sheetWrap("기록을 백업해 두세요", "", `<div class="bknudge"><p>체험판 기록은 이 기기의 이 브라우저에만 저장돼요. 브라우저의 방문 기록을 지우거나 다른 기기에서 열면 지금까지의 기록을 볼 수 없어요.</p><p>백업 파일을 저장해 두면 설정 › 데이터에서 언제든 다시 불러올 수 있어요.</p></div>
@@ -2819,14 +2795,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     if (par && (par.type === "note" || par.type === "diary")){ const box = `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">${c.no || "취소"}</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`; S.compose = par; renderSheet(); S.compose = c; const pop = `<div class="ntqpop cfpop" data-act="cfno"><div class="ntqpop-in" data-act="dpstay" role="alertdialog">${box}</div></div>`, sh = $("#overlay .sheet") || $("#overlay"); if (sh){ if (sh.insertAdjacentHTML) sh.insertAdjacentHTML("beforeend", pop); else sh.innerHTML += pop; } return; } }
   if (c.type === "confirm") return sheetWrap("", "", `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">${c.no || "취소"}</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`);
   /* Q-M25 저장 전 확인 · 기록 전체 삭제 확인('삭제'를 직접 적어야 버튼이 켜진다) */
-  /* Q-L13 XP 받는 방법: 실제 지급표(economy.js)에서 읽은 값 */
-  if (c.type === "xpguide") return sheetWrap("XP 받는 방법", "", `<div class="helplist legal">
-    <div class="helpitem"><b>일일 퀘스트 완료</b><ul>${Object.values(HLV).map(l => `<li>${esc(l.n)} <b class="num">+${l.xp} XP · ${l.c}코인</b></li>`).join("")}</ul></div>
-    <div class="helpitem"><b>미션 완료</b><ul>${Object.values(TLV).map(l => `<li>${esc(l.n)} <b class="num">+${l.xp} XP · ${l.c}코인</b></li>`).join("")}</ul></div>
-    <div class="helpitem"><b>메인 퀘스트 달성</b><p>달성하면 기간과 스테이지에 따라 보상을 받아요. 받는 양은 달성 창에 나와요.</p></div>
-    <div class="helpitem"><b>수치 기록</b><p>수치 기록에는 XP가 없어요.</p></div>
-    <div class="helpitem"><b>능력치</b><p>받은 XP는 퀘스트에 고른 영역(체력·재력·실력·매력·지력)의 능력치로 쌓여요.</p></div>
-    <div class="helpitem"><b>취소하면</b><p>완료를 취소하면 받은 XP와 코인이 그만큼 빠져요.</p></div></div><button class="btn big full" data-act="sheet-close">확인</button>`);
   /* Q-M30 도움말 */
   if (c.type === "help") return sheetWrap("도움말", "", `<div class="helplist legal">
     <div class="helpitem"><b>이렇게 이어져 있어요</b><ul><li><b>메인 퀘스트</b> 이루고 싶은 큰 목표예요. 마감일이 있어요.</li><li><b>스테이지</b> 메인 퀘스트를 나눈 중간 목표예요. 꼭 만들지 않아도 돼요.</li><li><b>미션</b> 날짜를 정해 한 번 하는 일이에요. 메인 퀘스트나 스테이지에 붙일 수 있어요.</li><li><b>일일 퀘스트</b> 매일이나 정한 요일마다 반복하는 일이에요.</li></ul></div>
@@ -2842,7 +2810,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       <div class="field"><label class="lab" for="rs-word">확인을 위해 <b>삭제</b>라고 적어 주세요</label><input type="text" id="rs-word" autocomplete="off" value="${esc(S.drafts["rs-word"] || "")}"></div>
       <div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big cfdel" id="rs-ok" data-act="bkreset" data-confirmed="1" ${okw ? "" : "disabled"}>기록만 삭제</button></div></div>`); }
   if (c.type === "metricon"){ const pj = S.projects[c.pid]; if (!pj){ closeSheet(); return; }
-    return sheetWrap("수치 기록 켜기", "", `<p class="mlog-t">${esc(pj.title)}</p>${metricFields(c, true)}<button class="btn big full" data-act="submit-metricon" ${S.busy?"disabled":""}>켜기</button>`); }
+    return sheetWrap("수치 켜기", "", `<p class="mlog-t">${esc(pj.title)}</p>${metricFields(c, true)}<button class="btn big full" data-act="submit-metricon" ${S.busy?"disabled":""}>켜기</button>`); }
   if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = ownVal(pj), u = esc(m.unit), sg = stageGain(pj);
     return sheetWrap(`현재 값으로 바꾸기`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
       <p class="mlog-now">지금 <b class="num">${numFmt(lv)}${u}</b> → 새 값 <span class="hint">목표 ${numFmt(m.target)}${u}</span></p><p class="pbasis">수치 기록은 더하기가 아니라 지금 값을 새 값으로 바꿔요. 수치 기록에는 XP가 없어요.</p>
@@ -3038,7 +3006,7 @@ function route(){
   document.body.classList.remove("drawer", "navhide");
   const h = location.hash, prevKey = viewKey(), prev = S.view.name; S.scrolls[prevKey] = scrollY; if (h !== "#goal") S.vstack = [];
   if (h === "#feed" && prev !== "feed") S.feedFreeze = null; /* 피드에 새로 들어올 때만 최신 목록으로 */
-  if (h === "#activity"){ if (prev !== "activity"){ S.actN = 10; } S.view = {name:"activity"}; }
+  if (h === "#activity"){ if (prev !== "activity"){ S.actN = 10; S.actSeenView = actSeen; actSeen = Math.max(Date.now(), ...activityItems().map(x => +x.at || 0), ...followReqs().map(x => +x.at || 0)); LS.set("actSeen", actSeen); } S.view = {name:"activity"}; }
 
   else if (h === "#today" || h === "#grow") S.view = {name:"today"};
   else if (h === "#shop") S.view = {name:"shop"};
@@ -3203,7 +3171,7 @@ document.addEventListener("click", e => {
     case "qpsub": c.sub = b.dataset.v || null; renderSheet(); return;
     case "tqpick": preserveSheetDrafts(); c.qp = {kind:"tq", m:b.dataset.m || "", sub:null}; renderSheet(); return;
     case "ppick": preserveSheetDrafts(); c.qp = {kind:"pp"}; renderSheet(); return;
-    case "ppset": preserveSheetDrafts(); c.parentId = b.dataset.v; c.qp = null; { const par = S.projects[c.parentId]; if (par && Array.isArray(par.area) && !(c.area || []).length) c.area = [...par.area]; } renderSheet(); return;
+    case "ppset": preserveSheetDrafts(); c.parentId = b.dataset.v; c.qp = null; renderSheet(); return;
     case "qpclose": preserveSheetDrafts(); c.qp = null; renderSheet(); return;
     case "tqset": { preserveSheetDrafts(); const m = (c.qp || {}).m; if (m === "ref") c.ref = b.dataset.v ? {type:"project", id:b.dataset.v, label:S.projects[b.dataset.v].title} : null; else { c.projectId = b.dataset.v || null; if (c.projectId && (c.type === "taskadd" || c.type === "tedit")){ const au = areaUp(c.projectId); if (au.length) c.area = au.slice(0, 2); } } c.qp = null; renderSheet(); return; }
     case "tqclear": c.projectId = null; renderSheet(); return;
@@ -3213,7 +3181,7 @@ document.addEventListener("click", e => {
       if (!text && !ph.length && value === undefined){ toast("내용을 적어 주세요"); $("#ps-text").focus(); return; }
       const qq = S.inRef && S.inRef.startsWith("q:") && S.mine[S.inRef.slice(2)], g = !qq && S.inRef && S.projects[S.inRef], post = {ref:qq ? habitSnap(qq) : g ? {type:"project", id:g.id, label:g.title} : null, text, mood:null};
       if (value !== undefined && g) post.value = value;
-      run(() => api.addPost(post, ph), () => { const np = ph.length; delete S.drafts["ps-text"]; LS.set("storyDraft", ""); delete S.drafts["ps-val"]; S.inPhotos = []; S.inRef = null; toast(community && np ? `스토리를 올렸어요 · 사진 ${np}장을 올리는 중이에요` : "스토리를 공유했어요"); if (S.view.name === "write") go("feed"); }); return; }
+      run(() => api.addPost(post, ph), () => { const np = ph.length; delete S.drafts["ps-text"]; delete S.drafts["ps-val"]; S.inPhotos = []; S.inRef = null; toast(community && np ? `스토리를 올렸어요 · 사진 ${np}장을 올리는 중이에요` : "스토리를 공유했어요"); if (S.view.name === "write") go("feed"); }); return; }
     case "dstory": S.profTab = "posts"; if (!u){ go("me"); return; } render(); { const w = $(".segwrap"); if (w) scrollTo({top:Math.max(0, w.getBoundingClientRect().top + scrollY - 70), behavior:"smooth"}); } return;
     case "flist": openSheet({type:"flist", kind:b.dataset.v, uid:u || S.me}); return;
     case "wdlogs": openSheet({type:"logs"}); return;
@@ -3240,7 +3208,7 @@ document.addEventListener("click", e => {
       if (!pr && b.dataset.ok !== "1"){ const fb = document.createElement("button"); fb.dataset.act = "setpriv"; fb.dataset.ok = "1"; fb.hidden = true;
         ask({t:"계정을 공개로 바꿀까요?", d:"계정을 공개하면 닉네임, 프로필 사진, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.", ok:"공개로 바꾸기", safe:true}, () => { document.body.appendChild(fb); fb.click(); fb.remove(); }); return; }
       run(() => api.saveProfile({private:pr}), () => toast(pr ? "계정을 비공개로 바꿨어요" : "계정을 공개로 바꿨어요")); return; }
-    case "acct-logout": LS.set("storyDraft", ""); if (account) account.signOut().catch(e => toast(esc(e.message || "로그아웃하지 못했어요"))); return;
+    case "acct-logout": if (account) account.signOut().catch(e => toast(esc(e.message || "로그아웃하지 못했어요"))); return;
     case "acct-delete": if (account) ask({t:"정말 탈퇴할까요?", d:"계정과 서버에 저장된 모든 기록(캐릭터, 퀘스트, 미션, 저널, 자료실, 상점)이 지워지고 되돌릴 수 없어요. 필요하면 먼저 설정 → 기록 파일로 저장으로 내려받아 두세요. 이것은 ‘기록 전체 삭제’와 달라요. 탈퇴하면 같은 이메일로도 기존 기록을 되살릴 수 없어요.", ok:"탈퇴하기"}, () => { toast("탈퇴를 처리하고 있어요…", 20000); account.deleteAccount().catch(e => toast(esc(e.message || "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요."))); }); return;
     case "dpane": { if (!["daily", "mission", "journal"].includes(b.dataset.v)) return; S.dashPane = b.dataset.v; render(); return; }
     case "cdaystep": { const v = b.dataset.v; if (activityDate(v) !== v || v >= today()) return; S.view = {name:"calday", date:v}; rememberView(S.view, "#calday"); render(); window.scrollTo?.(0, 0); return; }
@@ -3291,7 +3259,7 @@ document.addEventListener("click", e => {
     case "sheet": { if (!S.canWrite) return; if (!hasProfile() && b.dataset.k !== "profile"){ toast("먼저 캐릭터를 만들어 주세요"); return; }
       const k = b.dataset.k; if (k === "post") return openCompose();
       if (k === "add" && b.dataset.v === "daily"){ const base0 = {type:"add", kind:"daily", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], rpt:"", due:"", period:"", projectId:pid && S.projects[pid] && !S.projects[pid].parentId ? pid : null, parentId:null, unit:null, area:[]}; return openSheet(base0); }
-      if (k === "sub") return openSheet({type:"add", kind:"sub", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:pid || null, unit:null, area:pid && S.projects[pid] && Array.isArray(S.projects[pid].area) ? [...S.projects[pid].area] : []}); /* Q-L21 상위 퀘스트 영역을 기본으로 */
+      if (k === "sub") return openSheet({type:"add", kind:"sub", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:pid || null, unit:null, area:[]});
       if (k === "profile"){ S.swatch = prof(S.me).color || S.swatch; delete S.drafts["ep-nick"]; delete S.drafts["ep-bio"]; } /* Q-M12: 열 때마다 저장된 값으로 다시 채운다 */
        if (k === "reward"){delete S.drafts["rw-name"];delete S.drafts['rw-cost'];}
       if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:!!d}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
@@ -3512,15 +3480,7 @@ document.addEventListener("click", e => {
       run(async () => { for (const n of moved){ const {f} = ntN(n); await api.putMine(n.id, {...n, cat:"memo", f:{title:f.title || "", body:Object.entries(f).filter(([x]) => x !== "title").map(([, v]) => String(v)).join("\n")}}); }
         await api.putMine("drawers", {kind:"drawers", list:(cfg.list || []).filter(x => x.k !== k), hidden:cfg.hidden || []}); },
         () => { if (S.ntCat === k) S.ntCat = "all"; openSheet({type:"drawers"}); toast(moved.length ? `서랍을 삭제하고 자료 ${moved.length}개를 메모로 옮겼어요` : "서랍을 삭제했어요"); }); return; }
-    case "nt-del": if (S.armed !== "nd"+id){ arm("nd"+id); renderSheet(); return; } S.armed = null; { const fs0 = (S.mine[id] && S.mine[id].files) || [], doc0 = S.mine[id] ? {...S.mine[id]} : null; delete (doc0 || {}).id;
-      /* Q-L19: 삭제 뒤 5초 동안 되돌리기. 첨부 파일은 되돌릴 시간이 지난 뒤에 지운다 */
-      run(() => api.delMine(id), () => { S.ntTrash = {id, doc:doc0}; setTimeout(() => { if (S.ntTrash && S.ntTrash.id === id){ S.ntTrash = null; fs0.forEach(x => FDB.del(x.id)); } }, 5600); if (S.compose && S.compose.type === "note") S.compose.noSave = true; closeSheet(); toast(`자료를 삭제했어요 <button class="btn xs" data-act="nt-undo" data-id="${esc(id)}">되돌리기</button>`, 5000); if (S.view && S.view.name === "learn" && S.view.id === id){ S.view = {name:"notes"}; LP = null; history.replaceState(history.state, "", "#notes"); schedule(); scrollTo(0, 0); } }); } return;
-    case "sd-resume": S.sdAsked = true; S.drafts["ps-text"] = LS.get("storyDraft", ""); break;
-    case "sd-new": S.sdAsked = true; LS.set("storyDraft", ""); break;
-    case "email-show": S.showEmail = !S.showEmail; clearTimeout(S._emT); if (S.showEmail) S._emT = setTimeout(() => { S.showEmail = false; render(); }, 3000); break;
-    case "showhid": (S.showHid || (S.showHid = {}))[pid] = true; IXC = null; break;
-    case "act-allread": actSeen = Math.max(Date.now(), ...activityItems().map(x => +x.at || 0), ...followReqs().map(x => +x.at || 0)); LS.set("actSeen", actSeen); actRead = new Set(); LS.set("actRead", []); render(); return;
-    case "nt-undo": { const tr = S.ntTrash; if (!tr || tr.id !== id || !tr.doc) return; S.ntTrash = null; run(() => api.putMine(id, tr.doc), () => toast("자료를 되돌렸어요")); return; }
+    case "nt-del": if (S.armed !== "nd"+id){ arm("nd"+id); renderSheet(); return; } S.armed = null; { const fs0 = (S.mine[id] && S.mine[id].files) || []; run(() => api.delMine(id), () => { fs0.forEach(x => FDB.del(x.id)); if (S.compose && S.compose.type === "note") S.compose.noSave = true; closeSheet(); toast("자료를 삭제했어요"); if (S.view && S.view.name === "learn" && S.view.id === id){ S.view = {name:"notes"}; LP = null; history.replaceState(history.state, "", "#notes"); schedule(); scrollTo(0, 0); } }); } return;
     case "bd-area": LS.set("bdOff", b.dataset.v === "off"); break;
     case "bd-del": if (S.armed !== "bd"+id){ arm("bd"+id); if (c && c.type === "bdsort") renderSheet(); break; } S.armed = null; run(() => api.delMine(id), () => { if (S.compose && S.compose.type === "bdsort") closeSheet(); toast("삭제했어요"); }); return;
     case "bd-send": bdSend(id, b.dataset.v); return;
@@ -3685,10 +3645,10 @@ document.addEventListener("click", e => {
       run(() => api.delMine(tid), () => { closeSheet(); toast(wasDone ? "미션을 삭제하고 받은 보상을 회수했어요" : "미션을 삭제했어요"); if (pj) syncProgress(pj); }); return; }
     case "share-after": { const sh = c.share; closeSheet(); openCompose({ref:sh.ref, fixed:true, title:sh.title}); return; }
     case "rw-rep": preserveSheetDrafts(); c.repeat = c.repeat === "once" ? "repeat" : "once"; renderSheet(); return;
-    case "submit-reward": { const name = [...String(fval("rw-name")).trim()].slice(0, 40).join(""), typed = String(fval('rw-cost')).replace(/,/g,'').trim(), cost = typed ? Number(typed) : Number(c.cost);
+    case "submit-reward": { const name = String(fval("rw-name")).trim(), typed = String(fval('rw-cost')).replace(/,/g,'').trim(), cost = typed ? Number(typed) : Number(c.cost);
       if (formErr({...(!name ? {name:"보상 이름을 적어 주세요."} : {}), ...(!Number.isSafeInteger(cost) || cost < 1 ? {cost:typed ? "가격은 1 이상의 정수로 적어 주세요." : "가격을 적어 주세요."} : {})})) return;const id0=c.id||uid8(),old=c.id?S.mine[c.id]:null;
       const doc = {...(old || {}), kind:"reward", name, cost, repeat:c.repeat === 'once' ? 'once' : 'repeat', rt:c.rt === "get" ? "get" : "do", img:c.img || null, createdAt:(old && old.createdAt) || Date.now()}; delete doc.id; delete doc.tier;
-      run(() => api.putMine(id0, doc), () => { delete S.drafts["rw-name"]; closeSheet(); toast((c.id ? "보상을 수정했어요" : "🎁 보상을 등록했어요") + (cost <= 5 ? " · 1~5코인은 하루 치보다 훨씬 작아요" : ""), cost <= 5 ? 3200 : 2200); }); return; }
+      run(() => api.putMine(id0, doc), () => { delete S.drafts["rw-name"]; closeSheet(); toast(c.id ? "보상을 수정했어요" : "🎁 보상을 등록했어요"); }); return; }
     case "rtset": preserveSheetDrafts(); S.drafts["rw-name"] = ($("#rw-name") || {}).value || S.drafts["rw-name"] || ""; c.cost = ($("#rw-cost") || {}).value ?? c.cost; c.rt = b.dataset.v; renderSheet(); return;
     case "gmpick": { if ((S.gmV && S.gmV.p === pid) || (S.gmDate && S.gmDate.p === pid)){ S.gmV = null; S.gmDate = null; schedule(); return; } /* 다른 보기 중이면 먼저 전체로, 전체에서 한 번 더 누르면 날짜 선택 */ const all = (S._gmAll && S._gmAll.p === pid ? S._gmAll.list : []), cnt = {}; for (const m of all){ const d = dueOf(m) || ""; cnt[d] = (cnt[d] || 0) + 1; } openSheet({type:"gmpick", pid, cnt}); return; }
     case "gmset": S.gmDate = b.dataset.v ? {p:c.pid, d:b.dataset.v} : null; S.gmV = null; closeSheet(); schedule(); return;
@@ -3733,7 +3693,6 @@ document.addEventListener("keydown", e => {
 document.addEventListener("paste", e => { if (e.target.id !== "bd-in") return; const t = (e.clipboardData || window.clipboardData)?.getData("text") || ""; if (/\n/.test(t.trim())){ e.preventDefault(); bdAdd(t); } });
 document.addEventListener("scroll", e => { const t = e.target; if (t && t.classList && t.classList.contains("wd-ggrid") && t.closest(".wd-goals")) S.wdGs = t.scrollLeft; }, true);
 document.addEventListener("input", e => {
-  if (e.target.id === "ps-text") LS.set("storyDraft", e.target.value || ""); /* Q-L26 새로고침해도 이어 쓰기 */
   if (e.target.id === "rs-word"){ const okb = $("#rs-ok"); if (okb) okb.disabled = String(e.target.value || "").trim() !== "삭제"; }
   /* Q-M13 글자 수: 카운터를 바로 고치고, 한도에 닿으면 오류색 */
   if (e.target.dataset && e.target.dataset.cnt){ const mx = +e.target.dataset.cnt, n0 = [...(e.target.value || "")].length, ce = document.getElementById("cnt-" + e.target.id); if (ce){ ce.textContent = `${n0}/${mx}`; ce.classList && ce.classList.toggle("full", n0 >= mx); } }

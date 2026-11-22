@@ -26,7 +26,6 @@ export async function bundle(entry) {
   await visit(entry);
   return `(function(){"use strict";\nconst modules={${[...modules].map(([k,v]) => JSON.stringify(k)+':'+v).join(',\n')}};\nconst cache=Object.create(null);\nfunction __require(id){if(cache[id])return cache[id];const out=cache[id]={};modules[id](__require,out);return out;}\n__require(${JSON.stringify(entry)});\n})();`;
 }
-const SITE = 'https://myquestline.pages.dev', SITE_DESC = '큰 목표는 메인 퀘스트로, 매일 할 일은 일일 퀘스트로. 해낸 만큼 XP와 코인이 쌓이는 목표·습관 관리 앱이에요.';
 async function replaceAsync(str, re, fn){ const parts = []; let last = 0; for (const m of str.matchAll(re)){ parts.push(str.slice(last, m.index), await fn(...m)); last = m.index + m[0].length; } parts.push(str.slice(last)); return parts.join(''); }
 export async function build() {
   const shell = await readFile(path.join(root,'src/shell.html'),'utf8');
@@ -47,26 +46,16 @@ export async function build() {
   const cf = path.join(root,'dist/cloudflare'); await mkdir(cf,{recursive:true});
   // 배포판: 본판 화면 + Supabase 로그인·동기화(cloud-entry.js). 아티팩트용 dist/quest.html은 서버 연결 없이 그대로 둔다.
   let cloudJs = await bundle('cloud-entry.js'), cfShell = shell;
-  // X-20 화면 버전 옆 빌드 표시: 커밋 짧은 해시 · 한국 날짜
-  { let hash = 'local'; try { const {execSync} = await import('node:child_process'); hash = execSync('git rev-parse --short HEAD', {cwd:root}).toString().trim(); } catch {}
-    const day = new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10); cloudJs = cloudJs.replace('"__BUILD__"', () => JSON.stringify(`${hash} · ${day}`)); }
-  // Q-L27/L35 아이콘·설명·공유 미리보기(출시판만)
-  cfShell = cfShell.replace('</head>', () => `<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/app/icon-192.png"><meta name="description" content="${SITE_DESC}"><meta property="og:title" content="퀘스트"><meta property="og:description" content="${SITE_DESC}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}/"><meta property="og:image" content="${SITE}/app/icon-512.png">\n</head>`);
   // Q-M31: 출시판은 JS·CSS를 줄이고 주석을 뺀다(esbuild가 설치돼 있을 때만. 없으면 그대로 둔다)
   try { const esb = await import('esbuild');
     cloudJs = (await esb.transform(cloudJs, {minify:true, legalComments:'none', target:'es2020', charset:'utf8'})).code;
-    cfShell = await replaceAsync(cfShell, /<style>([\s\S]*?)<\/style>/g, async (_, css) => '<style>' + (await esb.transform(css, {loader:'css', minify:true, legalComments:'none', charset:'utf8'})).code + '</style>');
+    cfShell = await replaceAsync(shell, /<style>([\s\S]*?)<\/style>/g, async (_, css) => '<style>' + (await esb.transform(css, {loader:'css', minify:true, legalComments:'none', charset:'utf8'})).code + '</style>');
   } catch (e) { if (e && e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
   // 함수로 바꿔 넣는다: 문자열로 넣으면 코드 안의 $` $' $& 가 특수 문자로 해석돼 코드가 깨진다
   await writeFile(path.join(cf,'index.html'),cfShell.replace('<!--APP_ENTRY-->', () => '<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
   // 앱 없이 열리는 공개 페이지(앱스토어 등록용): /privacy, /delete-account
   const {publicPages} = await import('./public-pages.mjs');
   for (const [file, html] of Object.entries(await publicPages(root))) await writeFile(path.join(cf, file), html);
-  // Q-L27/L35 실제 파일: 아이콘·robots.txt·sitemap.xml·404.html(404.html이 있으면 없는 주소는 앱 대신 404를 돌려준다. 앱 화면은 #주소라 영향 없음)
-  await writeFile(path.join(cf,'icon.svg'), await readFile(path.join(root,'app/icon.svg')));
-  await writeFile(path.join(cf,'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
-  await writeFile(path.join(cf,'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/terms', '/privacy', '/community-policy', '/delete-account'].map(u => `  <url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
-  await writeFile(path.join(cf,'404.html'), `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없어요 · 퀘스트</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#F2F4F3;color:#18201C;padding:16px;text-align:center}a{color:#0A7A56;font-weight:700}@media (prefers-color-scheme:dark){body{background:#0F1211;color:#EDF1EF}a{color:#2FC08E}}</style></head><body><main><h1>페이지를 찾을 수 없어요</h1><p>주소를 다시 확인해 주세요.</p><p><a href="/">퀘스트로 가기</a></p></main></body></html>\n`);
   // 완성본 웹앱(/app): app/ 폴더를 그대로 복사하고 서비스 워커 캐시 이름에 내용 해시를 넣는다
   {
     const {readdir, readFile: rf, cp, rm} = await import('node:fs/promises'); const {createHash} = await import('node:crypto');

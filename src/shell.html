@@ -2260,32 +2260,6 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 
 /* 시작 가이드 제목 한 줄 */
 .fgh b{white-space:nowrap}
-
-/* Q-L12 긴 퀘스트·스테이지 이름은 두 줄까지 보이고 말줄임(전체는 상세·툴팁에서) */
-.pgc h3 .pgtt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0;overflow-wrap:anywhere;word-break:keep-all}
-
-/* Q-L16 체크: 꼬리 달린 Q 모양(돋보기처럼 보임) 대신 빈 원 / 채운 원 + 흰 체크 */
-.check::before,.wchk::before{-webkit-mask:none!important;mask:none!important;background:transparent!important;border:2px solid var(--qtail,var(--chk));border-radius:50%;box-sizing:border-box}
-.check.on::before,.wchk.on::before{background:var(--qtail)!important}
-.check.on,.wchk.on{color:#fff!important}.check svg,.wchk svg{position:relative;z-index:1}
-
-.rneed{margin:0;font-size:13px;line-height:1.4;color:var(--sub)}
-
-/* Q-L02/L03 알림: 안 읽음은 왼쪽 초록 점 하나, 위에는 [모두 읽음], 다 읽었다는 안내는 맨 아래 작게 */
-.acthead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 12px}.acthead b{font-size:16px}
-.actrow{position:relative}.actrow .undot{position:absolute;left:6px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--accent)}
-.actdone{margin:14px 0 4px;text-align:center;font-size:13px;color:var(--muted)}
-
-.hidrep{margin:6px 20px 4px;font-size:13px;color:var(--muted)}.hidrep .link{font-size:13px;color:var(--accent);font-weight:700;padding:11px 4px}.hidn{font-size:13px;color:var(--muted);font-weight:500}
-
-.sdask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-size:14px}.sdask span{flex:1 1 140px;font-weight:600}
-
-/* X-19 스토리 메뉴는 ⋯, 누르는 범위 44px */
-.pmenu{position:relative}.pmenu::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-
-/* 용어: 대시보드는 휴대폰 하단 메뉴에서만 '홈' */
-.nav a span i{font-style:normal}.nav a .nl-m{display:none}
-@media (max-width:1023.98px){.nav a .nl-d{display:none}.nav a .nl-m{display:inline}}
 </style>
 <!--APP_ENTRY-->
 </body></html>

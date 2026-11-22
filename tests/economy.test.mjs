@@ -152,7 +152,7 @@ test('personal price validation, planned cancellation only, hiding and deletion 
   await h.api.putMine('ok1',{kind:'reward',name:'ok',cost:1});await h.api.putMine('ok7',{kind:'reward',name:'ok',cost:7});await h.api.delMine('ok1');await h.api.delMine('ok7');
   await h.api.putMine('r',{kind:'reward',name:'r',cost:25});delta(await h.api.redeem('r','a'),0,-25);delta(await h.api.purchaseAction('a','cancel'),0,25);await assert.rejects(h.api.purchaseAction('a','cancel'));
   await h.api.redeem('r','b');await h.api.purchaseAction('b','use');await assert.rejects(h.api.purchaseAction('b','cancel'));delta(await h.api.purchaseAction('b','hide'),0,0);delta(await h.api.delMine('b'),0,0);assert.equal(balances(h.state).gold,75);
-  await assert.rejects(h.api.putMine('a',{...h.state.mine.a,state:'planned'}),/정해진 방법/);
+  await assert.rejects(h.api.putMine('a',{...h.state.mine.a,state:'planned'}),/전용 명령/);
 });
 test('personal once, daily and weekly limits include hidden/used purchases and survive reward edits',async()=>{
   const h=setup({gold:1000});await h.api.putMine('once',{kind:'reward',name:'one',cost:5,repeat:'once'});await h.api.redeem('once','o');await h.api.purchaseAction('o','hide');await assert.rejects(h.api.redeem('once','o2'),/1회/);

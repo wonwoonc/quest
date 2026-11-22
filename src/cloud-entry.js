@@ -31,8 +31,7 @@ const actions = {
   retry:() => enter(),
   logout:async () => { await cloud.signOut(); showAuth({view:'login'}); }
 };
-const AUTH_HASH = ['#login', '#signup', '#forgot'];
-function showAuth(initial){ if (auth) auth.unmount(); auth = mountAuth({root, body:host.document.body, actions, initial, onView:v => { if (['login','signup','forgot'].includes(v) && host.location.hash !== '#' + v) host.history.replaceState(null, '', '#' + v); }}); }
+function showAuth(initial){ if (auth) auth.unmount(); auth = mountAuth({root, body:host.document.body, actions, initial}); }
 
 async function enter(notice){
   if (!auth) showAuth({view:'loading'}); else auth.set({view:'loading', info:'', error:''});
@@ -44,7 +43,6 @@ async function enter(notice){
     return auth.set({view:'error', error:e.message, busy:false}); // 기록이 서버에만 있으니 연결돼야 시작할 수 있다
   }
   if (st.prefs) applyPrefs(ls, PREF_KEY, st.prefs);
-  if (AUTH_HASH.includes(host.location.hash)){ let want = ''; try { want = host.sessionStorage.getItem('quest:want') || ''; host.sessionStorage.removeItem('quest:want'); } catch {} host.history.replaceState(null, '', want || '#dash'); }
   start(notice || st.notice, st, view);
 }
 
@@ -141,7 +139,6 @@ async function refreshCommunity(force){
     try { const type = await cloud.adopt(hashed.pending); if (type === 'recovery') return auth.set({view:'reset', busy:false}); if (type === 'signup') entryEvent = 'signup_completed'; return enter(type === 'signup' ? '이메일 인증을 마쳤어요. 환영해요!' : ''); }
     catch (e) { return auth.set({view:'login', error:e.message, busy:false}); }
   }
-  /* Q-L31: 가입·비밀번호 찾기 화면도 주소(#signup·#forgot)를 갖고, 새로고침하면 그 화면 그대로. 로그인 후에는 원래 가려던 화면으로 */
-  if (!cloud.user()){ const h0 = host.location.hash, v0 = {'#signup':'signup', '#forgot':'forgot'}[h0] || 'login'; if (!AUTH_HASH.includes(h0) && h0) try { host.sessionStorage.setItem('quest:want', h0); } catch {} return showAuth({view:v0}); }
+  if (!cloud.user()) return showAuth({view:'login'});
   enter(saved || '');
 })();

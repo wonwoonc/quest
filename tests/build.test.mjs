@@ -63,12 +63,3 @@ test('public pages for store listings: /privacy renders the full policy, /delete
   const del = await readFile(new URL('../dist/cloudflare/delete-account.html', import.meta.url), 'utf8');
   assert.match(del, /회원 탈퇴[\s\S]*mailto:wonwoonc10@gmail\.com[\s\S]*삭제되는 정보[\s\S]*보관되는 정보[\s\S]*3개월/); assert.doesNotMatch(del, /<script/);
 });
-
-test('Q-L27/L35/L36/X-20: production has an icon, robots, sitemap, 404 page, description, a build label and no source comments', async () => {
-  const {readFile} = await import('node:fs/promises'), cf = f => readFile(new URL('../dist/cloudflare/' + f, import.meta.url), 'utf8');
-  const html = await cf('index.html');
-  assert.match(html, /<link rel="icon" href="\/icon.svg" type="image\/svg\+xml">/); assert.match(html, /<meta name="description" content="[^"]+">/); assert.match(html, /property="og:title"/);
-  assert.match(html, /"[0-9a-f]{4,}|local · \d{4}-\d{2}-\d{2}"/); assert.doesNotMatch(html, /<!--|\/\* [가-힣]/);
-  assert.match(await cf('icon.svg'), /<svg/); assert.match(await cf('robots.txt'), /Sitemap: https:\/\/[^\s]+\/sitemap.xml/);
-  assert.match(await cf('sitemap.xml'), /<loc>https:\/\/[^<]+\/privacy<\/loc>/); assert.match(await cf('404.html'), /페이지를 찾을 수 없어요/);
-});

@@ -75,7 +75,7 @@ export function legacyBalance(s,me='me') {
 }
 function fingerprint(s,p) { return key(p.parentId?'sub':'main',p.parentId?norm(s.projects[p.parentId]?.title||p.parentId):'',norm(p.title)); }
 export function migrateEconomy(s,at,me='me') {
-  if(s.economy){if(s.economy.version!==ENGINE_VERSION)throw new Error('지원하지 않는 기록 형식이에요.');return;}
+  if(s.economy){if(s.economy.version!==ENGINE_VERSION)throw new Error('지원하지 않는 경제 버전입니다.');return;}
   const b=legacyBalance(s,me), e=s.economy={version:ENGINE_VERSION,events:[],claims:{},seenGoals:{},inventory:{},equipped:{},milestones:{},metricLast:{},purchases:{},legacyNote:true};
   event(e,at,'baseline','migration',b.xp,b.coins,{note:'기존 잔액 보존 · 소급 보너스 없음'});
   const blocked=(source,kind,date,projectId)=>{e.claims[source]={xp:0,coins:0,active:true,kind,date,week:weekOf(date),projects:ancestors(s,projectId),baseline:true};};
@@ -156,8 +156,8 @@ export function processEconomy(s,before,at,me='me') {
       if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<koreaDate(at))throw new Error('휴식 계획은 오늘 이후 날짜를 골라 주세요.');
       if(Object.values(e.claims).some(c=>c.active&&['habit','task'].includes(c.kind)&&c.date===d))throw new Error('이미 활동을 완료한 날은 휴식일로 지정할 수 없어요.');
     }
-    if(m.kind==='reward'&&JSON.stringify(m)!==JSON.stringify(old)){validatePrice(m.cost);if(!['once','repeat'].includes(m.repeat||'repeat'))throw new Error('보상 반복 설정 오류');for(const k of ['dailyLimit','weeklyLimit'])if(m[k]!=null&&(!Number.isInteger(m[k])||m[k]<1))throw new Error('횟수 제한은 1 이상의 정수로 적어 주세요.');}
-    if(m.kind==='quest'){for(const d of new Set([...Object.keys(m.done||{}),...Object.keys(old?.done||{})]))if(!!m.done?.[d]!==!!old?.done?.[d]){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>koreaDate(at))throw new Error('미래 날짜에는 보상을 기록할 수 없어요.');activity(s,key('habit',id,d),'habit',m,d,at,!!m.done?.[d]);}}
+    if(m.kind==='reward'&&JSON.stringify(m)!==JSON.stringify(old)){validatePrice(m.cost);if(!['once','repeat'].includes(m.repeat||'repeat'))throw new Error('보상 반복 설정 오류');for(const k of ['dailyLimit','weeklyLimit'])if(m[k]!=null&&(!Number.isInteger(m[k])||m[k]<1))throw new Error('횟수 제한은 1 이상의 정수입니다.');}
+    if(m.kind==='quest'){for(const d of new Set([...Object.keys(m.done||{}),...Object.keys(old?.done||{})]))if(!!m.done?.[d]!==!!old?.done?.[d]){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>koreaDate(at))throw new Error('미래 활동 보상은 기록할 수 없습니다.');activity(s,key('habit',id,d),'habit',m,d,at,!!m.done?.[d]);}}
     if(m.kind==='mission'&&!!m.done!==!!old?.done)activity(s,key('task',id),'task',m,koreaDate(at),at,!!m.done);
     if(m.kind==='diary'&&!old){const d=m.date||koreaDate(at);claim(s,key('journal',d),'journal',{xp:10,coins:5},at,{date:koreaDate(at),daily:true,eligible:d===koreaDate(at)});}
     if(m.kind==='note'&&noteComplete(s,m)&&!noteComplete(before,old)){const r=noteReward(s,m);if(r.xp>0)claim(s,key('note',id),'note',{xp:r.xp,coins:r.coins},at,{daily:true});}
@@ -167,7 +167,7 @@ export function processEconomy(s,before,at,me='me') {
       for(const x of old?.sessions||[])if(!now.has(x.id))reverse(s,key('study',id,x.id),at);}
     if(m.kind==='mlog'){const n=old?.logs?.length||0;for(const l of (m.logs||[]).slice(n))metric(s,m.projectId,l.v,at);}
     if(m.kind==='buy'&&!old&&!e.purchases[id])redeemPersonal(s,m.rewardId,id,at);
-    if(m.kind==='buy'&&old&&e.purchases[id]&&!e.purchases[id].legacy){const p=e.purchases[id];if(m.cost!==p.cost||m.rewardId!==p.rewardId||m.state!==p.state)throw new Error('구매 내역은 정해진 방법으로만 바꿀 수 있어요.');}
+    if(m.kind==='buy'&&old&&e.purchases[id]&&!e.purchases[id].legacy){const p=e.purchases[id];if(m.cost!==p.cost||m.rewardId!==p.rewardId||m.state!==p.state)throw new Error('구매 내역은 전용 명령으로만 변경할 수 있습니다.');}
   }
   // 완료한 미션을 삭제하면 그 완료로 받은 경험치·코인(첫 완료 보너스 포함)을 회수한다. 주간 보너스는 아래에서 다시 계산된다.
   for(const [id,old] of Object.entries(before.mine))if(old.kind==='mission'&&old.done&&!s.mine[id])activity(s,key('task',id),'task',old,koreaDate(at),at,false);
@@ -197,17 +197,17 @@ export function processEconomy(s,before,at,me='me') {
   }
   milestones(s,at);
 }
-export function validatePrice(cost){if(!Number.isSafeInteger(cost)||cost<1)throw new Error('가격은 1 이상의 정수로 적어 주세요.');}
+export function validatePrice(cost){if(!Number.isSafeInteger(cost)||cost<1)throw new Error('가격은 1 이상의 정수로 입력해 주세요.');}
 function spend(s,source,cost,at){validatePrice(cost);if(balances(s).raw<cost)throw new Error('사용 가능한 코인이 부족해요.');event(s.economy,at,'spend',source,0,-cost);}
-export function redeemPersonal(s,rewardId,id,at){const r=s.mine[rewardId];if(r?.kind!=='reward')throw new Error('보상을 찾을 수 없어요.');validatePrice(r.cost);const e=s.economy;if(e.purchases[id])throw new Error('이미 처리한 구매예요.');const date=koreaDate(at),week=weekOf(date),rows=Object.values(e.purchases).filter(p=>p.rewardId===rewardId&&p.state!=='cancelled');if(r.repeat==='once'&&rows.length)throw new Error('1회 보상은 한 번만 살 수 있어요.');if(r.dailyLimit&&rows.filter(p=>koreaDate(p.at)===date).length>=r.dailyLimit)throw new Error('일일 한도: 오늘 살 수 있는 횟수를 다 썼어요.');if(r.weeklyLimit&&rows.filter(p=>weekOf(koreaDate(p.at))===week).length>=r.weeklyLimit)throw new Error('주간 한도: 이번 주 살 수 있는 횟수를 다 썼어요.');spend(s,key('personal',id),r.cost,at);const p={id,kind:'buy',name:r.name,cost:r.cost,rewardId,state:'planned',at,img:r.img||null};e.purchases[id]={...p};s.mine[id]={...p};}
-export function purchaseStyle(s,itemId,id,at){const e=s.economy,item=CATALOG.find(x=>x.id===itemId&&x.cost);if(!item)throw new Error('상품이 없어요.');if(e.inventory[itemId]||e.purchases[id])throw new Error('이미 가진 상품이거나 중복 구매예요.');spend(s,key('style',id),item.cost,at);e.inventory[itemId]={source:'shop',purchase:id};e.purchases[id]={id,itemId,name:item.name,cost:item.cost,state:'owned',at,kind:'style'};}
-export function purchaseAction(s,id,action,at){const e=s.economy,p=e.purchases[id];if(!p)throw new Error('구매 내역이 없어요.');if(action==='hide'){p.hidden=true;if(s.mine[id])s.mine[id].hidden=true;return;}if(action==='use'){if(p.state!=='planned'||p.legacy)throw new Error('사용 예정 보상만 사용 처리할 수 있어요.');p.state='used';}else if(action==='cancel'){
-  if(p.kind==='style'){if(p.state!=='owned'||at-p.at<0||at-p.at>600000||Object.values(e.purchases).some(x=>x.itemId===p.itemId&&x.state==='cancelled'))throw new Error('꾸미기 취소는 상품당 한 번, 구매 후 10분 안에만 할 수 있어요.');delete e.inventory[p.itemId];for(const [type,item] of Object.entries(e.equipped))if(item===p.itemId)delete e.equipped[type];}
+export function redeemPersonal(s,rewardId,id,at){const r=s.mine[rewardId];if(r?.kind!=='reward')throw new Error('보상을 찾을 수 없습니다.');validatePrice(r.cost);const e=s.economy;if(e.purchases[id])throw new Error('중복 구매 ID입니다.');const date=koreaDate(at),week=weekOf(date),rows=Object.values(e.purchases).filter(p=>p.rewardId===rewardId&&p.state!=='cancelled');if(r.repeat==='once'&&rows.length)throw new Error('1회 보상은 한 번만 교환할 수 있어요.');if(r.dailyLimit&&rows.filter(p=>koreaDate(p.at)===date).length>=r.dailyLimit)throw new Error('일일 교환 한도에 도달했어요.');if(r.weeklyLimit&&rows.filter(p=>weekOf(koreaDate(p.at))===week).length>=r.weeklyLimit)throw new Error('주간 교환 한도에 도달했어요.');spend(s,key('personal',id),r.cost,at);const p={id,kind:'buy',name:r.name,cost:r.cost,rewardId,state:'planned',at,img:r.img||null};e.purchases[id]={...p};s.mine[id]={...p};}
+export function purchaseStyle(s,itemId,id,at){const e=s.economy,item=CATALOG.find(x=>x.id===itemId&&x.cost);if(!item)throw new Error('상품이 없습니다.');if(e.inventory[itemId]||e.purchases[id])throw new Error('이미 보유한 상품 또는 중복 구매입니다.');spend(s,key('style',id),item.cost,at);e.inventory[itemId]={source:'shop',purchase:id};e.purchases[id]={id,itemId,name:item.name,cost:item.cost,state:'owned',at,kind:'style'};}
+export function purchaseAction(s,id,action,at){const e=s.economy,p=e.purchases[id];if(!p)throw new Error('구매 내역이 없습니다.');if(action==='hide'){p.hidden=true;if(s.mine[id])s.mine[id].hidden=true;return;}if(action==='use'){if(p.state!=='planned'||p.legacy)throw new Error('사용 예정 보상만 사용 처리할 수 있어요.');p.state='used';}else if(action==='cancel'){
+  if(p.kind==='style'){if(p.state!=='owned'||at-p.at<0||at-p.at>600000||Object.values(e.purchases).some(x=>x.itemId===p.itemId&&x.state==='cancelled'))throw new Error('꾸미기 취소는 상품당 한 번, 구매 후 10분 이내입니다.');delete e.inventory[p.itemId];for(const [type,item] of Object.entries(e.equipped))if(item===p.itemId)delete e.equipped[type];}
   else if(p.state!=='planned'||p.legacy)throw new Error('사용 예정 보상만 환불할 수 있어요.');
   p.state='cancelled';event(e,at,'refund',key('purchase',id),0,p.cost);
-}else throw new Error('알 수 없는 구매 요청이에요.');if(s.mine[id])s.mine[id]={...s.mine[id],state:p.state};}
-export function equipStyle(s,itemId){const e=s.economy,item=CATALOG.find(x=>x.id===itemId);if(!item||!e.inventory[itemId])throw new Error('가지고 있지 않은 꾸미기예요.');if(e.equipped[item.type]===itemId)delete e.equipped[item.type];else e.equipped[item.type]=itemId;}
-export function chooseMilestone(s,L,itemId,at){const e=s.economy,m=e.milestones[key(L)],item=CATALOG.find(x=>x.id===itemId);if(!m?.choice||m.selected||!item||e.inventory[itemId])throw new Error('고를 수 있는 성장 보상이 아니에요.');m.selected=itemId;e.inventory[itemId]={source:'level',level:L};event(e,at,'selection',key(L),0,0,{item:itemId});}
+}else throw new Error('알 수 없는 구매 명령입니다.');if(s.mine[id])s.mine[id]={...s.mine[id],state:p.state};}
+export function equipStyle(s,itemId){const e=s.economy,item=CATALOG.find(x=>x.id===itemId);if(!item||!e.inventory[itemId])throw new Error('보유하지 않은 꾸미기입니다.');if(e.equipped[item.type]===itemId)delete e.equipped[item.type];else e.equipped[item.type]=itemId;}
+export function chooseMilestone(s,L,itemId,at){const e=s.economy,m=e.milestones[key(L)],item=CATALOG.find(x=>x.id===itemId);if(!m?.choice||m.selected||!item||e.inventory[itemId])throw new Error('선택 가능한 성장 보상이 아닙니다.');m.selected=itemId;e.inventory[itemId]={source:'level',level:L};event(e,at,'selection',key(L),0,0,{item:itemId});}
 export function economySummary(s,at=Date.now()){const date=koreaDate(at),week=weekOf(date),rows=Object.values(s.economy?.claims||{}).filter(c=>c.daily&&c.date===date&&!c.baseline);return {...balances(s),dailyXP:rows.reduce((n,c)=>n+(c.active?c.xp:0),0),dailyCoins:rows.reduce((n,c)=>n+(c.active?c.coins:0),0),weeklyDays:activityDays(s,week).length};}
 // New-completion base preview only. Never claims rewards or includes first/weekly extras.
 export function activityRewardPreview(s,kind,lv,at=Date.now()) {

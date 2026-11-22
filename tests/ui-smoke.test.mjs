@@ -1233,8 +1233,7 @@ test('sub quest create is one sheet everywhere, with 속성; sub area overrides 
   saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active',area:['health']}};
   const h=await profileUI(saved);h.click('project',{p:'m1'});h.click('sheet',{k:'sub',p:'m1'});
   const ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/스테이지 생성/);assert.match(ov,/data-act="aset" data-v="money"/);assert.doesNotMatch(ov,/최초 생성|data-act="ntopen"/);
-  assert.match(ov,/data-act="aset" data-v="health" aria-pressed="true"/,'Q-L21 상위 퀘스트 영역이 기본으로 골라져 있다');
-  h.nodes.set('ad-name',{value:'장비 구입'});h.click('dppick',{k:'end',v:'2099-06-01'});h.click('aset',{v:'health'});h.click('aset',{v:'money'});h.click('submit-add');await h.settle();
+  h.nodes.set('ad-name',{value:'장비 구입'});h.click('dppick',{k:'end',v:'2099-06-01'});h.click('aset',{v:'money'});h.click('submit-add');await h.settle();
   const sub=Object.values(h.snapshot().projects).find(p=>p.title==='장비 구입');assert.equal(sub.parentId,'m1');assert.deepEqual(sub.area,['money']);
 });
 test('main / sub quest page shows selected 속성 tags; sub without its own shows the inherited one',async()=>{
@@ -1423,7 +1422,7 @@ test('main edition: checklist yes, no trial notice or reminder; settings = 계�
 });
 test('mobile dashboard chips: 일퀘/미션/저널, mission by default, switching panes keeps data unchanged',async()=>{
   const h=await profileUI();h.route('dash');let html=h.nodes.get('app').innerHTML;const before=h.snapshot();
-  assert.match(html,/class="wd-chips"><div class="seg" role="group"[\s\S]*data-v="daily"[^>]*>일일[\s\S]*data-v="mission" aria-pressed="true">미션[\s\S]*data-v="journal"[^>]*>저널/);
+  assert.match(html,/class="wd-chips"><div class="seg" role="group"[\s\S]*data-v="daily"[^>]*>일퀘[\s\S]*data-v="mission" aria-pressed="true">미션[\s\S]*data-v="journal"[^>]*>저널/);
   assert.match(html,/class="wd-bot" data-pane="mission"/);assert.doesNotMatch(html,/wd-mprof|lvstrip|class="card pcard"/,'no profile card on mobile dashboard');assert.match(html,/wd-sec dp-daily[\s\S]*wd-sec dp-mission[\s\S]*wd-sec dp-journal/);
   h.click('dpane',{v:'journal'});html=h.nodes.get('app').innerHTML;assert.match(html,/data-pane="journal"/);assert.match(html,/data-v="journal" aria-pressed="true"/);
   h.click('dpane',{v:'bogus'});assert.match(h.nodes.get('app').innerHTML,/data-pane="journal"/);assert.deepEqual(h.snapshot(),before);
@@ -1452,7 +1451,7 @@ test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the 
   const order=()=>[...h.nodes.get('nav').innerHTML.matchAll(/<a href="#(\w+)"(?: class="(nm|nset)")? aria-label="[^"]*"/g)].map(m=>m[1]+(m[2]?'*':''));
   assert.deepEqual(order(),['qmanage*','dash','feed','shop','notes','settings*'],'PC sidebar: 퀘스트 first; bottom bar: dash/feed/shop/notes');
   assert.doesNotMatch(nav,/navmore|더보기|href="#me"/);
-  assert.match(nav,/href="#feed"[^>]*>[\s\S]*?<\/a><a href="#write" class="nwr" aria-label="새로 만들기"[^>]*>[\s\S]*?<\/a><a href="#shop"/,'+ sits in the middle');
+  assert.match(nav,/href="#feed"[^>]*>[\s\S]*?<\/a><a href="#write" class="nwr" aria-label="스토리 쓰기"[^>]*>[\s\S]*?<\/a><a href="#shop"/,'+ sits in the middle');
   const top=h.nodes.get('topbar').innerHTML;assert.match(top,/class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기"/);assert.match(top,/<h1 class="tmain">상점/);assert.doesNotMatch(top,/data-v="settings"/,'gear moved to the menu');
   assert.match(top,/<a class="iconbtn" href="#me" aria-label="프로필">/);
   const drw=h.nodes.get('drawer').innerHTML;
@@ -1475,7 +1474,7 @@ test('write page (+) is the same story box as the profile (퀘스트 button list
     s1:{id:'s1',owner:'me',title:'10km 달리기',parentId:'g1',end:'2099-12-31',status:'active',createdAt:2,metric:{unit:'km',start:0,target:10}}};
   const h=await profileUI(saved);h.route('write');let html=h.nodes.get('app').innerHTML;
   assert.match(h.nodes.get('topbar').innerHTML,/data-act="back"[\s\S]*<h1>스토리 쓰기/);
-  assert.match(html,/class="card scomp page"[\s\S]*id="ps-text" data-grow rows="4"[\s\S]*data-act="qpick">[\s\S]*퀘스트 연결<\/button>[\s\S]*data-act="inphoto"[\s\S]*data-act="inpost"/);
+  assert.match(html,/class="card scomp page"[\s\S]*id="ps-text" data-grow rows="4"[\s\S]*data-act="qpick">[\s\S]*퀘스트<\/button>[\s\S]*data-act="inphoto"[\s\S]*data-act="inpost"/);
   h.click('qpick');assert.match(h.nodes.get('overlay').innerHTML,/마라톤 완주[\s\S]*10km 달리기/);
   h.click('inref',{v:'s1'});await h.settle();assert.match(h.nodes.get('app').innerHTML,/id="ps-val"/,'metric stage asks today\'s number');
   h.nodes.set('ps-text',{value:'오늘 6km!'});h.nodes.set('ps-val',{value:'6'});h.click('inpost');await h.settle();
@@ -1983,8 +1982,8 @@ test('Q-M04/M08/M09/M10/M34: number checks per field, value change confirms a dr
   assert.ok(!h.snapshot().mine['ml-mm'],'묻기 전에는 바뀌지 않는다');
   h.click('cfok');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.at(-1).v,0);assert.match(h.nodes.get('toast').innerHTML,/현재 값을 0개로 바꿨어요 \(−200\) · 수치 기록은 XP가 없어요/);
   // Q-M34
-  h.click('project',{p:'nm'});assert.match(h.nodes.get('app').innerHTML,/data-act="mon" data-p="nm">📈 수치 기록 켜기/);h.click('mon',{p:'nm'});
-  assert.match(ov(),/수치 기록 켜기/);assert.doesNotMatch(ov(),/삭제|data-act="pdel"/);
+  h.click('project',{p:'nm'});assert.match(h.nodes.get('app').innerHTML,/data-act="mon" data-p="nm">📈 수치 켜기/);h.click('mon',{p:'nm'});
+  assert.match(ov(),/수치 켜기/);assert.doesNotMatch(ov(),/삭제|data-act="pdel"/);
   h.click('submit-metricon');assert.match(ov(),/id="fe-unit">단위를 골라 주세요./);
   h.click('cset',{f:'unit',v:'개'});assert.doesNotMatch(ov(),/id="fe-unit"/);
   h.nodes.set('pj-ms',{value:''});h.nodes.set('pj-mt',{value:'abc'});h.click('submit-metricon');assert.match(ov(),/id="fe-mt">목표는 0보다 큰 숫자로 적어 주세요./);assert.doesNotMatch(ov(),/id="fe-ms"/,'지금 칸은 비우면 0');
@@ -2058,33 +2057,4 @@ test('Q-M30: help and guide-again rows in settings, help sheet explains how thin
   assert.match(set,/data-k="help"><span class="t"><b>도움말<\/b>[\s\S]*?data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기/);
   h.click('sheet',{k:'help'});assert.match(h.nodes.get('overlay').innerHTML,/습관은 어디서 관리하나요\?[\s\S]*?일일 퀘스트에서 관리해요/);
   const {authView}=await import('../src/auth-screen.js');assert.match(authView({view:'login'}),/큰 목표는 메인 퀘스트로[\s\S]*매일 할 일은 일일 퀘스트로[\s\S]*해낸 만큼 XP와 코인이 쌓여요/);
-});
-
-test('Q-L05/L06/L13/L19: short coins say how many more, empty item tab explains, XP guide reads the real table, deleted notes can be undone',async()=>{
-  const base=await profileUI(),s=base.snapshot();s.mine.rx={id:'rx',kind:'reward',name:'큰 보상',cost:999999,repeat:'repeat',rt:'do',createdAt:1};
-  s.mine.n1={id:'n1',kind:'note',cat:'memo',f:{title:'지울 메모'},createdAt:1};
-  const h=await profileUI(s);h.route('shop');let app=h.nodes.get('app').innerHTML;
-  assert.match(app,/<p class="rneed">코인 [\d,]+개 더 필요해요<\/p>/);assert.doesNotMatch(app,/data-act="buy" data-id="rx"/);
-  h.click('shoptab',{v:'get'});assert.match(h.nodes.get('app').innerHTML,/갖고 싶은 물건을 보상으로 걸어 보세요[\s\S]*?예: 새 운동화, 읽고 싶은 책/);
-  h.click('sheet',{k:'xpguide'});const ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/일일 퀘스트 완료[\s\S]*?아주 쉬움 <b class="num">\+5 XP · 5코인[\s\S]*?미션 완료[\s\S]*?아주 어려움 <b class="num">\+50 XP · 50코인/);h.click('sheet-close');
-  h.click('nt-edit',{id:'n1'});h.click('nt-del',{id:'n1'});h.click('nt-del',{id:'n1'});
-  if(/자료를 삭제할까요/.test(h.nodes.get('overlay').innerHTML)){h.click('cfok');}
-  await h.settle();assert.ok(!h.snapshot().mine.n1);assert.match(h.nodes.get('toast').innerHTML,/자료를 삭제했어요 <button class="btn xs" data-act="nt-undo" data-id="n1">되돌리기/);
-  h.click('nt-undo',{id:'n1'});await h.settle();assert.equal(h.snapshot().mine.n1.f.title,'지울 메모');
-});
-
-test('Q-L02/L09/L10/L28/X-19: notifications stay unread until opened or all-read, hidden replies are counted with a reveal, story counter, story menu is dots, unified words',async()=>{
-  const base=await profileUI(),s=base.snapshot(),T=Date.now();s.profiles.u2={nick:'친구',color:'#888'};
-  s.feed.p1={id:'p1',author:'me',text:'오늘 산책',createdAt:T-5000,reactions:{u2:{at:T-4000}}};
-  s.replies={r1:{id:'r1',postId:'p1',author:'u2',text:'산책 좋아요',createdAt:T-3000},r2:{id:'r2',postId:'p1',author:'u2',parentId:'r1',text:'저도요',createdAt:T-2000}};
-  s.mine.settings={kind:'settings',hidden:['산책'],blocked:[],notif:{like:true,reply:true,follow:true}};
-  const h=await profileUI(s);h.route('activity');let app=h.nodes.get('app').innerHTML;
-  assert.match(app,/안 읽은 알림 <span class="num">\d+<\/span><\/b><button class="btn sec sm" data-act="act-allread">모두 읽음/);assert.match(app,/class="undot"/);
-  h.route('feed');h.route('activity');assert.match(h.nodes.get('app').innerHTML,/class="undot"/,'열기만 해서는 읽음이 아니다');
-  h.click('act-allread');app=h.nodes.get('app').innerHTML;assert.doesNotMatch(app,/class="undot"/);assert.match(app,/<p class="actdone">새 알림을 모두 확인했어요/);
-  h.click('open',{p:'p1'});app=h.nodes.get('app').innerHTML;assert.match(app,/답글 2개 <small class="hidn">\(1개 숨김\)<\/small>/);assert.match(app,/저도요/,'숨긴 답글 아래 답글은 사라지지 않는다');
-  assert.match(app,/숨길 단어가 들어간 답글 1개를 가렸어요 · <button class="link" data-act="showhid" data-p="p1">보기/);h.click('showhid',{p:'p1'});assert.match(h.nodes.get('app').innerHTML,/산책 좋아요/);
-  assert.match(h.nodes.get('app').innerHTML,/aria-label="스토리 메뉴"><svg[^>]*><circle/);
-  h.route('write');app=h.nodes.get('app').innerHTML;assert.match(app,/id="cnt-ps-text">0\/1000</);assert.match(h.nodes.get('nav').innerHTML,/aria-label="새로 만들기"/);assert.doesNotMatch(h.nodes.get('nav').innerHTML,/남기기/);
-  assert.match(h.nodes.get('nav').innerHTML,/<i class="nl-d">대시보드<\/i><i class="nl-m">홈<\/i>/);
 });
