@@ -1843,3 +1843,21 @@ test('작성 화면 정보 칸 숨기기/보기: 새 자료는 늘 펼친 채, �
   h.click('nt-new'); h.click('nt-kind',{v:'journal'}); await h.settle(); assert.match(ov(),/class="ntprops nodiv"/,'new journal starts open'); h.click('sheet-close'); await h.settle();
   h.click('nt-edit',{id:n.id}); assert.doesNotMatch(ov(),/class="ntprops/,'saved notes follow the device setting');
 });
+test('ranking (demo): nav entry, week podium + list + my bar, all tab, public achievements on profile',async () => {
+  const h = harness(), html = await readFile(root+'/dist/quest-demo.html','utf8');
+  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
+  assert.match(h.nodes.get('nav').innerHTML,/href="#rank"/);
+  h.context.setTimeout = (f) => { setImmediate(f); return 1; };
+  h.route('rank'); await new Promise(r => setTimeout(r, 20)); await h.settle();
+  let app = h.nodes.get('app').innerHTML;
+  assert.match(app,/data-act="rk-tab"[^>]*>이번 주|이번 주/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
+  assert.match(app,/class="rkme/); assert.match(app,/214/);
+  h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
+  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/누적 레벨 순/); assert.match(app,/class="rkme/);
+  assert.match(app,/data-act="profile" data-u="demo-r5"/);
+});
+test('trial edition hides ranking',async () => {
+  const h = harness(), html = await readFile(root+'/dist/quest.html','utf8');
+  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
+  assert.doesNotMatch(h.nodes.get('nav').innerHTML+h.nodes.get('app').innerHTML,/#rank|data-act="rk-/);
+});

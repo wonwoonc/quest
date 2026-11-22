@@ -5,6 +5,7 @@ import {NAMESPACES} from './storage.js';
 import {createCloud, loadState, createSync, applyPrefs} from './cloud.js';
 import {createCommunity, mergeView, ownOnly} from './community.js';
 import {mountAuth} from './auth-screen.js';
+import {createRanking} from './ranking.js';
 
 const host = window, ls = host.localStorage, KEY = NAMESPACES.empty, PREF_KEY = KEY + ':preferences';
 const site = host.location.origin + host.location.pathname;
@@ -87,7 +88,8 @@ function start(notice, st, view){
     accept:uid => comm.accept(uid), reject:uid => comm.reject(uid),
     refresh:() => refreshCommunity(true)
   };
-  app = bootstrap({host, driver:sync.driver, account, reload, community});
+  const ranking = createRanking({rest:cloud.rest, me:() => cloud.user().id});
+  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking});
   if (view) adoptView(view);
   if (notice) setTimeout(() => app.notify(notice), 300);
   host.addEventListener('beforeunload', e => { if (leaving || !(sync.pending() || comm.pending())) return; sync.flush(); comm.flush(); e.preventDefault(); e.returnValue = ''; });

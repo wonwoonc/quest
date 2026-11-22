@@ -2157,6 +2157,38 @@ a.row{color:inherit;text-decoration:none}
 .ntdd button[data-act="bk-rsel"] svg{width:18px;height:18px;color:var(--muted)}
 .nted[contenteditable="true"]{outline:none}
 .nted [contenteditable="false"]{-webkit-user-select:none;user-select:none}
+/* 랭킹 */
+.rkseg{margin-bottom:8px}
+.rknote{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);margin:0 4px 10px}
+.rkpod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;margin-bottom:10px}
+.rkpd{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);border:0;border-radius:16px;padding:12px 6px 10px;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.rkpd.p1{padding-top:20px}
+.rkpd b{font-size:13.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rkpd small{font-size:12px;color:var(--muted)}
+.rkrk{font-size:12px;font-weight:800;color:#fff;border-radius:999px;padding:2px 8px;background:#9AA4A0}
+.rkpd.p1 .rkrk{background:#E2A400}.rkpd.p3 .rkrk{background:#C98A55}
+.rklist{padding:2px 0;margin-bottom:84px}
+.rkrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.rkrow:first-child{border-top:0}
+.rkrow.me{background:var(--accent-soft)}
+.rkn{width:30px;flex:none;text-align:center;font-weight:800;color:var(--muted);font-size:14px}
+.rknm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rknm b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rknm small{font-size:12px;color:var(--muted)}
+.rkv{font-weight:800;font-size:14px;color:var(--accent);white-space:nowrap}
+.rkv small{font-weight:600;color:var(--muted);font-size:11px}
+.rkme{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));z-index:30;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.rkme .rkn{color:#9EE6C9;width:auto;min-width:30px}
+.rkme .rknm small{color:rgba(255,255,255,.75)}
+.rkme .rkv{color:#fff}
+@media (min-width:1024px){.rkme{bottom:20px;left:calc(50% + 120px)}}
+.pdh{display:flex;justify-content:space-between;align-items:baseline}
+.pdh small{font-size:12px;color:var(--muted);font-weight:500}
+.pdrow{display:flex;align-items:center;gap:12px}
+.pdt{width:34px;height:34px;flex:none;border-radius:10px;background:var(--xp-soft);color:var(--xp);display:grid;place-items:center}
+.pdt svg{width:19px;height:19px}
+.rwpub{display:flex;align-items:center;gap:10px;text-align:left;background:var(--fill);border-radius:14px;padding:12px 14px;margin:4px 0 14px}
+.rwpub .t{flex:1;display:flex;flex-direction:column;gap:2px}.rwpub b{font-size:14.5px}.rwpub small{font-size:12px;color:var(--muted)}
 </style>
 <script>
 (function(){"use strict";
@@ -2169,6 +2201,7 @@ const {NAMESPACES} = __require("storage.js");
 const {createCloud, loadState, createSync, applyPrefs} = __require("cloud.js");
 const {createCommunity, mergeView, ownOnly} = __require("community.js");
 const {mountAuth} = __require("auth-screen.js");
+const {createRanking} = __require("ranking.js");
 
 const host = window, ls = host.localStorage, KEY = NAMESPACES.empty, PREF_KEY = KEY + ':preferences';
 const site = host.location.origin + host.location.pathname;
@@ -2251,7 +2284,8 @@ function start(notice, st, view){
     accept:uid => comm.accept(uid), reject:uid => comm.reject(uid),
     refresh:() => refreshCommunity(true)
   };
-  app = bootstrap({host, driver:sync.driver, account, reload, community});
+  const ranking = createRanking({rest:cloud.rest, me:() => cloud.user().id});
+  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking});
   if (view) adoptView(view);
   if (notice) setTimeout(() => app.notify(notice), 300);
   host.addEventListener('beforeunload', e => { if (leaving || !(sync.pending() || comm.pending())) return; sync.flush(); comm.flush(); e.preventDefault(); e.returnValue = ''; });
@@ -2301,7 +2335,7 @@ const {createAPI} = __require("runtime.js");
 const {startLegacyApp} = __require("legacy-app.js");
 const {installBackups} = __require("backups.js");
 
-function bootstrap({mode = 'empty', seed = null, host = window, driver = null, account = null, reload = null, community = null} = {}) {
+function bootstrap({mode = 'empty', seed = null, host = window, driver = null, account = null, reload = null, community = null, ranking = null} = {}) {
   try {
     // Access can itself fail for file:// or disabled persistence. Do not pretend success.
     const storage = createStorage({driver:driver || host.localStorage, mode, onError:error => host.alert('로컬 저장 실패: '+error.message)});
@@ -2309,7 +2343,7 @@ function bootstrap({mode = 'empty', seed = null, host = window, driver = null, a
     const label = host.document.querySelector('#demo-label');
     // Release builds hide the dev banner; only the demo build shows it, as a sample-data notice.
     if (mode === 'demo' && label && host.document.documentElement.dataset.edition !== 'trial') { label.textContent = ' · 가상 데이터 데모'; if (label.parentNode) label.parentNode.hidden = false; }
-    const app = startLegacyApp({runtime:{createAPI}, storage, seed, account, community});
+    const app = startLegacyApp({runtime:{createAPI}, storage, seed, account, community, ranking});
     installBackups({document:host.document, storage, getState:() => app.state,
       confirm:app.confirm || host.confirm.bind(host), alert:app.notify || host.alert.bind(host), reload:reload || (() => host.location.reload()), URL:host.URL, Blob:host.Blob,
       onExport:() => app.refresh && app.refresh(),
@@ -2896,7 +2930,7 @@ const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, econom
 const {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} = __require("notes.js");
 const {LEGAL_META, TERMS, PRIVACY} = __require("legal.js");
 const {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} = __require("day-activities.js");
-function startLegacyApp({runtime, storage, seed = null, account = null, community = null}) {
+function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null}) {
 const entryParams = new URLSearchParams(location.search || '');
 // UI routes only. These flags are not an authentication/session boundary.
 const requestedScreen = entryParams.get('screen') || document.documentElement.dataset.entryScreen;
@@ -3366,7 +3400,7 @@ function render(){ requestAnimationFrame(fitTitles); { const a = document.active
   if (v === "profile" && !S.view.uid) S.view.uid = S.me;
   rollOver(); fixGoals();
    const dash = v === "dash" && hasProfile();
-  $("#app").innerHTML = (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, cal:viewCal, notes:viewNotes, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
+  $("#app").innerHTML = (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
   { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; }
   $("#app").dataset.v = S.me && !hasProfile() && S.canWrite ? "profile" : dash ? "dash" : v; $("#app").dataset.pt = v === "profile" || v === "today" ? (S.profTab || "") : "";
   renderReplyBar(); renderPill(); alignTop(); { const w = document.querySelector(".gmwk"), th = w && w.querySelector(".wgc.head.is-today"); if (w && th && w.scrollWidth > w.clientWidth && w.dataset.s !== "1"){ w.dataset.s = "1"; w.scrollLeft = Math.max(0, th.offsetLeft - 8); } }
@@ -3421,21 +3455,23 @@ function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) 
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
   const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
-  const title = {today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
+  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const n = activityItems().filter(x => x.at > actSeen).length + followReqs().filter(x => !(x.at <= actSeen)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
     ${S.me && !TRIAL && v !== "settings" ? `<button class="iconbtn" data-act="go" data-v="activity" aria-label="알림"${v === "activity" ? ' aria-current="page"' : ""}>${I.bell}${n ? `<span class="dot num">${n>99?"99+":n}</span>` : ""}</button>` : ""}
     ${hasProfile() && v !== "settings" ? `<a class="iconbtn" href="#me" aria-label="프로필"${isMine() ? ' aria-current="page"' : ""}>${PROFILE_SVG}</a>` : ""}`);
 }
 /* 메뉴: 사용자가 순서를 정한다(설정 › 메뉴 순서). 데스크탑은 사이드바에 전부 + 설정, 휴대폰은 하단에 앞의 5개 + 왼쪽 위 메뉴(서랍)에 전부 + 설정. */
+const RANK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a2 2 0 0 0 2 4h1M16 6h3a2 2 0 0 1-2 4h-1M12 13v4M8 20h8M10 17h4"/></svg>`;
 const NAV = {
   "#qmanage": ["퀘스트", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h11.5l-2.2 3.75 2.2 3.75H5"/></svg>`, v => v === "qmanage"],
   "#dash": ["대시보드", `${I.dash}`, v => v === "dash"],
   "#feed": ["커뮤니티", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 13 0v2M16 4.7a3 3 0 0 1 0 5.6M18 12a6 6 0 0 1 3.5 5.5V20"/></svg>`, v => v === "feed"],
   "#notes": ["자료실", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5h-7L10 5H5a1.5 1.5 0 0 0-1.5 1.5Z"/><path d="M8 12.5h8M8 15.5h5"/></svg>`, v => v === "notes" || v === "learn"],
-  "#shop": ["상점", `${I.bag}`, v => v === "shop"]
+  "#shop": ["상점", `${I.bag}`, v => v === "shop"],
+  ...(ranking && !TRIAL ? {"#rank": ["랭킹", RANK_SVG, v => v === "rank"]} : {})
 }; /* 캘린더 메뉴는 없앴다: 대시보드 맨 아래 캘린더로 옮김(#cal 주소는 그 자리로 보낸다) */
-const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage"], NAV_BAR = 4;
+const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage", "#rank"].filter(k => NAV[k]), NAV_BAR = 4;
 const PLUS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>`;
 /* 프로필(내 스토리·캐릭터)은 메뉴가 아니라 상단 알림 옆 버튼으로 연다 */
 const PROFILE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20.2c.9-3.7 3.9-5.9 7.5-5.9s6.6 2.2 7.5 5.9"/></svg>`;
@@ -4086,6 +4122,38 @@ function jMonthView(jAll){
     <div class="jmg">${WD.map(w => `<span class="jmw">${w}</span>`).join("")}${cells}</div>
     <div class="jmleg"><span>컨디션</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><span>높음</span></div>
     <div class="jmsum"><div><small>기록한 날</small><b class="num">${ds.length}일</b></div><div><small>평균 컨디션</small><b class="num">${avg == null ? "-" : avg + "%"}</b></div><div><small>자주 느낀 감정</small><b>${top ? esc(top[0]) : "-"}</b></div></div></section>`; }
+/* 랭킹: 이번 주 경험치 · 전체(누적 레벨) 상위 100명. 서버 값이라 불러와서 잠시 기억한다 */
+S.rkTab = "week"; S.rk = {}; S.pubDone = {};
+function rkLoad(tab, force){ const c = S.rk[tab]; if (!ranking || (c && (c.loading || (!force && Date.now() - c.at < 60000)))) return; S.rk[tab] = {...(c || {}), loading:true, at:Date.now()};
+  Promise.all([ranking.list(tab), ranking.mine(tab).catch(() => null)]).then(([rows, me]) => { for (const r of rows) if (r.profile && !S.profiles[r.uid]) S.profiles[r.uid] = r.profile; S.rk[tab] = {rows, me, at:Date.now()}; if (S.view.name === "rank") render(); },
+    e => { S.rk[tab] = {rows:(c && c.rows) || null, me:c && c.me, err:(e && e.message) || "불러오지 못했어요", at:Date.now()}; if (S.view.name === "rank") render(); }); }
+function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[tab]; rkLoad(tab);
+  const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","이번 주"],["all","전체"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
+  const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
+  const note = tab === "week" ? `<p class="rknote"><span>${ws.txt} · 이번 주 경험치</span><span>${ws.left ? ws.left + "일 남음" : "오늘 마감"}</span></p>` : `<p class="rknote"><span>누적 레벨 순 · 상위 100명</span></p>`;
+  if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
+  if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
+  const rows = c.rows, lv = x => levelOf(x).L, val = r => tab === "week" ? `${fmt(r.score)}<small> XP</small>` : `Lv ${lv(r.xp)}`;
+  const sub = r => tab === "week" ? `Lv ${lv(r.xp)}` : `달성 메인 퀘스트 ${fmt(r.done)}개`;
+  const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${i + 1}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
+  let h = seg + note;
+  if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
+  else { const top = tab === "week" ? rows.slice(0, 3) : [];
+    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkrk num">${i + 1}</span>${av(r.uid, 44, false)}<b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)}</small></button>`; }).join("")}</div>`;
+    const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
+  const me = c.me, myL = statsOf(S.me).L;
+  if (me){ const above = me.rank > 1 && me.rank <= rows.length + 1 ? rows[me.rank - 2] : null, gap = above ? Math.max(1, above.score - me.score + (above.score === me.score ? 1 : 0)) : 0;
+    h += `<div class="rkme" role="status">${me.hidden ? `<span class="rknm"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`
+      : `<span class="rkn num">${me.score > 0 ? fmt(me.rank) + "위" : "-"}</span><span class="rknm"><b>나</b><small>Lv ${myL}${gap ? ` · 다음 순위까지 ${fmt(gap)} XP` : me.score > 0 ? "" : tab === "week" ? " · 이번 주 퀘스트를 해내면 순위에 올라요" : ""}</small></span><span class="rkv num">${tab === "week" ? "+" + fmt(me.score) : "Lv " + myL}</span>`}</div>`; }
+  return h; }
+/* 공개한 달성 퀘스트(프로필) */
+function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
+  if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); if (!done.length) return "";
+    const n = done.filter(p => p.pub).length;
+    return `<p class="sect3 pdh"><span>달성한 메인 퀘스트</span><small>${n ? `${done.length}개 중 ${n}개 공개` : "공개한 퀘스트가 없어요"}</small></p><section class="card tight pdl">${done.map(p => `<div class="row pdrow"><span class="pdt">${RANK_SVG}</span><span class="t"><b>${esc(p.title)}</b><small>${p.doneAt ? fmtD(koreaDate(p.doneAt)) + " 달성" : "달성"}</small></span>${sw("pub-done", !!p.pub, `data-id="${esc(p.id)}" aria-label="${esc(p.title)} 프로필에 공개"`)}</div>`).join("")}</section>`; }
+  const c = S.pubDone[uid]; if (!c){ S.pubDone[uid] = {loading:true}; ranking.achievements(uid).then(l => { S.pubDone[uid] = {list:l}; if (S.view.name === "profile") render(); }, () => { S.pubDone[uid] = {list:[]}; }); return ""; }
+  if (!c.list || !c.list.length) return "";
+  return `<p class="sect3 pdh"><span>공개한 달성 퀘스트</span></p><section class="card tight pdl">${c.list.map(x => `<div class="row pdrow"><span class="pdt">${RANK_SVG}</span><span class="t"><b>${esc(x.t)}</b><small>${x.at ? fmtD(koreaDate(x.at)) + " 달성" : "달성"}</small></span></div>`).join("")}</section>`; }
 function viewNotes(){
   if (!hasProfile()) return viewToday();
   const DR = noteDrawers(S), all = mineOf("note").sort((a,b) => (b.updatedAt||b.createdAt||0) - (a.updatedAt||a.createdAt||0)), cat = S.ntCat === "journal" || DR.some(d => d.k === S.ntCat) ? S.ntCat : "all", q = (S.ntQ || "").trim().toLowerCase();
@@ -4930,7 +4998,7 @@ function lhRow(q){ const done = !!(q.done || {})[today()], st = streakOf(q), nd 
 const habitChk = pid => { const n = isProj(S.projects[pid]) ? 0 : linkedHabits(pid).length; return n ? {label:`연결된 일일 퀘스트 ${n}개도 보관하기`, on:false} : null; };
 async function archiveLinked(pid){ for (const q of linkedHabits(pid)) await api.putMine(q.id, {...q, active:false}); }
 function doneProject(pid){ const p = S.projects[pid], sp = isProj(p); if (!p) return; { const L = goalLeft(p); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } }
-  run(() => api.putProject(pid, {...p, status:"done", doneAt:Date.now(), progress:goalProgress(p)}), r => { S.quietXp = true; if (sp) syncProgress(p.parentId); rewardSheet({emoji:"🏆", title:sp ? "스테이지 완료!" : "메인 퀘스트 달성!", desc:esc(p.title), share:{ref:{type:"project_done", id:pid, label:p.title, sub:sp}, title:sp ? "🔗 스테이지<br>완료!" : "🏆 메인 퀘스트<br>달성!"}}); }); }
+  run(() => api.putProject(pid, {...p, status:"done", doneAt:Date.now(), progress:goalProgress(p)}), r => { S.quietXp = true; if (sp) syncProgress(p.parentId); rewardSheet({emoji:"🏆", title:sp ? "스테이지 완료!" : "메인 퀘스트 달성!", desc:esc(p.title), pubPid:!sp && ranking && !TRIAL ? pid : null, share:{ref:{type:"project_done", id:pid, label:p.title, sub:sp}, title:sp ? "🔗 스테이지<br>완료!" : "🏆 메인 퀘스트<br>달성!"}}); }); }
 /* 포기: 퀘스트(와 끝내지 않은 스테이지)는 '포기'로 보관, 끝내지 않은 미션은 정리. 끝낸 미션·스토리·수치 기록은 그대로 남는다. 보상 없음. */
 function cancelProject(pid){ const p = S.projects[pid]; if (!p) return; const sp = isProj(p), at = Date.now();
   const kids = sp ? [] : subsOf(pid).filter(x => x.status !== "done"), ids = [pid, ...kids.map(x => x.id)];
@@ -5099,6 +5167,7 @@ function viewProfile(){
   const posts = feedSorted().filter(x => x.author === uid), goals = goalsOf(uid);
   let h = mine ? profHead(uid).replace('<div class="stage">', '<div class="stage" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">') : profHead(uid);
   if (!mine && (isBlocked(uid) || (p.private && !isFollowing(S.me, uid)))) return h + `<div class="card empty"><strong>${isBlocked(uid) ? "차단한 계정이에요" : "🔒 비공개 계정이에요"}</strong>${isBlocked(uid) ? "차단을 해제하면 다시 볼 수 있어요." : "팔로우하면 게시물과 퀘스트를 볼 수 있어요."}</div>`;
+  h += pubDoneHtml(uid); /* 공개한 달성 퀘스트(랭킹에서 프로필을 열었을 때) */
   /* 내 스토리 화면은 스토리만 보여 준다(오늘 할 일은 대시보드, 지난 저널은 자료실·캘린더). 다른 사람 프로필은 스토리·퀘스트 칩을 둔다. */
   S.profTab = "posts"; // 다른 사람 프로필도 스토리만 보여 준다(퀘스트 보기 칩 없음)
   if (S.profTab === "goals"){ const pt = S.pqTab === "sub" ? "main" : (S.pqTab || "main");
@@ -5629,6 +5698,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     return sheetWrap(`보관한 일일 퀘스트${qs.length ? ` <span class="num" style="color:var(--accent)">${qs.length}</span>` : ""}`, "", qs.length ? `<div class="sheetlist">${qs.map(q => { const st = streakOf(q); return `<div class="row"><span class="t tap" data-act="hedit" data-id="${esc(q.id)}" role="button" tabindex="0"><b>${esc(q.name)}</b><small>${repeatLabel(q)} · 최장 ${st.best}${streakUnit(q)} · 총 ${st.total}회</small></span><button class="btn soft sm" data-act="unarch" data-id="${esc(q.id)}">보관 해제</button></div>`; }).join("")}</div>` : `<p class="empty-row" style="padding:4px 0 16px">보관한 일일 퀘스트가 없어요.<br>일일 퀘스트를 눌러 '보관'하면 여기로 옮겨져요.</p>`); }
   if (c.type === "reward-got") return sheetWrap("", "", `<div class="reward"><div class="big">${c.emoji}</div><h2 style="justify-content:center">${c.title}</h2><p class="desc" style="margin:0">${c.desc}</p>
     <div class="gain">${c.g ? `<span>${c.g > 0 ? "+" : ""}${fmt(c.g)} 코인</span>` : ""}</div>
+    ${c.pubPid && S.projects[c.pubPid] ? `<div class="rwpub"><span class="t"><b>프로필에 공개</b><small>랭킹에서 내 프로필을 누른 사람이 볼 수 있어요</small></span>${sw("pub-done", !!S.projects[c.pubPid].pub, `data-id="${esc(c.pubPid)}" aria-label="프로필에 공개"`)}</div>` : ""}
     ${c.share ? `<button class="btn big full" data-act="share-after">커뮤니티에 공유하기</button><button class="link" style="margin-top:14px" data-act="sheet-close">다음에 할게요</button>` : `<button class="btn big full" data-act="sheet-close">확인</button>`}</div>`);
 }
 function parentPick(c){ const p = c.parentId && S.projects[c.parentId];
@@ -5728,6 +5798,7 @@ function route(){
   else if (h === "#dash"){ if (prev === "calday") S.toCal = true; S.view = {name:"dash"}; } /* 그날 기록에서 돌아오면 캘린더 자리로 */
   else if (h === "#write"){ if (!hasProfile() || !S.canWrite){ go("dash"); return; } S.view = {name:"write"}; }
   else if (h === "#notes") S.view = {name:"notes"};
+  else if (h === "#rank" && ranking && !TRIAL) S.view = {name:"rank"};
   else if (h === "#learn" || h === "#lnpage"){ if (!(S.view.name === "learn" && S.mine[S.view.id])){ const q = savedView("#learn"); if (q && S.mine[q.id]) S.view = q; else { S.view = {name:"notes"}; LP = null; } } }
   else if (h === "#calday"){ if (prev !== "calday"){ const q = savedView("#calday"); if (q && q.date) S.view = q; else { S.view = {name:"dash"}; S.toCal = true; } } }
   else if (PARAMV[h]){ const q = savedView(h); if (q && JSON.stringify(q) !== JSON.stringify(S.view)) S.view = q; else if (prev !== PARAMV[h]) S.view = q || {name:"feed"}; }
@@ -6045,6 +6116,10 @@ document.addEventListener("click", e => {
     case "nf-pick": { const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = F_ACCEPT; inp.onchange = () => addFiles(c, inp.files); inp.click(); return; }
     case "fv-back": openSheet(c.back); return;
     case "nt-cat": S.ntCat = b.dataset.v; S.ntVOpen = false; break;
+    case "rk-tab": S.rkTab = b.dataset.v === "all" ? "all" : "week"; break;
+    case "rk-retry": rkLoad(S.rkTab === "all" ? "all" : "week", true); break;
+    case "pub-done": { const p = S.projects[b.dataset.id]; if (!p || p.owner !== S.me || p.status !== "done") return; const on0 = !p.pub;
+      run(() => api.putProject(p.id, {...p, pub:on0}), () => { toast(on0 ? "프로필에 공개했어요" : "공개를 껐어요"); if (S.compose && S.compose.type === "reward-got") renderSheet(); }); return; }
     case "nt-vmenu": S.ntVOpen = !S.ntVOpen; break;
     case "nt-view": { const c = S.ntCat === "journal" || noteDrawers(S).some(d => d.k === S.ntCat) ? S.ntCat : "all"; S.ntVOpen = false; if (!ntVSet(c).includes(b.dataset.v)) break; S.ntView = {...S.ntView, [c]:b.dataset.v}; try { LS.set("ntView", S.ntView); } catch {} break; }
     case "nt-sort": { const c = S.ntCat || "all", k = b.dataset.v, o = S.ntSort; S.ntSort = o && o.cat === c && o.k === k ? (o.dir > 0 ? {cat:c, k, dir:-1} : null) : {cat:c, k, dir:1}; break; }
@@ -7002,7 +7077,7 @@ function createCommunity({rest, me, sign = async () => [], upload = async () => 
   };
 }
 
-Object.assign(__exports,{ME,cleanRef,cleanPost,facePath,photoPath,mediaPaths,dataBytes,toView,mergeView,extract,diff,ownOnly,createCommunity});
+Object.assign(__exports,{ME,cleanRef,cleanPost,cleanProfile,facePath,photoPath,mediaPaths,dataBytes,toView,mergeView,extract,diff,ownOnly,createCommunity});
 },
 "auth-screen.js":function(__require,__exports){
 "use strict";
@@ -7094,6 +7169,44 @@ function mountAuth({root, body, actions, initial = {view:'login'}}) {
 }
 
 Object.assign(__exports,{authView,mountAuth});
+},
+"ranking.js":function(__require,__exports){
+"use strict";
+/* 랭킹: 서버(supabase/ranking.sql) 함수를 부른다. 데모판은 가상 데이터. */
+const {cleanProfile} = __require("community.js");
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const int = v => Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : 0;
+const pubList = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x.t === 'string' && x.t.trim()).slice(0, 20).map(x => ({t:x.t.slice(0, 80), at:Number.isFinite(+x.at) ? +x.at : 0}));
+
+function createRanking({rest, me}){
+  const rpc = (name, body) => rest('/rest/v1/rpc/' + name, {method:'POST', body});
+  return {
+    async list(kind){ const rows = await rpc('rank_list', {kind:kind === 'week' ? 'week' : 'all'});
+      return (Array.isArray(rows) ? rows : []).filter(r => UUID.test(String(r.user_id))).map(r => ({uid:r.user_id === me() ? 'me' : r.user_id, score:int(r.score), xp:int(r.total_xp), done:int(r.done_main), profile:r.user_id === me() ? null : cleanProfile(r.user_id, false, r.profile)})); },
+    async mine(kind){ const rows = await rpc('rank_me', {kind:kind === 'week' ? 'week' : 'all'}); const r = Array.isArray(rows) ? rows[0] : rows;
+      return r ? {rank:int(r.rank), score:int(r.score), xp:int(r.total_xp), done:int(r.done_main), hidden:!!r.hidden} : null; },
+    async achievements(uid){ return pubList(await rpc('rank_pub_done', {uid:uid === 'me' ? me() : uid})); }
+  };
+}
+
+/* 데모판: 화면을 미리 볼 수 있게 가상 순위(이름·숫자는 지어낸 것) */
+function demoRanking(){
+  const names = ['토익정복','새벽러너','하루한장','코딩하는곰','매일운동','책벌레','아침형인간','그림일기','물마시기','영어쉐도잉','기타연습','명상하는밤','가계부왕','요가매트','블로그씀'];
+  const colors = ['#3DBE8B','#5B8DEF','#F0A33A','#E5677D','#8E7CF0','#2BB3C0'];
+  const ppl = names.map((n, i) => ({uid:'demo-r' + i, nick:n, color:colors[i % colors.length], week:Math.max(40, 2140 - i * 137 - (i % 3) * 41), xp:42000 - i * 2650 + (i % 4) * 300, done:Math.max(1, 14 - i)}));
+  const prof = p => ({uid:p.uid, nick:p.nick, bio:'', color:p.color, private:false, stats:{xp:p.xp, gold:0}, face:null, faceV:null, avatarStyle:null});
+  const pub = {'demo-r5':[{t:'1년에 책 50권 읽기', at:Date.UTC(2026, 9, 30)}, {t:'하프 마라톤 완주', at:Date.UTC(2026, 5, 12)}, {t:'블로그 100개 글쓰기', at:Date.UTC(2026, 2, 2)}],
+    'demo-r0':[{t:'토익 900점 넘기기', at:Date.UTC(2026, 7, 21)}]};
+  const wait = v => new Promise(r => setTimeout(() => r(v), 120));
+  return {
+    list:kind => wait(ppl.slice().sort((a, b) => kind === 'week' ? b.week - a.week : b.xp - a.xp).map(p => ({uid:p.uid, score:kind === 'week' ? p.week : p.xp, xp:p.xp, done:p.done, profile:prof(p)}))),
+    mine:kind => wait(kind === 'week' ? {rank:214, score:240, xp:0, done:0, hidden:false} : {rank:5032, score:0, xp:0, done:0, hidden:false}),
+    achievements:uid => wait(pub[uid] || [])
+  };
+}
+
+Object.assign(__exports,{createRanking,demoRanking});
 }};
 const cache=Object.create(null);
 function __require(id){if(cache[id])return cache[id];const out=cache[id]={};modules[id](__require,out);return out;}
