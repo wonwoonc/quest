@@ -2151,6 +2151,10 @@ a.row{color:inherit;text-decoration:none}
 .ntdd button[data-act="bk-selall"] svg{width:18px;height:18px;color:var(--muted)}
 /* 모바일 길게 눌러 끌어 고르는 동안: 기본 글자 선택·메뉴를 끈다 */
 .nfed.tsel,.nfed.tsel *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nfed.rsel{outline:2px dashed var(--accent);outline-offset:6px;border-radius:6px}
+.nfed.rsel,.nfed.rsel *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;caret-color:transparent}
+.ntdd button[data-act="bk-rsel"],.sheet.page h2.pgh .ntdd button[data-act="bk-rsel"]{color:var(--ink)}
+.ntdd button[data-act="bk-rsel"] svg{width:18px;height:18px;color:var(--muted)}
 </style>
 <script>
 (function(){"use strict";
@@ -4112,7 +4116,7 @@ const propsWrap = (props, isNew) => { const c0 = S.compose || {}; c0._pnew = !!i
   const bar = `<div class="ntpdiv"><button class="ntpropt" data-act="nt-props" aria-expanded="${!hide}" aria-label="${hide ? "정보 보기" : "정보 숨기기"}" title="${hide ? "정보 보기" : "정보 숨기기"}">${ic(!hide)}</button></div>`;
   return hide ? bar : `<div class="ntprops nodiv">${props}</div>${bar}`; };
 const edFsCls = () => S.edFs !== "m" ? " fs-" + S.edFs : "";
-const edFsRow = () => `${LP && LP.sheet ? `<button data-act="bk-selall" role="menuitem"><svg class="nic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="M8 9h8M8 12h8M8 15h5"/></svg>본문 전체 선택</button>` : ""}<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
+const edFsRow = () => `${LP && LP.sheet ? `<button data-act="bk-selall" role="menuitem"><svg class="nic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="M8 9h8M8 12h8M8 15h5"/></svg>본문 전체 선택</button><button data-act="bk-rsel" role="menuitem"><svg class="nic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v4M3 7h4M17 15v4M15 17h4"/><path d="M8 8l8 8" stroke-dasharray="2 3"/></svg>범위 선택 (시작·끝 누르기)</button>` : ""}<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
 /* 오늘 저널 열기(이미 쓴 날이면 수정). text가 있고 저널이 비었으면 이어 붙인다 */
 function openDiaryToday(text){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d};
   const t0 = d ? d.text || "" : S.drafts["pl-text"] || ""; S.drafts["pl-text"] = text && !t0.trim() ? text : t0; if (LP && LP.sheet) LP = null; openSheet({type:"diary"}); }
@@ -4414,12 +4418,19 @@ const tPoint = (x, y) => { const el = document.elementFromPoint(x, y); let bx = 
 const tScroller = el => { for (let n = el; n && n !== document.body; n = n.parentElement){ const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight) return n; } return document.scrollingElement || document.documentElement; };
 function tSelSet(x, y){ if (!tSel) return; const P = tPoint(x, y); if (!P) return; const ed = $(BKID().ed); if (!ed) return; const all = [...ed.querySelectorAll(".bx")].map(b => b.dataset.b), ia = all.indexOf(tSel.a.id), ib = all.indexOf(P.id);
   if (ia < 0 || ib < 0) return; const A = tSel.a, B = {id:P.id, off:P.off}; LP.msel = ia < ib || (ia === ib && A.off <= B.off) ? {a:A, z:B} : {a:B, z:A}; if (LP.msel.a.id === LP.msel.z.id && LP.msel.a.off === LP.msel.z.off) LP.msel.z = {...LP.msel.z, off:Math.min(LP.msel.z.off + 1, bkChars(bxOf(LP.msel.z.id)).length)}; mselPaint(); }
-document.addEventListener("touchstart", e => { clearTimeout(tT); tT = null; if (e.touches.length !== 1 || !LP || bkRO()) return; const t = e.touches[0], bx = e.target.closest && e.target.closest(BKID().ed + " .bx"); if (!bx) return;
+document.addEventListener("touchstart", e => { clearTimeout(tT); tT = null; if (rSel || e.touches.length !== 1 || !LP || bkRO()) return; const t = e.touches[0], bx = e.target.closest && e.target.closest(BKID().ed + " .bx"); if (!bx) return;
   const x0 = t.clientX, y0 = t.clientY; tT = setTimeout(() => { tT = null; const P = tPoint(x0, y0); if (!P) return; bkSync(); tSel = {a:{id:P.id, off:P.off}, x:x0, y:y0, sc:tScroller($(BKID().ed))};
     const ed = $(BKID().ed); ed && ed.classList.add("tsel"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); getSelection().removeAllRanges(); } catch (_) {} try { navigator.vibrate && navigator.vibrate(10); } catch (_) {}
     tSelSet(x0, y0); selBar(); }, 380); tStart = {x:x0, y:y0}; }, {passive:true});
 document.addEventListener("touchmove", e => { const t = e.touches[0]; if (tT && !tSel){ if (t && tStart && (Math.abs(t.clientX - tStart.x) > 8 || Math.abs(t.clientY - tStart.y) > 8)){ clearTimeout(tT); tT = null; } return; }
   if (!tSel || !t) return; e.preventDefault(); tSelSet(t.clientX, t.clientY); const sc = tSel.sc, h = innerHeight; if (sc){ if (t.clientY < 90) sc.scrollTop -= 14; else if (t.clientY > h - 90) sc.scrollTop += 14; } }, {passive:false});
+/* 길게 누르기가 안 먹는 기기를 위한 '범위 선택': ⋯ 메뉴에서 켜고, 시작할 곳·끝낼 곳을 차례로 누른다 */
+let rSel = null;
+function rSelStart(){ if (!LP || bkRO()) return; bkSync(); mselClear(); rSel = {a:null}; const ed = $(BKID().ed); ed && ed.classList.add("rsel"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (_) {} toast("시작할 곳을 누르세요"); }
+function rSelTap(x, y){ const P = tPoint(x, y); if (!P) return; if (!rSel.a){ rSel.a = {id:P.id, off:P.off}; LP.msel = {a:rSel.a, z:{id:P.id, off:Math.min(P.off + 1, bkChars(P.bx).length)}}; mselPaint(); toast("끝낼 곳을 누르세요"); return; }
+  tSel = {a:rSel.a}; tSelSet(x, y); tSel = null; rSel = null; const ed = $(BKID().ed); ed && ed.classList.remove("rsel"); setTimeout(() => { mselPaint(); selBar(); }, 0); }
+document.addEventListener("touchstart", e => { if (!rSel || !(e.target.closest && e.target.closest(BKID().ed))) return; e.preventDefault(); const t = e.touches[0]; t && rSelTap(t.clientX, t.clientY); }, {passive:false, capture:true});
+document.addEventListener("mousedown", e => { if (!rSel || !(e.target.closest && e.target.closest(BKID().ed))) return; e.preventDefault(); rSelTap(e.clientX, e.clientY); }, true);
 const tEnd = () => { clearTimeout(tT); tT = null; if (!tSel) return; tSel = null; const ed = $(BKID().ed); ed && ed.classList.remove("tsel"); S._tselJust = Date.now(); if (LP && LP.msel){ try { getSelection().removeAllRanges(); } catch (_) {} setTimeout(() => { mselPaint(); selBar(); }, 0); } };
 document.addEventListener("touchend", tEnd); document.addEventListener("touchcancel", tEnd);
 document.addEventListener("contextmenu", e => { if ((tSel || tT) && e.target.closest && e.target.closest(BKID().ed)) e.preventDefault(); });
@@ -4428,7 +4439,7 @@ document.addEventListener("click", e => { if (S._tselJust && Date.now() - S._tse
 document.addEventListener("copy", e => { if (!LP || !LP.msel) return; const t = mselText(); if (!t || !e.clipboardData) return; e.clipboardData.setData("text/plain", t); e.preventDefault(); });
 document.addEventListener("cut", e => { if (!LP || !LP.msel || bkRO()) return; const t = mselText(); if (!t || !e.clipboardData) return; e.clipboardData.setData("text/plain", t); e.preventDefault(); mselDelete(); });
 document.addEventListener("compositionstart", e => { if (LP && LP.msel && e.target.closest && e.target.closest(BKID().ed)) mselDelete(); });
-document.addEventListener("pointerdown", e => { if (e.button !== 0) return; if (e.target.closest && e.target.closest("#bksel, #nfbksel")) return; if (LP && LP.msel && !tSel){ mselClear(); selBar(); } if (e.pointerType === "touch"){ mDrag = null; return; } /* 손가락은 아래 길게 눌러 끌기로 */
+document.addEventListener("pointerdown", e => { if (e.button !== 0) return; if (e.target.closest && e.target.closest("#bksel, #nfbksel")) return; if (rSel) return; if (LP && LP.msel && !tSel){ mselClear(); selBar(); } if (e.pointerType === "touch"){ mDrag = null; return; } /* 손가락은 아래 길게 눌러 끌기로 */
   let bx = e.target.closest && e.target.closest(BKID().ed + " .bx"), near = null;
   if (!bx && LP && !bkRO() && e.target.closest && e.target.closest(BKID().ed) && !e.target.closest("button,input,textarea,a")) { near = bxNear(e.clientY); bx = near && near.bx; } /* 줄 바깥 여백에서 시작해도 가장 가까운 줄부터 */
   mDrag = bx && LP && !bkRO() ? {id:bx.dataset.b, x:e.clientX, y:e.clientY, cross:false} : null;
@@ -6067,6 +6078,7 @@ document.addEventListener("click", e => {
     case "nt-emenu": preserveSheetDrafts(); c.menu = !c.menu; c.kpick = false; renderSheet(); return;
     case "bk-msdel": mselDelete(); return;
     case "bk-mscopy": { const t = mselText(); if (t) try { navigator.clipboard.writeText(t).then(() => toast("복사했어요"), () => toast("복사하지 못했어요")); } catch (_) { toast("복사하지 못했어요"); } return; }
+    case "bk-rsel": { preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); c.menu = false; renderSheet(); setTimeout(() => rSelStart(), 30); return; }
     case "bk-selall": { preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); c.menu = false; renderSheet(); setTimeout(() => mselAll(), 30); return; }
     case "ed-fs": { const v = b.dataset.v; if (!["s","m","l"].includes(v)) return; S.edFs = v; try { LS.set("edFs", v); } catch {} const ed = $("#nfed"); if (ed){ ed.classList.remove("fs-s", "fs-l"); if (v !== "m") ed.classList.add("fs-" + v); }
       document.querySelectorAll('.ntfsb [data-act="ed-fs"]').forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v)); return; }
