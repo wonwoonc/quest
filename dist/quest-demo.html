@@ -2190,6 +2190,7 @@ a.row{color:inherit;text-decoration:none}
 .rwpub{display:flex;align-items:center;gap:10px;text-align:left;background:var(--fill);border-radius:14px;padding:12px 14px;margin:4px 0 14px}
 .rwpub .t{flex:1;display:flex;flex-direction:column;gap:2px}.rwpub b{font-size:14.5px}.rwpub small{font-size:12px;color:var(--muted)}
 .rwgate{display:block;margin-top:8px;color:var(--sub);font-size:13px}.reward .gain span+span{margin-left:8px}
+.jbar{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.jnote{flex:1;margin:0;font-size:13px;color:var(--sub);line-height:1.5}.jsave{font-size:12px;color:var(--muted);white-space:nowrap}.jedit{min-height:44px;min-width:64px}.jroprops{pointer-events:none}.jroprops input{opacity:.8}.jro .nfed{cursor:default}.cfbox .btnrow{flex-wrap:wrap}
 </style>
 <script>
 (function(){"use strict";
@@ -3453,11 +3454,19 @@ function ring(done, total){
 }
 const myEmos = () => [...new Set([...mineOf("diary").map(d => d.emo).filter(e => e && !EMOI[e]), ...(S.planner.extra||[])])].slice(0, 8);
 /* 저널 날짜 바꾸기: 그 날 저널이 있으면 불러와 수정, 없으면 새로 쓰기 (오늘 이후는 막음) */
-function jLoad(dt){ if (!dt || dt > today()) return; const P = S.planner, d = S.mine["d-"+dt], el = $("#pl-text");
-  if (el) S.drafts["pl-text"] = el.value;
-  if (d){ S.planner = {...P, date:dt, cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost("d-"+dt), edit:true}; S.drafts["pl-text"] = d.text || ""; }
-  else { if (P.edit){ S.drafts["pl-text"] = ""; S.planner = {...P, date:dt, cond:70, emo:null, share:false, edit:false}; } else S.planner = {...P, date:dt}; }
-  renderSheet(); }
+/* Q-B02: 날짜를 바꾸면 그 날짜 내용으로 편집기를 다시 채운다. 바꾼 내용이 있으면 먼저 묻는다(다른 날짜에 섞여 저장되지 않게). */
+function jDirty(){ const P = S.planner || {}, live = LP && LP.sheet && S.compose && LP.c === S.compose && $("#nfed"); if (!live || P.ro) return false; bkSync();
+  const old = S.mine["d-" + (P.date || today())] || {}, text = bkPlain(LP.blocks).trim(), ce = dq("#pl-cond"), cond = ce ? +ce.value : num(P.cond);
+  if (!S.mine["d-" + (P.date || today())]) return !!(text || P.emo);
+  return (old.text || "").trim() !== text || (old.cond ?? 70) !== cond || (old.emo || null) !== (P.emo || null); }
+function jLoad(dt){ if (!dt || dt > today()) return; const P0 = S.planner || {};
+  if (dt === (P0.date || today())) return;
+  if (jDirty()){ const c0 = S.compose; ask({t:"바꾼 내용을 저장할까요?", d:"저장하지 않으면 이 날짜에서 바꾼 내용은 사라져요.", ok:"저장하고 이동", safe:true, alt:"저장 안 함", altCb:() => { if (S.compose === c0) jLoad0(dt); }}, () => { const r = saveDiary(true, () => jLoad0(dt), {keep:true}); if (r === false) jLoad0(dt); }); return; }
+  jLoad0(dt); }
+function jLoad0(dt){ const P = S.planner || {}, d = S.mine["d-"+dt];
+  if (d){ S.planner = {...P, date:dt, cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost("d-"+dt), edit:true, ro:true, savedAt:null}; S.drafts["pl-text"] = d.text || ""; }
+  else { S.drafts["pl-text"] = ""; S.planner = {...P, date:dt, cond:70, emo:null, share:false, edit:false, ro:false, savedAt:null}; }
+  if (LP && LP.sheet) LP = null; if (S.compose) renderSheet(); }
 function diaryForm(d, P, sheet = false){ const dt = P.date || today(), t0 = today(), past = dt !== t0, c = S.compose;
   return `
     ${sheet ? `<div class="field jdate"><span class="lab">날짜</span><div class="chips"><button class="chip jdchip" data-act="jdpick" aria-pressed="true">${nic("calendar")}${past ? `${pd(dt).getMonth()+1}월 ${pd(dt).getDate()}일 ${WD[pd(dt).getDay()]}요일` : "오늘"}</button></div>${c && c._dp === "jd" ? ppWrap("날짜 선택", "jdclose", miniCal({jd:dt, _dpm:c._dpm}, "jd", t0) + (past ? `<div class="ppbtns"><button class="btn ghost" data-act="jdate" data-v="${t0}">오늘로</button></div>` : "")) : ""}</div>` : ""}
@@ -3469,20 +3478,21 @@ function diaryForm(d, P, sheet = false){ const dt = P.date || today(), t0 = toda
     <button class="btn big full" data-act="psave" ${S.busy?"disabled":""}>${d ? "수정" : "저장"}${d ? "" : past ? `<span class="x">지난 날짜는 보상 없이 기록만 남아요</span>` : ""}</button>
     ${d && !sheet ? `<button class="btn big full sec" style="margin-top:10px;color:var(--warn)" data-act="ldel" data-id="d-${esc(d.date)}">저널 삭제</button>` : ""}`; }
 /* 저널 작성 화면: 자료 작성 화면과 같은 모양(큰 제목 = 날짜, 정보 칸, 줄 없는 본문). 저장 버튼 없이 뒤로 가면 자동 저장 */
-function diaryPage(d, P){ const dt = P.date || today(), t0 = today(), past = dt !== t0, c = S.compose || {}, x = pd(dt), open = c._dp === "jd";
+function diaryPage(d, P){ const dt = P.date || today(), t0 = today(), past = dt !== t0, c = S.compose || {}, x = pd(dt), open = c._dp === "jd", ro = !!(d && P.ro);
   const cal = open ? `<div class="jdcal">${miniCal({jd:dt, _dpm:c._dpm}, "jd", t0)}${past ? `<div class="ppbtns"><button class="btn ghost" data-act="jdate" data-v="${t0}">오늘로</button></div>` : ""}</div>` : "";
   const emo = (n, own) => `<button class="ntpc" data-act="pemo" data-v="${esc(n)}" aria-pressed="${P.emo === n}">${esc(n)}</button>`;
   const props = `<span class="ntpl">컨디션</span><div class="ntpv cond jcond"><input type="range" id="pl-cond" min="0" max="100" step="5" value="${num(P.cond)}" style="--p:${num(P.cond)}%" aria-label="컨디션"><b class="num" id="pl-cond-v">${num(P.cond)}%</b></div>
     <span class="ntpl ${P.emoOpen ? "jtop" : ""}">감정</span><div class="ntpch jemo">${P.emoOpen ? `${EMOS.map(([n]) => emo(n)).join("")}${myEmos().map(n => emo(n, true)).join("")}${P.custom ? `<span class="jemoin"><input type="text" id="pl-emo" maxlength="10" placeholder="감정" value="${D("pl-emo")}" aria-label="감정 직접 입력"><button class="ntpc on" data-act="emoadd">추가</button></span>` : `<button class="ntpc add" data-act="emocustom">+ 직접</button>`}` : `<button class="ntpc ${P.emo ? "on" : ""}" data-act="jemo" aria-expanded="false">${P.emo ? esc(P.emo) : "선택"}</button>`}</div>`;
   return `<button class="nttitle jtitle" data-act="jdpick" aria-expanded="${open}">${x.getMonth()+1}월 ${x.getDate()}일 ${WD[x.getDay()]}요일${past ? "" : `<small>오늘</small>`}<svg class="ntdc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}"/></svg></button>${cal}
+    <div class="jbar"><p class="jnote">저널은 하루에 한 편이에요. 같은 날 다시 쓰면 오늘 저널에 이어서 적혀요.</p>${ro ? `<button class="btn sm sec jedit" data-act="jrw">수정</button>` : `<span class="jsave" id="jsave" aria-live="polite">${P.savedAt ? `저장됨 · ${tmLabel(new Date(P.savedAt).toTimeString().slice(0,5))}` : d ? "" : ""}</span>`}</div>
     ${past && !d ? `<p class="jpast">지난 날짜는 보상 없이 기록만 남아요</p>` : ""}
-    ${propsWrap(props, !d)}
-    ${(() => { /* 본문: 자료 작성과 같은 블록 편집기 */ if (!LP || !LP.sheet || LP.c !== c){ const t0 = S.drafts["pl-text"] ?? (d && d.text) ?? "", bb = d && Array.isArray(d.blocks) ? d.blocks.map(bkNorm) : null, nz = v => String(v || "").replace(/\s+/g, " ").trim();
-      LP = {sheet:true, c, id:"nf", blocks:bb && bb.length && nz(bkPlain(bb)) === nz(t0) ? bb : textBlocks(t0)}; }
+    ${ro ? `<div class="jroprops">${propsWrap(props, false)}</div>` : propsWrap(props, !d)}
+    ${(() => { /* 본문: 자료 작성과 같은 블록 편집기 (날짜가 바뀌면 그 날짜 내용으로 새로) */ if (!LP || !LP.sheet || LP.c !== c || LP.dt !== dt){ const t0 = S.drafts["pl-text"] ?? (d && d.text) ?? "", bb = d && Array.isArray(d.blocks) ? d.blocks.map(bkNorm) : null, nz = v => String(v || "").replace(/\s+/g, " ").trim();
+      LP = {sheet:true, c, dt, id:"nf", blocks:bb && bb.length && nz(bkPlain(bb)) === nz(t0) ? bb : textBlocks(t0)}; }
       LP.ph = "오늘 있었던 일, 떠오른 생각을 자유롭게 적어요 · '/'로 블록 선택";
-      return `<div class="nfedw"><div class="nted nfed${edFsCls()}" id="nfed" contenteditable="true" data-act="ln-tail">${bkHtml(LP.blocks, false, LP.ph)}</div><div class="bkmenu" id="nfbkmenu" hidden></div></div>${BK_SELBAR("nfbksel")}`; })()}`; }
+      return `<div class="nfedw${ro ? " jro" : ""}"><div class="nted nfed${edFsCls()}" id="nfed" contenteditable="${ro ? "false" : "true"}" ${ro ? `aria-readonly="true"` : `data-act="ln-tail"`}>${bkHtml(LP.blocks, false, LP.ph)}</div><div class="bkmenu" id="nfbkmenu" hidden></div></div>${BK_SELBAR("nfbksel")}`; })()}`; }
 /* 저널 저장. quiet면 감정이 없어도 저장하고 알림을 띄우지 않는다. 저장할 게 없으면 false */
-function saveDiary(quiet, after){ if (!S.canWrite) return false; const P = S.planner, te = dq("#pl-text"), ce = dq("#pl-cond");
+function saveDiary(quiet, after, opt = {}){ if (!S.canWrite) return false; if (S.planner && S.planner.ro) return false; const P = S.planner, te = dq("#pl-text"), ce = dq("#pl-cond");
   const live = !te && LP && LP.sheet && LP.c === S.compose && $("#nfed"); if (live){ bkSync(); S.drafts["pl-text"] = bkPlain(LP.blocks); }
   const bb = live ? (LP.blocks.some(b => b.t !== "p" || b.ind || /</.test(b.h || "")) ? bkStore(LP.blocks) : undefined) : undefined;
   const text = ((te ? te.value : S.drafts["pl-text"]) || "").trim(), cond = ce ? +ce.value : num(P.cond), share = false; // 저널은 커뮤니티에 공유하지 않는다(예전에 공유한 글은 그대로 두고 내용만 맞춘다)
@@ -3490,11 +3500,13 @@ function saveDiary(quiet, after){ if (!S.canWrite) return false; const P = S.pla
   if (!existed && !text && !P.emo) return false;
   if (existed && (old.text || "") === text && (old.cond ?? 70) === cond && (old.emo || null) === (P.emo || null) && (!live || JSON.stringify(old.blocks || null) === JSON.stringify(bb || null))) return false;
   if (!quiet && !P.emo){ toast("감정을 골라 주세요"); return null; }
+  if (existed && (old.text || "").trim() && !text && !opt.wipeOk){ if (opt.keep) return false; ask({t:"저널 본문을 모두 지울까요?", d:"지우면 이 날짜의 본문이 비어요.", ok:"지우기"}, () => saveDiary(quiet, after, {...opt, wipeOk:true})); return null; }
   const post = existed ? diaryPost(key) : null, x1 = pd(dt), label = dt === today() ? "오늘의 저널" : `${x1.getMonth()+1}월 ${x1.getDate()}일의 저널`;
   return run(async () => { await api.putMine(key, {...old, kind:"diary", date:dt, cond, emo:P.emo || null, text, ...(live ? {blocks:bb} : {}), at:old.at || Date.now()});
       if (share && !post) await api.addPost({ref:{type:"diary", id:key, label, extra:{cond, emo:P.emo}}, text, mood:null}, []);
       else if (post) await api.editPost(post.id, {text, ref:{...post.ref, extra:{cond, emo:P.emo}}}); },
-    () => { S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; if (after) after(); else if (S.compose && S.compose.type === "diary") closeSheet();
+    () => { if (opt.keep){ S.planner = {...S.planner, edit:true, savedAt:Date.now()}; const el = $("#jsave"); if (el) el.textContent = `저장됨 · ${tmLabel(new Date().toTimeString().slice(0,5))}`; if (after) after(); return; }
+      S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; if (after) after(); else if (S.compose && S.compose.type === "diary") closeSheet();
       if (!quiet){ if (!existed) toast(dt === today() ? "저널을 저장했어요" : "지난 저널을 저장했어요"); else toast("저널을 수정했어요"); }
       if (from === "logs") openSheet({type:"logs"}); }); }
 const diaryPost = key =>Object.values(S.feed).find(p => p.author === S.me && p.ref && p.ref.type === "diary" && p.ref.id === key);
@@ -4072,7 +4084,7 @@ const propsWrap = (props, isNew) => { const c0 = S.compose || {}; c0._pnew = !!i
 const edFsCls = () => S.edFs !== "m" ? " fs-" + S.edFs : "";
 const edFsRow = () => `<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
 /* 오늘 저널 열기(이미 쓴 날이면 수정). text가 있고 저널이 비었으면 이어 붙인다 */
-function openDiaryToday(text){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d};
+function openDiaryToday(text){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:!!d};
   const t0 = d ? d.text || "" : S.drafts["pl-text"] || ""; S.drafts["pl-text"] = text && !t0.trim() ? text : t0; if (LP && LP.sheet) LP = null; openSheet({type:"diary"}); }
 /* 템플릿 편집 화면: 이름 + 본문 블록. 자료를 쓸 때 템플릿 선택에서 불러온다 */
 function tplEdSheet(c){ const C = noteDrawer(S, c.dk);
@@ -4296,7 +4308,10 @@ const crossDel = () => { const x = crossSel(); if (!x) return false; LP.msel = x
 const bkIdx = id => LP.blocks.findIndex(b => b.id === id);
 function bkSync(){ if (!LP) return; document.querySelectorAll(BKID().ed + " .bx").forEach(el => { const b = LP.blocks[bkIdx(el.dataset.b)]; if (b && b.t !== "divider") b.h = bkSan(el.innerHTML); }); }
 let bkT = 0;
-function bkSave(now){ clearTimeout(bkT); if (LP && LP.sheet){ bkSync(); return; } /* 자료 작성 본문은 화면을 닫을 때 한꺼번에 저장 */ const go0 = () => { if (!LP) return; bkSync(); const n = S.mine[LP.id]; if (!n) return;   api.putMine(LP.id, {...n, blocks:bkStore(LP.blocks), updatedAt:Date.now()}).catch(e => toast(esc(e.message || "저장하지 못했어요"))); };
+let jT = 0;
+function jAuto(){ clearTimeout(jT); const c0 = S.compose; const el = $("#jsave"); if (el && !S.planner.ro) el.textContent = "저장 중…";
+  jT = setTimeout(() => { if (S.compose !== c0 || !c0 || c0.type !== "diary" || !LP || !LP.sheet || LP.c !== c0) return; const r = saveDiary(true, null, {keep:true}); if (r === false){ const e2 = $("#jsave"); if (e2) e2.textContent = S.planner.savedAt ? `저장됨 · ${tmLabel(new Date(S.planner.savedAt).toTimeString().slice(0,5))}` : ""; } }, 1200); }
+function bkSave(now){ clearTimeout(bkT); if (LP && LP.sheet){ bkSync(); if (S.compose && S.compose.type === "diary" && LP.c === S.compose) jAuto(); return; } /* 자료 작성 본문은 화면을 닫을 때 한꺼번에 저장 */ const go0 = () => { if (!LP) return; bkSync(); const n = S.mine[LP.id]; if (!n) return;   api.putMine(LP.id, {...n, blocks:bkStore(LP.blocks), updatedAt:Date.now()}).catch(e => toast(esc(e.message || "저장하지 못했어요"))); };
   if (now) go0(); else bkT = setTimeout(go0, 500); }
 function bkRedraw(focusId, off){ const ed = $(BKID().ed); if (!ed) return; ed.innerHTML = bkHtml(LP.blocks, bkRO(), LP.ph); if (focusId) setCaret(bxOf(focusId), off); }
 /* 되돌리기(Ctrl+Z)·다시 실행(Ctrl+Shift+Z, Ctrl+Y): 바뀌기 직전 모습을 쌓아 둔다 */
@@ -5498,8 +5513,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     return sheetWrap(fol ? `팔로워 ${ids.length}` : `팔로잉 ${ids.length}`, "", ids.length ? `<div class="fl-list">${ids.map(u => { const p = prof(u), me0 = u === S.me, f = isFollowing(S.me, u);
       return `<div class="fl-row">${av(u, 44)}<button class="t" data-act="profile" data-u="${esc(u)}"><b>${esc(nameOf(u))}${me0 ? " (나)" : ""} <span class="pillLv num">Lv${statsOf(u).L}</span></b>${p.bio ? `<small>${esc(p.bio)}</small>` : ""}</button>${!me0 && hasProfile() && S.canWrite ? `<button class="btn ${f || pendingTo(u) ? "sec" : "soft"} sm" data-act="follow" data-u="${esc(u)}">${folLabel(u)}</button>` : ""}</div>`; }).join("")}</div>` : `<p class="empty-row">${fol ? "아직 팔로워가 없어요." : "아직 팔로잉하는 사람이 없어요."}</p>`); }
   if (c.type === "confirm"){ const par = S.parentSheet; /* 작성 화면에서 묻는 확인 창은 그 화면 위에 바로 띄운다 */
-    if (par && (par.type === "note" || par.type === "diary")){ const box = `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">취소</button><button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`; S.compose = par; renderSheet(); S.compose = c; const pop = `<div class="ntqpop cfpop" data-act="cfno"><div class="ntqpop-in" data-act="dpstay" role="alertdialog">${box}</div></div>`, sh = $("#overlay .sheet") || $("#overlay"); if (sh){ if (sh.insertAdjacentHTML) sh.insertAdjacentHTML("beforeend", pop); else sh.innerHTML += pop; } return; } }
-  if (c.type === "confirm") return sheetWrap("", "", `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">취소</button><button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`);
+    if (par && (par.type === "note" || par.type === "diary")){ const box = `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">취소</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`; S.compose = par; renderSheet(); S.compose = c; const pop = `<div class="ntqpop cfpop" data-act="cfno"><div class="ntqpop-in" data-act="dpstay" role="alertdialog">${box}</div></div>`, sh = $("#overlay .sheet") || $("#overlay"); if (sh){ if (sh.insertAdjacentHTML) sh.insertAdjacentHTML("beforeend", pop); else sh.innerHTML += pop; } return; } }
+  if (c.type === "confirm") return sheetWrap("", "", `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">취소</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`);
   if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = lastVal(pj), u = esc(m.unit);
     return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>
       <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div></div>
@@ -5646,7 +5661,7 @@ const held = id => !!(S.hold && S.hold[id] > Date.now());
 function chkGo(b, on, go){ const id = b && b.dataset && b.dataset.id; if (id && held(id)) return;
   const end = () => {}; if (on && id){ S.hold = {...(S.hold || {}), [id]:Date.now() + 600}; setTimeout(() => schedule(), 650); }
   go(end); }
-function ask(o, cb){ if (S.compose && (S.compose.type === "note" || S.compose.type === "diary")) preserveSheetDrafts(); S.parentSheet = S.compose && S.compose.type !== "confirm" ? S.compose : null; S.compose = {type:"confirm", t:esc(o.t), d:esc(o.d || ""), ok:esc(o.ok || "확인"), safe:!!o.safe, chk:o.check ? {label:esc(o.check.label), on:!!o.check.on} : null, cb}; renderSheet(); }
+function ask(o, cb){ if (S.compose && (S.compose.type === "note" || S.compose.type === "diary")) preserveSheetDrafts(); S.parentSheet = S.compose && S.compose.type !== "confirm" ? S.compose : null; S.compose = {type:"confirm", t:esc(o.t), d:esc(o.d || ""), ok:esc(o.ok || "확인"), safe:!!o.safe, chk:o.check ? {label:esc(o.check.label), on:!!o.check.on} : null, alt:o.alt ? esc(o.alt) : "", altCb:o.altCb || null, cb}; renderSheet(); }
 function askAsync(text){ return new Promise(res => { let done = false; ask({t:text, ok:"확인"}, () => { done = true; res(true); }); const c0 = S.compose; const iv = setInterval(() => { if (S.compose !== c0 && !done){ clearInterval(iv); res(false); } else if (done) clearInterval(iv); }, 200); }); }
 let tt = 0;
 function toast(html, ms = 2200){ const t = $("#toast"); t.innerHTML = html; t.classList.toggle("act", /data-act=/.test(html)); t.classList.toggle("mid", !!($("#overlay").innerHTML || "").trim() || ms > 2200 || String(html).replace(/<[^>]*>/g, "").length > 24); /* 설명이 긴 안내는 화면 가운데에 */ t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), ms); }
@@ -5819,6 +5834,8 @@ document.addEventListener("click", e => {
     case "cfok": { if (c && c.cb){ const cb = c.cb, chk = c.chk && c.chk.on; S.compose = S.parentSheet; S.parentSheet = null; renderSheet(); cb(chk); return; } const P = S.pend; S.pend = null; S.compose = S.parentSheet; S.parentSheet = null; renderSheet(); if (!P) return; S.armed = P.key;
       const fb = document.createElement("button"); fb.hidden = true; Object.assign(fb.dataset, P.data, {confirmed:"1"}); document.body.appendChild(fb); fb.click(); fb.remove(); return; }
     case "cfno": closeSheet(); return;
+    case "cfalt": { const cb = c && c.altCb; S.compose = S.parentSheet; S.parentSheet = null; renderSheet(); if (cb) cb(); return; }
+    case "jrw": if (S.planner){ S.planner = {...S.planner, ro:false}; renderSheet(); setTimeout(() => { const ed = $("#nfed"); if (ed && ed.focus) ed.focus(); }, 0); } return;
     case "back": if (S.vstack && S.vstack.length){ if (HS){ HS.back(); return; } S.view = S.vstack.pop(); schedule(); scrollTo(0,0); return; } history.length > 1 ? history.back() : go("today"); return;
     case "go": go(b.dataset.v); return;
     case "drawer": drawer(!document.body.classList.contains("drawer")); return;
@@ -5917,7 +5934,7 @@ document.addEventListener("click", e => {
       if (k === "sub") return openSheet({type:"add", kind:"sub", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:pid || null, unit:null, area:[]});
       if (k === "profile") S.swatch = prof(S.me).color || S.swatch;
        if (k === "reward"){delete S.drafts["rw-name"];delete S.drafts['rw-cost'];}
-      if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
+      if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:!!d}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
        const base = {add:{kind:b.dataset.v || "once", more:b.dataset.v === "big" || b.dataset.v === "sub" || !!pid, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:b.dataset.d != null ? b.dataset.d : (!b.dataset.v || b.dataset.v === "once" ? today() : ""), period:b.dataset.per || "", projectId:pid || null, parentId:pid || null, unit:null}, mission:{today:true, projectId:null, lv:"normal"}, quest:{days:[0,1,2,3,4,5,6], lv:"easy"}, project:{unit:null}, sub:{parentId:pid || (S.view.name === "project" && S.projects[S.view.pid] && !S.projects[S.view.pid].parentId ? S.view.pid : null)}, reward:{cost:"", repeat:"repeat", rt:b.dataset.v === "get" ? "get" : "do"}, profile:{}}[k] || {};
       openSheet({type:k, ...base}); return; }
     case "sheet-bg": if (e.target === b && !(c && (c._dp === "end" || c._rp || ["add","plan","taskadd","diary","note","drawers","ntsend","fview"].includes(c.type)))) closeSheet(); return;
@@ -6021,7 +6038,7 @@ document.addEventListener("click", e => {
     case "nt-sort": { const c = S.ntCat || "all", k = b.dataset.v, o = S.ntSort; S.ntSort = o && o.cat === c && o.k === k ? (o.dir > 0 ? {cat:c, k, dir:-1} : null) : {cat:c, k, dir:1}; break; }
     case "j-mon": { const [Y, M] = (S.jMonth || today().slice(0, 7)).split("-").map(Number), d = new Date(Y, M - 1 + (+b.dataset.v), 1), ym = ymd(d).slice(0, 7); if (ym > today().slice(0, 7)) return; S.jMonth = ym; break; }
     case "j-day": { const dt = b.dataset.v; if (!dt || dt > today()) return; const d = S.mine["d-"+dt];
-      if (d){ S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(d.id), date:dt, edit:true}; S.drafts["pl-text"] = d.text || ""; }
+      if (d){ S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(d.id), date:dt, edit:true, ro:true}; S.drafts["pl-text"] = d.text || ""; }
       else { S.planner = {cond:70, emo:null, share:false, date:dt, edit:false}; S.drafts["pl-text"] = ""; }
       openSheet({type:"diary"}); return; }
     case "nt-new": { ntKeys().forEach(k => delete S.drafts[k]); const DR = noteDrawers(S), cat = DR.some(d => d.k === S.ntCat && !d.hidden) ? S.ntCat : (DR.find(d => d.k === "memo" && !d.hidden) || DR.find(d => !d.hidden) || DR[0]).k; /* 전체에서 누르면 바로 메모(빈 화면)로 */
@@ -6199,7 +6216,7 @@ document.addEventListener("click", e => {
     case "jdpick": { const el = $("#pl-text"); if (el) S.drafts["pl-text"] = el.value; c._dp = c._dp === "jd" ? null : "jd"; c._dpm = null; renderSheet(); return; }
     case "jdclose": { const el = $("#pl-text"); if (el) S.drafts["pl-text"] = el.value; c._dp = null; renderSheet(); return; }
     case "dedit": { e.stopPropagation(); const d = S.mine[id]; if (!d) return; const from = S.compose && S.compose.type === "logs" ? "logs" : null;
-      S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(id), date:d.date, edit:true, from}; S.drafts["pl-text"] = d.text || ""; openSheet({type:"diary"}); return; }
+      S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(id), date:d.date, edit:true, ro:true, from}; S.drafts["pl-text"] = d.text || ""; openSheet({type:"diary"}); return; }
     case "ldel": { if (S.armed !== "ld"+id){ arm("ld"+id); if (S.compose && S.compose.type === "diary") renderSheet(); return; } S.armed = null; const post = diaryPost(id), from = S.planner.from;
       run(async () => { await api.delMine(id); if (post) await api.delPost(post.id); }, () => { S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; if (S.compose){ S.compose.noSave = true; closeSheet(); } toast("저널을 삭제했어요"); if (from === "logs") openSheet({type:"logs"}); }); return; }
     case "pdone": { { const L = goalLeft(S.projects[pid]); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } } if (S.armed !== "pd"+pid){ arm("pd"+pid); return; } S.armed = null; doneProject(pid); return; }
