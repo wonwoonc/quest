@@ -26,13 +26,14 @@ export async function bundle(entry) {
   await visit(entry);
   return `(function(){"use strict";\nconst modules={${[...modules].map(([k,v]) => JSON.stringify(k)+':'+v).join(',\n')}};\nconst cache=Object.create(null);\nfunction __require(id){if(cache[id])return cache[id];const out=cache[id]={};modules[id](__require,out);return out;}\n__require(${JSON.stringify(entry)});\n})();`;
 }
+async function replaceAsync(str, re, fn){ const parts = []; let last = 0; for (const m of str.matchAll(re)){ parts.push(str.slice(last, m.index), await fn(...m)); last = m.index + m[0].length; } parts.push(str.slice(last)); return parts.join(''); }
 export async function build() {
   const shell = await readFile(path.join(root,'src/shell.html'),'utf8');
   await mkdir(path.join(root,'dist'),{recursive:true});
   for (const [entry, output, dev] of [['entry.js','quest.html','index.html'], ['demo-entry.js','quest-demo.html','demo.html']]) {
     const js = await bundle(entry);
     // Escape closing-script sequences embedded in user-facing strings.
-    await writeFile(path.join(root,'dist',output), shell.replace('<!--APP_ENTRY-->', '<script>\n'+js.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
+    await writeFile(path.join(root,'dist',output), shell.replace('<!--APP_ENTRY-->', () => '<script>\n'+js.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
     await writeFile(path.join(root,dev),shell.replace('<!--APP_ENTRY-->',`<script type="module" src="./src/${entry}"></script>`));
   }
   const source = await readFile(path.join(root,'dist/quest.html'),'utf8');
@@ -44,8 +45,14 @@ export async function build() {
   // Cloudflare Pages: 출시판(본판 1.0 + 로그인)을 index.html로 둔 배포 폴더. 대시보드에 폴더째 올리거나 Git 연결 시 출력 폴더로 지정.
   const cf = path.join(root,'dist/cloudflare'); await mkdir(cf,{recursive:true});
   // 배포판: 본판 화면 + Supabase 로그인·동기화(cloud-entry.js). 아티팩트용 dist/quest.html은 서버 연결 없이 그대로 둔다.
-  const cloudJs = await bundle('cloud-entry.js');
-  await writeFile(path.join(cf,'index.html'),shell.replace('<!--APP_ENTRY-->', '<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
+  let cloudJs = await bundle('cloud-entry.js'), cfShell = shell;
+  // Q-M31: 출시판은 JS·CSS를 줄이고 주석을 뺀다(esbuild가 설치돼 있을 때만. 없으면 그대로 둔다)
+  try { const esb = await import('esbuild');
+    cloudJs = (await esb.transform(cloudJs, {minify:true, legalComments:'none', target:'es2020', charset:'utf8'})).code;
+    cfShell = await replaceAsync(shell, /<style>([\s\S]*?)<\/style>/g, async (_, css) => '<style>' + (await esb.transform(css, {loader:'css', minify:true, legalComments:'none', charset:'utf8'})).code + '</style>');
+  } catch (e) { if (e && e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
+  // 함수로 바꿔 넣는다: 문자열로 넣으면 코드 안의 $` $' $& 가 특수 문자로 해석돼 코드가 깨진다
+  await writeFile(path.join(cf,'index.html'),cfShell.replace('<!--APP_ENTRY-->', () => '<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
   // 앱 없이 열리는 공개 페이지(앱스토어 등록용): /privacy, /delete-account
   const {publicPages} = await import('./public-pages.mjs');
   for (const [file, html] of Object.entries(await publicPages(root))) await writeFile(path.join(cf, file), html);

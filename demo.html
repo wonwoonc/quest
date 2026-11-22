@@ -7,20 +7,20 @@
 /* Layout: calm card UI (gray canvas, white cards, one big heading per screen) for a personal life-RPG
    with a Threads-style social layer. Tabs: 오늘 · 성장 · 기록 · 피드 · 프로필. */
 :root{
-  --bg:#F2F4F3; --card:#FFFFFF; --ink:#18201C; --sub:#4E5853; --muted:#6F7974; --line:#E4E8E6; --fill:#F2F4F3; --seg:#E3E8E5;
-  --accent:#12A374; --accent-ink:#FFFFFF; --accent-soft:#E3F6EE;
-  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#12A374; --warn:#E5503A; --violet:#7B5BD6; --violet-soft:#EFEAFD;
+  --bg:#F2F4F3; --card:#FFFFFF; --ink:#18201C; --sub:#4E5853; --muted:#5F6964; --line:#E4E8E6; --fill:#F2F4F3; --seg:#E3E8E5;
+  --accent:#0A7A56; --accent-ink:#FFFFFF; --accent-soft:#E3F6EE;
+  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#0A7A56; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
   --f:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  --r:22px; --chk:#C3CCC7; --track:#E3E8E5; --sbt:#D5DBD8; color-scheme:light;
+  --r:22px; --chk:#7E8883; --track:#E3E8E5; --sbt:#D5DBD8; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#7D8883; --line:#2A312E; --fill:#252B28; --seg:#232926;
+  --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
   --accent:#2FC08E; --accent-ink:#04231A; --accent-soft:#133227;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#2FC08E; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#4A534F; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#2FC08E; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#7D8883; --line:#2A312E; --fill:#252B28; --seg:#232926;
+  --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
   --accent:#2FC08E; --accent-ink:#04231A; --accent-soft:#133227;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#2FC08E; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#4A534F; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#2FC08E; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
 
 *{box-sizing:border-box}
 .difficulty-selector .opt .e{display:flex;align-items:center;flex:none}
@@ -131,7 +131,7 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 .btn.full{width:100%}
 .btn.big{padding:17px 18px;font-size:17px;border-radius:16px}
 .btn.gold{background:var(--xp-soft);color:var(--gold)}
-.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn:disabled{opacity:1;background:var(--fill)!important;color:var(--sub)!important;border-color:transparent!important;box-shadow:none!important;cursor:not-allowed;transform:none} /* Q-M16 흐리게 하지 않고 바탕·글자색으로 */
 .btn .x{font-size:13px;opacity:.85;margin-left:6px;font-weight:500}
 .link{border:0;background:none;padding:0;color:var(--muted);font-size:14px;font-weight:500}
 
@@ -439,8 +439,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   padding:0 max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px))}
 .nav .col{display:grid;grid-template-columns:repeat(5,1fr);height:62px}
 @media (max-width:1023.98px){.nav{transition:transform .25s ease}body.navhide .nav{transform:translateY(100%)}}
-@media (max-width:1023.98px){.nav .nm,.nav .nset{display:none}.top h1.tmain{visibility:hidden}
-  /* 휴대폰 하단 메뉴: 이름 없이 아이콘만(이름은 aria-label로 읽힘) */ .nav a span{display:none}.nav a svg{width:26px;height:26px}}
+@media (max-width:1023.98px){.nav .nm,.nav .nset{display:none}
+  /* Q-M17 휴대폰 하단 메뉴: 아이콘 아래 11px 이름, 화면 위에는 화면 제목 */ .nav a{flex-direction:column;gap:2px}.nav a span{display:block;font-size:11px;line-height:1.15;font-weight:600;white-space:nowrap}.nav a svg{width:24px;height:24px}.nav a[aria-current="page"]{color:var(--accent)}
+  .top h1.tmain{font-size:17px;font-weight:800}}
 @media (min-width:1024px){.menubtn,#drawer{display:none}}
 .drw-bg{position:fixed;inset:0;z-index:60;background:rgb(0 0 0 / .35);opacity:0;pointer-events:none;transition:opacity .2s}
 .drw{position:fixed;top:0;bottom:0;left:0;z-index:61;width:min(280px,82vw);background:var(--card);display:flex;flex-direction:column;gap:2px;overflow-y:auto;
@@ -2244,6 +2245,18 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 
 /* Q-M30 로그인 소개 */
 .authintro{list-style:none;margin:4px 0 18px;padding:0;display:grid;gap:6px}.authintro li{position:relative;padding-left:18px;font-size:14.5px;color:var(--sub)}.authintro li::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+/* Q-M18 터치 영역 44px 이상(보이는 크기는 그대로 두고 누르는 범위만 넓힌 곳도 있음) · Q-M20 답글 버튼과 작성자 영역 간격 */
+.ab{min-height:44px;min-width:44px;padding:10px 12px;justify-content:center}
+.pdots{width:44px;height:44px;top:4px;right:4px}
+.wchk,.mchk,.hbck,.check{position:relative}.wchk::after,.mchk::after,.hbck::after,.check::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;inset:auto}
+.link,.authlink{padding:11px 8px;min-height:44px}
+.agrow .toggle{min-height:44px;display:flex;align-items:center;gap:8px}.agrow .toggle input{width:22px;height:22px}
+.feedcard .acts,.feedcard .actions{gap:8px}
+/* Q-M19 좁은 화면 피드: 본문·연결 카드가 카드 밖으로 나가지 않게 */
+.feedcard .txt,.feedcard .body{overflow-wrap:anywhere;word-break:keep-all;min-width:0}.feedcard .ref{max-width:100%;min-width:0}.feedcard .ref .rt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* X-13 시트 뒤 배경 */
+.scrim{background:rgb(0 0 0 / .5)}.sheet{overscroll-behavior:contain}body.sheet-open{overflow:hidden}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

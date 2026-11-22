@@ -13,5 +13,10 @@
     "login-preview": "node scripts/login-preview.mjs",
     "package": "node scripts/package.mjs"
   },
-  "engines": {"node": ">=22"}
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
 }

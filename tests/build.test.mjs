@@ -24,7 +24,7 @@ test('provider capabilities, archive scheduling, artificial reactions and prior 
   assert.doesNotMatch(prod,/setTimeout\([^\n]+(?:15000|30000)/);
 });
 test('both build products contain one self-contained syntactically valid script, no split JS/CSS', async () => {
-  for (const name of ['quest.html','quest-demo.html','login-preview.html','image-start.html']) {
+  for (const name of ['quest.html','quest-demo.html','login-preview.html','image-start.html','cloudflare/index.html']) {
     const html = await readFile(root+'/dist/'+name,'utf8');
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
     assert.equal(scripts.length,1); new Script(scripts[0][1]);
