@@ -1900,14 +1900,15 @@ test('Q-B03: achieving an empty main quest shows the no-reward notice and pays n
   assert.equal(h.snapshot().economy.events.reduce((n,x)=>n+x.xp,0),xp0,'no XP for an empty achievement');
   assert.match(h.nodes.get('overlay').innerHTML,/보상 조건 전이라 보상은 없어요/);
 });
-test('Q-H01: one progress rule everywhere, its basis shown under the number, achieved stages at 100%',async()=>{
+test('Q-H01: one progress rule everywhere, basis line only on the detail page (not on cards), achieved stages at 100%',async()=>{
   const base=await profileUI(),s=base.snapshot();
   s.projects.mq={id:'mq',owner:'me',title:'기말 90점',end:'2099-12-31',status:'active',metric:{start:62,target:90,unit:'점'}};
   s.projects.ds={id:'ds',owner:'me',parentId:'mq',title:'끝낸 스테이지',end:'2099-12-31',status:'done',doneAt:Date.now()};
   s.mine.ml={id:'ml',kind:'mlog',projectId:'mq',logs:[{v:80,at:Date.now()}]};
   const h=await profileUI(s);
   h.route('qmanage');const list=h.nodes.get('app').innerHTML;h.click('project',{p:'mq'});const det=h.nodes.get('app').innerHTML;
-  for(const html of [list,det])assert.match(html,/80<\/b><span>점<\/span><small class="num">\/ 90점<\/small><em class="num">64%<\/em>[\s\S]*?수치 기준 · 80\/90점 · 시작 62점부터/);
+  for(const html of [list,det])assert.match(html,/80<\/b><span>점<\/span><small class="num">\/ 90점<\/small><em class="num">64%<\/em>/);
+  assert.match(det,/수치 기준 · 80\/90점 · 시작 62점부터/,'상세 화면에는 기준 줄');assert.doesNotMatch(list,/수치 기준|미션 \d+\/\d+ 기준/,'카드에는 기준 줄이 없다');
   assert.match(det,/끝낸 스테이지[\s\S]*?<em class="num">100%<\/em>/,'achieved stage shows 100%');
 });
 test('Q-H02: main and stage number records never overwrite each other; stage gains add to the main value',async()=>{

@@ -3675,8 +3675,7 @@ function subTab(){
     h += `<section class="card tight mq qlist">${coverHtml(g)}<button class="mqh" data-act="project" data-p="${g.id}">
       ${par ? `<span class="parlab">🎯 ${esc(par.title)}</span>` : ""}
       <span class="mtop"><b>${esc(g.title)}</b>${I.chev}</span>
-      <span class="bar green"><i style="width:${pct}%"></i></span>
-      <small>${pg.basis}</small></button>
+      <span class="bar green"><i style="width:${pct}%"></i></span></button>
       <button class="tfold" data-act="tfold" data-k="${g.id}" aria-expanded="${!shut}"><span>미션 ${ts.length ? `<em class="num">${left ? `${left}개 남음` : "모두 완료"}</em>` : ""}</span><span class="chev2 ${shut ? "" : "open"}">${I.chev}</span></button>${shut ? "" : ts.map(m => taskRow(m, false)).join("") + `<button class="morebtn add" data-act="taskadd" data-p="${g.id}">+ 미션 추가</button>`}</section>`;
   }
   h += `<button class="btn soft full" data-act="sheet" data-k="add" data-v="sub">+ 스테이지 생성</button>`;
@@ -4942,8 +4941,9 @@ function metricFor(post){
   const x = post.ref.extra || {};
   return typeof x.ms === "number" && typeof x.mt === "number" ? msim({start:x.ms, target:x.mt, unit:x.mu || ""}, post.value) : "";
 }
-function metricBox(g, withSpark = false){ if (!g) return ""; const pg = progressOf(g);
-  return msim(pg.m, pg.cur, withSpark && pg.metric ? [pg.m.start, ...valHist(g.id).map(x => x.value)] : null, {pct:pg.pct, basis:pg.basis}) + leftNote(g); }
+/* 카드에서는 '수치 기준 …' 줄을 빼고(card=true), 상세 화면에서만 보인다 */
+function metricBox(g, withSpark = false, card = false){ if (!g) return ""; const pg = progressOf(g);
+  return msim(pg.m, pg.cur, withSpark && pg.metric ? [pg.m.start, ...valHist(g.id).map(x => x.value)] : null, {pct:pg.pct, basis:card ? "" : pg.basis}) + leftNote(g); }
 function spark(vals, w = 96, h = 40){
   if (vals.length < 2) return "";
   const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1, p = 4;
@@ -5124,7 +5124,7 @@ function coverHtml(g, o = {}){ const mine = g.owner === S.me && S.canWrite, k = 
 function coverField(c){ const v = c.cover || "", src = v.startsWith("data:") ? v : (v && S.media[v]);
   return `<div class="field cvfield"><span class="lab">대표 사진 <span class="hint">선택</span></span><button type="button" class="cvbox" data-act="cvpick">${v ? (src ? `<img src="${esc(src)}" alt="">` : `<span data-k="${esc(v)}"></span>`) + `<em>사진 바꾸기</em>` : `📷 사진 추가`}</button>${v ? `<button class="link" style="margin-top:6px" data-act="cvdel">사진 빼기</button>` : ""}</div>`; }
 async function saveCover(c){ const v = c.cover; if (!v) return null; if (v.startsWith("data:")){ const k = "cv-" + uid8(); await api.putMedia(k, v); return k; } return v; }
-function wdMetric(g){ return metricBox(g); }
+function wdMetric(g){ return metricBox(g, false, true); }
 function qHead(g){ const pr = goalProgress(g), done = g.status === "done";
   return `<h3 class="qh3">${esc(g.title)}</h3><div class="pgtop">${done ? `<span class="st done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : `${stChip(g)}${g.end ? `<span class="st dd">${dday(g.end)}</span>` : ""}`}</div><div class="wdbar"><span class="num">미션 ${pr.done}/${pr.total}</span></div>${wdMetric(g)}`; }
 function pgCard(g){
@@ -5137,7 +5137,7 @@ function pgCard(g){
     ${coverHtml(g, {badge:false})}
     <div class="pgtl"><h3>${esc(g.title)}${g.parentId && S.projects[g.parentId] ? `<span class="parlab">🎯 ${esc(S.projects[g.parentId].title)}</span>` : ""}</h3>${!done && g.end && !isCx(g) ? `<span class="st dd">${dday(g.end)}</span>` : ""}</div>
     ${done ? `<div class="pgtop"><span class="st done">🏆 ${g.doneAt ? `${new Date(g.doneAt).getMonth()+1}/${new Date(g.doneAt).getDate()} 달성` : "달성"}</span></div>` : isCx(g) || isPlanned(g) ? `<div class="pgtop">${stChip(g)}</div>` : ""}
-    ${metricBox(g)}
+    ${metricBox(g, false, true)}
     ${meta.length ? `<div class="pgmeta">${meta.map(x => `<span>${x}</span>`).join("")}</div>` : ""}
     ${subs.length ? `<div class="pgsubs">${subs.map(x => { const p2 = goalProgress(x); return `<button class="pgsub ${x.status === "done" ? "ok" : ""}" data-act="project" data-p="${x.id}"><span>${x.status === "done" ? "✓" : "🔗"}</span>${esc(x.title)}${p2.total && x.status !== "done" ? ` <em class="num">${p2.done}/${p2.total}</em>` : ""}</button>`; }).join("")}</div>` : ""}
   </section>`;
