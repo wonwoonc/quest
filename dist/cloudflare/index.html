@@ -4221,7 +4221,7 @@ function noteSheet(c){
     return `<span class="ntpl${x.t === "choice" && !x.bottom && c.pk === x.k ? " jtop" : ""}">${esc(x.l)}</span><div class="ntpv">${ctl}${tg}</div>`; };
   const block = x => { if (!shown(x)) return ""; const id = "nf-" + x.k;
     if (x.task){ const mk = c.drop === "mk"; /* 실행할 일: 작은 한 줄. '퀘스트로' 누르면 아래로 미션·일일·메인 중 고르는 목록 */
-      return `<div class="ntbox task ntmk"><div class="nttask"><span class="ntbl">${esc(x.l)}${xb(x)}</span><input type="text" id="${id}" maxlength="200" placeholder="${esc(x.p || "")}" value="${D(id)}"><button class="ntmkb" data-act="nt-drop" data-v="mk" aria-expanded="${mk}">실현으로${chev(!mk)}</button></div>
+      return `<div class="ntbox task ntmk"><div class="nttask"><span class="ntbl">${esc(x.l)}${xb(x)}</span><input type="text" id="${id}" maxlength="200" placeholder="${esc(x.p || "")}" value="${D(id)}"><button class="ntmkb" data-act="nt-drop" data-v="mk" aria-expanded="${mk}">실현${chev(!mk)}</button></div>
         ${mk ? `<div class="ntmkl"><p class="ntmkq">어떤 퀘스트로 만들까요?</p>${[["task","미션","한 번 하면 끝나는 일"],["daily","일일 퀘스트","꾸준히 반복하는 일"],["big","메인 퀘스트","몇 주 이상 걸리는 큰 목표"]].map(([k, l, d]) => `<button data-act="nt-mk" data-f="${x.k}" data-v="${k}"><b>${l}</b><small>${d}</small></button>`).join("")}</div>` : ""}</div>`; }
     const box = x.k === "summary";
     return `<div class="${box ? "ntbox sum" : "ntblk"}"><span class="ntbl">${esc(x.l)}${xb(x)}</span><textarea id="${id}" data-grow rows="${box ? 3 : 2}" maxlength="10000" placeholder="${esc(x.p || "")}">${D(id)}</textarea></div>`; };
