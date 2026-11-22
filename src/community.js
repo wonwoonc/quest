@@ -11,6 +11,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
 const time = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
+/* 미래 시각(기기 시계 오류 등)은 서버 저장 시각으로, 그것도 없으면 지금으로: 안 그러면 '방금'으로 맨 위에 계속 남는다 */
+const atOf = r => { const t = time(r.at), now = Date.now(); if (t <= now + 300000) return t; const c = Date.parse(r.created_at || ''); return Number.isFinite(c) && c <= now + 300000 ? c : now; };
 const on = v => !!v && v !== 0;
 const COLOR = /^#[0-9a-f]{3,8}$/i;
 const REF_TYPES = new Set(['project', 'mission', 'project_done', 'quest', 'diary']);
@@ -70,13 +72,13 @@ export function toView(me, rows){
   for (const r of [...(rows.posts || []), ...(rows.myPosts || [])]){
     if (!ID.test(String(r.id)) || !UUID.test(String(r.author)) || feed[r.id]) continue;
     const c = cleanPost(r.data);
-    feed[r.id] = {...c, id:r.id, author:m(r.author), imgs:c.imgs || 0, reactions:{}, joiners:{}, createdAt:time(r.at)};
+    feed[r.id] = {...c, id:r.id, author:m(r.author), imgs:c.imgs || 0, reactions:{}, joiners:{}, createdAt:atOf(r)};
   }
   for (const r of rows.myPosts || []) if (r.hidden === true && feed[r.id] && feed[r.id].author === ME) feed[r.id].modHidden = true;
   for (const r of rows.likes || []) if (feed[r.post_id] && UUID.test(String(r.user_id))) feed[r.post_id].reactions[m(r.user_id)] = {k:'heart', at:time(r.at)};
   for (const r of [...(rows.replies || []), ...(rows.myReplies || [])]){
     if (!ID.test(String(r.id)) || !feed[r.post_id] || !UUID.test(String(r.author)) || replies[r.id]) continue;
-    replies[r.id] = {id:r.id, postId:r.post_id, author:m(r.author), text:str(r.text, 2000), parentId:ID.test(String(r.parent_id || '')) ? r.parent_id : null, likes:{}, createdAt:time(r.at)};
+    replies[r.id] = {id:r.id, postId:r.post_id, author:m(r.author), text:str(r.text, 2000), parentId:ID.test(String(r.parent_id || '')) ? r.parent_id : null, likes:{}, createdAt:atOf(r)};
     if (r.edited_at) replies[r.id].editedAt = time(r.edited_at);
   }
   for (const r of rows.myReplies || []) if (r.hidden === true && replies[r.id] && replies[r.id].author === ME) replies[r.id].modHidden = true;
@@ -205,10 +207,10 @@ export function createCommunity({rest, me, sign = async () => [], upload = async
     const id = encodeURIComponent(me());
     const [profiles, posts, myPosts, replies, myReplies, likes, rlikes, follows, blocks] = await Promise.all([
       q('/rest/v1/profiles_pub?select=user_id,private,data&limit=1000'),
-      q('/rest/v1/posts?select=id,author,data,at&order=created_at.desc&limit=300'),
-      q(`/rest/v1/posts?select=id,author,data,at,hidden&author=eq.${id}`),
-      q('/rest/v1/replies?select=id,post_id,author,parent_id,text,at,edited_at&order=created_at.desc&limit=3000'),
-      q(`/rest/v1/replies?select=id,post_id,author,parent_id,text,at,edited_at,hidden&author=eq.${id}`),
+      q('/rest/v1/posts?select=id,author,data,at,created_at&order=created_at.desc&limit=300'),
+      q(`/rest/v1/posts?select=id,author,data,at,created_at,hidden&author=eq.${id}`),
+      q('/rest/v1/replies?select=id,post_id,author,parent_id,text,at,created_at,edited_at&order=created_at.desc&limit=3000'),
+      q(`/rest/v1/replies?select=id,post_id,author,parent_id,text,at,created_at,edited_at,hidden&author=eq.${id}`),
       q('/rest/v1/post_likes?select=post_id,user_id,at&limit=10000'),
       q('/rest/v1/reply_likes?select=reply_id,user_id,at&limit=10000'),
       q('/rest/v1/follows?select=follower,followee,accepted,at&limit=10000'),
