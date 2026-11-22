@@ -2004,16 +2004,6 @@ test('Q-M14/M15: reward cards never leave an empty image box, repeat rewards say
   assert.doesNotMatch(app,/class="coinnote"/,'상점에는 코인 설명 문단이 없다');
 });
 
-test('Q-M26: empty note says so, save state and done button in the editor; drawer chips keep the + 서랍 chip',async()=>{
-  const base=await profileUI(),s=base.snapshot();
-  s.mine.n0={id:'n0',kind:'note',cat:'memo',f:{title:'옛 메모'},createdAt:new Date('2026-11-18T03:00:00Z').getTime(),updatedAt:new Date('2026-11-22T03:00:00Z').getTime()};
-  const h=await profileUI(s);h.route('notes');let app=h.nodes.get('app').innerHTML;
-  assert.match(app,/<button class="chip ntmng" data-act="dr-manage">\+ 서랍<\/button>/);assert.match(app,/class="chips ntcats" role="group" aria-label="서랍" data-swipe/);
-  h.click('nt-view',{v:'list'});
-  h.click('nt-new');h.click('nt-kind',{v:'memo'});assert.match(h.nodes.get('overlay').innerHTML,/id="ntsave"[^>]*>나가면 자동으로 담겨요[\s\S]*?class="ntfin" data-act="submit-note">완료/);
-  h.click('sheet-close');await h.settle();assert.match(h.nodes.get('toast').innerHTML,/빈 자료는 저장하지 않았어요/);
-});
-
 test('Q-M22/M23/M24/X-16: going public asks first and the lock chip shows, blocked list has an empty state, policy sheet and public page exist',async()=>{
   const h=await profileUI(),ov=()=>h.nodes.get('overlay').innerHTML;
   h.route('settings');h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,true,'비공개로는 바로');

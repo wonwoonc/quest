@@ -2221,11 +2221,6 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .rcard .btn.done0{background:var(--fill);color:var(--sub);opacity:1}
 .coinnote{margin:-4px 2px 14px;font-size:12.5px;line-height:1.55;color:var(--sub)}.coinnote p{margin:0}
 
-/* Q-M26 자료 편집 저장 상태 · 완료 */
-.ntsave{font-size:12px;color:var(--sub);white-space:nowrap;margin-right:6px}
-.ntfin{min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);font:inherit;font-weight:700;font-size:14px;cursor:pointer;margin-right:4px}
-@media (max-width:380px){.ntsave{display:none}}
-.ntdone em{font-style:normal;font-size:11px;margin-left:2px;vertical-align:1px}
 
 
 /* Q-M23 비공개 표시 · Q-M24 차단 빈 상태 */
@@ -3059,7 +3054,7 @@ function readMetric(c, errs){ if (!c.unit) return null; const vs = String(fval("
   const unit = c.unit === "__c" ? String(fval("pj-unit")).trim() : c.unit; if (!unit) errs.unit = "단위를 적어 주세요.";
   return {unit, start:s0, target:t0}; }
 /* Q-M02 폼 오류(공통): 저장할 때 틀린 칸을 모두 모아 칸 바로 아래에 문구를 보이고, 첫 칸으로 포커스를 옮긴다. 고치면 그 문구만 사라진다. 토스트로만 알리지 않는다. */
-const FE_IN = {title:["nf-title"], name:["ad-name","ta-name","te-name","he-name","ge-title","rw-name","ep-nick"], ms:["pj-ms"], mt:["pj-mt"], unit:["pj-unit"], text:["po-text"], cost:["rw-cost"], val:["ml-val","po-val"], bio:["ep-bio"]};
+const FE_IN = {name:["ad-name","ta-name","te-name","he-name","ge-title","rw-name","ep-nick"], ms:["pj-ms"], mt:["pj-mt"], unit:["pj-unit"], text:["po-text"], cost:["rw-cost"], val:["ml-val","po-val"], bio:["ep-bio"]};
 /* 칩·달력으로 고르는 칸은 값을 고르면 저절로 문구가 사라진다 */
 const FE_SET = {unit:c => !!c.unit && c.unit !== "__c", end:c => !!c.end, due:c => !!c.due, parentId:c => !!c.parentId, rpt:c => !!c.rpt, days:c => !needsDays(buildRepeat(c).type) || !!buildRepeat(c).days.length, time:c => !!c.time};
 const fe = (c, k) => { const m = c && c.errs && c.errs[k]; return m && !(FE_SET[k] && FE_SET[k](c)) ? `<p class="ferr" id="fe-${k}">${esc(m)}</p>` : ""; };
@@ -4028,7 +4023,7 @@ function qNotes(p, subs, sp){
     ${open ? `<button class="morebtn add" data-act="nt-new" data-p="${p.id}">+ 자료 추가</button>` : ""}</section>`;
 }
 function ntCard(n){
-  const {cat, f} = ntN(n), C = noteDrawer(S, cat), pj = n.projectId && S.projects[n.projectId], d = new Date(n.createdAt || n.updatedAt || Date.now());
+  const {cat, f} = ntN(n), C = noteDrawer(S, cat), pj = n.projectId && S.projects[n.projectId], d = new Date(n.updatedAt || n.createdAt || Date.now());
   const h3 = v => v ? `<h3>${esc(v)}</h3>` : "", p = v => v ? `<p class="ntbody">${esc(v)}</p>` : "", sub = (...xs) => { const l = xs.filter(Boolean); return l.length ? `<p class="ntsub">${l.join(" · ")}</p>` : ""; };
   const ts = ntTasks(n), tdone = ts.length && ts.every(m => m.done), dq = mineOf("quest").find(q => q.noteId === n.id && q.active !== false);
   const rl = ntRunL(n), run0 = dq ? `<span class="ntrun ok">일일 진행 중 · 연속 ${streakOf(dq).cur}${streakUnit(dq)}</span>` : rl ? `<span class="ntrun ${rl === "실행함" ? "ok" : ""}">${rl === "실행함" ? nic("check") + rl : rl}</span>` : "";
@@ -4046,7 +4041,7 @@ function ntCard(n){
 }
 /* 분류: 브레인 덤프에서 왔거나 서랍을 정하지 않고 저장한 자료. 누르면 열어서 서랍을 고른다 */
 function ntInbox(all){ const ms = all.filter(n => n.unsorted); if (!ms.length) return "";
-  const row = n => { const {f} = ntN(n), t = f.title || String(f.body || "").split("\n")[0].slice(0, 40) || "메모", d = new Date(n.createdAt || n.updatedAt || Date.now());
+  const row = n => { const {f} = ntN(n), t = f.title || String(f.body || "").split("\n")[0].slice(0, 40) || "메모", d = new Date(n.updatedAt || n.createdAt || Date.now());
     return `<button class="ntrow" data-act="nt-edit" data-id="${n.id}"><span class="ntri">${nic("inbox")}</span><span class="t"><b>${esc(t)}</b><small>${d.getMonth()+1}.${d.getDate()}${NT_URL_RE.test(ntText(n)) ? " · 링크 있음" : ""}</small></span><svg class="ntra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`; };
   return `<section class="card tight qlist ntinbox"><div class="ch"><h2>${nic("inbox")}분류</h2><span class="side num">${ms.length}</span></div>${ms.map(row).join("")}</section>`; }
 /* 자료실 보기: 서랍마다 카드·리스트·표(저널은 목록·월)를 고르고 기억한다 */
@@ -4070,14 +4065,13 @@ function ntViewSeg(cat){ const cur = ntViewOf(cat);
 function ntTitle(n){ const {f} = ntN(n); return f.title || (f.url && ntHost(f.url)) || (n.files && n.files[0] && n.files[0].name) || String(f.body || "").split("\n")[0].slice(0, 40) || "제목 없음"; }
 function ntRunL(n){ const ts = ntTasks(n), dq = mineOf("quest").find(q => q.noteId === n.id && q.active !== false), pg = Object.values(S.projects).filter(p => p.noteId === n.id && p.owner === S.me && !isCx(p));
   return dq ? "일일 진행 중" : pg.some(p => p.status !== "done") ? "메인 진행 중" : ts.length && !ts.every(m => m.done) ? "미션 진행 중" : pg.length || ts.length ? "실행함" : ""; }
-/* Q-M27: 목록 날짜는 만든 날(동기화·열기로 바뀌는 수정 시각이 아니라) */
-const ntAt = n => n.createdAt || n.updatedAt || 0, ntMD = t => { const d = new Date(t || Date.now()); return `${d.getMonth()+1}.${d.getDate()}`; };
+const ntAt = n => n.updatedAt || n.createdAt || 0, ntMD = t => { const d = new Date(t || Date.now()); return `${d.getMonth()+1}.${d.getDate()}`; };
 function ntListRows(ns){
   return `<section class="card tight ntlist">${ns.map(n => { const C = noteDrawer(S, ntN(n).cat), done = noteComplete(S, n);
-    return `<button class="ntlrow" data-act="nt-edit" data-id="${n.id}"><span class="ntri">${nic(n.unsorted ? "inbox" : C.ic)}</span><b class="t">${esc(ntTitle(n))}</b>${done ? `<span class="ntdone">${nic("check")}<em>완성</em></span>` : ""}<small class="num">${ntMD(ntAt(n))}</small></button>`; }).join("")}</section>`; }
+    return `<button class="ntlrow" data-act="nt-edit" data-id="${n.id}"><span class="ntri">${nic(n.unsorted ? "inbox" : C.ic)}</span><b class="t">${esc(ntTitle(n))}</b>${done ? `<span class="ntdone" aria-label="완성">${nic("check")}</span>` : ""}<small class="num">${ntMD(ntAt(n))}</small></button>`; }).join("")}</section>`; }
 function ntTable(ns, cat){
   const pjT = n => n.projectId && S.projects[n.projectId] ? S.projects[n.projectId].title : "";
-  const T = {k:"title", l:"제목", v:n => ntTitle(n), h:n => `<b>${esc(ntTitle(n))}</b>${noteComplete(S, n) ? `<span class="ntdone">${nic("check")}<em>완성</em></span>` : ""}`},
+  const T = {k:"title", l:"제목", v:n => ntTitle(n), h:n => `<b>${esc(ntTitle(n))}</b>${noteComplete(S, n) ? `<span class="ntdone" aria-label="완성">${nic("check")}</span>` : ""}`},
     D = {k:"date", l:"날짜", v:n => ntAt(n), h:n => `<span class="num">${ntMD(ntAt(n))}</span>`, w:1};
   const cols = cat === "all" ? [{k:"dr", l:"서랍", v:n => noteDrawer(S, ntN(n).cat).l, h:n => { const C = noteDrawer(S, ntN(n).cat); return `<span class="ntcat">${nic(C.ic)}${esc(C.l)}</span>`; }, w:1}, T, D]
     : cat === "learn" ? [T, {k:"type", l:"종류", v:n => ntN(n).f.type || ""}, {k:"rating", l:"별점", v:n => +ntN(n).f.rating || 0, h:n => stars(ntN(n).f.rating) || "", w:1}, {k:"status", l:"상태", v:n => ntN(n).f.status || "", h:n => { const s = ntN(n).f.status; return s ? `<b class="lnstb ${s === "완료" ? "ok" : ""}">${esc(s)}</b>` : ""; }, w:1}]
@@ -4103,7 +4097,7 @@ function ntGroups(ns){
   const fav = n => { const {f} = ntN(n), u = f.url && safeUrl(f.url); return f.media === "영상" ? nic("play") : u ? esc(ntHost(u).replace(/^www\./, "").charAt(0).toUpperCase()) : nic("link"); };
   return ks.map(k => { const xs = ns.filter(n => key(n) === k);
     return `<section class="card tight ntlist ntgrp"><h4>${k || "종류 없음"} <span class="num">${xs.length}</span></h4>${xs.map(n => { const u = safeUrl(ntN(n).f.url || "");
-      return `<button class="ntlrow" data-act="nt-edit" data-id="${n.id}"><span class="ntfav">${fav(n)}</span><b class="t">${esc(ntTitle(n))}</b>${noteComplete(S, n) ? `<span class="ntdone">${nic("check")}<em>완성</em></span>` : ""}${u ? `<small>${esc(ntHost(u).replace(/^www\./, ""))}</small>` : ""}</button>`; }).join("")}</section>`; }).join(""); }
+      return `<button class="ntlrow" data-act="nt-edit" data-id="${n.id}"><span class="ntfav">${fav(n)}</span><b class="t">${esc(ntTitle(n))}</b>${noteComplete(S, n) ? `<span class="ntdone" aria-label="완성">${nic("check")}</span>` : ""}${u ? `<small>${esc(ntHost(u).replace(/^www\./, ""))}</small>` : ""}</button>`; }).join("")}</section>`; }).join(""); }
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 function jMonthView(jAll){
   const t0 = today(), ym = S.jMonth || t0.slice(0, 7), [Y, M] = ym.split("-").map(Number), first = new Date(Y, M-1, 1), days = new Date(Y, M, 0).getDate(), lead = first.getDay();
@@ -4276,19 +4270,17 @@ function noteSheet(c){
   if (bodyOn) LP.ph = `${c.unsorted ? "떠오르는 대로 적어요" : C.k === "memo" ? "자유롭게 적어요" : "자유롭게 이어서 적어요"} · '/'로 블록 선택`;
   if (c.pickFirst) return sheetWrap(pill, "", `<p class="ntpickq">어떤 서랍에 담을까요?</p>${kinds}`, ""); /* 자료 추가: 서랍부터 고른다 */
   return sheetWrap(pill, "", `${kinds}${tbar}
-    ${tF ? `<textarea class="nttitle" id="nf-title" data-grow rows="1" maxlength="200" aria-label="제목" placeholder="${C.k === "idea" ? "떠오른 아이디어를 한 줄로" : "제목"}"${ia(c, "title")}>${D("nf-title")}</textarea>${fe(c, "title")}` : ""}
+    ${tF ? `<textarea class="nttitle" id="nf-title" data-grow rows="1" maxlength="200" placeholder="${C.k === "idea" ? "떠오른 아이디어를 한 줄로" : C.k === "memo" ? "제목" : "제목"}">${D("nf-title")}</textarea>` : ""}
     ${props ? propsWrap(props, !n) : ""}
     ${tplBtn}${tplHtml}
     ${bodyOn ? `<div class="nfedw${vis.some(x => x.task) ? " short" : ""}"><div class="nted nfed${edFsCls()}" id="nfed" contenteditable="true" data-act="ln-tail">${bkHtml(LP.blocks, false, LP.ph)}</div><div class="bkmenu" id="nfbkmenu" hidden></div></div>${BK_SELBAR("nfbksel")}` : ""}
     ${(t => t ? `<div class="ntmkdock">${t}</div>` : "")(vis.filter(x => x.task).map(block).join(""))}
     ${n && C.k === "learn" && Array.isArray(n.blocks) && n.blocks.some(b => bkText(b).trim()) ? `<button class="ntlnote" data-act="ln-open" data-id="${n.id}">${nic("book")}<span><b>학습 노트</b><small>정리한 노트 ${n.blocks.filter(b => bkText(b).trim()).length}줄 · 열기</small></span><svg class="ntra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ""}
     <div class="ntsug" ${hasUrl ? "" : "hidden"}><span>${nic("link")}링크가 있어요</span><button class="ntpc on" data-act="nt-kind" data-v="ref">참고자료로 정리</button></div>
-`, `<span class="ntsave" id="ntsave" aria-live="polite">${n ? "나가면 자동 저장돼요" : "나가면 자동으로 담겨요"}</span><button class="ntfin" data-act="submit-note">완료</button><span class="ntmw"><button class="ntmenubtn" data-act="nt-emenu" aria-label="메뉴" aria-expanded="${!!c.menu}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>${menu}</span>`);
+`, `<span class="ntmw"><button class="ntmenubtn" data-act="nt-emenu" aria-label="메뉴" aria-expanded="${!!c.menu}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>${menu}</span>`);
 }
 /* 아이디어를 실제로 실행(미션·일일·메인 퀘스트로 만들기)하면 완성 */
-/* Q-M26 자료 저장 알림은 두 가지로만: 새 자료 '자료실에 담았어요', 고친 자료 '저장했어요'. 보상이 붙으면 뒤에 XP */
-const ntToast = (fresh0, r) => toast(`${fresh0 ? "자료실에 담았어요" : "저장했어요"}${r && r.xp > 0 ? ` · <b class="num">+${fmt(r.xp)} XP</b>` : ""}`);
-function markNoteSent(id){ const nt = id && S.mine[id]; if (nt && nt.kind === "note" && !nt.sent) api.putMine(id, {...nt, sent:true, updatedAt:Date.now()}).then(r => { schedule(); if (r && r.xp > 0) toast(`아이디어를 실행으로 옮겼어요 · <b class="num">+${fmt(r.xp)} XP</b>`); }, () => {}); }
+function markNoteSent(id){ const nt = id && S.mine[id]; if (nt && nt.kind === "note" && !nt.sent) api.putMine(id, {...nt, sent:true, updatedAt:Date.now()}).then(r => { schedule(); if (r && r.xp > 0) toast("자료 완성!"); }, () => {}); }
 function ntExecHtml(n){ const ts = n ? mineOf("mission").filter(m => m.noteId === n.id) : [], dq = n ? mineOf("quest").filter(q => q.noteId === n.id) : [], pg = n ? Object.values(S.projects).filter(p => p.noteId === n.id && p.owner === S.me) : [];
   const lines = [...ts.map(m => `미션 '${esc(m.name)}'`), ...dq.map(q => `일일 퀘스트 '${esc(q.name)}'`), ...pg.map(p => `메인 퀘스트 '${esc(p.title)}'`)];
   return `${lines.length ? `<div class="ntrunl">${nic("check")}<span>${lines.slice(0, 2).join(", ")}${lines.length > 2 ? ` 외 ${lines.length - 2}개` : ""}로 실행 중</span></div>` : ""}<div class="ntexecw"><button class="ntexec" data-act="nt-exec"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>이 아이디어 실행하기</button></div>`; }
@@ -4312,9 +4304,7 @@ function saveNote(c, after, quiet){
   if (ntFreeBody(C)){ const v = pv("nf-body").trim(); if (v) f.body = v; else delete f.body; }
   if (C.k === "ref" && f.url && !(c.vals || {}).media){ const m = ntMediaOf(f.url); if (m) f.media = m; }
   const files = C.k === "ref" ? (c.files || []) : (old && old.files) || [];
-  /* Q-M26: 제목 없이 본문만 쓰면 본문 첫 줄로 제목을 채워 내용이 사라지지 않게 */
-  if (C.f.some(x => x.k === "title") && !f.title && f.body) f.title = String(f.body).split("\n").map(x => x.trim()).find(Boolean).slice(0, 20);
-  if (!Object.keys(f).some(k => !["media","status","rating","date","type"].includes(k)) && !files.length){ if (quiet) return false; if ($("#nf-title")) formErr({title:C.k === "learn" ? "제목을 적어 주세요." : "제목이나 내용을 하나 이상 적어 주세요."}); else toast(C.k === "learn" ? "제목을 적어 주세요" : "내용을 하나 이상 적어 주세요"); return; }
+  if (!Object.keys(f).some(k => !["media","status","rating","date","type"].includes(k)) && !files.length){ if (quiet) return false; toast(C.k === "learn" ? "제목을 적어 주세요" : "내용을 하나 이상 적어 주세요"); return; }
   const key = old ? c.id : "nt"+uid8(), now = Date.now(), was = old && noteComplete(S, old);
   /* 본문 블록(제목·목록·토글 등). 글자만 있는 본문이면 블록은 따로 두지 않는다 */
   const bb = live ? (f.body && LP.blocks.some(b => b.t !== "p" || b.ind || /</.test(b.h || "")) ? bkStore(LP.blocks) : undefined) : old && old.bodyBlocks;
@@ -4540,10 +4530,6 @@ document.addEventListener("paste", e => { if (!LP) return; if (crossSel()) cross
 /* Q-M13: 한도보다 긴 글을 붙여 넣으면 잘렸다고 알린다 */
 document.addEventListener("paste", e => { const t = e.target; if (!t || !t.dataset || !t.dataset.cnt) return; const mx = +t.dataset.cnt, txt = (e.clipboardData && e.clipboardData.getData("text")) || "", cur = t.value || "", sel = (t.selectionEnd || 0) - (t.selectionStart || 0);
   if ([...cur].length - sel + [...txt].length > mx) setTimeout(() => toast(`${t.id === "ep-bio" ? "소개" : "닉네임"}은 ${mx}자까지 쓸 수 있어요.`), 0); });
-/* Q-M29: 자료 제목에서 Enter는 줄바꿈 대신 본문으로 넘어간다(한글 조합 중 Enter는 그대로 둔다). 붙여 넣은 줄바꿈은 공백으로 */
-document.addEventListener("keydown", e => { if (!e.target || e.target.id !== "nf-title" || e.key !== "Enter" || e.isComposing || e.keyCode === 229) return; e.preventDefault();
-  const ed = $("#nfed"); if (ed && ed.focus){ ed.focus(); try { const r = document.createRange(); r.selectNodeContents(ed.firstElementChild || ed); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch(err){} } });
-document.addEventListener("input", e => { if (e.target && e.target.id === "nf-title" && /[\r\n]/.test(e.target.value || "")){ e.target.value = e.target.value.replace(/[\r\n]+/g, " "); S.drafts["nf-title"] = e.target.value; } });
 document.addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey) || (e.key || "").toLowerCase() !== "s") return; const c = S.compose;
   if ((c && (c.type === "note" || c.type === "diary")) || (S.view && S.view.name === "learn")){ e.preventDefault(); toast(c ? "뒤로 가면 자동으로 저장돼요" : "자동으로 저장돼요"); } });
 /* 본문 맨 앞에서 백스페이스: 바로 위 템플릿 칸이 비었으면 지우고, 내용이 있으면 그 칸 끝으로 이동 */
@@ -5371,8 +5357,8 @@ function openSheet(c){ if (c) delete S.drafts["pp-in"]; S.compose = c; renderShe
 function closeSheet(){ const nc = S.compose; if (nc && nc.type === "tpled"){ delete S.drafts["tp-l"]; const back = nc.back; closeSheet0(); if (back){ back.tplOpen = true; openSheet(back); } return; } if (nc && nc.type === "diary" && !nc.noSave && !nc.saving){ nc.saving = true; const ok = saveDiary(true, () => { nc.noSave = true; closeSheet(); });
     if (!ok){ nc.noSave = true; closeSheet(); } else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
   if (nc && nc.type === "note" && !nc.noSave && !nc.saving){ nc.saving = true; preserveSheetDrafts();
-    const ok = saveNote(nc, (key, r, fresh) => { nc.noSave = true; closeSheet(); dumpDone(nc); if (r) ntToast(!nc.id, r); }, true);
-    if (ok === false){ nc.noSave = true; closeSheet(); if (!nc.id && !nc.pickFirst) toast("빈 자료는 저장하지 않았어요"); } else if (ok === undefined) nc.saving = false; else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
+    const ok = saveNote(nc, (key, r, fresh) => { nc.noSave = true; closeSheet(); dumpDone(nc); if (r && fresh && r.xp > 0) toast("자료 완성!"); }, true);
+    if (ok === false){ nc.noSave = true; closeSheet(); } else if (ok === undefined) nc.saving = false; else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
   closeSheet0(); }
 function closeSheet0(){ if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "apick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (!S.compose && S.pendLv){ const pl = S.pendLv; S.pendLv = null; openSheet({type:"levelup", ...pl}); } }
 const D = k => esc(S.drafts[k]||"");
@@ -5988,7 +5974,7 @@ let tapT = null, tapKey = null;
   document.addEventListener("pointerup", () => { clear(); const col = over, d = drop(); if (!d) return; S._reoJust = Date.now(); if (!col) return;
     const n = S.mine[d.id]; if (!n) return; const {f} = ntN(n), st = col.dataset.st || undefined; if ((f.status || undefined) === st || (!LN_ST.includes(f.status) && !st)) return;
     const was = noteComplete(S, n), nf = {...f}; if (st) nf.status = st; else delete nf.status;
-    run(() => api.putMine(n.id, {...n, cat:"learn", f:nf, updatedAt:Date.now()}), r => { toast(`「${st || "상태 없음"}」 칸으로 옮겼어요${!was && noteComplete(S, S.mine[n.id]) && r && r.xp > 0 ? ` · <b class="num">+${fmt(r.xp)} XP</b>` : ""}`); }); });
+    run(() => api.putMine(n.id, {...n, cat:"learn", f:nf, updatedAt:Date.now()}), r => { toast(!was && noteComplete(S, S.mine[n.id]) && r && r.xp > 0 ? "학습 완성!" : `「${st || "상태 없음"}」 칸으로 옮겼어요`); }); });
   document.addEventListener("pointercancel", () => { clear(); drop(); });
   document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-kmove] .kbc")) e.preventDefault(); });
 })();
@@ -6223,7 +6209,7 @@ document.addEventListener("click", e => {
     case "bd-step": (S.bdStep || (S.bdStep = {}))[id] = +b.dataset.v; if (c && c.type === "bdsort"){ renderSheet(); return; } break;
     case "ln-menu": S.lnMenu = S.lnMenu === id ? null : id; render(); return;
     case "ln-st": { if (LP) bkSave(true); const n = S.mine[S.view.id]; if (!n) return; const {f} = ntN(n), was = noteComplete(S, n);
-      run(() => api.putMine(n.id, {...S.mine[n.id], cat:"learn", f:{...f, status:b.dataset.v}, updatedAt:Date.now()}), r => { if (!was && noteComplete(S, S.mine[n.id]) && r && r.xp > 0) ntToast(false, r); }); return; }
+      run(() => api.putMine(n.id, {...S.mine[n.id], cat:"learn", f:{...f, status:b.dataset.v}, updatedAt:Date.now()}), r => { if (!was && noteComplete(S, S.mine[n.id]) && r && r.xp > 0){ toast("학습 완성!"); } }); return; }
     case "ln-read": if (LP) bkSave(true); S.lnRead = !S.lnRead; break;
     case "ln-fs": S.lnFs = b.dataset.v; LS.set("lnFs", b.dataset.v); break;
     case "bk-fold": { if (!LP) return; bkSync(); const bl = LP.blocks[bkIdx(b.dataset.v)]; if (!bl) return; bl.fold = !bl.fold; bkRedraw(); bkSave(); return; }
@@ -6315,7 +6301,7 @@ document.addEventListener("click", e => {
     case "nt-apick": preserveSheetDrafts(); S.parentSheet = c; openSheet({type:"apick"}); return;
     case "apick-set": { const par = S.parentSheet; if (par) par.area = b.dataset.v || null; closeSheet(); return; }
     case "nt-area": preserveSheetDrafts(); c.area = c.area === b.dataset.v ? null : b.dataset.v; renderSheet(); return;
-    case "submit-note": { const st0 = $("#ntsave"); if (st0) st0.textContent = "저장 중…"; saveNote(c, (key, r, fresh) => { c.noSave = true; closeSheet(); dumpDone(c); ntToast(!c.id, r); }); return; }
+    case "submit-note": saveNote(c, (key, r, fresh) => { c.noSave = true; closeSheet(); dumpDone(c); if (fresh && r && r.xp > 0) toast(fresh && r && r.xp > 0 ? "자료 완성!" : c.id ? "자료를 저장했어요" : "자료실에 담았어요"); }); return;
     case "nt-exec": { /* 아이디어를 먼저 저장(보상 없음)하고 실행 시트를 연다 */ const title = pv("nf-title").trim(); if (!title && !pv("nf-body").trim()){ toast("먼저 아이디어를 적어 주세요"); return; } const pj = c.projectId || null;
       saveNote(c, key => { c.noSave = true; S.drafts["nx-name"] = (S.mine[key] && S.mine[key].f && S.mine[key].f.next) || ""; openSheet({type:"ntexec", noteId:key, projectId:pj && S.projects[pj] ? pj : null, title, ek:"task", back:c}); }, true); return; }
     case "nx-k": { const el = document.getElementById("nx-name"); if (el) S.drafts["nx-name"] = el.value; c.ek = b.dataset.v; renderSheet(); return; }
