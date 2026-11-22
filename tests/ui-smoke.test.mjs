@@ -1901,3 +1901,13 @@ test('Q-H01: one progress rule everywhere, its basis shown under the number, ach
   for(const html of [list,det])assert.match(html,/80<\/b><span>점<\/span><small class="num">\/ 90점<\/small><em class="num">64%<\/em>[\s\S]*?수치 기준 · 80\/90점 · 시작 62점부터/);
   assert.match(det,/끝낸 스테이지[\s\S]*?<em class="num">100%<\/em>/,'achieved stage shows 100%');
 });
+test('Q-H02: main and stage number records never overwrite each other; stage gains add to the main value',async()=>{
+  const base=await profileUI(),s=base.snapshot(),T=Date.now();
+  s.projects.mm={id:'mm',owner:'me',title:'단어 1000개',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'}};
+  s.projects.st={id:'st',owner:'me',parentId:'mm',title:'1단계',end:'2099-12-31',status:'active',metric:{start:0,target:300,unit:'개'}};
+  s.mine.l1={id:'l1',kind:'mlog',projectId:'mm',logs:[{v:200,at:T-1000}]};s.mine.l2={id:'l2',kind:'mlog',projectId:'st',logs:[{v:50,at:T}]};
+  const h=await profileUI(s);h.click('project',{p:'mm'});const html=h.nodes.get('app').innerHTML;
+  assert.match(html,/250<\/b><span>개<\/span><small class="num">\/ 1,?000개<\/small><em class="num">25%<\/em>[\s\S]*?스테이지 기록 \+50개 포함/,'main = 200 (own) + 50 (stage)');
+  assert.match(html,/1단계[\s\S]*?50<\/b><span>개<\/span><small class="num">\/ 300개<\/small><em class="num">17%<\/em>/,'stage keeps its own 50');
+  h.click('mlog',{p:'mm'});assert.match(h.nodes.get('overlay').innerHTML,/지난 기록 200개[\s\S]*|스테이지에 남긴 \+50개는 따로 더해져요/);
+});

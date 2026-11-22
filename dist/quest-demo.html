@@ -3259,10 +3259,7 @@ function IX(){ if (IXC) return IXC; const rb = new Map(), vb = new Map();
   for (const a of rb.values()) a.sort((x,y) => x.createdAt - y.createdAt);
   for (const x of Object.values(S.feed)) if (x.ref && typeof x.value === "number"){ let a = vb.get(x.ref.id); if (!a) vb.set(x.ref.id, a = []); a.push(x); }
   for (const d of Object.values(S.mine)) if (d.kind === "mlog" && d.projectId){ let a = vb.get(d.projectId); if (!a) vb.set(d.projectId, a = []); (d.logs || []).forEach((l, i) => a.push({id:d.id + "~" + i, value:l.v, createdAt:l.at, _priv:true, ref:{id:d.projectId}})); }
-  // 메인 퀘스트의 수치를 스테이지로 나눴다면(단위가 같으면) 스테이지에 남긴 수치도 메인 퀘스트 기록으로 함께 센다.
-  for (const sp of Object.values(S.projects)){ const par = sp && sp.parentId && S.projects[sp.parentId];
-    if (!par || !par.metric || !sp.metric || String(par.metric.unit || "").trim() !== String(sp.metric.unit || "").trim()) continue;
-    const src = vb.get(sp.id); if (!src || !src.length) continue; let a = vb.get(par.id); if (!a) vb.set(par.id, a = []); a.push(...src.map(x => ({...x, _stage:sp.id}))); }
+  // Q-H02: 스테이지 기록은 스테이지 것으로만 둔다(메인 퀘스트 기록에 섞으면 마지막 값이 메인 값을 덮어썼다). 메인 값 계산은 lastVal에서.
   for (const a of vb.values()) a.sort((x,y) => x.createdAt - y.createdAt);
   return IXC = {rb, vb}; }
 const valHist = id => IX().vb.get(id) || [];
@@ -4802,7 +4799,7 @@ function msim(m, cur, vals, o = {}){ const u = esc(m.unit), span = m.target - m.
    계산 기준(시작값부터)은 결정 #14 전까지 그대로 두고, 무엇을 기준으로 셌는지 숫자 아래에 보여 준다. 달성·완료한 것은 100%. */
 function progressOf(g){ const done = g.status === "done", m = g.metric, pr = goalProgress(g), subs = g.parentId ? [] : subsOf(g.id), sd = subs.filter(x => x.status === "done").length;
   if (m){ const cur = lastVal(g), span = m.target - m.start, u = esc(m.unit || ""), raw = span ? Math.max(0, Math.min(100, (cur - m.start)/span*100)) : 0, pct = done ? 100 : Math.round(raw);
-    return {pct, cur, m, metric:true, basis:`수치 기준 · ${numFmt(cur)}/${numFmt(m.target)}${u}${m.start ? ` · 시작 ${numFmt(m.start)}${u}부터` : ""}`}; }
+    return {pct, cur, m, metric:true, basis:`수치 기준 · ${numFmt(cur)}/${numFmt(m.target)}${u}${m.start ? ` · 시작 ${numFmt(m.start)}${u}부터` : ""}${stageGain(g) ? ` · 스테이지 기록 +${numFmt(stageGain(g))}${u} 포함` : ""}`}; }
   const pct = done ? 100 : pr.total ? Math.round(pr.done/pr.total*100) : 0;
   return {pct, cur:pr.done, m:{unit:"미션", start:0, target:pr.total}, metric:false, basis:`${subs.length ? `스테이지 ${sd}/${subs.length} · ` : ""}미션 ${pr.done}/${pr.total} 기준`}; }
 /* 100%인데 아직 달성할 수 없으면 그 이유를 한 줄로(오류색 아님) */
@@ -5023,7 +5020,7 @@ function storyComposer(page = false){
     <div class="srow">${av(S.me, page ? 32 : 36, false)}<textarea id="ps-text" data-grow rows="4"${page ? ' class="tall"' : ""} maxlength="1000" placeholder="새 스토리를 써 보세요" aria-label="스토리">${D("ps-text")}</textarea></div>
     ${ph.length ? `<div class="thumbs">${ph.map((src,i) => `<div><img src="${esc(src)}" alt="첨부 사진 ${i+1}"><button data-act="inunphoto" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")}</div>` : ""}
     ${sel || selQ ? `<span class="qsel"><button class="btn soft sm" data-act="qpick">${sel ? esc(goalLabel(sel)) : "🔥 " + esc(selQ.name)}</button><button class="qx" data-act="inref" data-v="" aria-label="퀘스트 연결 빼기">×</button></span>` : ""}
-    ${sel && sel.metric ? (() => { const lv = lastVal(sel); return `<div class="field svalf"><label class="lab" for="ps-val">오늘의 숫자 <span class="hint">지난 기록 ${numFmt(lv)}${esc(sel.metric.unit)} · 목표 ${numFmt(sel.metric.target)}${esc(sel.metric.unit)}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ps-val" placeholder="${numFmt(lv)}" value="${D("ps-val")}"><span>${esc(sel.metric.unit)}</span></div></div>`; })() : ""}
+    ${sel && sel.metric ? (() => { const lv = ownVal(sel); return `<div class="field svalf"><label class="lab" for="ps-val">오늘의 숫자 <span class="hint">지난 기록 ${numFmt(lv)}${esc(sel.metric.unit)} · 목표 ${numFmt(sel.metric.target)}${esc(sel.metric.unit)}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ps-val" placeholder="${numFmt(lv)}" value="${D("ps-val")}"><span>${esc(sel.metric.unit)}</span></div></div>`; })() : ""}
     <div class="sact"><div class="sbtns"><button class="btn sec sm ibtn" data-act="qpick">${I.target}퀘스트</button><button class="btn sec sm ibtn" data-act="inphoto" ${ph.length >= MAX_IMGS ? "disabled" : ""}>${I.camera}사진</button></div><button class="btn sm" data-act="inpost" ${S.busy?"disabled":""}>공유하기</button></div></section>`;
 }
 /* 스토리 쓰기 페이지(하단 +): 프로필의 스토리 작성 박스와 같은 박스(같은 입력·퀘스트 연결·사진 상태를 함께 쓴다) */
@@ -5550,8 +5547,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "confirm"){ const par = S.parentSheet; /* 작성 화면에서 묻는 확인 창은 그 화면 위에 바로 띄운다 */
     if (par && (par.type === "note" || par.type === "diary")){ const box = `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">취소</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`; S.compose = par; renderSheet(); S.compose = c; const pop = `<div class="ntqpop cfpop" data-act="cfno"><div class="ntqpop-in" data-act="dpstay" role="alertdialog">${box}</div></div>`, sh = $("#overlay .sheet") || $("#overlay"); if (sh){ if (sh.insertAdjacentHTML) sh.insertAdjacentHTML("beforeend", pop); else sh.innerHTML += pop; } return; } }
   if (c.type === "confirm") return sheetWrap("", "", `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">취소</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`);
-  if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = lastVal(pj), u = esc(m.unit);
-    return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>
+  if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = ownVal(pj), u = esc(m.unit), sg = stageGain(pj);
+    return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
       <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div></div>
       <button class="btn big full" data-act="submit-mlog" ${S.busy?"disabled":""}>기록하기</button>`); }
   if (c.type === "umenu"){ const u = c.u, bl = isBlocked(u);
@@ -5652,12 +5649,16 @@ function metricFields(c){
     ${cu ? `<input type="text" id="pj-unit" maxlength="10" placeholder="단위 (예: 권, 시간, 걸음)" value="${D("pj-unit")}" style="margin-top:6px">` : ""}
     ${c.unit ? `<div class="two" style="margin-top:6px"><div><span class="hint">지금</span><div class="numrow"><input type="text" inputmode="decimal" id="pj-ms" placeholder="0" value="${D("pj-ms")}"><span class="uval">${ul}</span></div></div><div><span class="hint">목표</span><div class="numrow"><input type="text" inputmode="decimal" id="pj-mt" placeholder="100" value="${D("pj-mt")}"><span class="uval">${ul}</span></div></div></div>` : ""}</div>`;
 }
-function lastVal(pj){ const l = valLatest(pj.id); return l ? l.value : pj.metric.start; }
+/* 메인 퀘스트 수치 = 메인에 직접 남긴 마지막 값 + 같은 단위 스테이지들이 늘린 만큼(각 스테이지의 마지막 값 − 시작값). 어느 기록도 지우지 않는다. */
+const stageGain = pj => pj.parentId || !pj.metric ? 0 : subsOf(pj.id).filter(sp => sp.metric && String(sp.metric.unit || "").trim() === String(pj.metric.unit || "").trim()).reduce((n, sp) => { const l = valLatest(sp.id); return n + (l ? l.value - sp.metric.start : 0); }, 0);
+function lastVal(pj){ return ownVal(pj) + stageGain(pj); }
+/* 직접 기록하는 칸에는 메인에 직접 남긴 값만(스테이지 몫을 다시 더하지 않게) */
+function ownVal(pj){ const l = valLatest(pj.id); return l ? l.value : pj.metric.start; }
 function postSheet(quick){
   const c = S.compose;
   const r = c.ref, pj = r && (r.type === "project" || r.type === "mission") && S.projects[r.id];
   const refLabel = !r ? "" : r.type === "quest" ? `🔥 ${esc(r.label)} · ${num((r.extra||{}).streak)}일 연속` : r.type === "project_done" ? `🏆 ${esc(r.label)} ${r.sub ? "완료" : "달성"}` : r.type === "diary" ? `${EMOI[(r.extra||{}).emo]||"📓"} ${r.label && r.label !== "오늘의 기록" ? esc(r.label) : "오늘의 저널"}` : r.type === "mission" ? `✅ ${esc(r.mission||"")}` : "";
-  const lastV = pj && pj.metric ? lastVal(pj) : null;
+  const lastV = pj && pj.metric ? ownVal(pj) : null;
   sheetWrap(c.title || "스토리 쓰기", "", (c.fixed ? "" : quick) + `
     ${refLabel ? `<div class="ref ${r.type==="quest"?"quest":r.type==="project_done"?"done":r.type==="diary"?"diary":""}" style="margin:0 0 16px"><span class="rt"><b>${refLabel}</b>${r.type === "mission" ? taskTimeTag(r) : ""}</span></div>` :
       (goalsOf(S.me).some(g => g.status !== "done") ? refPick(c) : "")}
