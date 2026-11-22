@@ -2149,6 +2149,8 @@ a.row{color:inherit;text-decoration:none}
 .bksel .msonly svg,.bksel .msonly .nic{width:17px;height:17px}
 .ntdd button[data-act="bk-selall"],.sheet.page h2.pgh .ntdd button[data-act="bk-selall"]{color:var(--ink)}
 .ntdd button[data-act="bk-selall"] svg{width:18px;height:18px;color:var(--muted)}
+/* 모바일 길게 눌러 끌어 고르는 동안: 기본 글자 선택·메뉴를 끈다 */
+.nfed.tsel,.nfed.tsel *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 <script>
 (function(){"use strict";
@@ -4277,11 +4279,29 @@ function bkFmt(v){ const sel = getSelection(); if (!LP) return; const parts = bk
       if (v.startsWith("hl-")){ if (on) f.hl = v; else delete f.hl; } else if (v.startsWith("tc-")){ if (on) f.tc = v; else delete f.tc; } else { if (on) f[v] = 1; else delete f[v]; } c.f = f; } x.bx.innerHTML = bkCharsHtml(x.cs); });
   if (LP.msel){ bkSync(); mselPaint(); } else { const p0 = parts[0], p1 = parts[parts.length - 1], [sn, so] = bkPtAt(p0.bx, p0.a), [en, eo] = bkPtAt(p1.bx, p1.z), q = document.createRange(); q.setStart(sn, so); q.setEnd(en, eo); sel.removeAllRanges(); sel.addRange(q); }
   bkSave(); selBar(); }
-let mDrag = null;
+let mDrag = null, tSel = null, tT = null, tStart = null;
+/* 모바일: 글자를 길게 누른 채 끌면 여러 줄을 고른다(기본 선택은 한 줄 안에서만 움직여서 직접 처리). 손을 떼면 선택 막대(서식·복사·지우기) */
+const tPoint = (x, y) => { const el = document.elementFromPoint(x, y); let bx = el && el.closest && el.closest(BKID().ed + " .bx"), off = 0;
+  if (bx){ const c = caretAt(x, y); off = c && bx.contains(c[0]) ? bkPtOff(bx, c[0], c[1]) : (y > bx.getBoundingClientRect().top + 4 ? bkChars(bx).length : 0); } else { const n = bxNear(y); if (!n) return null; bx = n.bx; off = n.off; }
+  return {id:bx.dataset.b, off, bx}; };
+const tScroller = el => { for (let n = el; n && n !== document.body; n = n.parentElement){ const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight) return n; } return document.scrollingElement || document.documentElement; };
+function tSelSet(x, y){ if (!tSel) return; const P = tPoint(x, y); if (!P) return; const ed = $(BKID().ed); if (!ed) return; const all = [...ed.querySelectorAll(".bx")].map(b => b.dataset.b), ia = all.indexOf(tSel.a.id), ib = all.indexOf(P.id);
+  if (ia < 0 || ib < 0) return; const A = tSel.a, B = {id:P.id, off:P.off}; LP.msel = ia < ib || (ia === ib && A.off <= B.off) ? {a:A, z:B} : {a:B, z:A}; if (LP.msel.a.id === LP.msel.z.id && LP.msel.a.off === LP.msel.z.off) LP.msel.z = {...LP.msel.z, off:Math.min(LP.msel.z.off + 1, bkChars(bxOf(LP.msel.z.id)).length)}; mselPaint(); }
+document.addEventListener("touchstart", e => { clearTimeout(tT); tT = null; if (e.touches.length !== 1 || !LP || bkRO()) return; const t = e.touches[0], bx = e.target.closest && e.target.closest(BKID().ed + " .bx"); if (!bx) return;
+  const x0 = t.clientX, y0 = t.clientY; tT = setTimeout(() => { tT = null; const P = tPoint(x0, y0); if (!P) return; bkSync(); tSel = {a:{id:P.id, off:P.off}, x:x0, y:y0, sc:tScroller($(BKID().ed))};
+    const ed = $(BKID().ed); ed && ed.classList.add("tsel"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); getSelection().removeAllRanges(); } catch (_) {} try { navigator.vibrate && navigator.vibrate(10); } catch (_) {}
+    tSelSet(x0, y0); selBar(); }, 380); tStart = {x:x0, y:y0}; }, {passive:true});
+document.addEventListener("touchmove", e => { const t = e.touches[0]; if (tT && !tSel){ if (t && tStart && (Math.abs(t.clientX - tStart.x) > 8 || Math.abs(t.clientY - tStart.y) > 8)){ clearTimeout(tT); tT = null; } return; }
+  if (!tSel || !t) return; e.preventDefault(); tSelSet(t.clientX, t.clientY); const sc = tSel.sc, h = innerHeight; if (sc){ if (t.clientY < 90) sc.scrollTop -= 14; else if (t.clientY > h - 90) sc.scrollTop += 14; } }, {passive:false});
+const tEnd = () => { clearTimeout(tT); tT = null; if (!tSel) return; tSel = null; const ed = $(BKID().ed); ed && ed.classList.remove("tsel"); S._tselJust = Date.now(); if (LP && LP.msel){ try { getSelection().removeAllRanges(); } catch (_) {} setTimeout(() => { mselPaint(); selBar(); }, 0); } };
+document.addEventListener("touchend", tEnd); document.addEventListener("touchcancel", tEnd);
+document.addEventListener("contextmenu", e => { if ((tSel || tT) && e.target.closest && e.target.closest(BKID().ed)) e.preventDefault(); });
+document.addEventListener("selectstart", e => { if (tSel && e.target.closest && e.target.closest(BKID().ed)) e.preventDefault(); });
+document.addEventListener("click", e => { if (S._tselJust && Date.now() - S._tselJust < 500 && e.target.closest && e.target.closest(BKID().ed)){ e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener("copy", e => { if (!LP || !LP.msel) return; const t = mselText(); if (!t || !e.clipboardData) return; e.clipboardData.setData("text/plain", t); e.preventDefault(); });
 document.addEventListener("cut", e => { if (!LP || !LP.msel || bkRO()) return; const t = mselText(); if (!t || !e.clipboardData) return; e.clipboardData.setData("text/plain", t); e.preventDefault(); mselDelete(); });
 document.addEventListener("compositionstart", e => { if (LP && LP.msel && e.target.closest && e.target.closest(BKID().ed)) mselDelete(); });
-document.addEventListener("pointerdown", e => { if (e.button !== 0) return; if (e.target.closest && e.target.closest("#bksel, #nfbksel")) return; if (LP && LP.msel){ mselClear(); selBar(); }
+document.addEventListener("pointerdown", e => { if (e.button !== 0) return; if (e.target.closest && e.target.closest("#bksel, #nfbksel")) return; if (LP && LP.msel && !tSel){ mselClear(); selBar(); } if (e.pointerType === "touch"){ mDrag = null; return; } /* 손가락은 아래 길게 눌러 끌기로 */
   let bx = e.target.closest && e.target.closest(BKID().ed + " .bx"), near = null;
   if (!bx && LP && !bkRO() && e.target.closest && e.target.closest(BKID().ed) && !e.target.closest("button,input,textarea,a")) { near = bxNear(e.clientY); bx = near && near.bx; } /* 줄 바깥 여백에서 시작해도 가장 가까운 줄부터 */
   mDrag = bx && LP && !bkRO() ? {id:bx.dataset.b, x:e.clientX, y:e.clientY, cross:false} : null;

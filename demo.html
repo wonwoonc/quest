@@ -2149,6 +2149,8 @@ a.row{color:inherit;text-decoration:none}
 .bksel .msonly svg,.bksel .msonly .nic{width:17px;height:17px}
 .ntdd button[data-act="bk-selall"],.sheet.page h2.pgh .ntdd button[data-act="bk-selall"]{color:var(--ink)}
 .ntdd button[data-act="bk-selall"] svg{width:18px;height:18px;color:var(--muted)}
+/* 모바일 길게 눌러 끌어 고르는 동안: 기본 글자 선택·메뉴를 끈다 */
+.nfed.tsel,.nfed.tsel *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
