@@ -2201,6 +2201,18 @@ a.row{color:inherit;text-decoration:none}
 .fnote{flex-basis:100%;font-size:12px;color:var(--sub);margin:0 0 4px}
 .rkhow{margin:-4px 2px 12px;font-size:12px;line-height:1.5;color:var(--sub)}.rktie{display:block;font-style:normal;font-size:10px;color:var(--sub);font-weight:600;line-height:1}
 .rpdesc{font-size:14px;color:var(--sub);line-height:1.6;margin:0 0 12px}.rpdesc a{color:var(--accent)}.rpreasons{border:0;margin:0 0 12px;padding:0}.rpopt{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;text-align:left;padding:8px 4px}.rpopt i{width:20px;height:20px;border-radius:50%;border:2px solid var(--chk);flex:none}.rpopt[aria-checked="true"] i{border:6px solid var(--accent)}.req{color:#C62828}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* 배치3 Q-M02 폼 오류 공통 */
+.sheet [aria-invalid="true"],.sheet [aria-invalid="true"]:focus{border:2px solid #C62828!important}
+:root[data-theme="dark"] .sheet [aria-invalid="true"]{border-color:var(--warn)!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sheet [aria-invalid="true"]{border-color:var(--warn)!important}}
+.field .ferr{margin:6px 2px 0}.two .ferr{margin-top:4px}
+label.hint small{font-size:11px;margin-left:4px;opacity:.85}
+/* Q-M09 달성 잠금 */
+.btn.locked{background:var(--fill)!important;color:var(--sub)!important;border-color:transparent!important;box-shadow:none!important}
+.plock{margin:8px 2px 0;font-size:13px;line-height:1.5;color:var(--sub)}
+/* Q-M08 수치 바꾸기 */
+.mlog-now{margin:0 0 6px;font-size:15px}.mlog-now b{font-size:17px}
+.spin{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 <!--APP_ENTRY-->
 </body></html>

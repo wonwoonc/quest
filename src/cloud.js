@@ -38,14 +38,14 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
     expires_at:Number(data.expires_at) || Math.floor(now() / 1000) + (Number(data.expires_in) || 3600), user:{id:user.id, email:user.email || ''}});
   const redirect = site ? '?redirect_to=' + encodeURIComponent(site) : '';
 
-  async function call(path, {method = 'GET', body, auth = false, prefer, raw = false, type = 'application/json', upsert = false} = {}) {
+  async function call(path, {method = 'GET', body, auth = false, prefer, raw = false, type = 'application/json', upsert = false, keepalive = false} = {}) {
     const headers = {apikey:key};
     if (body !== undefined) headers['Content-Type'] = raw ? type : 'application/json';
     if (upsert) headers['x-upsert'] = 'true';
     if (prefer) headers.Prefer = prefer;
     if (auth){ await fresh(); if (!session) throw fail('session_not_found'); headers.Authorization = 'Bearer ' + session.access_token; }
     let res;
-    try { res = await fetch(url + path, {method, headers, body:body === undefined ? undefined : raw ? body : JSON.stringify(body)}); }
+    try { res = await fetch(url + path, {method, headers, body:body === undefined ? undefined : raw ? body : JSON.stringify(body), ...(keepalive ? {keepalive:true} : {})}); }
     catch { throw fail('network'); }
     const text = await res.text(); let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
@@ -93,8 +93,9 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
       const rows = await call('/rest/v1/user_state?select=data,updated_at&user_id=eq.' + encodeURIComponent(session.user.id), {auth:true});
       return Array.isArray(rows) && rows[0] ? rows[0] : null;
     },
-    async push(snapshot){
-      const rows = await call('/rest/v1/user_state?on_conflict=user_id&select=updated_at', {method:'POST', auth:true, prefer:'resolution=merge-duplicates,return=representation', body:{user_id:session.user.id, data:snapshot}});
+    // keepalive: 창을 닫거나 새로고침하는 순간에도 요청이 끝까지 가게(Q-M07)
+    async push(snapshot, {keepalive = false} = {}){
+      const rows = await call('/rest/v1/user_state?on_conflict=user_id&select=updated_at', {method:'POST', auth:true, prefer:'resolution=merge-duplicates,return=representation', body:{user_id:session.user.id, data:snapshot}, keepalive});
       return Array.isArray(rows) && rows[0] ? rows[0].updated_at : null;
     },
     // 커뮤니티 표(supabase/community.sql) 읽기·쓰기. 응답이 없으면 null.
@@ -149,13 +150,13 @@ export function createSync({cloud, ls, key, initial = null, at = null, delay = 1
   const schedule = () => { if (timer) clearTimer(timer); timer = setTimer(() => { timer = null; flush(); }, delay); };
   const mark = () => { writes++; onState('dirty'); schedule(); };
   const prefsChanged = () => { const p = JSON.stringify(pickPrefs(ls.getItem(prefKey))); if (p === prefsSeen) return false; prefsSeen = p; return true; };
-  async function flush(){
+  async function flush(opt = {}){
     if (timer){ clearTimer(timer); timer = null; }
     while (running) await running;
     if (writes === saved || !cloud.user()) return;
     const seen = writes, data = {...(shape(parse(mem)) || {}), prefs:pickPrefs(ls.getItem(prefKey))};
     running = (async () => {
-      try { onState('saving'); last = await cloud.push(data); saved = seen; onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule(); }
+      try { onState('saving'); last = await cloud.push(data, opt); saved = seen; onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule(); }
       catch (e) { onState(e && e.code === 'network' ? 'offline' : 'error', e); }
       finally { running = null; }
     })();

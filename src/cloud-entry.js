@@ -96,7 +96,10 @@ function start(notice, st, view){
   host.document.addEventListener('visibilitychange', () => { if (host.document.visibilityState === 'hidden') telemetry.flush(); });
   if (view) adoptView(view);
   if (notice) setTimeout(() => app.notify(notice), 300);
-  host.addEventListener('beforeunload', e => { if (leaving || !(sync.pending() || comm.pending())) return; sync.flush(); comm.flush(); e.preventDefault(); e.returnValue = ''; });
+  host.addEventListener('beforeunload', e => { if (leaving || !(sync.pending() || comm.pending())) return; sync.flush({keepalive:true}); comm.flush(); e.preventDefault(); e.returnValue = ''; });
+  // Q-M07: 화면을 벗어나거나(휴대폰에서 앱 전환) 닫히는 순간 기다리던 저장을 바로 보낸다. 1.5초 모으기를 기다리다 새로고침으로 잃지 않게.
+  host.addEventListener('pagehide', () => { if (!leaving && sync.pending()) sync.flush({keepalive:true}); });
+  host.document.addEventListener('visibilitychange', () => { if (host.document.visibilityState === 'hidden' && sync.pending()) sync.flush({keepalive:true}); });
   host.addEventListener('online', () => { sync.flush(); comm.flush(); });
   host.setInterval(() => { if (sync.pending()) sync.flush(); if (comm.pending()) comm.flush(); }, 30000);
   host.setInterval(() => refreshCommunity(), 60000); // 새 스토리·공감·답글 받아오기
