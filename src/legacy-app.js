@@ -757,13 +757,13 @@ function subTab(){
   let h = "";
   if (!act.length) h += `<div class="card empty"><strong>진행 중인 스테이지가 없어요</strong>메인 퀘스트를 몇 단계의 스테이지로 나눠 보세요.</div>`;
   for (const g of act){
-    const pr = goalProgress(g), pct = pr.total ? pr.done/pr.total*100 : 0, par = S.projects[g.parentId];
+    const pg = progressOf(g), pct = pg.pct, par = S.projects[g.parentId];
     const ts = mineOf("mission").filter(m => m.projectId === g.id && vis(m)).sort((a,b) => a.done - b.done || isToday(b) - isToday(a) || (a.createdAt||0) - (b.createdAt||0)), shut = tFold(g.id), left = ts.filter(m => !m.done).length;
     h += `<section class="card tight mq qlist">${coverHtml(g)}<button class="mqh" data-act="project" data-p="${g.id}">
       ${par ? `<span class="parlab">🎯 ${esc(par.title)}</span>` : ""}
       <span class="mtop"><b>${esc(g.title)}</b>${I.chev}</span>
       <span class="bar green"><i style="width:${pct}%"></i></span>
-      <small>미션 ${pr.done}/${pr.total}</small></button>
+      <small>${pg.basis}</small></button>
       <button class="tfold" data-act="tfold" data-k="${g.id}" aria-expanded="${!shut}"><span>미션 ${ts.length ? `<em class="num">${left ? `${left}개 남음` : "모두 완료"}</em>` : ""}</span><span class="chev2 ${shut ? "" : "open"}">${I.chev}</span></button>${shut ? "" : ts.map(m => taskRow(m, false)).join("") + `<button class="morebtn add" data-act="taskadd" data-p="${g.id}">+ 미션 추가</button>`}</section>`;
   }
   h += `<button class="btn soft full" data-act="sheet" data-k="add" data-v="sub">+ 스테이지 생성</button>`;
@@ -1960,9 +1960,19 @@ function refHtml0(p){
 }
 /* 수치 표시: 메인 퀘스트 화면·퀘스트 화면·대시보드·캘린더·커뮤니티 스토리가 모두 같은 한 줄 + 막대를 쓴다.
    메인 퀘스트 화면에만 작은 추이 그래프를 붙인다. 아직 기록이 없으면 시작값 기준(0%). */
-function msim(m, cur, vals){ const u = esc(m.unit), span = m.target - m.start;
-  const mp = span ? Math.round(Math.max(0, Math.min(100, (cur - m.start)/span*100))) : 0;
-  return `<span class="msim"><span class="msim-t"><b class="num">${numFmt(cur)}</b><span>${u}</span><small class="num">/ ${numFmt(m.target)}${u}</small>${vals ? spark(vals, 56, 20) : ""}<em class="num">${mp}%</em></span><span class="bar green"><i style="width:${mp}%"></i></span></span>`; }
+function msim(m, cur, vals, o = {}){ const u = esc(m.unit), span = m.target - m.start;
+  const mp = o.pct != null ? o.pct : span ? Math.round(Math.max(0, Math.min(100, (cur - m.start)/span*100))) : 0;
+  return `<span class="msim"><span class="msim-t"><b class="num">${numFmt(cur)}</b><span>${u}</span><small class="num">/ ${numFmt(m.target)}${u}</small>${vals ? spark(vals, 56, 20) : ""}<em class="num">${mp}%</em></span><span class="bar green"><i style="width:${mp}%"></i></span>${o.basis ? `<span class="pbasis">${o.basis}</span>` : ""}</span>`; }
+/* Q-H01: 퀘스트 진행률은 이 함수 하나로 계산한다(목록·상세·대시보드·예정·스테이지 카드 공통).
+   계산 기준(시작값부터)은 결정 #14 전까지 그대로 두고, 무엇을 기준으로 셌는지 숫자 아래에 보여 준다. 달성·완료한 것은 100%. */
+function progressOf(g){ const done = g.status === "done", m = g.metric, pr = goalProgress(g), subs = g.parentId ? [] : subsOf(g.id), sd = subs.filter(x => x.status === "done").length;
+  if (m){ const cur = lastVal(g), span = m.target - m.start, u = esc(m.unit || ""), raw = span ? Math.max(0, Math.min(100, (cur - m.start)/span*100)) : 0, pct = done ? 100 : Math.round(raw);
+    return {pct, cur, m, metric:true, basis:`수치 기준 · ${numFmt(cur)}/${numFmt(m.target)}${u}${m.start ? ` · 시작 ${numFmt(m.start)}${u}부터` : ""}`}; }
+  const pct = done ? 100 : pr.total ? Math.round(pr.done/pr.total*100) : 0;
+  return {pct, cur:pr.done, m:{unit:"미션", start:0, target:pr.total}, metric:false, basis:`${subs.length ? `스테이지 ${sd}/${subs.length} · ` : ""}미션 ${pr.done}/${pr.total} 기준`}; }
+/* 100%인데 아직 달성할 수 없으면 그 이유를 한 줄로(오류색 아님) */
+function leftNote(g){ if (g.status === "done" || isCx(g) || g.owner !== S.me) return ""; const L = goalLeft(g), pg = progressOf(g); if (pg.pct < 100 || !(L.st || L.m)) return "";
+  return `<span class="pleft">달성 조건: ${[L.st ? `스테이지 ${L.st}개` : "", L.m ? `미션 ${L.m}개` : ""].filter(Boolean).join(" · ")} 남음</span>`; }
 function metricFor(post){
   if (!post.ref || typeof post.value !== "number") return "";
   const pj = S.projects[post.ref.id];
@@ -1971,10 +1981,8 @@ function metricFor(post){
   const x = post.ref.extra || {};
   return typeof x.ms === "number" && typeof x.mt === "number" ? msim({start:x.ms, target:x.mt, unit:x.mu || ""}, post.value) : "";
 }
-function metricBox(g, withSpark = false){ if (!g) return ""; const m = g.metric;
-  // 수치 기록이 없는 퀘스트는 미션 완료 수로 진행도를 보여 준다(예: 3미션 / 10미션).
-  if (!m){ const pr = goalProgress(g); return msim({unit:"미션", start:0, target:pr.total}, pr.done, null); }
-  return msim(m, lastVal(g), withSpark ? [m.start, ...valHist(g.id).map(x => x.value)] : null); }
+function metricBox(g, withSpark = false){ if (!g) return ""; const pg = progressOf(g);
+  return msim(pg.m, pg.cur, withSpark && pg.metric ? [pg.m.start, ...valHist(g.id).map(x => x.value)] : null, {pct:pg.pct, basis:pg.basis}) + leftNote(g); }
 function spark(vals, w = 96, h = 40){
   if (vals.length < 2) return "";
   const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1, p = 4;
@@ -2155,15 +2163,11 @@ function coverField(c){ const v = c.cover || "", src = v.startsWith("data:") ? v
   return `<div class="field cvfield"><span class="lab">대표 사진 <span class="hint">선택</span></span><button type="button" class="cvbox" data-act="cvpick">${v ? (src ? `<img src="${esc(src)}" alt="">` : `<span data-k="${esc(v)}"></span>`) + `<em>사진 바꾸기</em>` : `📷 사진 추가`}</button>${v ? `<button class="link" style="margin-top:6px" data-act="cvdel">사진 빼기</button>` : ""}</div>`; }
 async function saveCover(c){ const v = c.cover; if (!v) return null; if (v.startsWith("data:")){ const k = "cv-" + uid8(); await api.putMedia(k, v); return k; } return v; }
 function wdMetric(g){ return metricBox(g); }
-function qHead(g){ const pr = goalProgress(g), m = g.metric, cur = m ? lastVal(g) : null, mp = m && m.target !== m.start ? Math.max(0, Math.min(100, (cur - m.start)/(m.target - m.start)*100)) : null, tp = pr.total ? Math.round(pr.done/pr.total*100) : 0, pct = Math.round(mp != null ? mp : tp);
-  return `<h3 class="qh3">${esc(g.title)}</h3><div class="pgtop">${stChip(g)}${g.end ? `<span class="st dd">${dday(g.end)}</span>` : ""}</div><div class="wdbar"><span class="num">미션 ${pr.done}/${pr.total}</span></div>${wdMetric(g)}`; }
+function qHead(g){ const pr = goalProgress(g), done = g.status === "done";
+  return `<h3 class="qh3">${esc(g.title)}</h3><div class="pgtop">${done ? `<span class="st done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : `${stChip(g)}${g.end ? `<span class="st dd">${dday(g.end)}</span>` : ""}`}</div><div class="wdbar"><span class="num">미션 ${pr.done}/${pr.total}</span></div>${wdMetric(g)}`; }
 function pgCard(g){
   const pr = goalProgress(g), done = g.status === "done", subs = subsOf(g.id);
-  const latest = valLatest(g.id);
-  const m = g.metric, cur = m ? (latest ? latest.value : m.start) : null;
-  const mpct = m && m.target !== m.start ? Math.max(0, Math.min(100, (cur - m.start)/(m.target - m.start)*100)) : null;
-  // %는 수치 기록이 있는 퀘스트에만 보여 준다(메인 퀘스트 화면의 수치 카드와 같은 값). 수치가 없으면 막대는 미션 완료 비율.
-  const pct = Math.round(mpct != null ? mpct : done ? 100 : pr.total ? pr.done/pr.total*100 : 0);
+  const m = g.metric; /* 진행률은 metricBox → progressOf 하나로 */
   const meta = [];
   if (!g.parentId) meta.push(`🔗 스테이지 ${subs.filter(x => x.status === "done").length}/${subs.length}`);
   if (m) meta.push(`✅ 미션 ${pr.done}/${pr.total}`); // 수치가 없으면 막대가 미션 진행도라 중복 표시 안 함
