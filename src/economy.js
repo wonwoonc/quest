@@ -163,7 +163,10 @@ export function processEconomy(s,before,at,me='me') {
   for(const [id,p] of Object.entries(s.projects))if(p.owner===me){const old=before.projects[id],fp=fingerprint(s,p);
     // 만들기 보너스는 바로 주지 않고 보류(PENDING)했다가, 보상 조건을 채운 달성 때 함께 지급한다(Q-B03, 경제 R6). 금액은 그대로.
     if(!old&&!e.seenGoals[key('id',id)]){const seen=e.seenGoals[fp];e.seenGoals[key('id',id)]=true;e.seenGoals[fp]=true;const sub=!!p.parentId,want={xp:sub?10:20,coins:sub?5:10},ok=!seen&&!!norm(p.title)&&(sub?!!s.projects[p.parentId]&&!s.projects[p.parentId].parentId:!!p.end);
-      if(ok){e.pending=e.pending||{};e.pending[key('create',id)]={...want,kind:sub?'subCreate':'mainCreate'};event(e,at,'pending',key('create',id),0,0,{pendingXp:want.xp,pendingCoins:want.coins});}
+      // 메인 퀘스트 만들기 보상은 평생 첫 메인 퀘스트 한 번만, 만들 때 바로 지급(사용자 결정 2026-11-22). 이후 메인 퀘스트는 만들기 보상 없음.
+      const firstMain=!sub&&!e.firstMainDone&&!Object.values(e.claims).some(c=>c.kind==='mainCreate'&&c.xp>0);
+      if(ok&&!sub){if(firstMain){claim(s,key('create',id),'mainCreate',want,at);e.firstMainDone=true;}else claim(s,key('create',id),'mainCreate',want,at,{eligible:false});}
+      else if(ok){e.pending=e.pending||{};e.pending[key('create',id)]={...want,kind:'subCreate'};event(e,at,'pending',key('create',id),0,0,{pendingXp:want.xp,pendingCoins:want.coins});}
       else claim(s,key('create',id),sub?'subCreate':'mainCreate',want,at,{eligible:false});}
     if(p.status==='done'&&old?.status!=='done'){const q=goalEligibility(s,p,at,me),src=key('goal',id),pc=e.pending?.[key('create',id)];
       if(e.claims[src]||q.gate||!q.eligible){claim(s,src,p.parentId?'subDone':'mainDone',{xp:q.xp,coins:q.coins},at,{eligible:q.eligible});
