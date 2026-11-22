@@ -987,17 +987,17 @@ test('existing rest days and old ticket ledger survive browsing/reload and still
   assert.deepEqual(h.snapshot().mine.oldTicket,initial.mine.oldTicket);
   assert.deepEqual(h.snapshot().economy.purchases,initial.economy.purchases);
 });
-test('shop: 경험 / 아이템 / 획득 내역 tabs (no style catalog); rewards split by type, legacy rewards count as 경험',async()=>{
+test('shop: 경험 / 아이템 / 구매 내역 tabs (no style catalog); rewards split by type, legacy rewards count as 경험',async()=>{
   const snap=(await profileUI()).snapshot();
   snap.mine.rDo={id:'rDo',kind:'reward',name:'영화 보기',cost:100,repeat:'repeat',createdAt:1};
   snap.mine.rGet={id:'rGet',kind:'reward',name:'새 운동화',cost:500,repeat:'once',rt:'get',createdAt:2};
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/data-act="shoptab" data-v="do" aria-pressed="true">경험[\s\S]*data-v="get"[^>]*>아이템[\s\S]*data-v="log"[^>]*>코인 내역/);
+  assert.match(html,/data-act="shoptab" data-v="do" aria-pressed="true">경험[\s\S]*data-v="get"[^>]*>아이템[\s\S]*data-v="log"[^>]*>구매 내역/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('shoptab',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
-  h.click('shoptab',{v:'log'});html=h.nodes.get('app').innerHTML;assert.match(html,/지금 코인|아직 코인 내역이 없어요/);
+  h.click('shoptab',{v:'log'});html=h.nodes.get('app').innerHTML;assert.match(html,/아직 구매한 보상이 없어요|class="card tight qlist shoplog"/);
 });
 
 // Small markup tree reader: validates actual built output ancestry, not a source substring only.
@@ -1922,15 +1922,6 @@ test('Q-H02: main and stage number records never overwrite each other; stage gai
   h.click('mlog',{p:'mm'});assert.match(h.nodes.get('overlay').innerHTML,/지난 기록 200개[\s\S]*|스테이지에 남긴 \+50개는 따로 더해져요/);
 });
 
-test('Q-H03: 코인 내역 lists earned (+), spent and undone (−) lines from the ledger and its total equals the balance',async()=>{
-  const h=await linkedUI();h.route('today');h.click('mcheck',{id:'tm'});await h.settle();
-  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});h.click('cfok');await h.settle();
-  h.route('shop');h.click('shoptab',{v:'log'});const html=h.nodes.get('app').innerHTML;
-  const bal=h.snapshot().economy.events.reduce((n,x)=>n+x.coins,0);
-  assert.match(html,new RegExp(`지금 코인</span><b class="num">${bal.toLocaleString('en-US')}</b>`));
-  assert.match(html,/완료 취소 · 미션 완료 · 미션 tm[\s\S]*?−30코인/);assert.match(html,/미션 완료 · 미션 tm[\s\S]*?\+30코인/);
-  h.click('logf',{v:'in'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/완료 취소/);
-});
 test('Q-H05: tied scores share a rank with 공동, banner rank equals the list, all rows use XP',async () => {
   const h = harness(), html = await readFile(root+'/dist/quest-demo.html','utf8');
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
@@ -2005,12 +1996,12 @@ test('Q-M11: a level-up while another sheet is open waits and opens after that s
   h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv 2이 됐어요!/);
 });
 
-test('Q-M14/M15/X-14: reward cards never leave an empty image box, repeat rewards say how often bought, the coin notice is always under the balance',async()=>{
+test('Q-M14/M15: reward cards never leave an empty image box, repeat rewards say how often bought, no explanation paragraph in the shop',async()=>{
   const base=await profileUI(),s=base.snapshot();
   s.mine.rr={id:'rr',kind:'reward',name:'커피',cost:1,repeat:'repeat',rt:'do',createdAt:1};
   const h=await profileUI(s);h.route('shop');let app=h.nodes.get('app').innerHTML;
   assert.match(app,/<div class="rimg noimg"><span aria-hidden="true">🎁<\/span><\/div>/);assert.match(app,/<em class="rrep">여러 번<\/em>/);
-  assert.match(app,/사용 가능 코인[\s\S]*?<div class="coinnote" role="note"><p>코인은 서비스 안의 기록용 점수예요.<\/p><p>현금 가치가 없고, 현금이나 다른 재화로 바꾸거나 다른 사람에게 넘길 수 없어요.<\/p><p>상점 보상은 내가 나 자신에게 하는 약속이며/);
+  assert.doesNotMatch(app,/class="coinnote"/,'상점에는 코인 설명 문단이 없다');
 });
 
 test('Q-M26/M28: empty note says so, save state and done button in the editor, drawer manage beside search, chips wrap',async()=>{
