@@ -2008,6 +2008,13 @@ function viewFeed(){
   if (S.me && !hasProfile() && S.canWrite && S.mode !== "loading") return onboarding();
   let h = (TRIAL ? `<section class="card trialnote"><b>커뮤니티는 정식 버전에서 열려요</b><p>지금은 체험판이라 다른 사람의 소식은 보이지 않아요. 내가 올린 스토리는 여기와 프로필에 쌓여요.</p></section>` : ""); // 위쪽 스토리 작성 카드는 두지 않는다(아래 메뉴의 + 버튼으로 쓴다)
   let items = feedSorted();
+  /* X-01: 보고 있는 목록은 자동 새로고침으로 움직이지 않는다. 화면에 그린 순서를 고정해 두고, 새로 온 다른 사람 글은 위쪽 알약으로만 알린다. */
+  const fz = S.feedFreeze;
+  if (fz && !TRIAL){ const byId = new Map(items.map(p => [p.id, p])), known = new Set(fz.ids);
+    const newer = items.filter(p => !known.has(p.id) && p.author !== S.me && p.createdAt > fz.at);
+    items = [...items.filter(p => !known.has(p.id) && !newer.includes(p) && p.createdAt > fz.at), ...fz.ids.map(id => byId.get(id)).filter(Boolean), ...items.filter(p => !known.has(p.id) && !newer.includes(p) && p.createdAt <= fz.at)];
+    if (newer.length) h += `<button class="feednew" data-act="feednew" aria-live="polite">새 스토리 ${newer.length}개 보기 ↑</button>`; }
+  S.feedFreeze = {ids:items.map(p => p.id), at:fz ? fz.at : Math.max(Date.now(), ...items.map(p => p.createdAt || 0))};
   if (!items.length){
     return h + `<div class="card empty"><strong>아직 스토리가 없어요</strong>${TRIAL ? "오늘 해낸 일을 첫 스토리로 남겨 보세요." : "첫 퀘스트를 생성하고 각오를 공유해 보세요."}</div>` + suggestCard();
   }
@@ -2884,6 +2891,7 @@ const openProfile = uid => { S.profTab = "posts"; S.profN = 20; push({name:"prof
 function route(){
   document.body.classList.remove("drawer", "navhide");
   const h = location.hash, prevKey = viewKey(), prev = S.view.name; S.scrolls[prevKey] = scrollY; if (h !== "#goal") S.vstack = [];
+  if (h === "#feed" && prev !== "feed") S.feedFreeze = null; /* 피드에 새로 들어올 때만 최신 목록으로 */
   if (h === "#activity"){ if (prev !== "activity"){ S.actN = 10; S.actSeenView = actSeen; actSeen = Math.max(Date.now(), ...activityItems().map(x => +x.at || 0), ...followReqs().map(x => +x.at || 0)); LS.set("actSeen", actSeen); } S.view = {name:"activity"}; }
 
   else if (h === "#today" || h === "#grow") S.view = {name:"today"};
@@ -3026,6 +3034,7 @@ document.addEventListener("click", e => {
     case "jrw": if (S.planner){ S.planner = {...S.planner, ro:false}; renderSheet(); setTimeout(() => { const ed = $("#nfed"); if (ed && ed.focus) ed.focus(); }, 0); } return;
     case "back": if (S.vstack && S.vstack.length){ if (HS){ HS.back(); return; } S.view = S.vstack.pop(); schedule(); scrollTo(0,0); return; } history.length > 1 ? history.back() : go("today"); return;
     case "go": go(b.dataset.v); return;
+    case "feednew": S.feedFreeze = null; render(); try { window.scrollTo(0, 0); } catch (e2) {} return;
     case "drawer": drawer(!document.body.classList.contains("drawer")); return;
     case "drawer-x": drawer(false); return;
     case "navgo": closeSheet(); document.body.classList.remove("drawer"); go(b.dataset.v); return;

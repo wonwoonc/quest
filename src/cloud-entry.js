@@ -111,6 +111,9 @@ function adoptView(view){ const merged = mergeView(app.snapshot(), view); if (ap
 let refreshing = false;
 async function refreshCommunity(force){
   if (!app || !comm || refreshing || comm.pending() || sync.pending() || !cloud.user() || (!force && host.document.visibilityState === 'hidden')) return;
+  // X-01: 답글·글을 쓰는 중이거나 스레드를 보고 있으면 자동 반영을 미룬다(입력·포커스 유지).
+  const ae = host.document.activeElement, typing = ae && (/^(INPUT|TEXTAREA)$/.test(ae.tagName) || ae.isContentEditable);
+  if (!force && (typing || /^#post/.test(host.location.hash || ''))) return;
   refreshing = true;
   try { const view = await comm.fetchView(); if (!comm.pending() && !sync.pending()) adoptView(view); } catch { /* 다음에 다시 */ }
   finally { refreshing = false; }
