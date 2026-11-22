@@ -1,6 +1,6 @@
 import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS} from './economy.js';
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
-import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL} from './legal.js';
+import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
 import {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} from './day-activities.js';
 export function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null}) {
@@ -1971,11 +1971,14 @@ function shopLog(){ const ev = ((S.economy && S.economy.events) || []).filter(r 
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
   /* 보상은 구매하는 순간 사용 완료로 기록된다(사용 예정·내역 없음). */
-  let h=`<section class="card shophero"><span>사용 가능 코인</span><b class="num">🪙 ${fmt(q.gold)}</b></section>`;
+  /* Q-M32: 잔액은 휴대폰에서도 위에 붙어 보이게(sticky). X-14: 코인 고지는 잔액 아래 항상 */
+  let h=`<section class="card shophero"><span>사용 가능 코인</span><b class="num">🪙 ${fmt(q.gold)}</b></section><div class="coinnote" role="note">${COIN_NOTICE.map(t => `<p>${t}</p>`).join("")}</div>`;
   const tab=["do","get","log"].includes(S.shopTab)?S.shopTab:"do";
   h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${RTABS.map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   if(tab==="log")return h+shopLog();
-  h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rbody"><b>${esc(r.name)}</b><small>${priceOf(r)} 코인${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}</small><div class="eco-actions">${r.repeat==='once'&&Object.values((S.economy&&S.economy.purchases)||{}).some(p=>p.rewardId===r.id&&p.state!=='cancelled')?`<button class="btn sm" disabled>구매 완료</button>`:`<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div>`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ ${tab === "get" ? "아이템" : "경험"} 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
+  h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
+    const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
+    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><small>${fmt(priceOf(r))}코인${once ? "" : ` <em class="rrep">여러 번</em>`}${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}${!once && bought.length ? ` · ${bought.length}번 샀어요` : ""}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ ${tab === "get" ? "아이템" : "경험"} 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
   return h;
 }
 
@@ -2472,7 +2475,7 @@ function closeSheet(){ const nc = S.compose; if (nc && nc.type === "tpled"){ del
     const ok = saveNote(nc, (key, r, fresh) => { nc.noSave = true; closeSheet(); dumpDone(nc); if (r && fresh && r.xp > 0) toast("자료 완성!"); }, true);
     if (ok === false){ nc.noSave = true; closeSheet(); } else if (ok === undefined) nc.saving = false; else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
   closeSheet0(); }
-function closeSheet0(){ if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "apick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); }
+function closeSheet0(){ if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "apick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (!S.compose && S.pendLv){ const pl = S.pendLv; S.pendLv = null; openSheet({type:"levelup", ...pl}); } }
 const D = k => esc(S.drafts[k]||"");
 function difficultySelector(c,kind,field='lv') {
   const levels=kind==='quest'?HLV:TLV, selected=lvKey(c[field]||(kind==='quest'?'easy':'normal'));
@@ -2724,7 +2727,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       <li><b>일일 퀘스트</b><span>주기적으로 반복하는 습관이에요.<br>예) 물 2리터 마시기</span></li>
     </ol>
     <div class="lvup-btns"><button class="btn primary" data-act="sheet-close">확인</button></div></div>`);
-  if (c.type === "levelup") return sheetWrap(`Lv${c.L} 달성`, "", `<div class="lvup"><p class="lvup-msg">레벨이 올랐어요</p>${viewStats(c.gains)}<div class="lvup-btns"><button class="btn primary" data-act="sheet-close">확인</button></div></div>`);
+  if (c.type === "levelup"){ const st = statsOf(S.me); return sheetWrap(`Lv ${c.L}이 됐어요!`, "", `<div class="lvup"><p class="lvup-msg">${st.need === 0 ? "가장 높은 레벨이에요" : `Lv ${c.L + 1}까지 <b class="num">${fmt(Math.max(0, st.need - st.cur))} XP</b> 남았어요`}</p>${viewStats(c.gains)}<div class="lvup-btns"><button class="btn primary" data-act="sheet-close">좋아요</button></div></div>`); }
   if (c.type === "areainfo"){ const A = AREAS.find(a => a[0] === c.k); if (!A){ closeSheet(); return; } const [k, n, , l] = A;
     const gs = Object.values(S.projects).filter(p => !isCx(p) && p.owner === S.me && p.status !== "done" && areasOf(p).includes(k)), qs = mineOf("quest").filter(q => q.active !== false && areasOf(q).includes(k));
     const rows = [...gs.map(p => `<button class="row" data-act="project" data-p="${p.id}"><span class="ic sq ok">${p.parentId ? "🔗" : "🎯"}</span><span class="t"><b>${esc(p.title)}</b><small>${p.parentId ? "스테이지" : "메인 퀘스트"}</small></span>${I.chev}</button>`), ...qs.map(q => `<button class="row" data-act="hedit" data-id="${q.id}"><span class="ic sq"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="t"><b>${esc(q.name)}</b><small>일일 퀘스트</small></span>${I.chev}</button>`)].join("");
@@ -2821,7 +2824,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const pr = priceOf(r), g = MY ? MY.gold : 0;
     return sheetWrap("", "", `<div class="reward"><div class="big">🎁</div><h2 style="justify-content:center">'${esc(r.name)}'<br>구매할까요?</h2>
       <div class="bconf"><div><span>보유 코인</span><b class="num">🪙 ${fmt(g)}</b></div><div><span>사용할 코인</span><b class="num minus">− ${fmt(pr)}</b></div><div class="tot"><span>남는 코인</span><b class="num">🪙 ${fmt(g - pr)}</b></div></div>
-      <p class="hint" style="text-align:center;margin:0 0 12px">구매하면 바로 사용한 것으로 기록되고, 되돌릴 수 없어요.</p>
+      <p class="hint" style="text-align:center;margin:0 0 6px">구매하면 바로 사용한 것으로 기록되고, 되돌릴 수 없어요.</p><p class="hint" style="text-align:center;margin:0 0 12px">앱 안의 성취 표시이며 현금이나 환전 대상이 아니에요.</p>
       <div class="btnrow" style="margin-top:4px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
@@ -2932,7 +2935,8 @@ function xpFloat0(n){ if (typeof document === "undefined" || !document.body || !
   const W = window.innerWidth || 390, H = window.innerHeight || 800, x = t ? Math.min(Math.max(t.x, 40), W - 40) : W / 2, y = t ? Math.max(t.y - 14, 30) : H - 120;
   el.style.left = x + "px"; el.style.top = y + "px"; document.body.appendChild(el); setTimeout(() => el.remove && el.remove(), 1300); }
 if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("pointerdown", e => { S.lastTap = {x:e.clientX, y:e.clientY, at:Date.now()}; }, true);
-function levelUp(L, gains = {}){ if (S.compose || !hasProfile()){ toast(`<b>Lv${L} 달성!</b>`); return; } openSheet({type:"levelup", L, gains}); }
+/* Q-M11: 어떤 경로로 레벨이 올라도 같은 축하 창. 다른 창이 열려 있으면 버리지 않고 그 창이 닫힌 뒤에 띄운다 */
+function levelUp(L, gains = {}){ if (!hasProfile()) return; if (S.compose){ S.pendLv = {L:Math.max(L, (S.pendLv || {}).L || 0), gains}; return; } openSheet({type:"levelup", L, gains}); }
 function burstAt(el){ if (!el) return; const t = (el.parentElement && el.parentElement.querySelector(":scope > .burst")) || el.querySelector(".burst"); if (!t) return; t.classList.remove("go"); void t.offsetWidth; t.classList.add("go"); }
 
 /* ================= navigation ================= */
@@ -3478,7 +3482,7 @@ document.addEventListener("click", e => {
     case "buy": { const r = S.mine[id], pr = priceOf(r); if ((MY ? MY.gold : 0) < pr) return;
       openSheet({type:"buyconf", id}); return; }
     case "buyok": { const r = S.mine[c.id]; if (!r) return closeSheet(); const pr = priceOf(r); if ((MY ? MY.gold : 0) < pr){ closeSheet(); toast("코인이 부족해요"); return; }
-      const pid = uid8(); run(async () => { await api.redeem(r.id, pid); await api.purchaseAction(pid, "use"); }, () => rewardSheet({emoji:"🎁", title:`'${esc(r.name)}' 구매 완료!`, desc:"마음껏 즐기세요!", g:-pr})); return; }
+      const pid = uid8(); run(async () => { await api.redeem(r.id, pid); await api.purchaseAction(pid, "use"); }, () => { rewardSheet({emoji:"🎁", title:`'${esc(r.name)}' 구매 완료!`, desc:"마음껏 즐기세요!", g:-pr}); toast(`구매했어요 · −${fmt(pr)}코인 · 남은 코인 ${fmt(economySummary(S).gold)}`); }); return; }
     case "emocustom": S.planner.custom = true; reDiary(); setTimeout(() => { const x = $("#pl-emo"); x && x.focus(); }, 0); return;
     case "emoadd": { const v = (($("#pl-emo")||{}).value||"").trim(); if (!v){ toast("감정을 적어 주세요"); return; } S.planner.extra = [...new Set([...(S.planner.extra||[]), v])]; S.planner.emo = v; S.planner.custom = false; S.planner.emoOpen = false; delete S.drafts["pl-emo"]; reDiary(); return; }
     case "hset": go("daily"); return;

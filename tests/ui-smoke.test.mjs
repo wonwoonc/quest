@@ -1181,9 +1181,9 @@ test('level-up popup shows how much each stat rose (+N) from the points saved up
   saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active',area:['health']}};
   for(const i of [1,2,3])saved.mine['t'+i]={id:'t'+i,kind:'mission',name:'달리기'+i,due:T,projectId:'m1',lv:'epic',done:false,createdAt:i};
   const h=await profileUI(saved);
-  h.click('mcheck',{id:'t1'});await h.settle();assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/Lv2 달성/);
+  h.click('mcheck',{id:'t1'});await h.settle();assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/Lv 2이 됐어요/);
   h.click('mcheck',{id:'t2'});await h.settle();const html=h.nodes.get('overlay').innerHTML;
-  assert.match(html,/Lv2 달성/);assert.match(html,/체력<\/b><\/button><b class="stl num">\d+<em class="stup">\+10<\/em><\/b>/);assert.doesNotMatch(html,/지력<\/b><\/button><b class="stl num">\d+<em/);
+  assert.match(html,/Lv 2이 됐어요!/);assert.match(html,/Lv 3까지 <b class="num">[\d,]+ XP<\/b> 남았어요/);assert.match(html,/체력<\/b><\/button><b class="stl num">\d+<em class="stup">\+10<\/em><\/b>/);assert.doesNotMatch(html,/지력<\/b><\/button><b class="stl num">\d+<em/);
 });
 test('main quest page shows sub quests as cards with progress and next task',async()=>{
   const base=await profileUI(),saved=base.snapshot();
@@ -1306,7 +1306,7 @@ test('level up opens the profile popup',async()=>{
   }
   assert.ok(hit, 'level-up popup should open');
   const html = h.nodes.get('overlay').innerHTML;
-  assert.match(html, /Lv\d+ 달성/); assert.match(html, /레벨이 올랐어요</); assert.match(html, /class="card stprof"/); assert.match(html, /능력치/); assert.doesNotMatch(html, /class="card wdp"|꾸미기|lvshop/);
+  assert.match(html, /Lv \d+이 됐어요!/); assert.match(html, />좋아요</); assert.match(html, /class="card stprof"/); assert.match(html, /능력치/); assert.doesNotMatch(html, /class="card wdp"|꾸미기|lvshop/);
   h.click('sheet-close'); await h.settle();
   assert.equal(h.nodes.get('overlay').innerHTML, '');
 });
@@ -1511,7 +1511,7 @@ test('mission add: one date button that starts on today, no today/tomorrow chips
   h.click('taskadd');h.nodes.set('ta-name',{value:'오늘 할 일'});h.click('tmset');h.click('submit-taskadd');await h.settle();
   const m=Object.values(h.snapshot().mine).find(x=>x.name==='오늘 할 일');assert.equal(m.due,T);const nh=new Date(Date.now()+9*3600000).getUTCHours()+1;assert.equal(m.time,nh>23?'23:00':String(nh).padStart(2,'0')+':00','Q-M06 오늘은 다음 정각부터');
 });
-test('reward form has a repeat switch; once rewards sell one time and cards never show the repeat label',async()=>{
+test('reward form has a repeat switch; once rewards sell one time and show the bought date (Q-M15)',async()=>{
   const base=await profileUI(),saved=base.snapshot();
   saved.mine.tm={id:'tm',kind:'mission',name:'코인 벌기',lv:'epic',due:new Date(Date.now()+9*3600000).toISOString().slice(0,10),time:'09:00',done:false,createdAt:1};
   const h=await profileUI(saved);h.route('dash');h.click('mcheck',{id:'tm'});await h.settle();h.route('shop');
@@ -1525,7 +1525,7 @@ test('reward form has a repeat switch; once rewards sell one time and cards neve
   h.click('redit',{id:r.id});assert.match(h.nodes.get('overlay').innerHTML,/aria-checked="false"/,'edit keeps the setting');h.click('sheet-close');
   const saved2=h.snapshot();saved2.mine[r.id]={...saved2.mine[r.id],cost:5};
   const g=await profileUI(saved2);g.route('shop');g.click('buy',{id:r.id});g.click('buyok');await g.settle();await g.settle();
-  app=g.nodes.get('app').innerHTML;assert.match(app,/disabled>구매 완료</);assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
+  app=g.nodes.get('app').innerHTML;assert.match(app,/class="btn sm done0" disabled>구매 완료 · \d+\/\d+</);assert.match(g.nodes.get('toast').innerHTML,/구매했어요 · −5코인 · 남은 코인 [\d,]+/);assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
 });
 
 test('another member story: quest chip is not clickable and metric graph uses the snapshot saved on the story',async()=>{
@@ -1990,4 +1990,24 @@ test('Q-M04/M08/M09/M10/M34: number checks per field, value change confirms a dr
   h.nodes.set('pj-mt',{value:'99999999999'});h.click('submit-metricon');assert.match(ov(),/id="fe-mt">9,999,999 이하로 적어 주세요./);
   h.nodes.set('pj-ms',{value:'-5'});h.nodes.set('pj-mt',{value:'5'});h.click('submit-metricon');assert.match(ov(),/id="fe-ms">지금 값을 숫자로 적어 주세요. 0부터 가능해요./);
   h.nodes.set('pj-ms',{value:''});h.click('submit-metricon');await h.settle();assert.deepEqual(h.snapshot().projects.nm.metric,{unit:'개',start:0,target:5});
+});
+
+test('Q-M11: a level-up while another sheet is open waits and opens after that sheet closes',async()=>{
+  const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active',area:['health']}};
+  for(const i of [1,2])saved.mine['t'+i]={id:'t'+i,kind:'mission',name:'달리기'+i,due:T,projectId:'m1',lv:'epic',done:false,createdAt:i};
+  const h=await profileUI(saved);
+  h.click('mcheck',{id:'t1'});await h.settle();
+  h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
+  h.click('mcheck',{id:'t2'});await h.settle();
+  assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/class="lvup"/);
+  h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv 2이 됐어요!/);
+});
+
+test('Q-M14/M15/X-14: reward cards never leave an empty image box, repeat rewards say how often bought, the coin notice is always under the balance',async()=>{
+  const base=await profileUI(),s=base.snapshot();
+  s.mine.rr={id:'rr',kind:'reward',name:'커피',cost:1,repeat:'repeat',rt:'do',createdAt:1};
+  const h=await profileUI(s);h.route('shop');let app=h.nodes.get('app').innerHTML;
+  assert.match(app,/<div class="rimg noimg"><span aria-hidden="true">🎁<\/span><\/div>/);assert.match(app,/<em class="rrep">여러 번<\/em>/);
+  assert.match(app,/사용 가능 코인[\s\S]*?<div class="coinnote" role="note"><p>코인은 서비스 안의 기록용 점수예요.<\/p><p>현금 가치가 없고, 현금이나 다른 재화로 바꾸거나 다른 사람에게 넘길 수 없어요.<\/p><p>상점 보상은 내가 나 자신에게 하는 약속이며/);
 });
