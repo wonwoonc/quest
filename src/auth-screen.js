@@ -31,7 +31,7 @@ export function authView(st) {
       <button type="button" class="link authlink" data-auth="go" data-v="login">로그인 화면으로</button>${FOOT}`; break;
     case 'forgot-sent': body = `${head('메일을 보냈어요', `<b>${esc(st.email)}</b>로 보낸 메일의 링크를 눌러 새 비밀번호를 정해 주세요.`)}<button type="button" class="btn big full" data-auth="go" data-v="login">로그인 화면으로</button>`; break;
     case 'reset': body = `${head('새 비밀번호 정하기', '')}<form data-auth-form="reset" novalidate>${field('auth-pw', `새 비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '새 비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '바꾸는 중…' : '비밀번호 바꾸기'}</button></form>`; break;
-    default: body = `${head('작은 실천으로<br>시작하는 나의 모험', '')}
+    default: body = `${head('작은 실천으로<br>시작하는 나의 모험', '')}<ul class="authintro" aria-label="퀘스트 소개"><li>큰 목표는 메인 퀘스트로</li><li>매일 할 일은 일일 퀘스트로</li><li>해낸 만큼 XP와 코인이 쌓여요</li></ul>
       <form data-auth-form="login" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', '비밀번호', 'password', 'current-password', '', E(st)['auth-pw'])}${msg}
       <button type="submit" class="btn big full"${busy}>${st.busy ? '로그인하는 중…' : '로그인'}</button></form>
       <button type="button" class="link authlink" data-auth="go" data-v="forgot">비밀번호를 잊으셨나요?</button>

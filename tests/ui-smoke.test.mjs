@@ -1390,14 +1390,14 @@ test('저널: 지난 날짜로 쓰기 (보상 없음), 카드에서 수정',asyn
 });
 test('first-game checklist (main and trial) tracks the six ebook steps and can be closed',async()=>{
   const T={trial:true},h=await profileUI(undefined,'',T);h.route('qmanage');let app=h.nodes.get('app').innerHTML;
-  assert.match(app,/첫 게임 시작하기[\s\S]*0\/6/);assert.match(app,/data-act="sheet" data-k="add" data-v="big">만들기/);
+  assert.match(app,/시작 가이드<\/b>[\s\S]*0\/6/);assert.match(app,/data-act="sheet" data-k="add" data-v="big">만들기/);
   const s=h.snapshot();s.projects.g={id:'g',owner:'me',title:'목표',end:'2099-12-31',status:'active',createdAt:1};
   s.mine.m={id:'m',kind:'mission',name:'작은 일',due:'2099-01-01',time:'09:00',projectId:'g',done:false,createdAt:1};
   s.mine.r={id:'r',kind:'reward',name:'디저트',cost:100,createdAt:1};
   const h2=await profileUI(s,'',T);h2.route('dash');app=h2.nodes.get('app').innerHTML;
-  assert.match(app,/첫 게임 시작하기[\s\S]*3\/6/);assert.match(app,/data-k="add" data-v="daily">만들기/);
-  h2.click('fg-off');assert.doesNotMatch(h2.nodes.get('app').innerHTML,/첫 게임/);
-  h2.route('qmanage');assert.doesNotMatch(h2.nodes.get('app').innerHTML,/첫 게임/);
+  assert.match(app,/시작 가이드<\/b>[\s\S]*3\/6/);assert.match(app,/data-k="add" data-v="daily">만들기/);
+  h2.click('fg-off');assert.doesNotMatch(h2.nodes.get('app').innerHTML,/시작 가이드/);
+  h2.route('qmanage');assert.doesNotMatch(h2.nodes.get('app').innerHTML,/시작 가이드/);
 });
 test('trial: community notice, no report, no social notification settings, no developer wording',async()=>{
   const h=await profileUI(undefined,'',{trial:true});h.route('feed');assert.match(h.nodes.get('app').innerHTML,/커뮤니티는 정식 버전에서 열려요/);
@@ -1406,7 +1406,7 @@ test('trial: community notice, no report, no social notification settings, no de
   h.route('feed');assert.doesNotMatch(h.nodes.get('topbar').innerHTML,/data-v="activity"/);
 });
 test('main edition: checklist yes, no trial notice or reminder; settings = 계정/화면/알림/개인정보 보호/데이터/정보',async()=>{
-  const h=await profileUI();h.route('qmanage');assert.match(h.nodes.get('app').innerHTML,/첫 게임 시작하기[\s\S]*일일 퀘스트 하나 만들기/,'main edition also shows the checklist');
+  const h=await profileUI();h.route('qmanage');assert.match(h.nodes.get('app').innerHTML,/시작 가이드<\/b>[\s\S]*일일 퀘스트 하나 만들기/,'main edition also shows the checklist');
   h.route('feed');assert.doesNotMatch(h.nodes.get('app').innerHTML,/정식 버전에서 열려요/);
   h.route('settings');const set=h.nodes.get('app').innerHTML;
   assert.equal((set.match(/class="sect3[^"]*">([^<]+)</g)||[]).map(x=>x.replace(/.*>/,'').replace(/<$/,'')).join(','),'계정,화면,알림,개인정보 보호,데이터,정보,데이터 삭제');
@@ -2050,4 +2050,11 @@ test('Q-M12/M13/M25: profile sheet refills each time with counters, backup asks 
   assert.match(set,/데이터<\/p><section class="card tight">[\s\S]*?파일에서 기록 불러오기[\s\S]*?<\/section>[\s\S]*?데이터 삭제[\s\S]*?dangerzone[\s\S]*?기록을 지우거나 계정을 삭제해요. 이 두 가지는 달라요.[\s\S]*?data-act="bkreset-ask"/);
   h.click('bkexp-ask');assert.match(ov(),/내 기록을 파일로 저장할까요\?[\s\S]*?data-act="sheet-close">취소<[\s\S]*?data-act="bkexp">파일로 저장</);h.click('sheet-close');
   h.click('bkreset-ask');assert.match(ov(),/기록을 모두 삭제할까요\?[\s\S]*?id="rs-ok" data-act="bkreset" data-confirmed="1" disabled>기록만 삭제/);
+});
+
+test('Q-M30: help and guide-again rows in settings, help sheet explains how things connect',async()=>{
+  const h=await profileUI();h.route('settings');const set=h.nodes.get('app').innerHTML;
+  assert.match(set,/data-k="help"><span class="t"><b>도움말<\/b>[\s\S]*?data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기/);
+  h.click('sheet',{k:'help'});assert.match(h.nodes.get('overlay').innerHTML,/습관은 어디서 관리하나요\?[\s\S]*?일일 퀘스트에서 관리해요/);
+  const {authView}=await import('../src/auth-screen.js');assert.match(authView({view:'login'}),/큰 목표는 메인 퀘스트로[\s\S]*매일 할 일은 일일 퀘스트로[\s\S]*해낸 만큼 XP와 코인이 쌓여요/);
 });
