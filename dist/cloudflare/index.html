@@ -4118,7 +4118,7 @@ const propsWrap = (props, isNew) => { const c0 = S.compose || {}; c0._pnew = !!i
   const bar = `<div class="ntpdiv"><button class="ntpropt" data-act="nt-props" aria-expanded="${!hide}" aria-label="${hide ? "정보 보기" : "정보 숨기기"}" title="${hide ? "정보 보기" : "정보 숨기기"}">${ic(!hide)}</button></div>`;
   return hide ? bar : `<div class="ntprops nodiv">${props}</div>${bar}`; };
 const edFsCls = () => S.edFs !== "m" ? " fs-" + S.edFs : "";
-const edFsRow = () => `${LP && LP.sheet ? `<button data-act="bk-selall" role="menuitem"><svg class="nic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="M8 9h8M8 12h8M8 15h5"/></svg>본문 전체 선택</button>` : ""}<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
+const edFsRow = () => `<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
 /* 오늘 저널 열기(이미 쓴 날이면 수정). text가 있고 저널이 비었으면 이어 붙인다 */
 function openDiaryToday(text){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d};
   const t0 = d ? d.text || "" : S.drafts["pl-text"] || ""; S.drafts["pl-text"] = text && !t0.trim() ? text : t0; if (LP && LP.sheet) LP = null; openSheet({type:"diary"}); }
@@ -6063,7 +6063,6 @@ document.addEventListener("click", e => {
     case "nt-emenu": preserveSheetDrafts(); c.menu = !c.menu; c.kpick = false; renderSheet(); return;
     case "bk-msdel": if (!LP.msel) LP.msel = crossSel(); mselDelete(); return;
     case "bk-mscopy": { if (!LP.msel) LP.msel = crossSel(); const t = mselText(); if (LP.msel && !LP.msel._keep) { /* 그대로 두면 선택 유지 */ } if (t) try { navigator.clipboard.writeText(t).then(() => toast("복사했어요"), () => toast("복사하지 못했어요")); } catch (_) { toast("복사하지 못했어요"); } return; }
-    case "bk-selall": { preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); c.menu = false; renderSheet(); setTimeout(() => mselAll(), 30); return; }
     case "ed-fs": { const v = b.dataset.v; if (!["s","m","l"].includes(v)) return; S.edFs = v; try { LS.set("edFs", v); } catch {} const ed = $("#nfed"); if (ed){ ed.classList.remove("fs-s", "fs-l"); if (v !== "m") ed.classList.add("fs-" + v); }
       document.querySelectorAll('.ntfsb [data-act="ed-fs"]').forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v)); return; }
     case "nt-tedit": preserveSheetDrafts(); c.menu = false; c.tedit = !c.tedit; renderSheet(); return;
