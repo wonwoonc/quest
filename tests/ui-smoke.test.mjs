@@ -1930,3 +1930,14 @@ test('Q-H05: tied scores share a rank with 공동, banner rank equals the list, 
   assert.match(app,/rkpd p1[\s\S]*?\+[\d,]+ XP/,'podium shows XP unit');assert.match(app,/rkrow[\s\S]*?\+[\d,]+<small> XP<\/small>/,'rows show the same unit');
   assert.match(app,/이번 주 월요일\(한국 시간\)부터 받은 XP 합계예요/);
 });
+test('Q-H06: journals count in 전체, show up in 전체 search, and have a row in drawer management',async()=>{
+  const base=await profileUI(),s=base.snapshot();
+  s.mine['d-2026-11-20']={id:'d-2026-11-20',kind:'diary',date:'2026-11-20',text:'일요일 산책',emo:'평온',cond:70,at:1};
+  s.mine.n1={id:'n1',kind:'note',cat:'memo',f:{title:'메모 하나'},createdAt:1,updatedAt:1};
+  const h=await profileUI(s);h.route('notes');let html=h.nodes.get('app').innerHTML;
+  assert.match(html,/data-v="all"[^>]*>전체 <span class="num">2<\/span>/,'전체 = notes + journals');
+  for(const fn of h.events.input||[])fn({target:{id:'nt-q',value:'일요일'}});await h.settle();
+  html=h.nodes.get('app').innerHTML;assert.match(html,/class="sect3 ntjh">저널 <span class="num">1<\/span>[\s\S]*?data-act="dedit" data-id="d-2026-11-20"/,'journal found by 전체 search');
+  h.click('nt-cat',{v:'memo'});html=h.nodes.get('app').innerHTML;assert.match(html,/‘일요일’와 맞는 메모이 없어요[\s\S]*전체에서 찾기/);
+  h.click('dr-manage');assert.match(h.nodes.get('overlay').innerHTML,/저널<\/b><small>기본 서랍/);
+});
