@@ -130,6 +130,19 @@ export function goalEligibility(s,p,at=Date.now(),me='me') {
 function metric(s,pid,v,at){if(!s.projects[pid]||!Number.isFinite(v))return;const e=s.economy,k=key(pid),prev=Object.hasOwn(e.metricLast,k)?e.metricLast[k]:s.projects[pid].metric?.start;e.metricLast[k]=v;if(prev!==v)event(e,at,'metric',key('metric',pid),0,0,{value:v,projects:ancestors(s,pid),nonactivity:!!s.mine.rest?.days?.[koreaDate(at)]});}
 function isMilestone(L){return L===2||L===3||L===5||(L>=10&&L%5===0);}
 function milestones(s,at){const e=s.economy;for(let L=2;L<=balances(s).L;L++){if(!isMilestone(L)||e.milestones[key(L)])continue;const item=L===2?'frame-level':L===3?'title-level':L===5?'theme-level':L===10?'bg-level':null;e.milestones[key(L)]={item,choice:!item};if(item)e.inventory[item]={source:'level',level:L};event(e,at,'milestone',key(L),0,0,{level:L,item});}}
+/* '첫 게임' 6단계(앱 안내 카드와 같은 조건). 단계마다 평생 한 번, 난이도에 맞춘 보상. 여섯 단계를 모두 끝내면 완료 보상.
+   1단계(첫 메인 퀘스트)는 만들기 보상으로, 5단계(첫 미션 완료)는 기존 첫 완료 보너스(30코인)로 지급한다.
+   이 규칙이 생기기 전에 이미 해 둔 단계는 소급 지급하지 않는다. (사용자 결정 2026-11-22) */
+export const GUIDE_REWARDS={mission:{xp:10,coins:5},daily:{xp:10,coins:5},reward:{xp:10,coins:5},buy:{xp:20,coins:10},all:{xp:50,coins:30}};
+export function guideSteps(s,me='me'){const mine=Object.values(s.mine||{}),gs=Object.values(s.projects||{}).filter(p=>p&&p.owner===me&&!p.parentId),ms=mine.filter(m=>m.kind==='mission');
+  return {main:gs.length>0,mission:ms.length>0,daily:mine.some(m=>m.kind==='quest'),reward:mine.some(m=>m.kind==='reward'),done:ms.some(m=>m.done),buy:Object.keys(s.economy?.purchases||{}).length>0};}
+function guideRewards(s,before,at,me){const e=s.economy;
+  if(!e.guide){e.guide={};const pre=guideSteps(before,me);for(const [k,v] of Object.entries(pre))if(v)e.guide[k]='pre';if(Object.values(pre).every(Boolean))e.guide.all='pre';}
+  const now=guideSteps(s,me);
+  for(const k of ['mission','daily','reward','buy'])if(now[k]&&!e.guide[k]){e.guide[k]='paid';claim(s,key('guide',k),'guide',GUIDE_REWARDS[k],at);}
+  for(const k of ['main','done'])if(now[k]&&!e.guide[k])e.guide[k]='paid';
+  if(Object.values(now).every(Boolean)&&!e.guide.all){e.guide.all='paid';claim(s,key('guide','all'),'guide',GUIDE_REWARDS.all,at);}
+}
 export function processEconomy(s,before,at,me='me') {
   const e=s.economy;
   // Backfill only dedupe metadata, never historical amounts/events. Preserve it before deletion/rename.
@@ -175,6 +188,7 @@ export function processEconomy(s,before,at,me='me') {
     if(p.status!=='done'&&old?.status==='done'){reverse(s,key('goal',id),at);if(e.claims[key('create',id)]?.viaGoal)reverse(s,key('create',id),at);}
     e.seenGoals[fp]=true;
   }
+  guideRewards(s,before,at,me);
   // 메인 퀘스트·스테이지를 삭제하면 생성 때 받은 경험치·코인을 되돌린다(같은 목표 재생성은 원래대로 추가 지급 없음).
   for(const [id,p] of Object.entries(before.projects))if(p.owner===me&&!s.projects[id])reverse(s,key('create',id),at);
   const weeks=new Set([weekOf(koreaDate(at)),...Object.values(e.claims).filter(c=>['task','habit'].includes(c.kind)&&!c.baseline).map(c=>weekOf(c.date))]);

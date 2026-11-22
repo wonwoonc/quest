@@ -2,16 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStorage,emptySnapshot,clone,parseBackup} from '../src/storage.js';
 import {createAPI} from '../src/runtime.js';
-import {TIERS,activityReward,balances,economySummary,koreaDate,weekOf,levelStart,economyLevel,goalEligibility,CATALOG} from '../src/economy.js';
+import {TIERS,activityReward,balances,economySummary,koreaDate,weekOf,levelStart,economyLevel,goalEligibility,CATALOG,migrateEconomy,GUIDE_REWARDS} from '../src/economy.js';
 // Shop catalog is intentionally empty in the product; these fixture items exercise the purchase engine.
 const FIXTURES=[{id:'frame-leaf',type:'frame',name:'테스트 테두리',cost:30,style:'leaf'},{id:'bg-night',type:'background',name:'테스트 배경',cost:500,style:'night'},{id:'frame-level',type:'frame',name:'성장 테두리',style:'growth'}];
 const withFixtures = fn => async () => { CATALOG.splice(0, CATALOG.length, ...FIXTURES); try { await fn(); } finally { CATALOG.length = 0; } };
-function setup({xp=0,gold=0,state=emptySnapshot()}={}){
+function setup({xp=0,gold=0,state=emptySnapshot(),guide=false}={}){
   let time=Date.parse('2026-11-02T03:00:00Z'),i=0;const map=new Map();let fail=false;
   const driver={getItem:k=>map.get(k)??null,setItem:(k,v)=>{if(fail)throw new Error('quota');map.set(k,v);},removeItem:k=>map.delete(k)};
   if(!state.profiles.me)state.profiles.me={uid:'me',nick:'경제',stats:{xp,gold}};
   const storage=createStorage({driver,now:()=>time});storage.save(state);
   const api=createAPI({state,storage,id:()=>`id${++i}`,now:()=>time});
+  // 첫 게임 단계 보상은 전용 테스트에서 본다. 다른 금액 테스트에서는 이미 끝난 상태로 둔다.
+  if(!guide&&!state.economy){migrateEconomy(state,time,'me');state.economy.guide=Object.fromEntries(['main','mission','daily','reward','done','buy','all'].map(k=>[k,'pre']));storage.save(state);}
   return {state,storage,api,at:d=>{time=Date.parse(d+'T03:00:00Z');},time:t=>{time=t;},fail:v=>{fail=v;}};
 }
 const putTask=(h,id,lv='normal',projectId=null,done=true)=>h.api.putMine(id,{kind:'mission',name:id,lv,projectId,done});
@@ -138,7 +140,7 @@ test('migration exact baseline once, non-5 legacy balances, old purchases retain
 });
 test('fallback legacy arithmetic is frozen, not new tier arithmetic',async()=>{
   const state=emptySnapshot();state.mine.q={id:'q',kind:'quest',lv:'normal',done:{'2026-11-01':1}};state.mine.t={id:'t',kind:'mission',done:true,lv:'hard'};state.mine.d={id:'d',kind:'diary'};
-  const h=setup({state});delete state.profiles.me.stats;await h.api.initEconomy();assert.equal(balances(state).xp,40);assert.equal(balances(state).gold,40);
+  const h=setup({state,guide:true});delete state.profiles.me.stats;await h.api.initEconomy();assert.equal(balances(state).xp,40);assert.equal(balances(state).gold,40);
 });
 test('coin debt displayed separately and future earnings offset; purchase cannot overdraft',async()=>{
   const h=setup();await putTask(h,'t','tiny');await h.api.putMine('r',{kind:'reward',name:'reward',cost:40});await h.api.redeem('r','purchase');await h.api.purchaseAction('purchase','use');
@@ -180,7 +182,7 @@ test('append-only event prefixes preserved across normal writes and reload',asyn
 });
 test('all catalog prices and new event increments use multiples of five',async()=>{const h=setup();for(const lv of TIERS)await putTask(h,lv,lv);assert.ok(CATALOG.filter(x=>x.cost).every(x=>x.cost%5===0));assert.ok(h.state.economy.events.every(r=>r.xp%5===0&&r.coins%5===0));});
 test('migration quota failure does not stamp baseline or lose old records',async()=>{
-  const state=emptySnapshot();state.mine.old={id:'old',kind:'mission',done:true};const h=setup({state});const before=clone(state);h.fail(true);await assert.rejects(h.api.initEconomy(),/quota/);assert.deepEqual(state,before);assert.equal(h.storage.load().economy,undefined);h.fail(false);await h.api.initEconomy();assert.equal(state.economy.events.filter(r=>r.type==='baseline').length,1);
+  const state=emptySnapshot();state.mine.old={id:'old',kind:'mission',done:true};const h=setup({state,guide:true});const before=clone(state);h.fail(true);await assert.rejects(h.api.initEconomy(),/quota/);assert.deepEqual(state,before);assert.equal(h.storage.load().economy,undefined);h.fail(false);await h.api.initEconomy();assert.equal(state.economy.events.filter(r=>r.type==='baseline').length,1);
 });
 test('empty migration never invents profile or activity',async()=>{const h=setup();delete h.state.profiles.me;await h.api.initEconomy();assert.deepEqual(h.state.profiles,{});assert.deepEqual(h.state.mine,{});assert.deepEqual(h.state.projects,{});assert.equal(balances(h.state).xp,0);});
 test('future habits reject atomically while undo never limits new sources',async()=>{
@@ -265,4 +267,19 @@ test('deleting a completed mission takes back its XP and coins (incl. first bonu
   h.at('2026-11-03');await putTask(h,'d1');h.at('2026-11-04');await putTask(h,'d2');h.at('2026-11-05');await putTask(h,'d3');
   delta(await h.api.delMine('d3'),-30-60,-30-30);
   assert.equal(balances(h.state).xp,60);
+});
+
+test('first-game steps: each pays once by difficulty, all six pay a completion bonus, earlier steps are not paid retroactively',async()=>{
+  const h=setup({guide:true});
+  delta(await h.api.putProject('g',goal('g')),20,10); // 1단계: 첫 메인 퀘스트(만들기 보상)
+  delta(await h.api.putMine('m',{kind:'mission',name:'m',lv:'tiny',projectId:'g',done:false}),10,5); // 2단계
+  delta(await h.api.putMine('m2',{kind:'mission',name:'m2',lv:'tiny',done:false}),0,0,);
+  delta(await h.api.putMine('q',{kind:'quest',name:'q',lv:'tiny',done:{}}),10,5); // 3단계
+  delta(await h.api.putMine('r',{kind:'reward',name:'r',cost:5}),10,5); // 4단계
+  delta(await h.api.putMine('m',{...h.state.mine.m,done:true}),10,40); // 5단계: 미션 보상 + 기존 첫 완료 보너스 30코인
+  const r=await h.api.redeem('r','p1');assert.equal(r.xp,20+50);assert.equal(r.coins,-5+10+30,'6단계 + 모두 완료 보너스');
+  await h.api.delMine('q');delta(await h.api.putMine('q2',{kind:'quest',name:'q2',lv:'tiny',done:{}}),0,0); // 지웠다 다시 만들어도 한 번만
+  assert.deepEqual(GUIDE_REWARDS.all,{xp:50,coins:30});
+  const st=emptySnapshot();st.mine.old={id:'old',kind:'mission',done:false};const h2=setup({state:st,guide:true});
+  delta(await h2.api.putMine('q',{kind:'quest',name:'q',lv:'tiny',done:{}}),10,5);assert.equal(h2.state.economy.guide.mission,'pre','mission step done before the rule is not paid');
 });

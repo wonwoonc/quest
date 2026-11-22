@@ -96,7 +96,10 @@ test('actual empty UI submit handler creates the local profile and opens the wel
   assert.deepEqual(h.alerts,[]);
 });
 
+// 첫 게임 단계 보상(별도 테스트에서 확인)은 다른 금액 검증과 섞이지 않게, 스냅샷을 넘기는 테스트에서는 이미 끝난 것으로 둔다.
+const GUIDE_DONE = Object.fromEntries(['main','mission','daily','reward','done','buy','all'].map(k => [k,'pre']));
 async function profileUI(snapshot, search = '', opts = {}) {
+  if (snapshot && snapshot.economy && !Object.keys(snapshot.economy.guide || {}).some(k => snapshot.economy.guide[k] === 'paid') && !opts.guide) snapshot.economy.guide = {...GUIDE_DONE};
   const h = harness(snapshot, search, opts);
   const html = await readFile(root+'/dist/quest.html','utf8');
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();

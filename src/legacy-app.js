@@ -1,4 +1,4 @@
-import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy} from './economy.js';
+import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS} from './economy.js';
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL} from './legal.js';
 import {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} from './day-activities.js';
@@ -572,21 +572,22 @@ function drawer(open){
   if (open){ const f = $("#drawer .drw button"); if (f) f.focus(); } else if (mb) mb.focus();
 }
 /* 첫 게임: 전자책 마지막의 6단계를 그대로 따라가는 체크리스트(본판·테스트판 공통). 퀘스트·대시보드 맨 위에 보이고, 닫으면 사라진다. */
+const gt = r => `+${fmt(r.xp)} XP · ${fmt(r.coins)}코인`;
 function firstGame(){
   if (!hasProfile() || LS.get("fgOff", 0)) return "";
   const gs = goalsOf(S.me), ms = mineOf("mission"), g0 = gs.find(g => g.status !== "done");
   const steps = [
-    ["메인 퀘스트 하나 만들기", "올해 꼭 깨고 싶은 큰 목표", !!gs.length, `data-act="sheet" data-k="add" data-v="big"`, "만들기"],
-    ["가장 작은 미션 넣기", "오늘 바로 할 수 있을 만큼 작게", !!ms.length, `data-act="taskadd"${g0 ? ` data-p="${esc(g0.id)}"` : ""}`, "추가하기"],
-    ["일일 퀘스트 하나 만들기", "매일 이어 갈 습관을 '아주 쉬움'으로", !!mineOf("quest").length, `data-act="sheet" data-k="add" data-v="daily"`, "만들기"],
-    ["상점에 나를 위한 보상 등록하기", "좋아하는 간식, 게임 1시간처럼", !!mineOf("reward").length, `data-act="sheet" data-k="reward"`, "등록하기"],
-    ["미션 끝내고 첫 경험치·코인 받기", "대시보드에서 미션을 체크해요", ms.some(m => m.done), `data-act="go" data-v="dash"`, "체크하러 가기"],
-    ["모은 코인으로 보상 구매하기", "아주 작은 보상부터", Object.keys((S.economy && S.economy.purchases) || {}).length > 0, `data-act="go" data-v="shop"`, "상점 가기"]
+    ["메인 퀘스트 하나 만들기", "올해 꼭 깨고 싶은 큰 목표", !!gs.length, `data-act="sheet" data-k="add" data-v="big"`, "만들기", "+20 XP · 10코인"],
+    ["가장 작은 미션 넣기", "오늘 바로 할 수 있을 만큼 작게", !!ms.length, `data-act="taskadd"${g0 ? ` data-p="${esc(g0.id)}"` : ""}`, "추가하기", gt(GUIDE_REWARDS.mission)],
+    ["일일 퀘스트 하나 만들기", "매일 이어 갈 습관을 '아주 쉬움'으로", !!mineOf("quest").length, `data-act="sheet" data-k="add" data-v="daily"`, "만들기", gt(GUIDE_REWARDS.daily)],
+    ["상점에 나를 위한 보상 등록하기", "좋아하는 간식, 게임 1시간처럼", !!mineOf("reward").length, `data-act="sheet" data-k="reward"`, "등록하기", gt(GUIDE_REWARDS.reward)],
+    ["미션 끝내고 첫 경험치·코인 받기", "대시보드에서 미션을 체크해요", ms.some(m => m.done), `data-act="go" data-v="dash"`, "체크하러 가기", "미션 보상 + 첫 완료 30코인"],
+    ["모은 코인으로 보상 구매하기", "아주 작은 보상부터", Object.keys((S.economy && S.economy.purchases) || {}).length > 0, `data-act="go" data-v="shop"`, "상점 가기", gt(GUIDE_REWARDS.buy)]
   ];
   const n = steps.filter(x => x[2]).length, next = steps.findIndex(x => !x[2]);
-  return `<section class="card fgame"><div class="fgh"><b>${n === steps.length ? "첫 게임 완료!" : "첫 게임 시작하기"}</b><span class="num">${n}/${steps.length}</span><button class="iconbtn fgx" data-act="fg-off" aria-label="첫 게임 안내 닫기">${I.close}</button></div>
+  return `<section class="card fgame"><div class="fgh"><b>${n === steps.length ? "첫 게임 완료!" : "첫 게임 시작하기"}</b><span class="num">${n}/${steps.length}</span>${n < steps.length ? `<small class="fgall num">모두 끝내면 ${gt(GUIDE_REWARDS.all)}</small>` : ""}<button class="iconbtn fgx" data-act="fg-off" aria-label="첫 게임 안내 닫기">${I.close}</button></div>
     <span class="bar"><i style="width:${n / steps.length * 100}%"></i></span>
-    ${n === steps.length ? `<p class="fgdone">여섯 단계를 모두 해냈어요. 이제 같은 방식으로 다음 퀘스트를 깨 나가면 돼요.</p>` : `<ol class="fgl">${steps.map(([t, d, ok, act, btn], i) => `<li class="${ok ? "ok" : i === next ? "now" : ""}"><span class="fgc" aria-hidden="true">${ok ? I.check : i + 1}</span><span class="t"><b>${t}</b>${i === next ? `<small>${d}</small>` : ""}</span>${i === next ? `<button class="btn sm" ${act}>${btn}</button>` : ""}</li>`).join("")}</ol>`}</section>`;
+    ${n === steps.length ? `<p class="fgdone">여섯 단계를 모두 해냈어요. 이제 같은 방식으로 다음 퀘스트를 깨 나가면 돼요.</p>` : `<ol class="fgl">${steps.map(([t, d, ok, act, btn, rw], i) => `<li class="${ok ? "ok" : i === next ? "now" : ""}"><span class="fgc" aria-hidden="true">${ok ? I.check : i + 1}</span><span class="t"><b>${t}</b>${i === next ? `<small>${d} · <span class="num fgrw">${rw}</span></small>` : ""}</span>${i === next ? `<button class="btn sm" ${act}>${btn}</button>` : ""}</li>`).join("")}</ol>`}</section>`;
 }
 /* 답글 입력: 스레드 화면 아래 입력창에 바로 쓰고 오른쪽 보내기 버튼으로 올린다. 답글의 '답글'을 누르면 그 사람에게 다는 답글이 된다. */
 const SEND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>`;
@@ -2918,7 +2919,8 @@ window.addEventListener("hashchange", route);
 function arm(key){ S.armed = key; schedule(); setTimeout(() => { if (S.armed === key){ S.armed = null; schedule(); } }, 3500); }
 async function run(fn, after){
   if (S.busy) return; S.busy = true;
-   try{ const result=await fn(); if (after) after(result); }
+   try{ const result=await fn(); if (after) after(result);
+     const gv = ((result && result.events) || []).filter(x => x.type === "issue" && x.kind === "guide"); if (gv.length){ const xp = gv.reduce((n, x) => n + x.xp, 0), co = gv.reduce((n, x) => n + x.coins, 0), all = gv.some(x => x.source === JSON.stringify(["guide","all"])); setTimeout(() => toast(`${all ? "🎉 첫 게임 완료!" : "첫 게임 단계 보상"} · <b class="num">+${fmt(xp)} XP · +${fmt(co)}코인</b>`, 3000), 1600); } }
   catch(err){ const c = err && err.code;
     if (c === "quota_exceeded") toast("저장 공간이 가득 찼어요"); else toast(esc(err.message || "저장하지 못했어요. 다시 시도해 주세요")); }
   finally{ S.busy = false; schedule(); if (S.compose && ["post","mission","quest","project"].includes(S.compose.type)) renderSheet(); }
