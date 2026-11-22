@@ -2145,6 +2145,10 @@ a.row{color:inherit;text-decoration:none}
 .qsheet-bg.center{align-items:center;padding:16px}
 .qsheet-bg.center .qsheet{border-radius:20px;max-height:70vh;padding:14px 16px 16px;box-shadow:0 12px 40px rgb(0 0 0 / .2);animation:qsfade .16s ease-out}
 @keyframes qsfade{from{transform:scale(.97);opacity:.4}to{transform:none;opacity:1}}
+.bksel:not(.ms) .msonly{display:none}
+.bksel .msonly svg,.bksel .msonly .nic{width:17px;height:17px}
+.ntdd button[data-act="bk-selall"],.sheet.page h2.pgh .ntdd button[data-act="bk-selall"]{color:var(--ink)}
+.ntdd button[data-act="bk-selall"] svg{width:18px;height:18px;color:var(--muted)}
 </style>
 <script>
 (function(){"use strict";
@@ -3980,7 +3984,7 @@ const propsWrap = (props, isNew) => { const c0 = S.compose || {}; c0._pnew = !!i
   const bar = `<div class="ntpdiv"><button class="ntpropt" data-act="nt-props" aria-expanded="${!hide}" aria-label="${hide ? "정보 보기" : "정보 숨기기"}" title="${hide ? "정보 보기" : "정보 숨기기"}">${ic(!hide)}</button></div>`;
   return hide ? bar : `<div class="ntprops nodiv">${props}</div>${bar}`; };
 const edFsCls = () => S.edFs !== "m" ? " fs-" + S.edFs : "";
-const edFsRow = () => `<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
+const edFsRow = () => `${LP && LP.sheet ? `<button data-act="bk-selall" role="menuitem"><svg class="nic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="M8 9h8M8 12h8M8 15h5"/></svg>본문 전체 선택</button>` : ""}<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
 /* 오늘 저널 열기(이미 쓴 날이면 수정). text가 있고 저널이 비었으면 이어 붙인다 */
 function openDiaryToday(text){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d};
   const t0 = d ? d.text || "" : S.drafts["pl-text"] || ""; S.drafts["pl-text"] = text && !t0.trim() ? text : t0; if (LP && LP.sheet) LP = null; openSheet({type:"diary"}); }
@@ -4135,7 +4139,7 @@ function noteBlocks(n){ if (Array.isArray(n.blocks)) return n.blocks; const out 
 const bkText = b => String(b.h || "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const CALLOUT = {g:["핵심","check"], r:["주의","alert"], y:["팁","idea"], b:["정보","info"]};
 const BK_TC = [["tc-r","빨강"],["tc-o","주황"],["tc-g","초록"],["tc-b","파랑"],["tc-v","보라"],["tc-m","회색"]], BK_HL = [["hl-y","노랑"],["hl-g","초록"],["hl-b","파랑"],["hl-p","분홍"]];
-const BK_SELBAR = id => `<div class="bksel" id="${id}" hidden><div class="bkrow"><button data-act="fmt" data-v="b" aria-label="굵게"><b>B</b></button><button data-act="fmt" data-v="i" aria-label="기울임"><i>I</i></button><button data-act="fmt" data-v="u" aria-label="밑줄"><u>U</u></button><i class="sep"></i><button class="bkpalb" data-act="fmtpal" aria-label="글자색·배경색" aria-expanded="false"><span class="bkA">A</span></button><i class="sep"></i><button data-act="fmt" data-v="clear" aria-label="서식 지우기">${nic("eraser")}</button></div><div class="bkpal"><span class="bkpl">글자</span>${BK_TC.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 글자"><span class="tcc ${k}">A</span></button>`).join("")}<span class="bkpl">배경</span>${BK_HL.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 배경"><span class="hlc ${k}"></span></button>`).join("")}</div></div>`;
+const BK_SELBAR = id => `<div class="bksel" id="${id}" hidden><div class="bkrow"><button data-act="fmt" data-v="b" aria-label="굵게"><b>B</b></button><button data-act="fmt" data-v="i" aria-label="기울임"><i>I</i></button><button data-act="fmt" data-v="u" aria-label="밑줄"><u>U</u></button><i class="sep"></i><button class="bkpalb" data-act="fmtpal" aria-label="글자색·배경색" aria-expanded="false"><span class="bkA">A</span></button><i class="sep"></i><button data-act="fmt" data-v="clear" aria-label="서식 지우기">${nic("eraser")}</button><i class="sep msonly"></i><button class="msonly" data-act="bk-mscopy" aria-label="선택한 글 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="msonly" data-act="bk-msdel" aria-label="선택한 글 지우기">${nic("trash")}</button></div><div class="bkpal"><span class="bkpl">글자</span>${BK_TC.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 글자"><span class="tcc ${k}">A</span></button>`).join("")}<span class="bkpl">배경</span>${BK_HL.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 배경"><span class="hlc ${k}"></span></button>`).join("")}</div></div>`;
 function viewLearn(){
   const n = S.mine[S.view.id]; if (!n || !hasProfile()) return viewNotes();
   const {f} = ntN(n), pj = n.projectId && S.projects[n.projectId], A = AREAS.find(a => a[0] === ntArea(n)[0]), done = noteComplete(S, n), D0 = noteDrawer(S, "learn");
@@ -4220,6 +4224,7 @@ function bkPick(t){ const mm = S.bkMenu; if (!mm) return; const el = bxOf(mm.id)
   bkSetType(mm.id, t); }
 /* selection toolbar: bold / italic / underline / highlight / code / clear */
 function selBar(){ const bar = $(BKID().sel); if (!bar || bkRO()) { if (bar) bar.hidden = true; return; }
+  bar.classList.toggle("ms", !!(LP && LP.msel)); /* 여러 줄 선택일 때만 복사·지우기 버튼 */
   const mr = LP && LP.msel && mselRange(); if (mr){ const r = mr.getBoundingClientRect(); bar.hidden = false; const w = bar.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top = r.top - bar.offsetHeight - 8; bar.style.left = x + "px"; bar.style.top = (top < 60 ? r.bottom + 8 : top) + "px"; return; }
   const sel = getSelection();
   const an = sel.rangeCount && !sel.isCollapsed ? sel.anchorNode : null, ae = an && (an.nodeType === 1 ? an : an.parentElement), bx = ae && ae.closest && ae.closest(BKID().ed + " .bx"); /* 단어 더블클릭처럼 시작점이 요소인 경우도 */
@@ -4248,6 +4253,19 @@ const caretAt = (x, y) => { if (document.caretRangeFromPoint){ const r = documen
 function mselRange(){ const m = LP && LP.msel, ed = $(BKID().ed); if (!m || !ed) return null; const A = bxOf(m.a.id), Z = bxOf(m.z.id); if (!A || !Z) return null; const [sn, so] = bkPtAt(A, m.a.off), [en, eo] = bkPtAt(Z, m.z.off), r = document.createRange(); r.setStart(sn, so); r.setEnd(en, eo); return r; }
 function mselPaint(){ try { if (!window.CSS || !CSS.highlights) return; const r = mselRange(); if (r) CSS.highlights.set("bksel", new Highlight(new StaticRange({startContainer:r.startContainer, startOffset:r.startOffset, endContainer:r.endContainer, endOffset:r.endOffset}))); else CSS.highlights.delete("bksel"); } catch (_) {} }
 function mselClear(){ if (LP) LP.msel = null; try { CSS.highlights && CSS.highlights.delete("bksel"); } catch (_) {} }
+/* 세로 위치에서 가장 가까운 줄: 첫 줄 위면 그 줄 처음, 마지막 줄 아래면 그 줄 끝, 줄 사이면 앞 줄 끝 */
+function bxNear(y){ const ed = $(BKID().ed); if (!ed) return null; const xs = [...ed.querySelectorAll(".bx")].filter(x => x.offsetParent !== null); if (!xs.length) return null;
+  const r0 = xs[0].getBoundingClientRect(); if (y < r0.top) return {bx:xs[0], off:0};
+  let pick = xs[0]; for (const x of xs){ const r = x.getBoundingClientRect(); if (r.top <= y) pick = x; else break; }
+  const r = pick.getBoundingClientRect(); return {bx:pick, off:y > r.bottom ? bkChars(pick).length : bkChars(pick).length}; }
+/* 본문 전체 선택(Ctrl+A 두 번, 또는 ⋯ 메뉴) */
+function mselAll(){ const ed = $(BKID().ed); if (!ed || !LP) return false; const xs = [...ed.querySelectorAll(".bx")]; if (!xs.length) return false; bkSync();
+  LP.msel = {a:{id:xs[0].dataset.b, off:0}, z:{id:xs[xs.length - 1].dataset.b, off:bkChars(xs[xs.length - 1]).length}}; try { getSelection().removeAllRanges(); } catch (_) {} mselPaint(); selBar(); return true; }
+const mselText = () => { const ps = LP && LP.msel && bkParts(); return ps ? ps.map(p => bkChars(p.bx).slice(p.a, p.z).map(c => c.ch).join("")).join("\n") : ""; };
+/* 여러 줄 선택 지우기: 첫 줄 앞부분 + 마지막 줄 뒷부분을 이어 붙이고 사이 줄은 뺀다 */
+function mselDelete(){ const m = LP && LP.msel; if (!m) return false; const A = bxOf(m.a.id), Z = bxOf(m.z.id); if (!A || !Z) return false; bkHist();
+  const ia = bkIdx(m.a.id), iz = bkIdx(m.z.id); if (ia < 0 || iz < 0) return false; const cs = bkChars(A).slice(0, m.a.off).concat(bkChars(Z).slice(m.z.off));
+  LP.blocks[ia].h = bkSan(bkCharsHtml(cs)); if (LP.blocks[ia].t === "divider") LP.blocks[ia].t = "p"; LP.blocks.splice(ia + 1, iz - ia); mselClear(); bkRedraw(m.a.id, m.a.off); bkSave(); selBar(); return true; }
 function bkParts(){ const ed = $(BKID().ed); if (!ed || !LP) return null; const all = [...ed.querySelectorAll(".bx")];
   if (LP.msel){ const m = LP.msel, ia = all.findIndex(x => x.dataset.b === m.a.id), iz = all.findIndex(x => x.dataset.b === m.z.id); if (ia < 0 || iz < 0) return null;
     return all.slice(ia, iz + 1).map(bx => { const cs = bkChars(bx); return {bx, cs, a:bx.dataset.b === m.a.id ? Math.min(m.a.off, cs.length) : 0, z:bx.dataset.b === m.z.id ? Math.min(m.z.off, cs.length) : cs.length}; }).filter(x => x.z > x.a); }
@@ -4261,11 +4279,17 @@ function bkFmt(v){ const sel = getSelection(); if (!LP) return; const parts = bk
   if (LP.msel){ bkSync(); mselPaint(); } else { const p0 = parts[0], p1 = parts[parts.length - 1], [sn, so] = bkPtAt(p0.bx, p0.a), [en, eo] = bkPtAt(p1.bx, p1.z), q = document.createRange(); q.setStart(sn, so); q.setEnd(en, eo); sel.removeAllRanges(); sel.addRange(q); }
   bkSave(); selBar(); }
 let mDrag = null;
+document.addEventListener("copy", e => { if (!LP || !LP.msel) return; const t = mselText(); if (!t || !e.clipboardData) return; e.clipboardData.setData("text/plain", t); e.preventDefault(); });
+document.addEventListener("cut", e => { if (!LP || !LP.msel || bkRO()) return; const t = mselText(); if (!t || !e.clipboardData) return; e.clipboardData.setData("text/plain", t); e.preventDefault(); mselDelete(); });
+document.addEventListener("compositionstart", e => { if (LP && LP.msel && e.target.closest && e.target.closest(BKID().ed)) mselDelete(); });
 document.addEventListener("pointerdown", e => { if (e.button !== 0) return; if (e.target.closest && e.target.closest("#bksel, #nfbksel")) return; if (LP && LP.msel){ mselClear(); selBar(); }
-  const bx = e.target.closest && e.target.closest(BKID().ed + " .bx"); mDrag = bx && LP && !bkRO() ? {id:bx.dataset.b, x:e.clientX, y:e.clientY, cross:false} : null;
-  if (mDrag){ const c = caretAt(e.clientX, e.clientY); mDrag.off = c && bx.contains(c[0]) ? bkPtOff(bx, c[0], c[1]) : 0; } });
-document.addEventListener("pointermove", e => { if (!mDrag || !(e.buttons & 1) || !LP) return; const el = document.elementFromPoint(e.clientX, e.clientY), bx = el && el.closest && el.closest(BKID().ed + " .bx");
-  if (!bx || (bx.dataset.b === mDrag.id && !mDrag.cross)) return; const c = caretAt(e.clientX, e.clientY), off = c && bx.contains(c[0]) ? bkPtOff(bx, c[0], c[1]) : (e.clientY > bx.getBoundingClientRect().top + 4 ? bkChars(bx).length : 0);
+  let bx = e.target.closest && e.target.closest(BKID().ed + " .bx"), near = null;
+  if (!bx && LP && !bkRO() && e.target.closest && e.target.closest(BKID().ed) && !e.target.closest("button,input,textarea,a")) { near = bxNear(e.clientY); bx = near && near.bx; } /* 줄 바깥 여백에서 시작해도 가장 가까운 줄부터 */
+  mDrag = bx && LP && !bkRO() ? {id:bx.dataset.b, x:e.clientX, y:e.clientY, cross:false} : null;
+  if (mDrag){ const c = !near && caretAt(e.clientX, e.clientY); mDrag.off = near ? near.off : c && bx.contains(c[0]) ? bkPtOff(bx, c[0], c[1]) : 0; } });
+document.addEventListener("pointermove", e => { if (!mDrag || !(e.buttons & 1) || !LP) return; const el = document.elementFromPoint(e.clientX, e.clientY); let bx = el && el.closest && el.closest(BKID().ed + " .bx"), near = null;
+  if (!bx){ near = bxNear(e.clientY); bx = near && near.bx; } /* 글자 밖(여백·위·아래)으로 끌어도 가장 가까운 줄 끝까지 */
+  if (!bx || (bx.dataset.b === mDrag.id && !mDrag.cross)) return; const c = !near && caretAt(e.clientX, e.clientY), off = near ? near.off : c && bx.contains(c[0]) ? bkPtOff(bx, c[0], c[1]) : (e.clientY > bx.getBoundingClientRect().top + 4 ? bkChars(bx).length : 0);
   mDrag.cross = true; const all = [...$(BKID().ed).querySelectorAll(".bx")].map(x => x.dataset.b), ia = all.indexOf(mDrag.id), ib = all.indexOf(bx.dataset.b), A = {id:mDrag.id, off:mDrag.off}, B = {id:bx.dataset.b, off};
   LP.msel = ia < ib || (ia === ib && A.off <= B.off) ? {a:A, z:B} : {a:B, z:A}; if (LP.msel.a.id === LP.msel.z.id && LP.msel.a.off === LP.msel.z.off){ mselClear(); return; }
   try { getSelection().removeAllRanges(); } catch (_) {} mselPaint(); e.preventDefault(); });
@@ -4306,7 +4330,10 @@ document.addEventListener("keydown", e => { const bx = e.target.closest && e.tar
   if (mm && mm.id === id){ const m = $(BKID().menu); if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); mm.sel = (mm.sel + (e.key === "ArrowDown" ? 1 : -1) + mm.list.length) % mm.list.length; [...m.querySelectorAll("button")].forEach((x, k) => x.classList.toggle("on", k === mm.sel)); return; }
     if (e.key === "Enter"){ e.preventDefault(); bkPick(mm.list[mm.sel]); return; } if (e.key === "Escape"){ e.preventDefault(); bkMenuClose(); return; } }
   const mod = e.ctrlKey || e.metaKey, kk = (e.key || "").toLowerCase();
-  if (LP.msel && !(mod && /^[biu\\]$/.test(kk)) && !["Shift","Control","Meta","Alt"].includes(e.key)){ mselClear(); selBar(); } /* 여러 줄 선택 중 다른 키를 누르면 선택을 푼다 */
+  if (mod && kk === "a" && !e.shiftKey){ const sl = getSelection(), whole = !bkChars(bx).length || (sl && sl.toString().length >= bx.textContent.length) || LP.msel; if (whole){ e.preventDefault(); mselAll(); return; } } /* 한 번은 그 줄, 두 번이면 본문 전체 */
+  if (LP.msel && (e.key === "Backspace" || e.key === "Delete")){ e.preventDefault(); mselDelete(); return; }
+  if (LP.msel && !mod && e.key && e.key.length === 1){ mselDelete(); return; } /* 선택한 채로 글자를 치면 지우고 그 자리에 쓴다 */
+  if (LP.msel && !(mod && /^[biuacx\\]$/.test(kk)) && !["Shift","Control","Meta","Alt"].includes(e.key)){ mselClear(); selBar(); } /* 여러 줄 선택 중 다른 키를 누르면 선택을 푼다 */
   if (mod && kk === "z"){ e.preventDefault(); bkUndo(e.shiftKey); return; }
   if (mod && kk === "y"){ e.preventDefault(); bkUndo(true); return; }
   if (mod && /^[biu]$/i.test(e.key)){ e.preventDefault(); bkFmt(e.key.toLowerCase()); return; }
@@ -5892,6 +5919,9 @@ document.addEventListener("click", e => {
     case "nt-discard": ask({t:"작성 중인 내용을 지울까요?", d:"저장하지 않고 나가요.", ok:"삭제"}, () => { if (S.compose && S.compose.type === "note"){ S.compose.noSave = true; closeSheet(); } }); return;
     case "ln-open": { const nid = b.dataset.id; closeSheet(); push({name:"learn", id:nid}, "#learn"); return; }
     case "nt-emenu": preserveSheetDrafts(); c.menu = !c.menu; c.kpick = false; renderSheet(); return;
+    case "bk-msdel": mselDelete(); return;
+    case "bk-mscopy": { const t = mselText(); if (t) try { navigator.clipboard.writeText(t).then(() => toast("복사했어요"), () => toast("복사하지 못했어요")); } catch (_) { toast("복사하지 못했어요"); } return; }
+    case "bk-selall": { preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); c.menu = false; renderSheet(); setTimeout(() => mselAll(), 30); return; }
     case "ed-fs": { const v = b.dataset.v; if (!["s","m","l"].includes(v)) return; S.edFs = v; try { LS.set("edFs", v); } catch {} const ed = $("#nfed"); if (ed){ ed.classList.remove("fs-s", "fs-l"); if (v !== "m") ed.classList.add("fs-" + v); }
       document.querySelectorAll('.ntfsb [data-act="ed-fs"]').forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v)); return; }
     case "nt-tedit": preserveSheetDrafts(); c.menu = false; c.tedit = !c.tedit; renderSheet(); return;
