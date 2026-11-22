@@ -142,3 +142,17 @@ test('community SQL: row level security on every table, private accounts need ap
   assert.match(sql, /not hidden and public\.can_see\(author\)/, 'base script keeps the hidden rule if it is run again');
   assert.match(sql2, /create trigger replies_keep_hidden/); assert.match(sql2, /target_type = 'reply'/);
 });
+test('Q-H04: a failed photo upload is reported; the story goes up without photos, a photo-only story is not created', async () => {
+  const JPG = 'data:image/jpeg;base64,' + Buffer.from('jpeg-bytes').toString('base64');
+  const calls = [], states = []; let posted = [];
+  const rest = async (path, o = {}) => { calls.push((o.method || 'GET') + ' ' + path.split('?')[0]); if (o.method === 'POST' && path.startsWith('/rest/v1/posts?')) posted.push(...o.body); return path.startsWith('/rest/v1/posts?') && !o.method ? [] : []; };
+  const c = createCommunity({rest, me:() => A, now:() => 0, setTimer:fn => { fn(); return 1; }, clearTimer:() => {}, onState:s => states.push(s),
+    sign:async paths => paths.map(p => ({path:p, url:'u'})), upload:async () => { const e = new Error('400'); e.code = 'http'; throw e; }});
+  const base = {...emptySnapshot(), profiles:{me:{uid:'me', nick:'나'}}};
+  const view = await c.fetchView(); const snap = mergeView(base, view); c.ready(view, snap); await c.flush();
+  const s2 = structuredClone(snap); s2.feed.t1 = {id:'t1', author:ME, text:'글과 사진', imgs:1, reactions:{}, joiners:{}, createdAt:5}; s2.media['t1~0'] = JPG;
+  s2.feed.t2 = {id:'t2', author:ME, text:'', imgs:1, reactions:{}, joiners:{}, createdAt:6}; s2.media['t2~0'] = JPG;
+  c.change(s2); await c.flush();
+  assert.ok(states.includes('photo-failed'), 'the failure is surfaced');
+  assert.deepEqual(posted.map(p => [p.id, p.data.imgs]), [['t1', 0]], 'text story goes up without photos; photo-only story is not created');
+});

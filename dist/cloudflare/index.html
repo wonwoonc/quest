@@ -2198,6 +2198,7 @@ a.row{color:inherit;text-decoration:none}
 .fgall{margin-left:auto;margin-right:6px;font-size:12px;color:var(--accent);font-weight:700}.fgrw{color:var(--accent);font-weight:700}
 .pbasis{display:block;margin-top:6px;font-size:12px;color:var(--muted);line-height:1.4}.pleft{display:block;margin-top:4px;font-size:12px;color:var(--sub)}
 .ledsum{padding:16px 18px}.ledtot{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub)}.ledtot b{font-size:24px;color:var(--ink)}.ledsum small{color:var(--muted);font-size:12px}.ledf{margin:4px 0 10px}.shoplog .slcost{display:flex;flex-direction:column;align-items:flex-end;font-weight:700}.shoplog .slcost small{font-weight:400;font-size:11px;color:var(--muted)}.shoplog .slcost.pos{color:var(--accent)}.shoplog .slcost.neg{color:var(--sub)}.shoplog .rev b{color:var(--sub)}
+.fnote{flex-basis:100%;font-size:12px;color:var(--sub);margin:0 0 4px}
 </style>
 <script>
 (function(){"use strict";
@@ -2240,7 +2241,7 @@ function showAuth(initial){ if (auth) auth.unmount(); auth = mountAuth({root, bo
 async function enter(notice){
   if (!auth) showAuth({view:'loading'}); else auth.set({view:'loading', info:'', error:''});
   let st, view = null;
-  comm = createCommunity({rest:cloud.rest, sign:cloud.sign, upload:cloud.upload, me:() => cloud.user().id, onState:s => bar('comm', s)});
+  comm = createCommunity({rest:cloud.rest, sign:cloud.sign, upload:cloud.upload, me:() => cloud.user().id, onState:s => { if (s === 'photo-failed'){ if (app) app.notify('사진을 올리지 못했어요. 글은 사진 없이 올렸어요. JPG나 PNG로 다시 골라 주세요.'); return; } if (s === 'photo-ok'){ if (app) app.notify('사진을 올렸어요'); return; } bar('comm', s); }});
   try { [st, view] = await Promise.all([loadState({cloud, ls, key:KEY, backup:download}), comm.fetchView().catch(() => null)]); } // 커뮤니티를 못 불러와도 앱은 시작한다
   catch (e) {
     if (!cloud.user()) return showAuth({view:'login', error:e.message});
@@ -4289,7 +4290,7 @@ function noteSheet(c){
   const aRow = !C.pt ? "" : c.pk === "area"
     ? `<span class="ntpl jtop">영역</span><div class="ntpch jemo open" role="group" aria-label="영역">${AREAS.map(([k,,,l]) => `<button class="ntpc" data-act="nt-aset" data-v="${k}" aria-pressed="${aOn.includes(k)}">${esc(l)}</button>`).join("")}</div>`
     : `<span class="ntpl">영역</span><div class="ntpch jemo"><button class="ntpc ${aOn.length ? "on" : ""}" data-act="nt-pk" data-v="area" aria-expanded="false" aria-label="영역 고르기">${aOn.length ? aOn.map(k => esc((AREAS.find(a => a[0] === k) || [])[3] || k)).join(" · ") : "선택"}</button></div>`;
-  const fRow = C.k === "ref" ? `<span class="ntpl">파일</span><div class="flist sm">${(c.files || []).map(f => fChip(f, true)).join("")}${(c.files || []).length < F_MAX ? `<button class="ntpc add" data-act="nf-pick">+ 첨부</button>` : ""}</div>` : "";
+  const fRow = C.k === "ref" ? `<span class="ntpl">파일</span><div class="flist sm">${account && (c.files || []).length ? `<small class="fnote">첨부 파일은 이 기기에만 저장돼요. 다른 기기에서는 보이지 않아요.</small>` : ""}${(c.files || []).map(f => fChip(f, true)).join("")}${(c.files || []).length < F_MAX ? `<button class="ntpc add" data-act="nf-pick">+ 첨부</button>` : ""}</div>` : "";
   const bot = C.f.filter(x => x.bottom).map(prop).join("");
   const props = C.f.filter(isProp).map(prop).join("") + fRow + qRow + aRow + bot; /* 학습 상태는 영역 아래 */
   const DR = noteDrawers(S).filter(d => !d.hidden || d.k === c.cat);
@@ -4653,12 +4654,13 @@ async function addFiles(c, list){ const files = [...(list || [])]; c.files = c.f
   for (const f of files){ if (!(F_EXT.test(f.name) || /^image\//.test(f.type))){ bad.push(f.name); continue; } if (f.size > F_MB * 1048576){ big.push(f.name); continue; } if (c.files.length >= F_MAX){ over.push(f.name); continue; }
     const id = "f" + uid8(); try { await FDB.put(id, f); } catch (e) { toast(esc(e.message || "파일을 저장하지 못했어요")); continue; }
     c.files.push({id, name:f.name.slice(0, 120), type:f.type || "", size:f.size}); c.newFiles.push(id); }
-  if (S.compose === c){ preserveSheetDrafts(); renderSheet(); }
+  const added = files.length - bad.length - big.length - over.length;
+  if (S.compose === c){ preserveSheetDrafts(); renderSheet(); } else render();
   const msg = [];
   if (bad.length) msg.push(`첨부할 수 없는 형식이에요: ${bad.join(", ")}`, "PDF, 워드, 엑셀, PPT, 한글, 이미지, 텍스트 파일만 첨부할 수 있어요.");
   if (big.length) msg.push(`${F_MB}MB를 넘는 파일이에요: ${big.join(", ")}`);
   if (over.length) msg.push(`파일은 자료 하나에 ${F_MAX}개까지 첨부할 수 있어요. 첨부하지 못한 파일: ${over.join(", ")}`);
-  if (msg.length && S.compose === c) notice("일부 파일을 첨부하지 못했어요", msg); }
+  if (msg.length) notice("일부 파일을 첨부하지 못했어요", msg); else if (added > 0) toast(`파일 ${added}개를 붙였어요`); }
 
 /* ================= quest management (nav › 퀘스트) ================= */
 const QM = () => S.qm || (S.qm = {tab:"goal", sel:[], q:""});
@@ -6053,7 +6055,7 @@ document.addEventListener("click", e => {
       if (!text && !ph.length && value === undefined){ toast("내용을 적어 주세요"); $("#ps-text").focus(); return; }
       const qq = S.inRef && S.inRef.startsWith("q:") && S.mine[S.inRef.slice(2)], g = !qq && S.inRef && S.projects[S.inRef], post = {ref:qq ? habitSnap(qq) : g ? {type:"project", id:g.id, label:g.title} : null, text, mood:null};
       if (value !== undefined && g) post.value = value;
-      run(() => api.addPost(post, ph), () => { delete S.drafts["ps-text"]; delete S.drafts["ps-val"]; S.inPhotos = []; S.inRef = null; toast("스토리를 공유했어요"); if (S.view.name === "write") go("feed"); }); return; }
+      run(() => api.addPost(post, ph), () => { const np = ph.length; delete S.drafts["ps-text"]; delete S.drafts["ps-val"]; S.inPhotos = []; S.inRef = null; toast(community && np ? `스토리를 올렸어요 · 사진 ${np}장을 올리는 중이에요` : "스토리를 공유했어요"); if (S.view.name === "write") go("feed"); }); return; }
     case "dstory": S.profTab = "posts"; if (!u){ go("me"); return; } render(); { const w = $(".segwrap"); if (w) scrollTo({top:Math.max(0, w.getBoundingClientRect().top + scrollY - 70), behavior:"smooth"}); } return;
     case "flist": openSheet({type:"flist", kind:b.dataset.v, uid:u || S.me}); return;
     case "wdlogs": openSheet({type:"logs"}); return;
@@ -6511,7 +6513,7 @@ document.addEventListener("click", e => {
       const vEl = $("#po-val"); if (vEl && vEl.value.trim()){ value = parseNum(vEl.value); if (value == null){ toast("숫자만 넣어 주세요"); return; } }
       if (!text && !c.photos.length && value === undefined && !c.ref){ toast("글이나 사진을 넣어 주세요"); return; }
       const post = {ref:c.ref||null, text, mood:c.mood||null}; if (value !== undefined) post.value = value;
-      run(() => api.addPost(post, c.photos), () => { ["po-text","po-val"].forEach(k => delete S.drafts[k]); closeSheet(); toast("커뮤니티에 공유했어요"); if (S.view.name !== "project") go("feed"); }); return; }
+      run(() => api.addPost(post, c.photos), () => { const np = (c.photos || []).length; ["po-text","po-val"].forEach(k => delete S.drafts[k]); closeSheet(); toast(community && np ? `커뮤니티에 공유했어요 · 사진 ${np}장을 올리는 중이에요` : "커뮤니티에 공유했어요"); if (S.view.name !== "project") go("feed"); }); return; }
     case "submit-reply": { const text = ($("#rp-text").value||"").trim(); if (!text){ toast("답글을 적어 주세요"); return; }
       run(() => api.addReply(c.pid, text, c.cid), () => { delete S.drafts["rp-text"]; const p0 = c.pid; closeSheet(); toast("답글을 남겼어요"); if (!(S.view.name === "post" && S.view.pid === p0)) openPost(p0); }); return; }
     case "faceupload": { const inSheet = c && c.type === "profile", tgt = inSheet ? c : S.ob;
@@ -7115,15 +7117,15 @@ function createCommunity({rest, me, sign = async () => [], upload = async () => 
     }
     const out = {}; for (const x of list){ const s = signed.get(x.path); if (s) out[x.key] = s.url; } return out;
   }
-  async function put(path, src){
+  async function put(path, src, strict = false){
     if (uploaded.has(path)) return; const d = dataBytes(src); if (!d) return;
     try { await upload(path, d.bytes, d.type); uploaded.add(path); }
-    catch (e) { if (e && e.code === 'network') throw e; /* 거절된 사진(너무 큼 등)은 건너뛴다 */ }
+    catch (e) { if (e && e.code === 'network') throw e; if (strict) throw e; /* 프로필 사진: 거절되면 건너뛴다. 스토리 사진은 위에서 알린다(Q-H04) */ }
   }
   // 스토리·프로필을 올리기 전에 그 사진부터 올린다.
   async function uploadsFor(op, snap){
     if (!snap) return;
-    if (op.method === 'POST' && op.path.startsWith('/rest/v1/posts?')) for (const p of op.body) for (let i = 0; i < (p.data.imgs || 0); i++) await put(photoPath(me(), p.id, i), (snap.media || {})[`${p.id}~${i}`]);
+    if (op.method === 'POST' && op.path.startsWith('/rest/v1/posts?')) for (const p of op.body) for (let i = 0; i < (p.data.imgs || 0); i++) await put(photoPath(me(), p.id, i), (snap.media || {})[`${p.id}~${i}`], true);
     if (op.method === 'POST' && op.path.startsWith('/rest/v1/profiles_pub?') && op.body.data && op.body.data.face) await put(facePath(me(), op.body.data.face), faceData(snap, (snap.profiles || {})[ME]));
   }
   const q = (path, o) => rest(path, o);
@@ -7149,8 +7151,16 @@ function createCommunity({rest, me, sign = async () => [], upload = async () => 
       const target = want, snap = wantSnap, ops = diff(base, target, me());
       if (!ops.length){ if (want === target) want = null; break; }
       onState('saving');
-      for (const op of ops){
-        try { await uploadsFor(op, snap); await q(op.path, op); }
+      for (let op of ops){
+        try {
+          // Q-H04: 사진 업로드가 실패해도 조용히 넘기지 않는다. 글이 있으면 사진 없이 올리고, 사진만 있는 글은 만들지 않는다. 화면에 알린다.
+          let photos = 0;
+          try { photos = op.method === 'POST' && op.path.startsWith('/rest/v1/posts?') ? op.body.reduce((n, p) => n + (p.data.imgs || 0), 0) : 0; await uploadsFor(op, snap); }
+          catch (e) { if (e && e.code === 'network') throw e; if (!photos) throw e;
+            onState('photo-failed', e); op = {...op, body:op.body.map(p => ({...p, data:{...p.data, imgs:0}})).filter(p => String(p.data.text || '').trim() || p.data.ref)}; photos = -1;
+            if (!op.body.length) continue; }
+          await q(op.path, op); if (photos > 0) onState('photo-ok');
+        }
         catch (e) {
           if (e && e.code === 'network'){ onState('offline', e); return; }
           // 서버가 거절한 요청(이미 지워진 스토리에 답글 등)은 건너뛴다. 계속 붙잡고 있으면 다음 저장도 막힌다.

@@ -191,15 +191,15 @@ export function createCommunity({rest, me, sign = async () => [], upload = async
     }
     const out = {}; for (const x of list){ const s = signed.get(x.path); if (s) out[x.key] = s.url; } return out;
   }
-  async function put(path, src){
+  async function put(path, src, strict = false){
     if (uploaded.has(path)) return; const d = dataBytes(src); if (!d) return;
     try { await upload(path, d.bytes, d.type); uploaded.add(path); }
-    catch (e) { if (e && e.code === 'network') throw e; /* 거절된 사진(너무 큼 등)은 건너뛴다 */ }
+    catch (e) { if (e && e.code === 'network') throw e; if (strict) throw e; /* 프로필 사진: 거절되면 건너뛴다. 스토리 사진은 위에서 알린다(Q-H04) */ }
   }
   // 스토리·프로필을 올리기 전에 그 사진부터 올린다.
   async function uploadsFor(op, snap){
     if (!snap) return;
-    if (op.method === 'POST' && op.path.startsWith('/rest/v1/posts?')) for (const p of op.body) for (let i = 0; i < (p.data.imgs || 0); i++) await put(photoPath(me(), p.id, i), (snap.media || {})[`${p.id}~${i}`]);
+    if (op.method === 'POST' && op.path.startsWith('/rest/v1/posts?')) for (const p of op.body) for (let i = 0; i < (p.data.imgs || 0); i++) await put(photoPath(me(), p.id, i), (snap.media || {})[`${p.id}~${i}`], true);
     if (op.method === 'POST' && op.path.startsWith('/rest/v1/profiles_pub?') && op.body.data && op.body.data.face) await put(facePath(me(), op.body.data.face), faceData(snap, (snap.profiles || {})[ME]));
   }
   const q = (path, o) => rest(path, o);
@@ -225,8 +225,16 @@ export function createCommunity({rest, me, sign = async () => [], upload = async
       const target = want, snap = wantSnap, ops = diff(base, target, me());
       if (!ops.length){ if (want === target) want = null; break; }
       onState('saving');
-      for (const op of ops){
-        try { await uploadsFor(op, snap); await q(op.path, op); }
+      for (let op of ops){
+        try {
+          // Q-H04: 사진 업로드가 실패해도 조용히 넘기지 않는다. 글이 있으면 사진 없이 올리고, 사진만 있는 글은 만들지 않는다. 화면에 알린다.
+          let photos = 0;
+          try { photos = op.method === 'POST' && op.path.startsWith('/rest/v1/posts?') ? op.body.reduce((n, p) => n + (p.data.imgs || 0), 0) : 0; await uploadsFor(op, snap); }
+          catch (e) { if (e && e.code === 'network') throw e; if (!photos) throw e;
+            onState('photo-failed', e); op = {...op, body:op.body.map(p => ({...p, data:{...p.data, imgs:0}})).filter(p => String(p.data.text || '').trim() || p.data.ref)}; photos = -1;
+            if (!op.body.length) continue; }
+          await q(op.path, op); if (photos > 0) onState('photo-ok');
+        }
         catch (e) {
           if (e && e.code === 'network'){ onState('offline', e); return; }
           // 서버가 거절한 요청(이미 지워진 스토리에 답글 등)은 건너뛴다. 계속 붙잡고 있으면 다음 저장도 막힌다.

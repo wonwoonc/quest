@@ -35,7 +35,7 @@ function showAuth(initial){ if (auth) auth.unmount(); auth = mountAuth({root, bo
 async function enter(notice){
   if (!auth) showAuth({view:'loading'}); else auth.set({view:'loading', info:'', error:''});
   let st, view = null;
-  comm = createCommunity({rest:cloud.rest, sign:cloud.sign, upload:cloud.upload, me:() => cloud.user().id, onState:s => bar('comm', s)});
+  comm = createCommunity({rest:cloud.rest, sign:cloud.sign, upload:cloud.upload, me:() => cloud.user().id, onState:s => { if (s === 'photo-failed'){ if (app) app.notify('사진을 올리지 못했어요. 글은 사진 없이 올렸어요. JPG나 PNG로 다시 골라 주세요.'); return; } if (s === 'photo-ok'){ if (app) app.notify('사진을 올렸어요'); return; } bar('comm', s); }});
   try { [st, view] = await Promise.all([loadState({cloud, ls, key:KEY, backup:download}), comm.fetchView().catch(() => null)]); } // 커뮤니티를 못 불러와도 앱은 시작한다
   catch (e) {
     if (!cloud.user()) return showAuth({view:'login', error:e.message});

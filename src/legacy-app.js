@@ -1321,7 +1321,7 @@ function noteSheet(c){
   const aRow = !C.pt ? "" : c.pk === "area"
     ? `<span class="ntpl jtop">영역</span><div class="ntpch jemo open" role="group" aria-label="영역">${AREAS.map(([k,,,l]) => `<button class="ntpc" data-act="nt-aset" data-v="${k}" aria-pressed="${aOn.includes(k)}">${esc(l)}</button>`).join("")}</div>`
     : `<span class="ntpl">영역</span><div class="ntpch jemo"><button class="ntpc ${aOn.length ? "on" : ""}" data-act="nt-pk" data-v="area" aria-expanded="false" aria-label="영역 고르기">${aOn.length ? aOn.map(k => esc((AREAS.find(a => a[0] === k) || [])[3] || k)).join(" · ") : "선택"}</button></div>`;
-  const fRow = C.k === "ref" ? `<span class="ntpl">파일</span><div class="flist sm">${(c.files || []).map(f => fChip(f, true)).join("")}${(c.files || []).length < F_MAX ? `<button class="ntpc add" data-act="nf-pick">+ 첨부</button>` : ""}</div>` : "";
+  const fRow = C.k === "ref" ? `<span class="ntpl">파일</span><div class="flist sm">${account && (c.files || []).length ? `<small class="fnote">첨부 파일은 이 기기에만 저장돼요. 다른 기기에서는 보이지 않아요.</small>` : ""}${(c.files || []).map(f => fChip(f, true)).join("")}${(c.files || []).length < F_MAX ? `<button class="ntpc add" data-act="nf-pick">+ 첨부</button>` : ""}</div>` : "";
   const bot = C.f.filter(x => x.bottom).map(prop).join("");
   const props = C.f.filter(isProp).map(prop).join("") + fRow + qRow + aRow + bot; /* 학습 상태는 영역 아래 */
   const DR = noteDrawers(S).filter(d => !d.hidden || d.k === c.cat);
@@ -1685,12 +1685,13 @@ async function addFiles(c, list){ const files = [...(list || [])]; c.files = c.f
   for (const f of files){ if (!(F_EXT.test(f.name) || /^image\//.test(f.type))){ bad.push(f.name); continue; } if (f.size > F_MB * 1048576){ big.push(f.name); continue; } if (c.files.length >= F_MAX){ over.push(f.name); continue; }
     const id = "f" + uid8(); try { await FDB.put(id, f); } catch (e) { toast(esc(e.message || "파일을 저장하지 못했어요")); continue; }
     c.files.push({id, name:f.name.slice(0, 120), type:f.type || "", size:f.size}); c.newFiles.push(id); }
-  if (S.compose === c){ preserveSheetDrafts(); renderSheet(); }
+  const added = files.length - bad.length - big.length - over.length;
+  if (S.compose === c){ preserveSheetDrafts(); renderSheet(); } else render();
   const msg = [];
   if (bad.length) msg.push(`첨부할 수 없는 형식이에요: ${bad.join(", ")}`, "PDF, 워드, 엑셀, PPT, 한글, 이미지, 텍스트 파일만 첨부할 수 있어요.");
   if (big.length) msg.push(`${F_MB}MB를 넘는 파일이에요: ${big.join(", ")}`);
   if (over.length) msg.push(`파일은 자료 하나에 ${F_MAX}개까지 첨부할 수 있어요. 첨부하지 못한 파일: ${over.join(", ")}`);
-  if (msg.length && S.compose === c) notice("일부 파일을 첨부하지 못했어요", msg); }
+  if (msg.length) notice("일부 파일을 첨부하지 못했어요", msg); else if (added > 0) toast(`파일 ${added}개를 붙였어요`); }
 
 /* ================= quest management (nav › 퀘스트) ================= */
 const QM = () => S.qm || (S.qm = {tab:"goal", sel:[], q:""});
@@ -3085,7 +3086,7 @@ document.addEventListener("click", e => {
       if (!text && !ph.length && value === undefined){ toast("내용을 적어 주세요"); $("#ps-text").focus(); return; }
       const qq = S.inRef && S.inRef.startsWith("q:") && S.mine[S.inRef.slice(2)], g = !qq && S.inRef && S.projects[S.inRef], post = {ref:qq ? habitSnap(qq) : g ? {type:"project", id:g.id, label:g.title} : null, text, mood:null};
       if (value !== undefined && g) post.value = value;
-      run(() => api.addPost(post, ph), () => { delete S.drafts["ps-text"]; delete S.drafts["ps-val"]; S.inPhotos = []; S.inRef = null; toast("스토리를 공유했어요"); if (S.view.name === "write") go("feed"); }); return; }
+      run(() => api.addPost(post, ph), () => { const np = ph.length; delete S.drafts["ps-text"]; delete S.drafts["ps-val"]; S.inPhotos = []; S.inRef = null; toast(community && np ? `스토리를 올렸어요 · 사진 ${np}장을 올리는 중이에요` : "스토리를 공유했어요"); if (S.view.name === "write") go("feed"); }); return; }
     case "dstory": S.profTab = "posts"; if (!u){ go("me"); return; } render(); { const w = $(".segwrap"); if (w) scrollTo({top:Math.max(0, w.getBoundingClientRect().top + scrollY - 70), behavior:"smooth"}); } return;
     case "flist": openSheet({type:"flist", kind:b.dataset.v, uid:u || S.me}); return;
     case "wdlogs": openSheet({type:"logs"}); return;
@@ -3543,7 +3544,7 @@ document.addEventListener("click", e => {
       const vEl = $("#po-val"); if (vEl && vEl.value.trim()){ value = parseNum(vEl.value); if (value == null){ toast("숫자만 넣어 주세요"); return; } }
       if (!text && !c.photos.length && value === undefined && !c.ref){ toast("글이나 사진을 넣어 주세요"); return; }
       const post = {ref:c.ref||null, text, mood:c.mood||null}; if (value !== undefined) post.value = value;
-      run(() => api.addPost(post, c.photos), () => { ["po-text","po-val"].forEach(k => delete S.drafts[k]); closeSheet(); toast("커뮤니티에 공유했어요"); if (S.view.name !== "project") go("feed"); }); return; }
+      run(() => api.addPost(post, c.photos), () => { const np = (c.photos || []).length; ["po-text","po-val"].forEach(k => delete S.drafts[k]); closeSheet(); toast(community && np ? `커뮤니티에 공유했어요 · 사진 ${np}장을 올리는 중이에요` : "커뮤니티에 공유했어요"); if (S.view.name !== "project") go("feed"); }); return; }
     case "submit-reply": { const text = ($("#rp-text").value||"").trim(); if (!text){ toast("답글을 적어 주세요"); return; }
       run(() => api.addReply(c.pid, text, c.cid), () => { delete S.drafts["rp-text"]; const p0 = c.pid; closeSheet(); toast("답글을 남겼어요"); if (!(S.view.name === "post" && S.view.pid === p0)) openPost(p0); }); return; }
     case "faceupload": { const inSheet = c && c.type === "profile", tgt = inSheet ? c : S.ob;
