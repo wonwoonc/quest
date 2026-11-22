@@ -62,17 +62,16 @@ test('social operations never reward XP or coins',async()=>{
   const h=setup();delta(await h.api.saveProfile({nick:'changed'}),0,0);delta(await h.api.addPost({text:'hello'}),0,0);
   delta(await h.api.addReply('id1','reply'),0,0);delta(await h.api.like('id1',true),0,0);delta(await h.api.likeReply('id2',true),0,0);delta(await h.api.follow('someone',true),0,0);delta(await h.api.join('id1'),0,0);
 });
-test('main quest creation pays only for the very first main quest (immediately); later mains pay nothing; stage bonus is held for completion',async()=>{
+test('main quest creation pays only for the very first main quest (immediately); later mains and all stages pay no creation reward',async()=>{
   const h=setup();delta(await h.api.putProject('main',goal('main')),20,10);
   delta(await h.api.putProject('main2',goal('main2')),0,0);
   for(const id of ['sub1','sub2','sub3'])delta(await h.api.putProject(id,goal(id,'main')),0,0);
-  assert.equal(h.state.economy.events.at(-1).type,'pending');assert.equal(h.state.economy.events.at(-1).pendingXp,10);
   await h.api.delProject('main');h.at('2026-11-09');delta(await h.api.putProject('recreated',goal('main')),0,0);
   delta(await h.api.putProject('fresh',goal('fresh')),0,0); // 첫 메인 퀘스트를 지워도 다시 받지 않는다
   await h.api.putProject('st',goal('st','fresh'));await putTask(h,'tf','tiny','st');
-  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),70,35);
-  delta(await h.api.putProject('st',{...h.state.projects.st,status:'active'}),-70,-35);
-  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),70,35);
+  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),60,30);
+  delta(await h.api.putProject('st',{...h.state.projects.st,status:'active'}),-60,-30);
+  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),60,30);
 });
 test('deleting the first main quest takes its creation reward back; stages deleted before completion pay and take nothing',async()=>{
   const h=setup();delta(await h.api.putProject('main',goal('main')),20,10);delta(await h.api.putProject('sub',goal('sub','main')),0,0);
@@ -117,7 +116,7 @@ test('sub completions beyond five and main completions beyond one pay in the sam
   const h=setup();await h.api.putProject('g',goal('g'));await h.api.putProject('g2',goal('g2'));
   for(let i=0;i<6;i++)await h.api.putProject('s'+i,goal('s'+i,'g'));
   for(const [n,d] of ['2026-11-02','2026-11-03','2026-11-04'].entries()){h.at(d);for(let i=0;i<6;i++)await putTask(h,`t${i}-${n}`,'tiny','s'+i);await putTask(h,'other'+n,'tiny','g2');}
-  for(let i=0;i<6;i++){const r=await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'});delta(r,70,35);}
+  for(let i=0;i<6;i++){const r=await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'});delta(r,60,30);}
   delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),200,100);delta(await h.api.putProject('g2',{...h.state.projects.g2,status:'done'}),200,100);
 });
 test('weekly 3 + 5 distinct actual days automatic once, undo previous week reverses and restores',async()=>{
