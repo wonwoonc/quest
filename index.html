@@ -550,7 +550,7 @@ body.drawer{overflow:hidden}body.drawer .drw-bg{opacity:1;pointer-events:auto}bo
 .nted{position:relative;padding:2px 0 6px}
 .blk{display:flex;align-items:flex-start;gap:6px;padding-left:calc(var(--ind,0) * 24px);margin:1px 0;border-radius:6px}
 .blk .bx{flex:1;min-width:0;outline:none;padding:4px 2px;font-size:16px;line-height:1.6;color:var(--ink);white-space:pre-wrap;word-break:break-word;border-radius:6px}
-.blk .bx:empty::before{content:attr(data-ph);color:var(--muted);opacity:.55;pointer-events:none}.blk .bx:not(:focus):empty::before{opacity:.35}
+.blk .bx:empty::before{content:attr(data-ph);color:var(--muted);opacity:.55;pointer-events:none}.blk .bx:not(:focus):not(.cur):empty::before{opacity:.35}
 .blk .bx a{color:var(--accent)}.blk .bx code{background:var(--fill);border-radius:4px;padding:1px 4px;font-size:.92em}
 .blk.t-h1 .bx{font-size:24px;font-weight:800;line-height:1.35;padding-top:14px}.blk.t-h2 .bx{font-size:19px;font-weight:800;line-height:1.4;padding-top:12px}.blk.t-h3 .bx{font-size:17px;font-weight:700;padding-top:8px}
 .bkp{flex:none;min-width:20px;text-align:center;font-size:16px;line-height:1.6;padding-top:4px;color:var(--sub)}
@@ -1862,7 +1862,7 @@ a.row{color:inherit;text-decoration:none}
 .nfedw{position:relative;margin:2px 0 8px}
 .nfed{min-height:140px;padding-bottom:40px;cursor:text}
 .nfed .blk .bx:empty::before{content:none}
-.nfed .blk .bx:focus:empty::before,.nfed .blk:only-child .bx:empty::before{content:attr(data-ph);opacity:.55}
+.nfed .blk .bx:focus:empty::before,.nfed .blk .bx.cur:empty::before,.nfed .blk:only-child .bx:empty::before{content:attr(data-ph);opacity:.55}
 .blk.t-toggle .bkfold{margin-left:0;opacity:.8;color:var(--sub)}
 .blk.t-toggle .bx{font-weight:600}
 .blk.t-quote .bx{border-left-color:var(--muted);color:var(--sub)}
@@ -2155,6 +2155,8 @@ a.row{color:inherit;text-decoration:none}
 .nfed.rsel,.nfed.rsel *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;caret-color:transparent}
 .ntdd button[data-act="bk-rsel"],.sheet.page h2.pgh .ntdd button[data-act="bk-rsel"]{color:var(--ink)}
 .ntdd button[data-act="bk-rsel"] svg{width:18px;height:18px;color:var(--muted)}
+.nted[contenteditable="true"]{outline:none}
+.nted [contenteditable="false"]{-webkit-user-select:none;user-select:none}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
