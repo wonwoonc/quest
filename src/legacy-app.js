@@ -2569,7 +2569,7 @@ function planPop(c){
   const v = after ? (c.afterId ? "" : c.after || "") : c.place || "";
   return ppWrap(after ? "앞 행동" : "장소", "ppclose", `<p class="pphint">${after ? "이 일을 무엇을 한 뒤에 할까요?" : "어디서 할까요?"}</p>
     <div class="ppin"><input type="text" id="pp-in" maxlength="${after ? 40 : 30}" placeholder="${after ? "예: 점심 먹은 후" : "예: 책상 앞"}" value="${esc(v)}" autocomplete="off"></div>
-    ${cands.length ? (!c._ppq ? `<button class="btn sec full ppqbtn" data-act="ppq-open">${c.afterId && S.mine[c.afterId] ? `내 일일 퀘스트 뒤에 · ${esc(S.mine[c.afterId].name)}` : "내 일일 퀘스트 뒤에 붙이기"}</button>` : `<small class="ppsub">내 일일 퀘스트 뒤에 붙이기</small><div class="pplist">${cands.map(q => `<button class="row rpitem" data-act="aftq" data-v="${q.id}" aria-pressed="${c.afterId === q.id}"><span class="t"><b>${esc(q.name)}</b></span>${c.afterId === q.id ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>`) : ""}
+    ${cands.length ? `<small class="ppsub">내 일일 퀘스트 뒤에 붙이기</small><div class="pplist ppscroll">${cands.map(q => `<button class="row rpitem" data-act="aftq" data-v="${q.id}" aria-pressed="${c.afterId === q.id}"><span class="t"><b>${esc(q.name)}</b></span>${c.afterId === q.id ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>` : ""}
     <div class="ppbtns">${(after ? afterLabel(c) : c.place) ? `<button class="btn ghost" data-act="ppclr">지우기</button>` : ""}<button class="btn primary" data-act="ppok">확인</button></div>`);
 }
 /* 일정 시간: 한 줄("11/18 (수) 15:00 – 16:00")을 누르면 날짜 줄 + 시작·종료 시간 바퀴가 함께 열린다. 종일·여러 날은 칩. */
@@ -3265,8 +3265,8 @@ document.addEventListener("click", e => {
     case "qday": { if (!c.days) c.days = []; preserveSheetDrafts();
       if (b.dataset.v === "all") c.days = [0,1,2,3,4,5,6]; else { const i = +b.dataset.v; c.days = c.days.includes(i) ? c.days.filter(x => x !== i) : [...c.days, i]; }
       renderSheet(); return; }
-    case "aftq": { preserveSheetDrafts(); const v = b.dataset.v; c.afterId = c.afterId === v ? null : v; c.after = c.afterId ? `${S.mine[v].name} 후` : ""; c._pp = null; c._ppq = false; renderSheet(); return; }
-    case "ppopen": { preserveSheetDrafts(); delete S.drafts["pp-in"]; c._pp = b.dataset.v; c._ppq = false; c._tw = false; c._dp = null; renderSheet(); const el = $("#pp-in"); if (el && el.focus) el.focus(); return; }
+    case "aftq": { preserveSheetDrafts(); const v = b.dataset.v; c.afterId = c.afterId === v ? null : v; c.after = c.afterId ? `${S.mine[v].name} 후` : ""; c._pp = null; renderSheet(); return; }
+    case "ppopen": { preserveSheetDrafts(); delete S.drafts["pp-in"]; c._pp = b.dataset.v; c._tw = false; c._dp = null; renderSheet(); const el = $("#pp-in"); if (el && el.focus) el.focus(); return; }
     case "ppclose": preserveSheetDrafts(); c._pp = null; renderSheet(); return;
     case "ppok": { const k = c._pp, v = (($("#pp-in") || {}).value || "").trim(); preserveSheetDrafts(); if (k === "place") c.place = v; else if (k === "after"){ if (v || !c.afterId){ c.after = v; c.afterId = null; } } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
     case "ppclr": { preserveSheetDrafts(); if (c._pp === "place") c.place = ""; else { c.after = ""; c.afterId = null; } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
@@ -3591,7 +3591,6 @@ document.addEventListener("click", e => {
     case "gdone": S.gDone = S.gDone === pid ? null : pid; break;
     case "actmore": S.actN = (S.actN || 10) + 10; break;
     case "jfold": { const k = b.dataset.k; if (!S.jOpen) S.jOpen = new Set(); S.jOpen.has(k) ? S.jOpen.delete(k) : S.jOpen.add(k); if (S.compose && S.compose.type === "logs"){ renderSheet(); return; } break; }
-    case "ppq-open": preserveSheetDrafts(); { const pv = $("#pp-in"); if (pv) S.drafts["pp-in"] = pv.value; } c._ppq = true; renderSheet(); return;
     case "tm-clear": preserveSheetDrafts(); c.time = ""; c.etime = ""; c._tw = false; renderSheet(); return;
     case "tmset": { preserveSheetDrafts(); keepEvFields(c); const tk = b.dataset.tk || "time"; if (!c.time) c.time = c.type === "hedit" || c.kind === "daily" ? "09:00" : defT(c.due); if ((tk === "etime" || ((c.type === "taskadd" || c.type === "tedit") && !c.ev)) && (!c.etime || c.etime <= c.time)) c.etime = addMin(c.time, 60);
       if (c.etime && c._tw && TK(c) === "time" && tk !== "time" && (c.edate || c.due) === c.due && (c.etime || "") <= (c.time || "")) c.etime = addMin(c.time, 60);
