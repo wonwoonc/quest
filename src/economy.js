@@ -22,7 +22,7 @@ const difficultyMeta = () => Object.fromEntries(TIERS.map((key,i) =>
 export const DAILY_DIFFICULTY = difficultyMeta();
 export const TASK_DIFFICULTY = difficultyMeta();
 /* 보상표(정책 3, 2026-11-23 사용자 결정): 1개당 경험치를 낮추고 하루 600 XP 상한 대신 종류별 하루 개수 한도를 둔다.
-   코인은 1,000원 ≈ 100코인. 하루 한도를 모두 가장 어렵게 채우면 약 10만 코인(주간 보너스 포함). */
+   코인은 1,000원 ≈ 100코인. 하루 한도를 모두 가장 어렵게 채우면 약 9.75만 코인. */
 export const DAILY_XP = [1,2,3,4,5];
 export const DAILY_COINS = [50,100,200,500,1000];
 export const TASK_XP = [2,4,6,8,10];
@@ -31,7 +31,7 @@ export const GOAL_REWARD = {main:{xp:40,coins:25000}, sub:{xp:12,coins:6000}};
 export const CREATE_REWARD = {main:{xp:4,coins:1000}, sub:{xp:2,coins:500}};
 export const JOURNAL_REWARD = {xp:2,coins:500};
 export const FIRST_DONE_COINS = 1000;
-export const WEEKLY_BONUS = [[3,12,3000],[5,8,5000]]; // [활동한 날 수, XP, 코인]
+export const WEEKLY_BONUS = []; // 주간 활동 보너스 없음(2026-11-23)
 export const COINS_PER_1000_WON = 100;
 /* 하루(한국 시간) 보상 개수 한도. 넘으면 완료는 되지만 보상은 0 */
 export const DAILY_CAPS = {habit:10, task:15, subDone:2, mainDone:1};
@@ -214,10 +214,7 @@ export function processEconomy(s,before,at,me='me') {
   guideRewards(s,before,at,me);
   // 메인 퀘스트·스테이지를 삭제하면 생성 때 받은 경험치·코인을 되돌린다(같은 목표 재생성은 원래대로 추가 지급 없음).
   for(const [id,p] of Object.entries(before.projects))if(p.owner===me&&!s.projects[id])reverse(s,key('create',id),at);
-  const weeks=new Set([weekOf(koreaDate(at)),...Object.values(e.claims).filter(c=>['task','habit'].includes(c.kind)&&!c.baseline).map(c=>weekOf(c.date))]);
-  for(const week of weeks){const days=activityDays(s,week).length;
-    for(const [n,xp,coins] of WEEKLY_BONUS){const source=key('weekly',week,n);if(days>=n)claim(s,source,'weekly',{xp,coins},at);else reverse(s,source,at);}
-  }
+  /* 주간 3일·5일 활동 보너스는 없앴다(2026-11-23 사용자 결정). 이미 받은 보너스는 기록에 그대로 둔다(회수·재지급 없음). */
   milestones(s,at);
 }
 export function validatePrice(cost){if(!Number.isSafeInteger(cost)||cost<1)throw new Error('가격은 1 이상의 정수로 입력해 주세요.');}

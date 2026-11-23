@@ -2630,7 +2630,7 @@ const difficultyMeta = () => Object.fromEntries(TIERS.map((key,i) =>
 const DAILY_DIFFICULTY = difficultyMeta();
 const TASK_DIFFICULTY = difficultyMeta();
 /* 보상표(정책 3, 2026-11-23 사용자 결정): 1개당 경험치를 낮추고 하루 600 XP 상한 대신 종류별 하루 개수 한도를 둔다.
-   코인은 1,000원 ≈ 100코인. 하루 한도를 모두 가장 어렵게 채우면 약 10만 코인(주간 보너스 포함). */
+   코인은 1,000원 ≈ 100코인. 하루 한도를 모두 가장 어렵게 채우면 약 9.75만 코인. */
 const DAILY_XP = [1,2,3,4,5];
 const DAILY_COINS = [50,100,200,500,1000];
 const TASK_XP = [2,4,6,8,10];
@@ -2639,7 +2639,7 @@ const GOAL_REWARD = {main:{xp:40,coins:25000}, sub:{xp:12,coins:6000}};
 const CREATE_REWARD = {main:{xp:4,coins:1000}, sub:{xp:2,coins:500}};
 const JOURNAL_REWARD = {xp:2,coins:500};
 const FIRST_DONE_COINS = 1000;
-const WEEKLY_BONUS = [[3,12,3000],[5,8,5000]]; // [활동한 날 수, XP, 코인]
+const WEEKLY_BONUS = []; // 주간 활동 보너스 없음(2026-11-23)
 const COINS_PER_1000_WON = 100;
 /* 하루(한국 시간) 보상 개수 한도. 넘으면 완료는 되지만 보상은 0 */
 const DAILY_CAPS = {habit:10, task:15, subDone:2, mainDone:1};
@@ -2822,10 +2822,7 @@ function processEconomy(s,before,at,me='me') {
   guideRewards(s,before,at,me);
   // 메인 퀘스트·스테이지를 삭제하면 생성 때 받은 경험치·코인을 되돌린다(같은 목표 재생성은 원래대로 추가 지급 없음).
   for(const [id,p] of Object.entries(before.projects))if(p.owner===me&&!s.projects[id])reverse(s,key('create',id),at);
-  const weeks=new Set([weekOf(koreaDate(at)),...Object.values(e.claims).filter(c=>['task','habit'].includes(c.kind)&&!c.baseline).map(c=>weekOf(c.date))]);
-  for(const week of weeks){const days=activityDays(s,week).length;
-    for(const [n,xp,coins] of WEEKLY_BONUS){const source=key('weekly',week,n);if(days>=n)claim(s,source,'weekly',{xp,coins},at);else reverse(s,source,at);}
-  }
+  /* 주간 3일·5일 활동 보너스는 없앴다(2026-11-23 사용자 결정). 이미 받은 보너스는 기록에 그대로 둔다(회수·재지급 없음). */
   milestones(s,at);
 }
 function validatePrice(cost){if(!Number.isSafeInteger(cost)||cost<1)throw new Error('가격은 1 이상의 정수로 입력해 주세요.');}
@@ -5199,8 +5196,8 @@ function viewGoal(){
     const openT = shown.filter(m => !m.done), doneT = shown.filter(m => m.done), gN = (S.gtN && S.gtN.pid === p.id) ? S.gtN.n : 10, dOpen = S.gDone === p.id;
     const trows = gv ? gmPeriod(srt, gv) : openT.slice(0, gN).map(bare).join("") + (fd && !openT.length && !doneT.length ? `<p class="empty-row">이 날짜에는 미션이 없어요.</p>` : "") + (!gv && openT.length > gN ? `<button class="morebtn more10" data-act="gtmore" data-p="${p.id}">더 보기 <em class="num">${openT.length - gN}</em></button>` : "")
       + (!gv && doneT.length ? `<button class="tfold" data-act="gdone" data-p="${p.id}" aria-expanded="${dOpen}"><span>완료 <em class="num">${doneT.length}개</em></span><span class="chev2 ${dOpen ? "open" : ""}">${I.chev}</span></button>${dOpen ? doneT.map(bare).join("") : ""}` : ""); 
-    if (!sp){ const all = linkedHabits(p.id), now = Date.now(), hs = all.filter(q => isSched(q, now)); /* 오늘 할 것만(수정·관리는 대시보드에서) */
-      if (all.length || (p.status !== "done" && !isCx(p))) h += `<section class="card tight qlist lhcard"><div class="ch"><h2>일일 퀘스트</h2><span class="side num">${hs.length}</span></div>${hs.map(lhRow).join("")}${hs.length ? "" : all.length ? `<p class="empty-row">오늘 할 일일 퀘스트가 없어요.</p>` : `<p class="empty-row">이 목표를 위해 매일 하는 일을 추가해 보세요.</p>`}
+    if (!sp){ const hs = linkedHabits(p.id);
+      if (hs.length || (p.status !== "done" && !isCx(p))) h += `<section class="card tight qlist lhcard"><div class="ch"><h2>일일 퀘스트</h2><span class="side num">${hs.length}</span></div>${hs.map(lhRow).join("")}${hs.length ? "" : `<p class="empty-row">이 목표를 위해 매일 하는 일을 추가해 보세요.</p>`}
         ${p.status !== "done" && !isCx(p) ? `<button class="morebtn add" data-act="sheet" data-k="add" data-v="daily" data-p="${p.id}">+ 일일 퀘스트 추가</button>` : ""}</section>`; }
     h += `<section class="card tight qlist"><div class="ch"><h2>미션</h2>${allT.length ? (fd ? `<button class="gmchip on" data-act="gmpick" data-p="${p.id}">${mDayLabel(fd)}</button>` : `<button class="gmchip${gv ? "" : " cur"}" data-act="gmpick" data-p="${p.id}">전체 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`) + ["week", "month"].map(v => `<button class="gmchip gmv${gv && gv.v === v ? " on" : ""}" data-act="gmv" data-p="${p.id}" data-v="${v}" aria-pressed="${!!(gv && gv.v === v)}">${v === "week" ? "주" : "월"}</button>`).join("") : ""}<span class="side num">${allT.filter(m => m.done).length}/${allT.length}</span></div>${trows}${allT.length ? "" : `<p class="empty-row">미션이 없어요.</p>`}
       ${p.status !== "done" ? `<button class="morebtn add" data-act="taskadd" data-p="${p.id}">+ 미션 추가</button>` : ""}</section>`;

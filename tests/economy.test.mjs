@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createStorage,emptySnapshot,clone,parseBackup} from '../src/storage.js';
 import {createAPI} from '../src/runtime.js';
 import {TIERS,activityReward,balances,economySummary,koreaDate,weekOf,levelStart,levelNeed,economyLevel,goalEligibility,CATALOG,migrateEconomy,GUIDE_REWARDS,DAILY_COINS as DC,TASK_COINS as TC,GOAL_REWARD as GR,CREATE_REWARD as CR,JOURNAL_REWARD as JR,FIRST_DONE_COINS as F,WEEKLY_BONUS} from '../src/economy.js';
-const W3=WEEKLY_BONUS[0][2],W5=WEEKLY_BONUS[1][2]; // 주간 3일·5일 보너스 코인
+assert.deepEqual(WEEKLY_BONUS,[],'주간 활동 보너스 없음');
 // Shop catalog is intentionally empty in the product; these fixture items exercise the purchase engine.
 const FIXTURES=[{id:'frame-leaf',type:'frame',name:'테스트 테두리',cost:30,style:'leaf'},{id:'bg-night',type:'background',name:'테스트 배경',cost:500,style:'night'},{id:'frame-level',type:'frame',name:'성장 테두리',style:'growth'}];
 const withFixtures = fn => async () => { CATALOG.splice(0, CATALOG.length, ...FIXTURES); try { await fn(); } finally { CATALOG.length = 0; } };
@@ -39,7 +39,7 @@ test('daily caps (policy 3): 15 missions and 10 daily quests pay per Korean day,
   assert.equal(h.state.economy.events.at(-1).rule,'daily_cap');
   delta(await h.api.putMine('journal',{kind:'diary',date:'2026-11-02'}),2,JR.coins);
   const q=economySummary(h.state,Date.parse('2026-11-02T03:00:00Z'));assert.equal(q.dailyXP,15*10+10*5+2);assert.equal(q.dailyCoins,15*TC[4]+10*DC[4]+JR.coins);assert.equal(q.gold,15*TC[4]+10*DC[4]+JR.coins+F);
-  assert.ok(q.dailyCoins+GR.main.coins+2*GR.sub.coins+W5>=90000,'한도를 모두 가장 어렵게 채운 날은 약 10만 코인');
+  assert.ok(q.dailyCoins+GR.main.coins+2*GR.sub.coins>=90000,'한도를 모두 가장 어렵게 채운 날은 약 10만 코인');
   delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:false}),-10,-(TC[4]+F));
   delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:true,lv:'tiny'}),10,TC[4]+F);
   delta(await h.api.putMine('epic5',{...h.state.mine.epic5,done:false}),-10,-TC[4]);
@@ -129,11 +129,11 @@ test('daily caps (policy 3): stages pay 2 and main quests 1 per Korean day; the 
   delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins);delta(await h.api.putProject('g2',{...h.state.projects.g2,status:'done'}),0,0);
   h.at('2026-11-03');delta(await h.api.putProject('s3',{...h.state.projects.s3,status:'done'}),12,GR.sub.coins);delta(await h.api.putProject('g3',{...h.state.projects.g3,status:'done'}),40,GR.main.coins);
 });
-test('weekly 3 + 5 distinct actual days automatic once, undo previous week reverses and restores',async()=>{
-  const h=setup();for(let i=0;i<5;i++){h.at(`2026-11-0${i+2}`);const r=await putTask(h,'t'+i,'tiny');delta(r,2+(i===2?12:i===4?8:0),TC[0]+(i===0?F:0)+(i===2?W3:i===4?W5:0));}
-  assert.equal(economySummary(h.state,Date.parse('2026-11-06T03:00:00Z')).weeklyDays,5);h.at('2026-11-09');delta(await h.api.putMine('t4',{...h.state.mine.t4,done:false}),-10,-(TC[0]+W5));
-  delta(await h.api.putMine('t4',{...h.state.mine.t4,done:true}),10,TC[0]+W5);
-  assert.equal(h.state.economy.events.filter(r=>r.type==='issue'&&r.kind==='weekly').length,2);
+test('no weekly activity bonus (removed 2026-11-23): 5 active days pay only the missions; an old weekly claim is kept, never reversed',async()=>{
+  const h=setup();for(let i=0;i<5;i++){h.at(`2026-11-0${i+2}`);delta(await putTask(h,'t'+i,'tiny'),2,TC[0]+(i===0?F:0));}
+  assert.equal(economySummary(h.state,Date.parse('2026-11-06T03:00:00Z')).weeklyDays,5);assert.equal(h.state.economy.events.filter(r=>r.kind==='weekly').length,0);
+  const src=JSON.stringify(['weekly','2026-10-26',3]);h.state.economy.claims[src]={xp:60,coins:30,active:true,kind:'weekly',date:'2026-10-27',week:'2026-10-26',projects:[]};
+  h.at('2026-11-09');delta(await h.api.putMine('t4',{...h.state.mine.t4,done:false}),-2,-TC[0]);assert.equal(h.state.economy.claims[src].active,true,'예전 보너스는 그대로');
 });
 test('rest is free planned, nonactivity and unrewarded; no retro rest after activity',async()=>{
   const h=setup();delta(await h.api.putMine('rest',{kind:'rest',days:{'2026-11-02':1,'2026-11-03':1}}),0,0);
@@ -272,9 +272,9 @@ test('deleting a completed mission takes back its XP and coins (incl. first bonu
   delta(await h.api.delMine('a'),-6,-(TC[2]+F));
   delta(await putTask(h,'b','easy',null,false),0,0);delta(await h.api.delMine('b'),0,0);
   await putTask(h,'c','tiny');await h.api.putMine('c',{...h.state.mine.c,done:false});delta(await h.api.delMine('c'),0,0);
-  // 3일 활동 주간 보너스(12 XP·2코인)도 기준 미달이면 회수
+  // 주간 활동 보너스는 없다: 지워도 그 미션 몫만 빠진다
   h.at('2026-11-03');await putTask(h,'d1');h.at('2026-11-04');await putTask(h,'d2');h.at('2026-11-05');await putTask(h,'d3');
-  delta(await h.api.delMine('d3'),-6-12,-TC[2]-W3);
+  delta(await h.api.delMine('d3'),-6,-TC[2]);
   assert.equal(balances(h.state).xp,6+6);
 });
 
