@@ -1928,7 +1928,7 @@ test('Q-H01: one progress rule everywhere, no basis line on cards or detail, ach
   for(const html of [list,det])assert.match(html,/80<\/b><span>점<\/span><small class="num">\/ 90점<\/small><em class="num">64%<\/em>/);
   for(const html of [list,det])assert.doesNotMatch(html,/수치 기준|미션 \d+\/\d+ 기준/,'카드·상세 모두 기준 줄이 없다');
   assert.match(det,/끝낸 스테이지<\/h3><span class="st done">🏆 [^<]*완료<\/span>/,'완료 칩은 제목 오른쪽');
-  assert.doesNotMatch(det.slice(det.indexOf('끝낸 스테이지')).split('</section>')[0],/class="msim"/,'수치가 없으면 미션 막대 없음');
+  assert.match(det,/끝낸 스테이지[\s\S]*?<em class="num">100%<\/em>/,'막대는 그대로(달성은 100%)');
 });
 test('Q-H02: main and stage number records never overwrite each other; stage gains add to the main value',async()=>{
   const base=await profileUI(),s=base.snapshot(),T=Date.now();
@@ -1975,16 +1975,17 @@ test('X-09: every report (story, reply, account) needs a reason and a confirmati
   }
 });
 
-test('Q-M04/M09/M10/M34: number checks per field, number record popup as before, locked achieve without the remaining-items line, stages in made order, metric-on sheet has no delete',async()=>{
+test('Q-M04/M09/M10/M34: number checks per field, number record popup as before, locked achieve without the remaining-items line, stages by nearest deadline, metric-on sheet has no delete',async()=>{
   const base=await profileUI(),s=base.snapshot(),T=Date.now();
   s.projects.mm={id:'mm',owner:'me',title:'단어 1000개',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'},createdAt:1};
   s.projects.a1={id:'a1',owner:'me',parentId:'mm',title:'1단계',end:'2099-12-31',status:'done',doneAt:T,createdAt:2};
   s.projects.a2={id:'a2',owner:'me',parentId:'mm',title:'2단계',end:'2099-12-31',status:'active',createdAt:3};
+  s.projects.a3={id:'a3',owner:'me',parentId:'mm',title:'급한 단계',end:'2099-01-01',status:'active',createdAt:5};
   s.projects.nm={id:'nm',owner:'me',title:'수치 없는 목표',end:'2099-12-31',status:'active',createdAt:4};
   s.mine.l1={id:'l1',kind:'mlog',projectId:'mm',logs:[{v:200,at:T-1000}]};
   const h=await profileUI(s),ov=()=>h.nodes.get('overlay').innerHTML;
   h.click('project',{p:'mm'});let app=h.nodes.get('app').innerHTML;
-  assert.ok(app.indexOf('1단계')<app.indexOf('2단계'),'Q-M10 1단계가 2단계보다 앞');
+  assert.ok(app.indexOf('급한 단계')<app.indexOf('2단계'),'마감 가까운 스테이지가 앞(나중에 만들었어도)'); assert.ok(app.indexOf('2단계')<app.indexOf('1단계'),'끝낸 스테이지는 맨 뒤'); assert.doesNotMatch(app,/data-reo="a2"/,'스테이지는 끌어서 순서 바꾸기 없음');
   assert.match(app,/class="btn gold locked" data-act="pdone" data-p="mm" aria-disabled="true"/);
   assert.doesNotMatch(app,/class="plock"/,'남은 조건 문구는 보이지 않는다');
   // 수치 기록 팝업은 예전 모양(오늘의 수치·기록하기)

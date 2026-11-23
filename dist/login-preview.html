@@ -1084,7 +1084,7 @@ body.reo-lock{touch-action:none;overscroll-behavior:none}
 
 
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);opacity:0;pointer-events:none;
-  background:#2A302D;color:#fff;border-radius:14px;padding:13px 18px;font-weight:500;font-size:15px;transition:.25s;z-index:90;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  background:#2A302D;color:#fff;border-radius:14px;padding:13px 18px;font-weight:500;font-size:15px;transition:.25s;z-index:90;max-width:min(calc(100vw - 32px),440px);width:max-content;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.45}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.mid{top:50%;bottom:auto;transform:translate(-50%,-50%) scale(.94);box-shadow:0 10px 30px rgb(0 0 0 / .25)}
 #toast.mid.show{transform:translate(-50%,-50%) scale(1)}
@@ -2315,6 +2315,8 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .shoplog .slrow .t small{font-size:12.5px;color:var(--sub)}
 .shoplog .slcost{display:inline-flex;flex-direction:row;align-items:baseline;gap:2px;padding:5px 10px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap}
 .shoplog .slcost small{font-size:11.5px;font-weight:600;color:var(--sub)}
+/* 좁은 화면 피드: 줄바꿈 허용은 본문 글만. 진행 숫자(1,760만원 / 2,000만원 72%)는 쪼개지 않고, 목표값이 길면 말줄임 */
+.feedcard .msim-t>*{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}.feedcard .msim-t small{min-width:0;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script>
 (function(){"use strict";
@@ -3143,8 +3145,9 @@ const cxGoalsOf = uid => Object.values(S.projects).filter(p => p.owner === uid &
 const isOver = p => !!p && !!p.end && p.status !== "done" && !isCx(p) && p.end < today();
 const overOf = uid => Object.values(S.projects).filter(p => p.owner === uid && isOver(p) && !(p.parentId && isCx(S.projects[p.parentId]))).sort((a,b) => a.end < b.end ? -1 : 1);
 /* Q-M10: 상세의 스테이지 줄은 완료 여부와 상관없이 만든 순서(옮긴 순서가 있으면 그 순서). 새 스테이지는 끝에 */
-const stageSeq = (a, b) => ((a.order ?? 1e9) - (b.order ?? 1e9)) || (a.createdAt||0) - (b.createdAt||0);
-const subsOf = gid => Object.values(S.projects).filter(p => p.parentId === gid && !isCx(p)).sort((a,b) => (a.status === "done") - (b.status === "done") || ((a.order ?? 1e9) - (b.order ?? 1e9)) || (a.createdAt||0) - (b.createdAt||0));
+/* 스테이지는 마감이 가까운 순(마감 없는 것은 뒤, 같으면 만든 순). 끝낸 스테이지는 맨 뒤 */
+const stageSeq = (a, b) => (a.status === "done") - (b.status === "done") || ((a.end || "9999-99-99") < (b.end || "9999-99-99") ? -1 : (a.end || "9999-99-99") > (b.end || "9999-99-99") ? 1 : 0) || (a.createdAt||0) - (b.createdAt||0);
+const subsOf = gid => Object.values(S.projects).filter(p => p.parentId === gid && !isCx(p)).sort(stageSeq);
 const famIds = p => p.parentId ? [p.id] : [p.id, ...subsOf(p.id).map(x => x.id)];
 const goalLabel = p => p ? (p.parentId ? `🔗 ${p.title}` : `🎯 ${p.title}`) : "";
 
@@ -4993,7 +4996,7 @@ function metricFor(post){
   const x = post.ref.extra || {};
   return typeof x.ms === "number" && typeof x.mt === "number" ? msim({start:x.ms, target:x.mt, unit:x.mu || ""}, post.value) : "";
 }
-function metricBox(g, withSpark = false, card = false){ if (!g) return ""; const pg = progressOf(g); if (!pg.metric) return leftNote(g); /* 수치 기록이 없으면 미션 막대는 보이지 않는다 */
+function metricBox(g, withSpark = false, card = false){ if (!g) return ""; const pg = progressOf(g);
   return msim(pg.m, pg.cur, withSpark && pg.metric ? [pg.m.start, ...valHist(g.id).map(x => x.value)] : null, {pct:pg.pct}) + leftNote(g); } /* 수치 기준 줄은 카드·상세 모두 보이지 않는다 */
 function spark(vals, w = 96, h = 40){
   if (vals.length < 2) return "";
@@ -5145,7 +5148,7 @@ function viewGoal(){
   </section>`;
   if (!sp && (subs.length || mine)){ const addable = mine && p.status !== "done" && !isCx(p), cxs = Object.values(S.projects).filter(x => x.parentId === p.id && isCx(x));
     h += `<div class="subhead"><h2>스테이지 <span class="num">${subs.filter(x => x.status === "done").length}/${subs.length}</span></h2></div>
-    <div class="plgrid hsc" data-reobox="st">${[...subs].sort(stageSeq).map(x => { const c0 = plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, ""); return mine ? c0.replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`) : c0; }).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : `<small>메인 퀘스트를 작은 관문으로 나눠 보세요</small>`}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
+    <div class="plgrid hsc">${[...subs].sort(stageSeq).map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : `<small>메인 퀘스트를 작은 관문으로 나눠 보세요</small>`}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
   if (mine){
     const ms = mineOf("mission").filter(m => m.projectId === p.id).sort((x,y) => x.done - y.done);
     const subT = sp ? [] : subs.map(x => ({x, l:mineOf("mission").filter(m => m.projectId === x.id).sort((a,b) => a.done - b.done)})).filter(o => o.l.length);
@@ -5259,7 +5262,7 @@ function viewWebDash(){
     const nav = WEB.matches && list.length > 2 ? `<button class="wd-rnav" data-act="wdgs" data-v="-1" aria-label="이전 ${nm}">${I.back}</button><button class="wd-rnav fwd" data-act="wdgs" data-v="1" aria-label="다음 ${nm}">${I.back}</button>` : "";
     return `${nav ? `<div class="wd-ovnav">${nav}</div>` : ""}
       ${(() => { const addc = `<button class="wd-addcard" data-act="sheet" data-k="add" data-v="${kind}" aria-label="${nm} 생성"><span class="wd-plus">+</span><b>${nm} 생성</b></button>`;
-        return `<div class="wd-ggrid hs">${WEB.matches ? "" : mobProfCard(uid)}${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x), tp = pr.total ? Math.round(pr.done/pr.total*100) : 0; const subs = x.parentId ? [] : subsOf(x.id); return `<div class="wdbar"><span class="num">${x.parentId ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length} · `}미션 ${pr.done}/${pr.total}</span></div>`; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
+        return `<div class="wd-ggrid hs">${WEB.matches ? "" : mobProfCard(uid)}${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x), tp = pr.total ? Math.round(pr.done/pr.total*100) : 0; const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
   const goals = `${strip(gs, "메인 퀘스트", "big")}
 `;
   let h = "";
@@ -5428,7 +5431,10 @@ function compress(file){
 let pickCb = null;
 function choosePhotos(multiple, cb){ const f = $("#fileIn"); f.multiple = multiple; f.value = ""; pickCb = cb; f.click(); }
 $("#fileIn").addEventListener("change", async e => { const files = [...e.target.files], cb = pickCb; pickCb = null; if (!files.length || !cb) return;
-  const out = []; for (const f of files){ try{ out.push(await compress(f)); }catch(err){ toast(esc(err.message)); } } if (out.length) cb(out); });
+  /* 큰 사진은 줄이는 데 시간이 걸린다: 0.3초가 넘으면 '사진 준비 중' 알림을 띄우고, 끝나면 내린다 */
+  let prep = false; const slow = setTimeout(() => { prep = true; toast(`<span class="spin" aria-hidden="true"></span>사진을 준비하는 중…`, 20000); }, 300);
+  const out = [], bad = []; for (const f of files){ try{ out.push(await compress(f)); }catch(err){ bad.push(err.message); } }
+  clearTimeout(slow); if (prep) $("#toast").classList.remove("show"); if (bad.length) toast(esc(bad[0])); if (out.length) cb(out); });
 
 /* ================= sheets ================= */
 function openSheet(c){ if (c) delete S.drafts["pp-in"]; S.compose = c; renderSheet(); }
@@ -5703,7 +5709,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       <div class="btnrow"><button class="btn sec big" data-act="nav-reset">기본 순서로</button><button class="btn big" data-act="sheet-close">완료</button></div>`); }
   if (c.type === "bknudge") return sheetWrap("기록을 백업해 두세요", "", `<div class="bknudge"><p>체험판 기록은 이 기기의 이 브라우저에만 저장돼요. 브라우저의 방문 기록을 지우거나 다른 기기에서 열면 지금까지의 기록을 볼 수 없어요.</p><p>백업 파일을 저장해 두면 설정 › 데이터에서 언제든 다시 불러올 수 있어요.</p></div>
     <div class="btnrow"><button class="btn sec big" data-act="sheet-close">나중에</button><button class="btn big" data-act="bkexp">지금 백업하기</button></div>`);
-  if (c.type === "welcome") return sheetWrap(`${esc(nameOf(S.me))}님, 퀘스트에 오신 걸 환영합니다!`, "", `<div class="welc"><p class="welc-lead">퀘스트는 목표와 습관을 퀘스트처럼 하나씩 깨 나가는 앱이에요.</p><p class="hint welc-coin">코인은 앱 안의 기록용 점수예요. 현금 가치가 없고 다른 사람에게 넘길 수 없어요.</p>
+  if (c.type === "welcome") return sheetWrap(`${esc(nameOf(S.me))}님, 퀘스트에 오신 걸 환영합니다!`, "", `<div class="welc"><p class="welc-lead">퀘스트는 목표와 습관을 퀘스트처럼 하나씩 깨 나가는 앱이에요.</p>
     <ol class="welc-steps">
       <li><b>메인 퀘스트</b><span>달성하고 싶은 큰 목표예요.<br>예) 토익 850점 받기</span></li>
       <li><b>스테이지</b><span>큰 목표를 나눈 중간 단계예요.<br>예) 파트5 문법 정복</span></li>
