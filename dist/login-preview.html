@@ -5517,10 +5517,10 @@ function planField(c, daily){
   const chip = (act, v, icon, label, val) => `<button class="chip pchip" data-act="${act}"${v ? ` data-v="${v}"` : ""} aria-pressed="${!!val}">${icon} <span>${val ? esc(val) : label}</span></button>`;
   const chips = [daily ? chip("tmset", "", "🕒", "시간", c.time ? (c.onDate ? `매일 ${tmLabel(c.time)}` : tmLabel(c.time)) : "") : "", chip("ppopen", "place", "📍", "장소", c.place || ""), daily ? chip("ppopen", "after", "↪", "앞 행동", after) : ""].join("");
   const sent = planSentence(planName(c), c.time, c.place || "", after).trim();
-  return `<div class="field plan"><span class="lab plh">${daily ? `실행 계획 · 시간 ${reqMark}` : `언제 할까요? <span class="hint">날짜 필수 · 시간은 골라도 되고 안 골라도 돼요</span>`}</span>
+  return `<div class="field plan"><span class="lab plh">${daily ? `실행 계획 · 시간 ${reqMark}` : (["taskadd","add"].includes(c.type) ? `언제 할까요? <span class="hint">날짜·시간 필수</span> ${reqMark}` : `언제 할까요? <span class="hint">날짜 필수 · 시간은 골라도 되고 안 골라도 돼요</span>`)}</span>
     ${daily ? `<div class="chips pchips">${chips}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
     ${daily && c._tw && TK(c) !== "dayT" ? ppWrap(c.onDate ? "매일 시간" : "시간 선택", "tmdone", timeWheel(c, "time")) : ""}${c._pp ? planPop(c) : ""}
-    ${daily ? fe(c, "time") : ""}<p class="planprev" id="plprev"${sent ? "" : " hidden"}>${esc(sent)}</p></div>`;
+    ${fe(c, "time")}<p class="planprev" id="plprev"${sent ? "" : " hidden"}>${esc(sent)}</p></div>`;
 }
 function readPlan(c, daily){
   const place = (c.place || "").trim();
@@ -6241,7 +6241,7 @@ document.addEventListener("click", e => {
         const ev = {kind:"event", name, date:c.due, edate:ed, time:c.allday ? "" : (c.time || "09:00"), etime:c.allday ? "" : (c.etime || addMin(c.time, 60)), dur:0, place:(($("#ev-place") || {}).value ?? c.place ?? "").trim(), note:(($("#ev-note") || {}).value ?? c.note ?? "").trim()};
         const old = c.eid && S.mine[c.eid];
         run(() => api.putMine(c.eid || uid8(), {...(old || {createdAt:Date.now()}), ...ev}), () => { delete S.drafts["ta-name"]; closeSheet(); dumpDone(c); delete S.drafts["ev-place"]; delete S.drafts["ev-note"]; toast(old ? "일정을 고쳤어요" : "일정을 추가했어요"); }); return; }
-      if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : {})})) return; const pj = c.projectId || null;
+      if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return; const pj = c.projectId || null;
       run(() => api.putMine(uid8(), {kind:"mission", name, ...readPlan(c, false), lv:c.lv||"normal", area:(c.area||[]).slice(0,2), due:c.due||"", time:c.due ? (c.time||"") : "", etime:c.due && c.time && c.etime > c.time ? c.etime : "", period:"", today:false, projectId:pj, ...(c.noteId ? {noteId:c.noteId} : {}), done:false, createdAt:Date.now()}).then(r => c.eid && S.mine[c.eid] ? api.delMine(c.eid).then(() => r) : r), () => { delete S.drafts["ta-name"]; closeSheet(); dumpDone(c); toast(c.eid ? "미션으로 바꿨어요" : "✅ 미션을 추가했어요"); if (pj) syncProgress(pj);
         markNoteSent(c.noteId); }); return; }
     case "gmenu": e.stopPropagation(); openSheet({type:"gmenu", pid}); return;
@@ -6546,7 +6546,7 @@ document.addEventListener("click", e => {
     case "hdel": { const hid = c.id; if (S.armed !== "hd"+hid){ arm("hd"+hid); renderSheet(); return; } S.armed = null; run(() => api.delMine(hid), () => { closeSheet(); toast("일일 퀘스트를 삭제했어요"); }); return; }
     case "submit-add": { const name = String(fval("ad-name")).trim(), K = c.kind, errs = {};
       if (!name) errs.name = "무엇을 할지 적어 주세요.";
-      if (K === "once" && !c.due) errs.due = "날짜를 골라 주세요.";
+      if (K === "once" && !c.due) errs.due = "날짜를 골라 주세요."; else if (K === "once" && !c.time) errs.time = "시간을 골라 주세요.";
       if (K === "daily" && !c.rpt) errs.rpt = "반복을 골라 주세요.";
       if (K === "daily" && c.rpt){ const rp0 = buildRepeat(c); if (needsDays(rp0.type) && !rp0.days.length) errs.days = "요일을 하나 이상 골라 주세요."; if (name && dupQ(name)) errs.name = DUPMSG; }
       if (K === "daily" && !c.time) errs.time = "시간을 골라 주세요.";

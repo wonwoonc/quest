@@ -262,7 +262,7 @@ test('sub-quest edit retains optional deadline and clear control',async () => {
   assert.equal(h.snapshot().projects.sub.end,'');
   assert.equal(h.snapshot().projects.sub.title,'수정한 스테이지');
 });
-test('task creation requires its own date, time optional (Q-M05), not a main-goal deadline',async () => {
+test('task creation requires its own date, time required too, not a main-goal deadline',async () => {
   const h = await profileUI();
   h.click('sheet',{k:'add',v:'once'});
   assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/시간 없이/);
@@ -278,7 +278,7 @@ test('task creation requires its own date, time optional (Q-M05), not a main-goa
   assert.equal(tasks.length,1); assert.equal(tasks[0].due,'2099-12-31');
   assert.equal(tasks[0].time,'09:00'); assert.equal(tasks[0].end,undefined);
   h.click('sheet',{k:'add',v:'once'}); h.nodes.set('ad-name',{value:'시간 없는 미션'}); h.click('submit-add'); await h.settle();
-  const t2 = Object.values(h.snapshot().mine).find(x => x.name === '시간 없는 미션'); assert.equal(t2.time,'');
+  assert.match(h.nodes.get('overlay').innerHTML,/id="fe-time">시간을 골라 주세요./); assert.equal(Object.values(h.snapshot().mine).find(x => x.name === '시간 없는 미션'),undefined);
 });
 test('legacy main goal without deadline still accepts task progress and stats updates',async () => {
   let h = await profileUI(); const snapshot = h.snapshot();
@@ -335,7 +335,7 @@ for (const projectId of [null,'main','sub']) {
     h.nodes.set('ta-name',{value:'선택기로 연결한 미션'});
     h.click('tqpick'); h.click('tqsub',{v:'main'}); h.click('tqset',{v:'sub'});
     assert.match(h.nodes.get('overlay').innerHTML,/스테이지 연결 대상/);
-    h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('submit-taskadd'); await h.settle();
+    h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
     const task = Object.values(h.snapshot().mine).find(m => m.name === '선택기로 연결한 미션');
     assert.ok(task); assert.equal(task.kind,'mission'); assert.equal(task.projectId,'sub');
   });
@@ -346,7 +346,7 @@ test('taskadd sheet orders date/time, area, quest, difficulty and saves task are
   const at = [html.indexOf('날짜'), html.indexOf('data-act="aset"'), html.indexOf('data-act="tqpick"'), html.indexOf('난이도')];
   assert.ok(at.every(i => i >= 0), String(at)); assert.deepEqual([...at].sort((a,b)=>a-b), at);
   h.nodes.set('ta-name',{value:'영역 미션'}); h.click('aset',{v:'health'});
-  h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('submit-taskadd'); await h.settle();
+  h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
   const task = Object.values(h.snapshot().mine).find(m => m.name === '영역 미션');
   assert.ok(task); assert.deepEqual(task.area,['health']);
 });
@@ -370,7 +370,7 @@ test('brain dump: lives on the plus page (not qmanage), pour lines in, list + so
   assert.match(h.nodes.get('app').innerHTML,/class="bdlist".*세탁소 들르기.*data-act="bd-sort"/s); assert.doesNotMatch(h.nodes.get('app').innerHTML,/bdgoq/);
   const wash = dumps().find(d => d.text === '세탁소 들르기'); h.click('bd-send',{id:wash.id,v:'task'});
   assert.match(h.nodes.get('overlay').innerHTML,/value="세탁소 들르기"/);
-  h.nodes.set('ta-name',{value:'세탁소 들르기'}); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('submit-taskadd'); await h.settle();
+  h.nodes.set('ta-name',{value:'세탁소 들르기'}); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
   assert.ok(Object.values(h.snapshot().mine).some(m => m.kind === 'mission' && m.name === '세탁소 들르기'));
   assert.deepEqual(dumps().map(d => d.text),['이상한 생각']);
   // 자료로 분류하면 시트 없이 메모로 담겨 자료실 '정리 전'에 보인다
@@ -395,7 +395,7 @@ test('자료실: 4 base drawers, learn note completion grants XP/coins/stat once
   assert.equal(xp(),x0,'writing the next action alone gives nothing');
   h.click('nt-edit',{id:n0.id}); assert.match(ov(),/data-act="nt-drop" data-v="mk"[^>]*>실현/); h.click('nt-drop',{v:'mk'}); assert.match(ov(),/data-act="nt-mk" data-f="next" data-v="task"><b>미션[\s\S]*data-v="daily"><b>일일 퀘스트[\s\S]*data-v="big"><b>메인 퀘스트/); h.click('nt-mk',{f:'next',v:'task'}); await h.settle();
   assert.match(ov(),/미션 추가/); assert.equal(xp(),x0,'opening mission add gives nothing');
-  h.nodes.set('ta-name',{value:'매일 아침 서비스 조사'}); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('submit-taskadd'); await h.settle();
+  h.nodes.set('ta-name',{value:'매일 아침 서비스 조사'}); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
   assert.equal(xp(),x0+10,'adding the mission completes the idea (10 XP)'); assert.equal(notes()[0].f.next,'매일 아침 서비스 조사');
   h.click('nt-edit',{id:n0.id}); h.nodes.set('nf-why',{value:'수정'}); h.click('submit-note'); await h.settle();
   assert.equal(xp(),x0+10,'editing does not re-grant');
@@ -1293,7 +1293,7 @@ test('plan: place on tasks, place + after-habit on dailies, chained next-habit p
   h.click('qcheck',{id:a.id}); await h.settle();
   assert.match(h.nodes.get('toast').innerHTML,/다음 습관: <b>영어 한 줄 읽기<\/b>/);
   h.click('taskadd'); assert.match(h.nodes.get('overlay').innerHTML,/data-v="place"/); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-v="after"/);
-  h.nodes.set('ta-name',{value:'스쿼트 5개'}); h.click('ppopen',{v:'place'}); h.nodes.set('pp-in',{value:'거실'}); h.click('ppok'); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('submit-taskadd'); await h.settle();
+  h.nodes.set('ta-name',{value:'스쿼트 5개'}); h.click('ppopen',{v:'place'}); h.nodes.set('pp-in',{value:'거실'}); h.click('ppok'); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
   const t = Object.values(h.snapshot().mine).find(x => x.name === '스쿼트 5개'); assert.equal(t.place,'거실');
 });
 test('level up opens the profile popup',async()=>{
