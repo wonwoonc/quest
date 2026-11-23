@@ -2321,9 +2321,10 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 #app > .seg.rkseg,.seg.rkseg{max-width:none;width:100%;margin:0 0 10px}
 .rkleft{font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px;white-space:nowrap}.rkleft.last{color:#B45309;background:#FFF1DC}
 .rkhd{gap:8px;padding:12px 14px;white-space:nowrap}
-.rkhd .rkn{font-size:18px;flex:none}
+.rkhd .rklb{font-size:13px;font-weight:700;color:var(--sub);flex:none}
+.rkhd .rkn{font-size:18px;flex:none;min-width:0}
 .rkhd .rknm{display:flex;flex-direction:row;align-items:baseline;gap:6px;min-width:0;flex:1;overflow:hidden}
-.rkhd .rknm b{font-size:14px;font-weight:800;color:var(--accent);flex:none}.rkhd.none .rknm b{color:var(--ink);font-weight:700}
+.rkhd .rknm b{font-size:13.5px;font-weight:700;color:var(--sub);flex:none}.rkhd.none .rknm b{color:var(--ink);font-weight:700}
 .rkhd .rknm small{font-size:12.5px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rkhd .rknm small:not(:empty)::before{content:"· "}
 .rkhd .rknm.col{flex-direction:column;align-items:flex-start;gap:2px;white-space:normal}.rkhd .rknm.col small::before{content:none}
@@ -4284,7 +4285,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const me = c.me, mi = rows.findIndex(r => r.uid === S.me), myRank = mi >= 0 ? rk[mi] : me && me.rank, myL = me ? lv(me.xp) : statsOf(S.me).L; let mine = "";
   if (me){ const higher = all ? [] : rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0, ms = levelOf(me.xp);
     mine = me.hidden ? head(`<span class="rknm col"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`, " none")
-      : me.score > 0 ? head(`<span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b class="num">${all ? `Lv ${myL}` : `+${fmt(me.score)} XP`}</b><small class="num">${all ? (ms.need ? `Lv ${myL + 1}까지 ${fmt(Math.max(0, ms.need - ms.cur))} XP` : "") : gap ? `${fmt(nxRank)}위까지 ${fmt(gap)} XP` : myRank === 1 ? "지금 1위예요" : ""}</small></span>`)
+      : me.score > 0 ? head(`<span class="rklb">내 순위</span><span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b class="num">${all ? `Lv ${myL}` : `${fmt(me.score)} XP`}</b></span>`)
       : head(`<span class="rknm"><b>아직 순위가 없어요</b></span>`, " none"); }
   else mine = note;
   let h = seg + mine;

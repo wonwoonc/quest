@@ -1890,7 +1890,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="rk-tab" data-v="week"[^>]*>주간 랭킹/);assert.match(app,/data-v="month"[^>]*>월간 랭킹/);assert.match(app,/data-v="all"[^>]*>전체 랭킹/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
   assert.match(app,/class="rkme/); assert.match(app,/214/);
   h.click('rk-tab',{v:'month'}); await new Promise(r => setTimeout(r, 160)); await h.settle();
-  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/이번 달 경험치|이번 주 경험치/); assert.doesNotMatch(app,/class="rkbar|\d+:\d+ 기준/,'날짜 줄 없이 한 줄'); assert.match(app,/class="rkleft">\d+일 남음/); assert.match(app,/class="rkpd/); assert.match(app,/388위/); assert.match(app,/\+910 XP/);
+  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/이번 달 경험치|이번 주 경험치/); assert.doesNotMatch(app,/class="rkbar|\d+:\d+ 기준/,'날짜 줄 없이 한 줄'); assert.match(app,/class="rkleft">\d+일 남음/); assert.match(app,/class="rkpd/); assert.match(app,/388위/); assert.match(app,/내 순위<\/span><span class="rkn num">388위<\/span>/); assert.match(app,/>910 XP</); assert.doesNotMatch(app,/위까지 \d/,'다음 순위 문구 없음');
   h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
   app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.doesNotMatch(app,/class=\"rkleft/,'전체 탭은 남은 일수 없음'); assert.match(app,/class="rkme/); assert.doesNotMatch(app,/class="rkhow/); assert.match(app,/<span class="rkv num"><small>Lv <\/small>\d+<\/span>/,'전체 탭 값은 레벨'); assert.doesNotMatch(app.slice(app.indexOf('rklist')),/<small> XP<\/small>/,'목록 값에 XP 없음');
   assert.match(app,/data-act="profile" data-u="demo-r5"/);

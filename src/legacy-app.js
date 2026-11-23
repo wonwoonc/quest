@@ -1279,7 +1279,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const me = c.me, mi = rows.findIndex(r => r.uid === S.me), myRank = mi >= 0 ? rk[mi] : me && me.rank, myL = me ? lv(me.xp) : statsOf(S.me).L; let mine = "";
   if (me){ const higher = all ? [] : rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0, ms = levelOf(me.xp);
     mine = me.hidden ? head(`<span class="rknm col"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`, " none")
-      : me.score > 0 ? head(`<span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b class="num">${all ? `Lv ${myL}` : `+${fmt(me.score)} XP`}</b><small class="num">${all ? (ms.need ? `Lv ${myL + 1}까지 ${fmt(Math.max(0, ms.need - ms.cur))} XP` : "") : gap ? `${fmt(nxRank)}위까지 ${fmt(gap)} XP` : myRank === 1 ? "지금 1위예요" : ""}</small></span>`)
+      : me.score > 0 ? head(`<span class="rklb">내 순위</span><span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b class="num">${all ? `Lv ${myL}` : `${fmt(me.score)} XP`}</b></span>`)
       : head(`<span class="rknm"><b>아직 순위가 없어요</b></span>`, " none"); }
   else mine = note;
   let h = seg + mine;
