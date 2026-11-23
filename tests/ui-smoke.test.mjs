@@ -1929,7 +1929,7 @@ test('Q-H05: tied scores share a rank with 공동, banner rank equals the list, 
   h.route('rank'); await new Promise(r => setTimeout(r, 20)); await h.settle();
   const app = h.nodes.get('app').innerHTML;
   assert.match(app,/rkpd p1[\s\S]*?\+[\d,]+ XP/,'podium shows XP unit');assert.match(app,/rkrow[\s\S]*?\+[\d,]+<small> XP<\/small>/,'rows show the same unit');
-  assert.match(app,/이번 주 월요일\(한국 시간\)부터 받은 XP 합계예요/);
+  assert.doesNotMatch(app,/이번 주 월요일\(한국 시간\)부터/);
 });
 test('Q-H06: journals count in 전체, show up in 전체 search, and have a row in drawer management',async()=>{
   const base=await profileUI(),s=base.snapshot();
