@@ -22,21 +22,22 @@ const difficultyMeta = () => Object.fromEntries(TIERS.map((key,i) =>
 export const DAILY_DIFFICULTY = difficultyMeta();
 export const TASK_DIFFICULTY = difficultyMeta();
 /* 보상표(정책 3, 2026-11-23 사용자 결정): 1개당 경험치를 낮추고 하루 600 XP 상한 대신 종류별 하루 개수 한도를 둔다.
-   코인은 1코인 ≈ 1,000원 가치. 일일 퀘스트는 코인 없이(주간 꾸준함 보너스로 받음), 미션은 '아주 쉬움'은 코인 없음. */
+   코인은 1,000원 ≈ 100코인. 하루 한도를 모두 가장 어렵게 채우면 약 10만 코인(주간 보너스 포함). */
 export const DAILY_XP = [1,2,3,4,5];
-export const DAILY_COINS = [0,0,0,0,0];
+export const DAILY_COINS = [50,100,200,500,1000];
 export const TASK_XP = [2,4,6,8,10];
-export const TASK_COINS = [0,1,1,2,3];
-export const GOAL_REWARD = {main:{xp:40,coins:20}, sub:{xp:12,coins:5}};
-export const CREATE_REWARD = {main:{xp:4,coins:2}, sub:{xp:2,coins:1}};
-export const JOURNAL_REWARD = {xp:2,coins:0};
-export const FIRST_DONE_COINS = 3;
-export const WEEKLY_BONUS = [[3,12,2],[5,8,3]]; // [활동한 날 수, XP, 코인]
+export const TASK_COINS = [100,300,600,1500,3000];
+export const GOAL_REWARD = {main:{xp:40,coins:25000}, sub:{xp:12,coins:6000}};
+export const CREATE_REWARD = {main:{xp:4,coins:1000}, sub:{xp:2,coins:500}};
+export const JOURNAL_REWARD = {xp:2,coins:500};
+export const FIRST_DONE_COINS = 1000;
+export const WEEKLY_BONUS = [[3,12,3000],[5,8,5000]]; // [활동한 날 수, XP, 코인]
+export const COINS_PER_1000_WON = 100;
 /* 하루(한국 시간) 보상 개수 한도. 넘으면 완료는 되지만 보상은 0 */
 export const DAILY_CAPS = {habit:10, task:15, subDone:2, mainDone:1};
 export const CAP_NAMES = {habit:'일일 퀘스트', task:'미션', subDone:'스테이지', mainDone:'메인 퀘스트'};
-/* 능력치: 영역을 고른 활동에서 받은 경험치 25마다 1 */
-export const STAT_PER_XP = 1/25;
+/* 능력치: 영역을 고른 활동에서 받은 경험치 20마다 1(Lv99 약 6만 XP에서 영역당 평균 약 600) */
+export const STAT_PER_XP = 1/20;
 // 기존 배경·테두리·칭호·카드 꾸미기 상품은 전부 제거했다.
 // 새 아이템은 {id,type,name,cost,style} 형태로 이 배열에 추가한다.
 export const CATALOG = [];
@@ -54,7 +55,11 @@ export function koreaDate(at = Date.now()) {
   return date;
 }
 export function weekOf(date) { const d = new Date(date+'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay()+6)%7); return d.toISOString().slice(0,10); }
-export function levelStart(L) { return 100*(L-1)+10*(L-1)*(L-2); }
+/* 레벨 곡선(정책 3, 2026-11-23): 레벨 L에서 L+1로 가는 데 드는 XP = 20 × L^0.88 (5 단위, 최소 20).
+   초반은 빠르게(보통 하루 약 56 XP 기준 Lv2 첫날, Lv5 3일, Lv10 2주), Lv99는 약 3년(매일 한도를 채우면 약 7개월). */
+export const levelNeed = L => Math.max(20, Math.round(20*Math.pow(L,0.88)/5)*5);
+const LEVEL_STARTS = (() => { const a=[0,0]; for(let L=1;L<=MAX_LEVEL;L++)a.push(a[a.length-1]+levelNeed(L)); return a; })();
+export function levelStart(L) { return LEVEL_STARTS[Math.max(1,Math.min(MAX_LEVEL+1,L))]; }
 export function economyLevel(xp) {
   const x = Math.max(0,Number.isFinite(xp)?xp:0);
   if(x>=levelStart(MAX_LEVEL))return {L:MAX_LEVEL,cur:0,need:0,pct:100};
@@ -151,7 +156,7 @@ function milestones(s,at){const e=s.economy;for(let L=2;L<=balances(s).L;L++){if
 /* '첫 게임' 6단계(앱 안내 카드와 같은 조건). 단계마다 평생 한 번, 난이도에 맞춘 보상. 여섯 단계를 모두 끝내면 완료 보상.
    1단계(첫 메인 퀘스트)는 만들기 보상으로, 5단계(첫 미션 완료)는 기존 첫 완료 보너스(30코인)로 지급한다.
    이 규칙이 생기기 전에 이미 해 둔 단계는 소급 지급하지 않는다. (사용자 결정 2026-11-22) */
-export const GUIDE_REWARDS={mission:{xp:2,coins:1},daily:{xp:2,coins:1},reward:{xp:2,coins:1},buy:{xp:4,coins:2},all:{xp:10,coins:5}};
+export const GUIDE_REWARDS={mission:{xp:2,coins:500},daily:{xp:2,coins:500},reward:{xp:2,coins:500},buy:{xp:4,coins:1000},all:{xp:10,coins:3000}};
 export function guideSteps(s,me='me'){const mine=Object.values(s.mine||{}),gs=Object.values(s.projects||{}).filter(p=>p&&p.owner===me&&!p.parentId),ms=mine.filter(m=>m.kind==='mission');
   return {main:gs.length>0,mission:ms.length>0,daily:mine.some(m=>m.kind==='quest'),reward:mine.some(m=>m.kind==='reward'),done:ms.some(m=>m.done),buy:Object.keys(s.economy?.purchases||{}).length>0};}
 function guideRewards(s,before,at,me){const e=s.economy;

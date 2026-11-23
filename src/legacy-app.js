@@ -461,7 +461,9 @@ function goalProgress(p){
   return {done:num(p.progress && p.progress.done), total:num(p.progress && p.progress.total)};
 }
 /* 일일 퀘스트 순서: 시간을 정한 습관을 이른 시간부터, 시간 없는 습관은 그 뒤 만든 순서. 앞 행동으로 연결한 습관은 chainSort가 앞 습관 바로 뒤에 붙인다. */
-const habitOrder = (a, b) => (a.time ? 0 : 1) - (b.time ? 0 : 1) || String(a.time || "").localeCompare(String(b.time || "")) || (a.createdAt||0) - (b.createdAt||0);
+/* 일일 퀘스트 순서: 시간 순(분으로 비교해 "9:00"·"09:00" 모두 맞게), 시간 없는 것은 뒤, 같으면 만든 순 */
+const hMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : 1e9; };
+const habitOrder = (a, b) => hMin(a.time) - hMin(b.time) || (a.createdAt||0) - (b.createdAt||0);
 const todayHabits = () => chainSort(mineOf("quest").filter(q => q.active !== false && isSched(q, Date.now())).sort(habitOrder));
 
 /* ================= render core ================= */
@@ -836,7 +838,7 @@ function areaXp(each = null){
     else if (c.kind === "task"){ const own = areasOf(S.mine[k[1]]); if (own.length) a = own; else { const pr = (c.projects || []).filter(id => S.projects[id]), cur = (S.mine[k[1]] || {}).projectId; a = areaUp(cur && S.projects[cur] ? cur : pr[0]); } }
     else if (c.kind === "mainDone" || c.kind === "subDone") a = areaUp(k[1]);
     else if (c.kind === "note" || c.kind === "study") a = ntArea(S.mine[k[1]]);
-    /* 능력치: 받은 경험치 25마다 1(정책 3). 레벨 99(약 10만 XP)에서도 영역당 평균 약 840 */
+    /* 능력치: 받은 경험치 20마다 1(정책 3). 레벨 99(약 6만 XP)에서 영역당 평균 약 600 */
     const pt = xp * STAT_PER_XP;
     a.forEach(x => { out[x] += pt / a.length; if (each) each(src, x, pt / a.length); });
   }
@@ -2144,7 +2146,8 @@ function ovLay(g, html){ if (!g || g.owner !== S.me || !S.canWrite) return html;
     if (st) in_ = `${ic}<b>스테이지 기한이 지났어요</b><small>${esc(st.title)} · ${dday(st.end)}</small>${btns(st)}`; }
   return in_ ? html.replace('class="card pgc', 'class="card pgc isover').replace(/<\/section>\s*$/, `<div class="ovlay">${in_}</div></section>`) : html; }
 /* 메인 퀘스트에 연결된(보관 안 한) 일일 퀘스트 */
-const linkedHabits = pid => mineOf("quest").filter(q => q.projectId === pid && q.active !== false).sort(habitOrder);
+/* 메인 퀘스트 화면의 일일 퀘스트: 시간 순, '앞 행동'으로 붙인 습관은 그 습관 바로 뒤(대시보드와 같은 순서) */
+const linkedHabits = pid => chainSort(mineOf("quest").filter(q => q.projectId === pid && q.active !== false).sort(habitOrder));
 /* 미션 목록을 날짜별로 묶는다(날짜 머리글 + 그날 미션) */
 function mDayLabel(d){ if (!d) return "날짜 없음"; const t = today(), D0 = pd(d), md = `${D0.getMonth()+1}/${D0.getDate()} (${WD[D0.getDay()]})`; return d === t ? "오늘" : d === addD(t, 1) ? "내일" : d < t ? `지난 날짜 · ${md}` : md; }
 function nextOn(q){ const r = qRepeat(q), t = today(); for (let i = 0; i < 120; i++){ const d = addD(t, i); if (occursOn(r, d)) return d; } return ""; }
@@ -2717,7 +2720,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     ${c.img ? `<button class="link" style="margin:-6px 0 12px" data-act="rimgdel">이미지 빼기</button>` : ""}
     <div class="field"><label class="lab" for="rw-name">보상 이름 ${reqMark}</label><input type="text" id="rw-name" maxlength="40" placeholder="예: 좋아하는 카페 디저트" value="${D("rw-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     <div class="field"><span class="lab">종류</span><div class="chips">${RTYPES.map(([k, l, d]) => `<button class="chip" data-act="rtset" data-v="${k}" aria-pressed="${(c.rt || "do") === k}">${l} <small>${d}</small></button>`).join("")}</div></div>
-    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 7" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1코인은 1,000원 정도 · 7,000원 디저트면 7코인</small></div>
+    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 700" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1,000원은 100코인 정도 · 7,000원 디저트면 700코인</small></div>
     <div class="field rwrep"><span class="t"><b>반복</b><small>${c.repeat === "once" ? "한 번 사면 끝나는 보상이에요" : "코인이 있으면 몇 번이든 살 수 있어요"}</small></span>${sw("rw-rep", c.repeat !== "once", 'aria-label="반복"')}</div>
     <button class="btn big full" data-act="submit-reward">${c.id ? "저장" : "보상 등록"}</button>
     ${c.id ? `<button class="btn sec full" style="margin-top:10px;color:var(--warn)" data-act="rdel">${S.armed === "rd"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>` : ""}`); }
@@ -3679,7 +3682,7 @@ document.addEventListener("click", e => {
       const doc = {...(old || {}), kind:"reward", name, cost, repeat:c.repeat === 'once' ? 'once' : 'repeat', rt:c.rt === "get" ? "get" : "do", img:c.img || null, createdAt:(old && old.createdAt) || Date.now()}; delete doc.id; delete doc.tier;
       run(() => api.putMine(id0, doc), () => { delete S.drafts["rw-name"]; closeSheet(); toast(c.id ? "보상을 수정했어요" : "🎁 보상을 등록했어요"); }); return; }
     case "rtset": preserveSheetDrafts(); S.drafts["rw-name"] = ($("#rw-name") || {}).value || S.drafts["rw-name"] || ""; c.cost = ($("#rw-cost") || {}).value ?? c.cost; c.rt = b.dataset.v; renderSheet(); return;
-    case "gmpick": { if ((S.gmV && S.gmV.p === pid) || (S.gmDate && S.gmDate.p === pid)){ S.gmV = null; S.gmDate = null; schedule(); return; } /* 다른 보기 중이면 먼저 전체로, 전체에서 한 번 더 누르면 날짜 선택 */ const all = (S._gmAll && S._gmAll.p === pid ? S._gmAll.list : []), cnt = {}; for (const m of all){ const d = dueOf(m) || ""; cnt[d] = (cnt[d] || 0) + 1; } openSheet({type:"gmpick", pid, cnt}); return; }
+    case "gmpick": { if (S.gmV && S.gmV.p === pid){ S.gmV = null; S.gmDate = null; schedule(); return; } /* 주·월 보기 중이면 먼저 전체로. 날짜를 고른 상태(예: 오늘)에서 누르면 달력을 다시 연다(달력의 '전체 보기'로 전체) */ const all = (S._gmAll && S._gmAll.p === pid ? S._gmAll.list : []), cnt = {}; for (const m of all){ const d = dueOf(m) || ""; cnt[d] = (cnt[d] || 0) + 1; } openSheet({type:"gmpick", pid, cnt}); return; }
     case "gmset": S.gmDate = b.dataset.v ? {p:c.pid, d:b.dataset.v} : null; S.gmV = null; closeSheet(); schedule(); return;
     case "hyear": e.stopPropagation(); openSheet({type:"hyear", id}); return;
     case "hyy": c.y = +b.dataset.v; renderSheet(); return;

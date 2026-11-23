@@ -2630,21 +2630,22 @@ const difficultyMeta = () => Object.fromEntries(TIERS.map((key,i) =>
 const DAILY_DIFFICULTY = difficultyMeta();
 const TASK_DIFFICULTY = difficultyMeta();
 /* 보상표(정책 3, 2026-11-23 사용자 결정): 1개당 경험치를 낮추고 하루 600 XP 상한 대신 종류별 하루 개수 한도를 둔다.
-   코인은 1코인 ≈ 1,000원 가치. 일일 퀘스트는 코인 없이(주간 꾸준함 보너스로 받음), 미션은 '아주 쉬움'은 코인 없음. */
+   코인은 1,000원 ≈ 100코인. 하루 한도를 모두 가장 어렵게 채우면 약 10만 코인(주간 보너스 포함). */
 const DAILY_XP = [1,2,3,4,5];
-const DAILY_COINS = [0,0,0,0,0];
+const DAILY_COINS = [50,100,200,500,1000];
 const TASK_XP = [2,4,6,8,10];
-const TASK_COINS = [0,1,1,2,3];
-const GOAL_REWARD = {main:{xp:40,coins:20}, sub:{xp:12,coins:5}};
-const CREATE_REWARD = {main:{xp:4,coins:2}, sub:{xp:2,coins:1}};
-const JOURNAL_REWARD = {xp:2,coins:0};
-const FIRST_DONE_COINS = 3;
-const WEEKLY_BONUS = [[3,12,2],[5,8,3]]; // [활동한 날 수, XP, 코인]
+const TASK_COINS = [100,300,600,1500,3000];
+const GOAL_REWARD = {main:{xp:40,coins:25000}, sub:{xp:12,coins:6000}};
+const CREATE_REWARD = {main:{xp:4,coins:1000}, sub:{xp:2,coins:500}};
+const JOURNAL_REWARD = {xp:2,coins:500};
+const FIRST_DONE_COINS = 1000;
+const WEEKLY_BONUS = [[3,12,3000],[5,8,5000]]; // [활동한 날 수, XP, 코인]
+const COINS_PER_1000_WON = 100;
 /* 하루(한국 시간) 보상 개수 한도. 넘으면 완료는 되지만 보상은 0 */
 const DAILY_CAPS = {habit:10, task:15, subDone:2, mainDone:1};
 const CAP_NAMES = {habit:'일일 퀘스트', task:'미션', subDone:'스테이지', mainDone:'메인 퀘스트'};
-/* 능력치: 영역을 고른 활동에서 받은 경험치 25마다 1 */
-const STAT_PER_XP = 1/25;
+/* 능력치: 영역을 고른 활동에서 받은 경험치 20마다 1(Lv99 약 6만 XP에서 영역당 평균 약 600) */
+const STAT_PER_XP = 1/20;
 // 기존 배경·테두리·칭호·카드 꾸미기 상품은 전부 제거했다.
 // 새 아이템은 {id,type,name,cost,style} 형태로 이 배열에 추가한다.
 const CATALOG = [];
@@ -2662,7 +2663,11 @@ function koreaDate(at = Date.now()) {
   return date;
 }
 function weekOf(date) { const d = new Date(date+'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay()+6)%7); return d.toISOString().slice(0,10); }
-function levelStart(L) { return 100*(L-1)+10*(L-1)*(L-2); }
+/* 레벨 곡선(정책 3, 2026-11-23): 레벨 L에서 L+1로 가는 데 드는 XP = 20 × L^0.88 (5 단위, 최소 20).
+   초반은 빠르게(보통 하루 약 56 XP 기준 Lv2 첫날, Lv5 3일, Lv10 2주), Lv99는 약 3년(매일 한도를 채우면 약 7개월). */
+const levelNeed = L => Math.max(20, Math.round(20*Math.pow(L,0.88)/5)*5);
+const LEVEL_STARTS = (() => { const a=[0,0]; for(let L=1;L<=MAX_LEVEL;L++)a.push(a[a.length-1]+levelNeed(L)); return a; })();
+function levelStart(L) { return LEVEL_STARTS[Math.max(1,Math.min(MAX_LEVEL+1,L))]; }
 function economyLevel(xp) {
   const x = Math.max(0,Number.isFinite(xp)?xp:0);
   if(x>=levelStart(MAX_LEVEL))return {L:MAX_LEVEL,cur:0,need:0,pct:100};
@@ -2759,7 +2764,7 @@ function milestones(s,at){const e=s.economy;for(let L=2;L<=balances(s).L;L++){if
 /* '첫 게임' 6단계(앱 안내 카드와 같은 조건). 단계마다 평생 한 번, 난이도에 맞춘 보상. 여섯 단계를 모두 끝내면 완료 보상.
    1단계(첫 메인 퀘스트)는 만들기 보상으로, 5단계(첫 미션 완료)는 기존 첫 완료 보너스(30코인)로 지급한다.
    이 규칙이 생기기 전에 이미 해 둔 단계는 소급 지급하지 않는다. (사용자 결정 2026-11-22) */
-const GUIDE_REWARDS={mission:{xp:2,coins:1},daily:{xp:2,coins:1},reward:{xp:2,coins:1},buy:{xp:4,coins:2},all:{xp:10,coins:5}};
+const GUIDE_REWARDS={mission:{xp:2,coins:500},daily:{xp:2,coins:500},reward:{xp:2,coins:500},buy:{xp:4,coins:1000},all:{xp:10,coins:3000}};
 function guideSteps(s,me='me'){const mine=Object.values(s.mine||{}),gs=Object.values(s.projects||{}).filter(p=>p&&p.owner===me&&!p.parentId),ms=mine.filter(m=>m.kind==='mission');
   return {main:gs.length>0,mission:ms.length>0,daily:mine.some(m=>m.kind==='quest'),reward:mine.some(m=>m.kind==='reward'),done:ms.some(m=>m.done),buy:Object.keys(s.economy?.purchases||{}).length>0};}
 function guideRewards(s,before,at,me){const e=s.economy;
@@ -2843,7 +2848,7 @@ function activityRewardPreview(s,kind,lv,at=Date.now()) {
   return {base,xp,coins,rested,clipped:false};
 }
 
-Object.assign(__exports,{ENGINE_VERSION,POLICY_VERSION,MAX_LEVEL,TIERS,LABELS,DIFFICULTY_NAMES,DIFFICULTY_DESCRIPTIONS,difficultyIcon,DAILY_DIFFICULTY,TASK_DIFFICULTY,DAILY_XP,DAILY_COINS,TASK_XP,TASK_COINS,GOAL_REWARD,CREATE_REWARD,JOURNAL_REWARD,FIRST_DONE_COINS,WEEKLY_BONUS,DAILY_CAPS,CAP_NAMES,STAT_PER_XP,CATALOG,koreaDate,weekOf,levelStart,economyLevel,tierKey,activityReward,balances,legacyBalance,migrateEconomy,capCount,activityDays,goalEligibility,GUIDE_REWARDS,guideSteps,processEconomy,validatePrice,redeemPersonal,purchaseStyle,purchaseAction,equipStyle,chooseMilestone,economySummary,activityRewardPreview});
+Object.assign(__exports,{ENGINE_VERSION,POLICY_VERSION,MAX_LEVEL,TIERS,LABELS,DIFFICULTY_NAMES,DIFFICULTY_DESCRIPTIONS,difficultyIcon,DAILY_DIFFICULTY,TASK_DIFFICULTY,DAILY_XP,DAILY_COINS,TASK_XP,TASK_COINS,GOAL_REWARD,CREATE_REWARD,JOURNAL_REWARD,FIRST_DONE_COINS,WEEKLY_BONUS,COINS_PER_1000_WON,DAILY_CAPS,CAP_NAMES,STAT_PER_XP,CATALOG,koreaDate,weekOf,levelNeed,levelStart,economyLevel,tierKey,activityReward,balances,legacyBalance,migrateEconomy,capCount,activityDays,goalEligibility,GUIDE_REWARDS,guideSteps,processEconomy,validatePrice,redeemPersonal,purchaseStyle,purchaseAction,equipStyle,chooseMilestone,economySummary,activityRewardPreview});
 },
 "notes.js":function(__require,__exports){
 "use strict";
@@ -2971,7 +2976,7 @@ function noteComplete(s, n) {
   if (cat === 'learn') return f.status === '완료';
   return d.f.length > 0 && d.f.every(x => has(f[x.k]));
 }
-function noteReward(s, n) { const {cat} = noteNorm(s, n), pt = noteDrawer(s, cat)?.pt || 0; return {pt, xp:pt * 2, coins:0}; } /* 정책 3: 자료 완성은 경험치만(코인 없음) */
+function noteReward(s, n) { const {cat} = noteNorm(s, n), pt = noteDrawer(s, cat)?.pt || 0; return {pt, xp:pt * 2, coins:pt * 200}; } /* 정책 3: 자료 완성 XP 2·코인 200(점수당) */
 const STUDY_LIMITS = [25, 50, 90];
 
 Object.assign(__exports,{NOTE_POOL,BASE_DRAWERS,NOTE_TPLS,userTpls,noteTpls,noteTpl,noteTplFields,noteDrawers,noteDrawer,noteNorm,noteComplete,noteReward,STUDY_LIMITS});
@@ -3441,7 +3446,9 @@ function goalProgress(p){
   return {done:num(p.progress && p.progress.done), total:num(p.progress && p.progress.total)};
 }
 /* 일일 퀘스트 순서: 시간을 정한 습관을 이른 시간부터, 시간 없는 습관은 그 뒤 만든 순서. 앞 행동으로 연결한 습관은 chainSort가 앞 습관 바로 뒤에 붙인다. */
-const habitOrder = (a, b) => (a.time ? 0 : 1) - (b.time ? 0 : 1) || String(a.time || "").localeCompare(String(b.time || "")) || (a.createdAt||0) - (b.createdAt||0);
+/* 일일 퀘스트 순서: 시간 순(분으로 비교해 "9:00"·"09:00" 모두 맞게), 시간 없는 것은 뒤, 같으면 만든 순 */
+const hMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : 1e9; };
+const habitOrder = (a, b) => hMin(a.time) - hMin(b.time) || (a.createdAt||0) - (b.createdAt||0);
 const todayHabits = () => chainSort(mineOf("quest").filter(q => q.active !== false && isSched(q, Date.now())).sort(habitOrder));
 
 /* ================= render core ================= */
@@ -3816,7 +3823,7 @@ function areaXp(each = null){
     else if (c.kind === "task"){ const own = areasOf(S.mine[k[1]]); if (own.length) a = own; else { const pr = (c.projects || []).filter(id => S.projects[id]), cur = (S.mine[k[1]] || {}).projectId; a = areaUp(cur && S.projects[cur] ? cur : pr[0]); } }
     else if (c.kind === "mainDone" || c.kind === "subDone") a = areaUp(k[1]);
     else if (c.kind === "note" || c.kind === "study") a = ntArea(S.mine[k[1]]);
-    /* 능력치: 받은 경험치 25마다 1(정책 3). 레벨 99(약 10만 XP)에서도 영역당 평균 약 840 */
+    /* 능력치: 받은 경험치 20마다 1(정책 3). 레벨 99(약 6만 XP)에서 영역당 평균 약 600 */
     const pt = xp * STAT_PER_XP;
     a.forEach(x => { out[x] += pt / a.length; if (each) each(src, x, pt / a.length); });
   }
@@ -5124,7 +5131,8 @@ function ovLay(g, html){ if (!g || g.owner !== S.me || !S.canWrite) return html;
     if (st) in_ = `${ic}<b>스테이지 기한이 지났어요</b><small>${esc(st.title)} · ${dday(st.end)}</small>${btns(st)}`; }
   return in_ ? html.replace('class="card pgc', 'class="card pgc isover').replace(/<\/section>\s*$/, `<div class="ovlay">${in_}</div></section>`) : html; }
 /* 메인 퀘스트에 연결된(보관 안 한) 일일 퀘스트 */
-const linkedHabits = pid => mineOf("quest").filter(q => q.projectId === pid && q.active !== false).sort(habitOrder);
+/* 메인 퀘스트 화면의 일일 퀘스트: 시간 순, '앞 행동'으로 붙인 습관은 그 습관 바로 뒤(대시보드와 같은 순서) */
+const linkedHabits = pid => chainSort(mineOf("quest").filter(q => q.projectId === pid && q.active !== false).sort(habitOrder));
 /* 미션 목록을 날짜별로 묶는다(날짜 머리글 + 그날 미션) */
 function mDayLabel(d){ if (!d) return "날짜 없음"; const t = today(), D0 = pd(d), md = `${D0.getMonth()+1}/${D0.getDate()} (${WD[D0.getDay()]})`; return d === t ? "오늘" : d === addD(t, 1) ? "내일" : d < t ? `지난 날짜 · ${md}` : md; }
 function nextOn(q){ const r = qRepeat(q), t = today(); for (let i = 0; i < 120; i++){ const d = addD(t, i); if (occursOn(r, d)) return d; } return ""; }
@@ -5697,7 +5705,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     ${c.img ? `<button class="link" style="margin:-6px 0 12px" data-act="rimgdel">이미지 빼기</button>` : ""}
     <div class="field"><label class="lab" for="rw-name">보상 이름 ${reqMark}</label><input type="text" id="rw-name" maxlength="40" placeholder="예: 좋아하는 카페 디저트" value="${D("rw-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     <div class="field"><span class="lab">종류</span><div class="chips">${RTYPES.map(([k, l, d]) => `<button class="chip" data-act="rtset" data-v="${k}" aria-pressed="${(c.rt || "do") === k}">${l} <small>${d}</small></button>`).join("")}</div></div>
-    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 7" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1코인은 1,000원 정도 · 7,000원 디저트면 7코인</small></div>
+    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 700" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1,000원은 100코인 정도 · 7,000원 디저트면 700코인</small></div>
     <div class="field rwrep"><span class="t"><b>반복</b><small>${c.repeat === "once" ? "한 번 사면 끝나는 보상이에요" : "코인이 있으면 몇 번이든 살 수 있어요"}</small></span>${sw("rw-rep", c.repeat !== "once", 'aria-label="반복"')}</div>
     <button class="btn big full" data-act="submit-reward">${c.id ? "저장" : "보상 등록"}</button>
     ${c.id ? `<button class="btn sec full" style="margin-top:10px;color:var(--warn)" data-act="rdel">${S.armed === "rd"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>` : ""}`); }
@@ -6659,7 +6667,7 @@ document.addEventListener("click", e => {
       const doc = {...(old || {}), kind:"reward", name, cost, repeat:c.repeat === 'once' ? 'once' : 'repeat', rt:c.rt === "get" ? "get" : "do", img:c.img || null, createdAt:(old && old.createdAt) || Date.now()}; delete doc.id; delete doc.tier;
       run(() => api.putMine(id0, doc), () => { delete S.drafts["rw-name"]; closeSheet(); toast(c.id ? "보상을 수정했어요" : "🎁 보상을 등록했어요"); }); return; }
     case "rtset": preserveSheetDrafts(); S.drafts["rw-name"] = ($("#rw-name") || {}).value || S.drafts["rw-name"] || ""; c.cost = ($("#rw-cost") || {}).value ?? c.cost; c.rt = b.dataset.v; renderSheet(); return;
-    case "gmpick": { if ((S.gmV && S.gmV.p === pid) || (S.gmDate && S.gmDate.p === pid)){ S.gmV = null; S.gmDate = null; schedule(); return; } /* 다른 보기 중이면 먼저 전체로, 전체에서 한 번 더 누르면 날짜 선택 */ const all = (S._gmAll && S._gmAll.p === pid ? S._gmAll.list : []), cnt = {}; for (const m of all){ const d = dueOf(m) || ""; cnt[d] = (cnt[d] || 0) + 1; } openSheet({type:"gmpick", pid, cnt}); return; }
+    case "gmpick": { if (S.gmV && S.gmV.p === pid){ S.gmV = null; S.gmDate = null; schedule(); return; } /* 주·월 보기 중이면 먼저 전체로. 날짜를 고른 상태(예: 오늘)에서 누르면 달력을 다시 연다(달력의 '전체 보기'로 전체) */ const all = (S._gmAll && S._gmAll.p === pid ? S._gmAll.list : []), cnt = {}; for (const m of all){ const d = dueOf(m) || ""; cnt[d] = (cnt[d] || 0) + 1; } openSheet({type:"gmpick", pid, cnt}); return; }
     case "gmset": S.gmDate = b.dataset.v ? {p:c.pid, d:b.dataset.v} : null; S.gmV = null; closeSheet(); schedule(); return;
     case "hyear": e.stopPropagation(); openSheet({type:"hyear", id}); return;
     case "hyy": c.y = +b.dataset.v; renderSheet(); return;
@@ -7158,7 +7166,7 @@ const S = emptySnapshot();
     m3:{kind:"mission", name:"단어장 1회독", today:false, projectId:"pme", done:true, doneAt:N-2*DAY, createdAt:N-9*DAY},
     m4:{kind:"mission", name:"파트5 오답노트 정리", today:false, projectId:"pme5", done:false, createdAt:N-3*DAY},
     m5:{kind:"mission", lv:"easy", name:"치과 예약하기", today:false, projectId:null, done:false, createdAt:N-2*DAY},
-    r1:{kind:"reward", name:"좋아하는 카페 디저트", cost:7}, r2:{kind:"reward", name:"게임 1시간", cost:5}, r3:{kind:"reward", name:"주말 외식", cost:40}
+    r1:{kind:"reward", name:"좋아하는 카페 디저트", cost:700}, r2:{kind:"reward", name:"게임 1시간", cost:500}, r3:{kind:"reward", name:"주말 외식", cost:4000}
   };
   for (let i = 1; i <= 5; i++){ const k = dk(N - i*DAY); mine["d-"+k] = {kind:"diary", date:k, cond:60+i*5, emo:["평온","기쁨","피곤","설렘","평온"][i-1], text:["점심에 회사 근처를 한 바퀴 걸었다. 바람이 시원해서 머리가 맑아졌다.","모의고사 점수가 처음으로 700을 넘었다!\n파트5 오답노트를 꾸준히 한 덕분인 것 같다. 이번 주는 파트7 시간 관리를 연습해 봐야지.","야근 때문에 운동을 못 했다. 그래도 물 2리터는 지켰다.","",""][i-1], at:N - i*DAY}; }
   for (const [k,v] of Object.entries(mine)) S.mine[k] = {id:k, ...v};

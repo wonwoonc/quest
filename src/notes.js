@@ -122,5 +122,5 @@ export function noteComplete(s, n) {
   if (cat === 'learn') return f.status === '완료';
   return d.f.length > 0 && d.f.every(x => has(f[x.k]));
 }
-export function noteReward(s, n) { const {cat} = noteNorm(s, n), pt = noteDrawer(s, cat)?.pt || 0; return {pt, xp:pt * 2, coins:0}; } /* 정책 3: 자료 완성은 경험치만(코인 없음) */
+export function noteReward(s, n) { const {cat} = noteNorm(s, n), pt = noteDrawer(s, cat)?.pt || 0; return {pt, xp:pt * 2, coins:pt * 200}; } /* 정책 3: 자료 완성 XP 2·코인 200(점수당) */
 export const STUDY_LIMITS = [25, 50, 90];
