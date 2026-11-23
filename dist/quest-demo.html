@@ -4170,7 +4170,7 @@ function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[ta
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
   const asOf = c && c.at ? new Date(c.at).toTimeString().slice(0,5) : "";
   const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : "레벨 순 · 상위 100명"}</span><span>${tab === "week" ? (ws.left ? ws.left + "일 남음" : "오늘 마감") : ""}${asOf ? ` · ${asOf} 기준` : ""}</span></p>
-    ${tab === "week" ? "" : `<p class="rkhow">레벨이 높은 순이에요. 같은 레벨이면 랭킹 XP(하루 600 XP까지만 셈)가 많은 사람이 위예요. 비공개 계정은 나오지 않아요.</p>`}`;
+    `;
   if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
   if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
   /* Q-H05: 배너·시상대·목록이 같은 결과를 쓴다. 동점은 같은 순위(1, 1, 3…) + 공동. 단위는 모두 XP. 레벨은 서버 누적 XP로. */

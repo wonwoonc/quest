@@ -1866,7 +1866,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="rk-tab"[^>]*>이번 주|이번 주/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
   assert.match(app,/class="rkme/); assert.match(app,/214/);
   h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
-  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/레벨 순 · 상위 100명/); assert.match(app,/class="rkme/); assert.match(app,/레벨이 높은 순이에요/); assert.match(app,/<span class="rkv num"><small>Lv <\/small>\d+<\/span>/,'전체 탭 값은 레벨'); assert.doesNotMatch(app.slice(app.indexOf('rklist')),/<small> XP<\/small>/,'목록 값에 XP 없음');
+  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/레벨 순 · 상위 100명/); assert.match(app,/class="rkme/); assert.doesNotMatch(app,/class="rkhow/); assert.match(app,/<span class="rkv num"><small>Lv <\/small>\d+<\/span>/,'전체 탭 값은 레벨'); assert.doesNotMatch(app.slice(app.indexOf('rklist')),/<small> XP<\/small>/,'목록 값에 XP 없음');
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
 });
 test('trial edition hides ranking',async () => {
