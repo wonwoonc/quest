@@ -1155,15 +1155,16 @@ test('missed daily quests: past days show a gray X with strike in day view, neve
   assert.doesNotMatch(html,new RegExp(`data-id="qx" data-d="${Y}"`),'월 보기에는 X를 넣지 않는다');
 });
 
-test('오늘은 못 함: hedit button marks X today, breaks the streak, gives no reward; tapping the X cancels it',async()=>{
+test('오늘은 못 함: long-pressing the checkbox marks X today, breaks the streak, gives no reward; tapping the X cancels it',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), Y = kd(Date.now()-DAYMS), Y2 = kd(Date.now()-2*DAYMS), old = Date.now()-30*DAYMS;
   saved.mine.qs = {id:'qs',kind:'quest',name:'스킵 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:1,[Y2]:1},createdAt:old};
   const h = await profileUI(saved); h.route('today'); await h.settle();
   const ev0 = h.snapshot().economy.events.length;
   assert.match(h.nodes.get('app').innerHTML,/data-hlp="qs"[\s\S]*?🔥 2/,'연속 2일');
-  h.click('hedit',{id:'qs',d:T}); assert.match(h.nodes.get('overlay').innerHTML,/data-act="hskip" data-id="qs">오늘은 못 함</);
-  h.click('hskip',{id:'qs'}); await h.settle();
+  h.click('hedit',{id:'qs',d:T}); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/오늘은 못 함/,'수정 창에는 못 함 버튼 없음'); h.click('sheet-close'); await h.settle();
+  assert.match(h.nodes.get('app').innerHTML,/<button data-hlp="qs" class="check hbck/,'체크 칸을 길게 누르는 대상');
+  h.click('hskip',{id:'qs'}); await h.settle(); /* 길게 누르기와 같은 동작 */
   assert.ok(h.snapshot().mine.qs.skip[T]); assert.ok(!(h.snapshot().mine.qs.done||{})[T]);
   h.click('sheet-close'); await h.settle(); let app = h.nodes.get('app').innerHTML;
   assert.match(app,/class="row qrow hbq miss"[^>]*data-id="qs"[\s\S]*?class="check hbck  miss" data-act="qcheck" data-id="qs"[\s\S]*?<b class="done">스킵 테스트<\/b>[\s\S]*?🔥 0/,'X·취소선·연속 0');
@@ -1937,7 +1938,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
   h.click('profile',{u:'demo-r5'}); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
   app = h.nodes.get('app').innerHTML;
-  assert.match(app,/class="barmeta[\s\S]*?<div class="pfrk"><button class="rkc t10" data-act="rk-go" data-v="week"><svg[\s\S]*?주간 6위<\/button><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위/,'경험치 줄 아래 순위 칩(4~10위 등급)');
+  assert.match(app,/<div class="stage"><div class="pfrk rkov"><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위<\/button><\/div>/,'캐릭터 왼쪽 위에 높은 순위 칩 하나(같으면 랭킹)'); assert.equal((app.match(/class="pfrk/g)||[]).length, 1);
   assert.match(app,/<span>달성 퀘스트 <b class="num">3<\/b><\/span>[\s\S]*?class="pdz"><div class="pdc"><b>1년에 책 50권 읽기<\/b>/,'가로 카드'); assert.doesNotMatch(app,/공개한 달성 퀘스트/);
   h.click('pd-scroll',{v:'1'});
   h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();

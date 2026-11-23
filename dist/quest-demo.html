@@ -2388,6 +2388,13 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* 순위 칩: 대시보드 내 카드 · 커뮤니티 글 작성자 옆(높은 것 하나) */
 .wdp .pfrk{margin-top:6px}
 .ph .pfrk{display:inline-flex;margin:0 0 0 2px;vertical-align:middle;flex:none}.ph .pfrk .rkc{font-size:11px;padding:1px 7px 1px 6px}.ph .pfrk .rkc svg{width:11px;height:11px}.ph .pfrk .rkc.tn{padding-left:7px}
+
+/* 순위 칩: 캐릭터 왼쪽 위에 겹쳐 하나만(프로필 · 대시보드 · 커뮤니티) */
+.stage,.wdp-cv,.feedcard .rail{position:relative}
+.pfrk.rkov{position:absolute;top:8px;left:8px;z-index:2;margin:0;display:flex;pointer-events:auto}
+.pfrk.rkov .rkc{font-size:11px;padding:2px 7px 2px 6px;box-shadow:0 1px 3px rgba(0,0,0,.14)}.pfrk.rkov .rkc svg{width:11px;height:11px}
+.pfrk.rkov .rkc.tn{background:var(--card);color:var(--sub);padding-left:7px}
+.feedcard .rail .pfrk.rkov{top:3px;left:3px}.feedcard .rail .pfrk.rkov .rkc{font-size:10px;padding:1px 5px 1px 4px;gap:2px}.feedcard .rail .pfrk.rkov .rkc svg{width:10px;height:10px}
 </style>
 <script>
 (function(){"use strict";
@@ -4359,9 +4366,9 @@ function rkTop(tab, uid){ const c = S.rk[tab]; if (!c || !c.rows) return null; l
   if (!m){ const lv = x => levelOf(x).L, all = tab === "all", rows = all ? [...c.rows].sort((a, b) => lv(b.xp) - lv(a.xp) || b.score - a.score) : c.rows, key = r => all ? lv(r.xp) + ":" + r.score : r.score; m = new Map(); let prev = null, rk = 0;
     rows.forEach((r, i) => { const k = key(r); if (k !== prev){ rk = i + 1; prev = k; } m.set(r.uid, rk); }); RK_MAPS.set(c, m); }
   const r = m.get(uid); return r && r <= 100 ? r : null; }
-function rkBest(uid, tag = "div"){ if (!ranking || TRIAL) return ""; rkLoad("week"); rkLoad("all");
+function rkBest(uid, tag = "div", ov = false){ if (!ranking || TRIAL) return ""; rkLoad("week"); rkLoad("all");
   const w = rkTop("week", uid), a = rkTop("all", uid); if (!w && !a) return "";
-  return `<${tag} class="pfrk">${a && (!w || a <= w) ? rkChip("all", a) : rkChip("week", w)}</${tag}>`; }
+  return `<${tag} class="pfrk${ov ? " rkov" : ""}">${a && (!w || a <= w) ? rkChip("all", a) : rkChip("week", w)}</${tag}>`; }
 const RK_CROWN = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`;
 const RK_MEDAL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="3.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/></svg>`;
 const RK_RIBBON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.5L6 22l3.2-1.6L11 23l1-8.5zM15.5 13.5L18 22l-3.2-1.6L13 23l-1-8.5z" fill="currentColor" opacity=".6"/><circle cx="12" cy="9" r="7" fill="currentColor"/><circle cx="12" cy="9" r="4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/></svg>`;
@@ -5150,9 +5157,9 @@ function spark(vals, w = 96, h = 40){
 function postRow(p, o = {}){
   const a = p.author, s = statsOf(a), lk = liked(p), n0 = likeN(p), n = p.hideLikes && a !== S.me ? 0 : n0, reps = repliesOf(p.id), imgs = p.imgs || 0;
   return `<div class="tp ${o.focus?"focus":""}">
-    <div class="rail">${av(a, 40)}${o.line ? '<span class="ln"></span>' : ""}</div>
+    <div class="rail">${rkBest(a, "div", true)}${av(a, 40)}${o.line ? '<span class="ln"></span>' : ""}</div>
     <div class="body">
-      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span>${rkBest(a, "span")}<time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>
+      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span><time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>
         ${hasProfile() && S.canWrite ? `<button class="pmenu" data-act="pmenu" data-p="${p.id}" aria-label="게시물 메뉴">${I.menu}</button>` : ""}</div>
       ${p.modHidden && a === S.me ? `<p class="modnote">운영자가 숨긴 스토리예요. 지금은 나에게만 보여요.</p>` : ""}${refHtml(p) || (o.noFree ? "" : `<div class="ref noq hasm"><span class="ri">💬</span><span class="rt"><b>자유 스토리</b><small>연결된 퀘스트 없음</small></span>${EMPTY_MSIM}</div>`)}
 
@@ -5372,23 +5379,23 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
   /* Q-M23: 비공개 계정은 내 프로필·남의 프로필 모두에 잠금 표시 */
   return charCard(uid, `${p.private ? `<p class="privchip">${LOCK}비공개 계정</p>` : ""}${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
     <div class="counts ccl"><button data-act="dstory" data-u="${esc(uid)}"><b class="num">${posts.length}</b><span>스토리</span></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><b class="num">${followers}</b><span>팔로워</span></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><b class="num">${following}</b><span>팔로잉</span></button></div>
-${dots}`, side, rkChips(uid));
+${dots}`, side).replace('<div class="stage">', `<div class="stage">${rkBest(uid, "div", true)}`);
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
 function mobProfCard(uid){ const s = statsOf(uid), c = colorOf(uid);
   return `<section class="card wdp wdp-m" style="--pc:${c};background:color-mix(in srgb,${c} 11%,var(--card))"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""} style="background:linear-gradient(160deg,color-mix(in srgb,${c} 22%,var(--card)),color-mix(in srgb,${c} 55%,var(--card)))"><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span></div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
-    <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `${fmt(s.cur)}/${fmt(s.need)}`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>${rkBest(uid)}</section>`; }
+    <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `${fmt(s.cur)}/${fmt(s.need)}`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div></section>`.replace(/(<div class="wdp-cv"[^>]*>)/, `$1${rkBest(uid, "div", true)}`); }
 function webProfCard(uid){
   const s = statsOf(uid), p = prof(uid), c = colorOf(uid), posts = feedSorted().filter(x => x.author === uid).length;
   const followers = Object.values(S.follows).filter(f => f.to === uid).length, following = Object.values(S.follows).filter(f => f.from === uid).length;
   return `<section class="card wdp" style="--pc:${c};background:color-mix(in srgb,${c} 11%,var(--card))"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""} style="background:linear-gradient(160deg,color-mix(in srgb,${c} 22%,var(--card)),color-mix(in srgb,${c} 55%,var(--card)))"><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span>${uid === S.me && S.canWrite ? `<button class="editp" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
-    <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>${rkBest(uid)}
+    <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>
     ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
-    <div class="counts ccl"><button data-act="dstory"><b class="num">${posts}</b><span>스토리</span></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><b class="num">${followers}</b><span>팔로워</span></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><b class="num">${following}</b><span>팔로잉</span></button></div></section>`;
+    <div class="counts ccl"><button data-act="dstory"><b class="num">${posts}</b><span>스토리</span></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><b class="num">${followers}</b><span>팔로워</span></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><b class="num">${following}</b><span>팔로잉</span></button></div></section>`.replace(/(<div class="wdp-cv"[^>]*>)/, `$1${rkBest(uid, "div", true)}`);
 }
 // 모바일 대시보드: 일일 / 미션 / 저널 칩으로 한 칸씩 보여 준다. 기본은 미션(앱을 다시 열면 미션으로 돌아감). PC는 CSS로 칩을 숨기고 전부 보여 준다.
 function dashChips(){ const k = today(), pane = S.dashPane || "mission";
@@ -5803,7 +5810,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     ${difficultySelector(c,'quest','hlv')}
     ${areaField(c)}
     <button class="btn big full" data-act="submit-hedit" ${S.busy?"disabled":""}>저장</button>
-    <div class="btnrow">${dn ? `<button class="btn soft" data-act="shareq" data-id="${q.id}">공유</button>` : ""}${!dn && q.active !== false && habitsOn(today()).some(x => x.id === q.id) ? `<button class="btn sec" data-act="hskip" data-id="${q.id}">${hbSkipped(q, today()) ? "못 함 취소" : "오늘은 못 함"}</button>` : ""}<button class="btn sec" data-act="htoggle">${q.active === false ? "보관 해제" : "보관"}</button><button class="btn sec" style="color:var(--warn)" data-act="hdel">${S.armed === "hd"+c.id ? "정말 삭제" : "삭제"}</button></div>`); }
+    <div class="btnrow">${dn ? `<button class="btn soft" data-act="shareq" data-id="${q.id}">공유</button>` : ""}<button class="btn sec" data-act="htoggle">${q.active === false ? "보관 해제" : "보관"}</button><button class="btn sec" style="color:var(--warn)" data-act="hdel">${S.armed === "hd"+c.id ? "정말 삭제" : "삭제"}</button></div>`); }
   if (c.type === "post") return postSheet(quick);
   if (c.type === "reward"){
     return sheetWrap(c.id ? "보상 수정" : "보상 추가", "", `
@@ -5840,9 +5847,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     return sheetWrap(mine ? "내 스토리" : esc(nameOf(a)) + "님의 스토리", "", `<div class="sheetlist mlist">${mine
       ? item("editpost", "수정", "글과 수치 기록을 고쳐요") + item("ptoggle-reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기", p.noReply ? "지금은 답글을 받을 수 없어요" : "") + item("ptoggle-likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기", p.hideLikes ? "다른 사람에게 공감 수가 안 보여요" : "") + item("delpost", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)
       : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "커뮤니티에서 다시 보이지 않아요") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "이 사람의 스토리와 답글이 모두 안 보여요", true) + (TRIAL ? "" : item("preport", "신고", "부적절한 스토리를 운영자에게 알려요", true))}</div>`); }
-  if (c.type === "hmenu"){ const q = S.mine[c.id]; if (!q){ closeSheet(); return; } const k = today(), dn = !!(q.done || {})[k], sk = hbSkipped(q, k);
-    return sheetWrap(esc(q.name), "", `<div class="sheetlist mlist">${dn ? "" : sk ? `<button class="row mitem" data-act="hskip" data-id="${esc(q.id)}"><span class="t"><b>못 함 취소</b><small>오늘 다시 할 수 있어요</small></span></button>`
-      : `<button class="row mitem" data-act="hm-done"><span class="t"><b>완료</b><small>오늘 해냈어요</small></span></button><button class="row mitem" data-act="hskip" data-id="${esc(q.id)}"><span class="t"><b>오늘은 못 함</b><small>X로 표시되고 연속 기록이 끊겨요</small></span></button>`}<button class="row mitem" data-act="hedit" data-id="${esc(q.id)}" data-d="${k}"><span class="t"><b>수정</b><small>이름·반복·시간을 바꿔요</small></span></button></div>`); }
   if (c.type === "rmenu"){ const r = S.replies[c.rid]; if (!r){ closeSheet(); return; } const a = r.author;
     if (a === S.me) return sheetWrap("내 답글", "", `<div class="sheetlist mlist"><button class="row mitem" data-act="reditreply" data-c="${esc(r.id)}"><span class="t"><b>수정</b><small>답글 내용을 고쳐요</small></span></button><button class="row mitem warn" data-act="rdelreply" data-c="${esc(r.id)}"><span class="t"><b>${S.armed === "rx"+r.id ? "한 번 더 누르면 삭제돼요" : "삭제"}</b><small>삭제한 답글은 되돌릴 수 없어요</small></span></button></div>`);
     return sheetWrap(esc(nameOf(a)) + "님의 답글", "", `<div class="sheetlist mlist"><button class="row mitem warn" data-act="rreport" data-c="${esc(r.id)}"><span class="t"><b>신고</b><small>부적절한 답글을 운영자에게 알려요</small></span></button>
@@ -6211,11 +6215,11 @@ let tapT = null, tapKey = null;
 })();
 /* 일일 퀘스트 '오늘은 못 함': 오늘 것만 기록(지난날은 저절로 X). 보상 없음, 연속 기록은 끊긴다 */
 function setSkip(q, on){ const k = today(), cur = S.mine[q.id]; if (!cur) return;
-  run(() => api.putMine(q.id, {...cur, skip:on ? {[k]:Date.now()} : {}}), () => { if (S.compose && S.compose.type === "hmenu") closeSheet(); else if (S.compose) renderSheet(); toast(on ? "오늘은 못 한 걸로 표시했어요 · 연속 기록이 끊겨요" : "못 함을 취소했어요"); }); }
-/* 오늘 일일 퀘스트의 체크 칸을 길게 누르면 완료 · 오늘은 못 함 · 수정 메뉴(줄 전체가 아니라 체크 칸만) */
+  run(() => api.putMine(q.id, {...cur, skip:on ? {[k]:Date.now()} : {}}), () => { if (S.compose) renderSheet(); toast(on ? "오늘은 못 한 걸로 표시했어요 · 연속 기록이 끊겨요" : "못 함을 취소했어요"); }); }
+/* 오늘 일일 퀘스트의 체크 칸을 길게 누르면 바로 "오늘은 못 함"(X). 못 함 상태에서 길게 누르거나 X를 누르면 취소 */
 if (typeof document !== "undefined" && document.addEventListener) (() => {
   let lp = null, fired = 0; const end = () => { if (lp){ clearTimeout(lp.t); lp = null; } if (fired){ S._reoJust = Date.now(); fired = 0; } }; /* 손을 뗄 때 뒤따르는 눌림은 막는다 */
-  const menu = id => { if (!S.canWrite || !S.mine[id] || (S.compose && S.compose.type === "hmenu")) return; fired = 1; S._reoJust = Date.now(); try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch {} if (navigator.vibrate) try { navigator.vibrate(12); } catch {} openSheet({type:"hmenu", id}); };
+  const menu = id => { const q = S.mine[id]; if (!S.canWrite || !q || S.busy) return; fired = 1; S._reoJust = Date.now(); try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch {} if (navigator.vibrate) try { navigator.vibrate(12); } catch {} if ((q.done || {})[today()]){ toast("오늘은 이미 완료했어요"); return; } setSkip(q, !hbSkipped(q, today())); };
   document.addEventListener("pointerdown", e => { if (e.button > 0 || !e.target.closest) return; const el = e.target.closest("[data-hlp]"); if (!el) return; end(); lp = {x:e.clientX, y:e.clientY, t:setTimeout(() => { lp = null; menu(el.dataset.hlp); }, 500)}; });
   document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) end(); }, {passive:true});
   ["pointerup", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, end, {passive:true, capture:t === "scroll"}));
@@ -6763,8 +6767,6 @@ document.addEventListener("click", e => {
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const dn = {...(cur.done||{})}; if (!!dn[d] !== was){ end(); return; } if (was) delete dn[d]; else dn[d] = Date.now(); run(() => api.putMine(id, {...cur, done:dn}), r => doneToast(!was, r)).finally(end); };
       if (was) ask(undoAsk("habit", id, d), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "hskip": { const q = S.mine[b.dataset.id || c.id]; if (!q || !S.canWrite) return; if ((q.done || {})[today()]){ toast("오늘은 이미 완료했어요"); return; } setSkip(q, !hbSkipped(q, today())); return; }
-    case "hm-done": { const q = S.mine[c.id]; closeSheet(); if (!q || !S.canWrite || (q.done || {})[today()]) return; const k = today();
-      run(() => api.putMine(q.id, {...q, done:{...(q.done || {}), [k]:Date.now()}, skip:{}}), r => doneToast(true, r)); return; }
     case "hdel": { const hid = c.id; if (S.armed !== "hd"+hid){ arm("hd"+hid); renderSheet(); return; } S.armed = null; run(() => api.delMine(hid), () => { closeSheet(); toast("일일 퀘스트를 삭제했어요"); }); return; }
     case "submit-add": { const name = String(fval("ad-name")).trim(), K = c.kind, errs = {};
       if (!name) errs.name = "무엇을 할지 적어 주세요.";
