@@ -265,7 +265,7 @@ test('sub-quest edit retains optional deadline and clear control',async () => {
 test('task creation requires its own date, time optional (Q-M05), not a main-goal deadline',async () => {
   const h = await profileUI();
   h.click('sheet',{k:'add',v:'once'});
-  assert.match(h.nodes.get('overlay').innerHTML,/data-act="tm-clear" aria-pressed="true">시간 없이/);
+  assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/시간 없이/);
   h.nodes.set('ad-name',{value:''});
   h.click('submit-add'); await h.settle();
   assert.match(h.nodes.get('overlay').innerHTML,/id="fe-name">무엇을 할지 적어 주세요./); assert.match(h.nodes.get('overlay').innerHTML,/id="ad-name"[^>]*aria-invalid="true" aria-describedby="fe-name"/);
@@ -1955,7 +1955,7 @@ test('X-09: every report (story, reply, account) needs a reason and a confirmati
   }
 });
 
-test('Q-M04/M09/M10/M34: number checks per field, number record popup as before, locked achieve shows why, stages in made order, metric-on sheet has no delete',async()=>{
+test('Q-M04/M09/M10/M34: number checks per field, number record popup as before, locked achieve without the remaining-items line, stages in made order, metric-on sheet has no delete',async()=>{
   const base=await profileUI(),s=base.snapshot(),T=Date.now();
   s.projects.mm={id:'mm',owner:'me',title:'단어 1000개',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'},createdAt:1};
   s.projects.a1={id:'a1',owner:'me',parentId:'mm',title:'1단계',end:'2099-12-31',status:'done',doneAt:T,createdAt:2};
@@ -1965,8 +1965,8 @@ test('Q-M04/M09/M10/M34: number checks per field, number record popup as before,
   const h=await profileUI(s),ov=()=>h.nodes.get('overlay').innerHTML;
   h.click('project',{p:'mm'});let app=h.nodes.get('app').innerHTML;
   assert.ok(app.indexOf('1단계')<app.indexOf('2단계'),'Q-M10 1단계가 2단계보다 앞');
-  assert.match(app,/class="btn gold locked" data-act="pdone" data-p="mm" aria-disabled="true" aria-describedby="pl-mm"/);
-  assert.match(app,/<p class="plock" id="pl-mm">스테이지 1개가 남았어요. 모두 끝내면 달성할 수 있어요.<\/p>/);
+  assert.match(app,/class="btn gold locked" data-act="pdone" data-p="mm" aria-disabled="true"/);
+  assert.doesNotMatch(app,/class="plock"/,'남은 조건 문구는 보이지 않는다');
   // 수치 기록 팝업은 예전 모양(오늘의 수치·기록하기)
   h.click('mlog',{p:'mm'});assert.match(ov(),/수치 기록[\s\S]*?오늘의 수치 <span class="hint">지난 기록 200개[\s\S]*?기록하기/);
   h.nodes.set('ml-val',{value:'0'});h.click('submit-mlog');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.at(-1).v,0);assert.match(h.nodes.get('toast').innerHTML,/0개 기록했어요/);
@@ -2038,20 +2038,19 @@ test('Q-M30: help and guide-again rows in settings, help sheet explains how thin
   const {authView}=await import('../src/auth-screen.js');{const lg=authView({view:'login'});assert.match(lg,/<h1 id="auth-title" class="login-brand only"><svg class="qmark"[\s\S]*?<\/svg><span class="login-brand-t">퀘스트<\/span>/);assert.doesNotMatch(lg,/작은 실천으로|큰 목표는 메인 퀘스트로/);}
 });
 
-test('number record popup: small input row, history can be edited and deleted (shared ones keep the story)',async()=>{
+test('number record popup: small input row, history (own records only, no story rows) can be edited and deleted',async()=>{
   const base=await profileUI(),s=base.snapshot(),T=Date.now();
   s.projects.mm={id:'mm',owner:'me',title:'단어 1000개',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'}};
   s.mine['ml-mm']={id:'ml-mm',kind:'mlog',projectId:'mm',logs:[{v:100,at:T-3000},{v:200,at:T-2000}]};
   s.feed.ps={id:'ps',author:'me',text:'공유',ref:{type:'project',id:'mm',label:'단어 1000개'},value:250,createdAt:T-1000};
   const h=await profileUI(s),ov=()=>h.nodes.get('overlay').innerHTML;
   h.click('mlog',{p:'mm'});assert.match(ov(),/<div class="mlrow"><div class="numrow sm"><input[^>]*id="ml-val"[\s\S]*?<button class="btn sm" data-act="submit-mlog"[^>]*>기록하기/);
-  assert.match(ov(),/수치 기록 내역<\/b><small>3개/);h.click('mlhist');
-  assert.match(ov(),/250개[\s\S]*?200개[\s\S]*?100개/,'최근 순');assert.match(ov(),/스토리<\/em>/);
+  assert.match(ov(),/수치 기록 내역<\/b><small>2개/,'스토리에 붙은 수치는 내역에 없다');h.click('mlhist');
+  assert.match(ov(),/200개[\s\S]*?100개/,'최근 순');assert.doesNotMatch(ov(),/mlh-v num">250개|스토리<\/em>/);
   h.click('mlh-edit',{id:'ml-mm~1'});h.nodes.set('mlh-val',{value:'180'});h.click('mlh-save',{id:'ml-mm~1'});await h.settle();
   assert.equal(h.snapshot().mine['ml-mm'].logs[1].v,180);assert.match(h.nodes.get('toast').innerHTML,/기록을 수정했어요/);
   h.click('mlh-del',{id:'ml-mm~0'});assert.equal(h.snapshot().mine['ml-mm'].logs.length,2,'한 번 눌러서는 지우지 않는다');assert.match(ov(),/한 번 더/);
   h.click('mlh-del',{id:'ml-mm~0'});await h.settle();assert.deepEqual(h.snapshot().mine['ml-mm'].logs.map(l=>l.v),[180]);
-  h.click('mlh-del',{id:'ps'});h.click('mlh-del',{id:'ps'});await h.settle();assert.ok(h.snapshot().feed.ps,'스토리는 남는다');assert.equal(typeof h.snapshot().feed.ps.value,'object');
 });
 
 test('number record can be turned off from its popup (records are kept)',async()=>{
