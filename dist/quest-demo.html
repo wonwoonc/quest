@@ -3630,7 +3630,7 @@ function charCard(uid, extra = "", nameExtra = ""){
 function habitRow(q){
   const done = !!(q.done||{})[today()], st = streakOf(q);
   return `<div class="row qrow" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button class="check hbck ${done?"on":""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} 완료">${I.check}</button>
-    <span class="t dqtt"><span class="dqt"><b class="${done?"done":""}">${esc(q.name)}</b><span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
+    <span class="t dqtt"><span class="dqt"><b class="${done?"done":""}">${esc(q.name)}</b>${q.time ? `<span class="tday soft">${tmLabel(q.time)}</span>` : ""}<span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
 }
 const lateDays = m => !m.done && m.origDue && m.origDue < (m.due || today()) ? Math.round((pd(today()) - pd(m.origDue)) / DAY) : 0;
 function taskTimeTag(m){
@@ -3900,8 +3900,7 @@ function viewToday(){
     h += `<div class="starter"><b>이런 일일 퀘스트로 시작해 보세요</b><div class="chips">${SUGGEST.map(([n]) => `<button class="chip" data-act="suggest" data-v="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div></div>`;
   } else if (!total) h += `<p class="empty-row">오늘 할 일일 퀘스트가 없어요.</p>`;
   h += todo.map(row).join("");
-  const archived = mineOf("quest").filter(q => q.active === false).length;
-  h += done.map(row).join("") + `<div class="qfoot2"><button class="tadd-pill" data-act="hset" aria-label="일일 퀘스트 관리">+ 퀘스트 관리${archived ? ` <em class="num">보관 ${archived}</em>` : ""}</button></div></section>`;
+  h += done.map(row).join("") + `<div class="qfoot2"><button class="tadd-pill" data-act="hset" aria-label="일일 퀘스트 관리">+ 퀘스트 관리</button></div></section>`;
   return h;
 }
 function goalRow(p, nested = false){
