@@ -2276,6 +2276,8 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 
 /* PC: 수치 기록 창은 내용에 맞는 폭으로 */
 @media (min-width:1024px){.sheet:has(.mlrow){max-width:440px!important;margin-left:auto;margin-right:auto}}
+
+.mloff{display:block;margin:12px auto 0;padding:11px 8px;color:var(--sub);font-size:14px;font-weight:600}
 </style>
 <script>
 (function(){"use strict";
@@ -5709,7 +5711,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = ownVal(pj), u = esc(m.unit), sg = stageGain(pj);
     return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
       <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="mlrow"><div class="numrow sm"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div><button class="btn sm" data-act="submit-mlog" ${S.busy?"disabled":""}>기록하기</button></div></div>
-      ${mlogHist(c, pj)}`); }
+      ${mlogHist(c, pj)}<button class="link mloff" data-act="mlog-off">수치 기록 끄기</button>`); }
   if (c.type === "report"){ const T = {post:"이 스토리를 신고할까요?", reply:"이 답글을 신고할까요?", user:"이 계정을 신고할까요?"}[c.kind] || "신고할까요?";
     return sheetWrap(T, "", `<p class="rpdesc">운영자가 내용을 확인하고, <a href="/community-policy" target="_blank" rel="noopener">커뮤니티 운영정책</a>에 어긋나면 숨기거나 제한할 수 있어요. 신고한 사실은 상대에게 알리지 않아요.</p>
       <fieldset class="rpreasons"><legend class="lab">신고 사유 <span class="req">*</span><span class="sr-only">필수</span></legend>${REPORT_REASONS.map(([k, l]) => `<button class="row rpopt" data-act="rp-reason" data-v="${k}" role="radio" aria-checked="${c.reason === k}"><i aria-hidden="true"></i><span>${l}</span></button>`).join("")}</fieldset>
@@ -6470,13 +6472,12 @@ document.addEventListener("click", e => {
     case "pdel": if (S.armed === "px"+pid){ S.armed = null; const sp = isProj(S.projects[pid]); run(async () => { const ids = [pid, ...subsOf(pid).map(x => x.id)]; for (const m of mineOf("mission").filter(m => ids.includes(m.projectId))) await api.delMine(m.id); for (const x of subsOf(pid)) await api.delProject(x.id); await api.delProject(pid); }, () => { closeSheet(); toast(sp ? "스테이지를 삭제했어요" : "메인 퀘스트를 삭제했어요"); history.back(); }); } else { arm("px"+pid); if (S.compose) renderSheet(); } return;
     case "mlog": e.stopPropagation(); delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; openSheet({type:"mlog", pid, share:false}); setTimeout(() => { const x = $("#ml-val"); x && x.focus(); }, 50); return;
     case "submit-mlog": { const pj = S.projects[c.pid]; if (!pj) return; const v = parseNum(($("#ml-val")||{}).value); if (v == null){ toast("숫자를 넣어 주세요"); return; }
-      if (c.share){ const text = (($("#ml-text")||{}).value||"").trim(); run(() => api.addPost({ref:{type:"project", id:pj.id, label:pj.title}, text, mood:null, value:v}, []), () => { delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; closeSheet(); const np = Object.values(S.feed).filter(p => p.author === S.me && p.ref && p.ref.id === pj.id && p.value === v).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; S.mlUndo = np ? {post:np.id} : null; toast(`기록하고 커뮤니티에 공유했어요 ${np ? `<button class="btn xs" data-act="mlog-undo">취소</button>` : ""}`, 6000); }); return; }
+      if (c.share){ const text = (($("#ml-text")||{}).value||"").trim(); run(() => api.addPost({ref:{type:"project", id:pj.id, label:pj.title}, text, mood:null, value:v}, []), () => { delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; closeSheet(); toast("기록하고 커뮤니티에 공유했어요"); }); return; }
       const key = "ml-" + pj.id, old = S.mine[key] || {kind:"mlog", projectId:pj.id, logs:[]}; const doc = {kind:"mlog", projectId:pj.id, logs:[...(old.logs||[]), {v, at:Date.now()}]};
-      run(() => api.putMine(key, doc), () => { delete S.drafts["ml-val"]; closeSheet(); S.mlUndo = {key, at:doc.logs[doc.logs.length - 1].at}; toast(`📈 ${numFmt(v)}${esc(pj.metric.unit)} 기록했어요 <button class="btn xs" data-act="mlog-undo">취소</button>`, 6000); }); return; }
-    /* 방금 남긴 수치 기록 취소(알림의 [취소]). 공유한 기록은 함께 올린 스토리도 지운다. 지난 기록은 '수치 기록 내역'에서 삭제 */
-    case "mlog-undo": { const u0 = S.mlUndo; S.mlUndo = null; if (!u0) return;
-      if (u0.post){ run(() => api.delPost(u0.post), () => toast("수치 기록을 취소했어요")); return; }
-      const d0 = S.mine[u0.key]; if (!d0) return; const logs = (d0.logs || []).filter(l => l.at !== u0.at), doc = {...d0, logs}; delete doc.id; run(() => api.putMine(u0.key, doc), () => toast("수치 기록을 취소했어요")); return; }
+      run(() => api.putMine(key, doc), () => { delete S.drafts["ml-val"]; closeSheet(); toast(`📈 ${numFmt(v)}${esc(pj.metric.unit)} 기록했어요`); }); return; }
+    /* 수치 기록 끄기: 퀘스트의 수치 설정만 끈다. 남긴 기록은 지우지 않아서 다시 켜면 이어서 보인다 */
+    case "mlog-off": { const pj = S.projects[c.pid]; if (!pj) return; ask({t:"수치 기록을 끌까요?", d:"이 퀘스트의 진행률은 수치 대신 스테이지·미션으로 계산돼요. 지금까지 남긴 기록은 지우지 않아서, 같은 단위로 다시 켜면 이어서 볼 수 있어요.", ok:"끄기", safe:true}, () => {
+        const doc = {...pj, metric:null}; delete doc.id; run(() => api.putProject(pj.id, doc), () => { closeSheet(); toast("수치 기록을 껐어요"); }); }); return; }
     case "mlhist": c.hist = !c.hist; c.editId = null; renderSheet(); return;
     case "mlh-edit": delete S.drafts["mlh-val"]; c.editId = id; S.armed = null; renderSheet(); setTimeout(() => { const el = $("#mlh-val"); if (el && el.focus) el.focus(); }, 30); return;
     case "mlh-cancel": c.editId = null; delete S.drafts["mlh-val"]; renderSheet(); return;

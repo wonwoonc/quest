@@ -2054,12 +2054,14 @@ test('number record popup: small input row, history can be edited and deleted (s
   h.click('mlh-del',{id:'ps'});h.click('mlh-del',{id:'ps'});await h.settle();assert.ok(h.snapshot().feed.ps,'스토리는 남는다');assert.equal(typeof h.snapshot().feed.ps.value,'object');
 });
 
-test('number record can be cancelled right after saving from the notice',async()=>{
+test('number record can be turned off from its popup (records are kept)',async()=>{
   const base=await profileUI(),s=base.snapshot();
   s.projects.mm={id:'mm',owner:'me',title:'단어',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'}};
-  const h=await profileUI(s);h.click('mlog',{p:'mm'});h.nodes.set('ml-val',{value:'120'});h.click('submit-mlog');await h.settle();
-  assert.equal(h.snapshot().mine['ml-mm'].logs.length,1);assert.match(h.nodes.get('toast').innerHTML,/120개 기록했어요 <button class="btn xs" data-act="mlog-undo">취소/);
-  h.click('mlog-undo');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.length,0);assert.match(h.nodes.get('toast').innerHTML,/수치 기록을 취소했어요/);
+  s.mine['ml-mm']={id:'ml-mm',kind:'mlog',projectId:'mm',logs:[{v:100,at:1}]};
+  const h=await profileUI(s);h.click('mlog',{p:'mm'});assert.match(h.nodes.get('overlay').innerHTML,/data-act="mlog-off">수치 기록 끄기/);
+  h.click('mlog-off');assert.match(h.nodes.get('overlay').innerHTML,/수치 기록을 끌까요\?/);assert.ok(h.snapshot().projects.mm.metric,'묻기 전에는 그대로');
+  h.click('cfok');await h.settle();assert.equal(h.snapshot().projects.mm.metric,null);assert.equal(h.snapshot().mine['ml-mm'].logs.length,1,'기록은 남는다');assert.match(h.nodes.get('toast').innerHTML,/수치 기록을 껐어요/);
+  assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/수치 기록 내역/);
 });
 test('journal: after editing a past journal in its sheet, closing it leaves today\'s journal on the dashboard (not the past date)',async()=>{
   const base=await profileUI(),s=base.snapshot();s.mine['d-2026-01-05']={id:'d-2026-01-05',kind:'diary',date:'2026-01-05',text:'예전 일기',cond:60,emo:null};
