@@ -1,4 +1,4 @@
-import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS} from './economy.js';
+import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP} from './economy.js';
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
@@ -597,16 +597,16 @@ function drawer(open){
   if (open){ const f = $("#drawer .drw button"); if (f) f.focus(); } else if (mb) mb.focus();
 }
 /* 첫 게임: 전자책 마지막의 6단계를 그대로 따라가는 체크리스트(본판·테스트판 공통). 퀘스트·대시보드 맨 위에 보이고, 닫으면 사라진다. */
-const gt = r => `+${fmt(r.xp)} XP · ${fmt(r.coins)}코인`;
+const gt = r => `+${fmt(r.xp)} XP${r.coins ? ` · ${fmt(r.coins)}코인` : ""}`;
 function firstGame(){
   if (!hasProfile() || LS.get("fgOff", 0)) return "";
   const gs = goalsOf(S.me), ms = mineOf("mission"), g0 = gs.find(g => g.status !== "done");
   const steps = [
-    ["메인 퀘스트 하나 만들기", "올해 꼭 깨고 싶은 큰 목표", !!gs.length, `data-act="sheet" data-k="add" data-v="big"`, "만들기", "+20 XP · 10코인"],
+    ["메인 퀘스트 하나 만들기", "올해 꼭 깨고 싶은 큰 목표", !!gs.length, `data-act="sheet" data-k="add" data-v="big"`, "만들기", gt(CREATE_REWARD.main)],
     ["가장 작은 미션 넣기", "오늘 바로 할 수 있을 만큼 작게", !!ms.length, `data-act="taskadd"${g0 ? ` data-p="${esc(g0.id)}"` : ""}`, "추가하기", gt(GUIDE_REWARDS.mission)],
     ["일일 퀘스트 하나 만들기", "매일 이어 갈 습관을 '아주 쉬움'으로", !!mineOf("quest").length, `data-act="sheet" data-k="add" data-v="daily"`, "만들기", gt(GUIDE_REWARDS.daily)],
     ["상점에 나를 위한 보상 등록하기", "좋아하는 간식, 영화 한 편처럼", !!mineOf("reward").length, `data-act="sheet" data-k="reward"`, "등록하기", gt(GUIDE_REWARDS.reward)],
-    ["미션 끝내고 첫 경험치·코인 받기", "대시보드에서 미션을 체크해요", ms.some(m => m.done), `data-act="go" data-v="dash"`, "체크하러 가기", "미션 보상 + 첫 완료 30코인"],
+    ["미션 끝내고 첫 경험치·코인 받기", "대시보드에서 미션을 체크해요", ms.some(m => m.done), `data-act="go" data-v="dash"`, "체크하러 가기", `미션 보상 + 첫 완료 ${FIRST_DONE_COINS}코인`],
     ["모은 코인으로 보상 구매하기", "아주 작은 보상부터", Object.keys((S.economy && S.economy.purchases) || {}).length > 0, `data-act="go" data-v="shop"`, "상점 가기", gt(GUIDE_REWARDS.buy)]
   ];
   const n = steps.filter(x => x[2]).length, next = steps.findIndex(x => !x[2]);
@@ -836,8 +836,8 @@ function areaXp(each = null){
     else if (c.kind === "task"){ const own = areasOf(S.mine[k[1]]); if (own.length) a = own; else { const pr = (c.projects || []).filter(id => S.projects[id]), cur = (S.mine[k[1]] || {}).projectId; a = areaUp(cur && S.projects[cur] ? cur : pr[0]); } }
     else if (c.kind === "mainDone" || c.kind === "subDone") a = areaUp(k[1]);
     else if (c.kind === "note" || c.kind === "study") a = ntArea(S.mine[k[1]]);
-    /* stat points, deliberately much smaller than XP: daily 1–3, task 1–5, sub quest 5, main quest 15 */
-    const pt = c.kind === "habit" ? Math.ceil(xp / 10) : c.kind === "note" || c.kind === "study" ? xp / 10 : c.kind === "task" ? Math.max(1, Math.round(xp / 10)) : c.kind === "subDone" ? 5 : 15;
+    /* 능력치: 받은 경험치 25마다 1(정책 3). 레벨 99(약 10만 XP)에서도 영역당 평균 약 840 */
+    const pt = xp * STAT_PER_XP;
     a.forEach(x => { out[x] += pt / a.length; if (each) each(src, x, pt / a.length); });
   }
   return out;
@@ -2717,7 +2717,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     ${c.img ? `<button class="link" style="margin:-6px 0 12px" data-act="rimgdel">이미지 빼기</button>` : ""}
     <div class="field"><label class="lab" for="rw-name">보상 이름 ${reqMark}</label><input type="text" id="rw-name" maxlength="40" placeholder="예: 좋아하는 카페 디저트" value="${D("rw-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     <div class="field"><span class="lab">종류</span><div class="chips">${RTYPES.map(([k, l, d]) => `<button class="chip" data-act="rtset" data-v="${k}" aria-pressed="${(c.rt || "do") === k}">${l} <small>${d}</small></button>`).join("")}</div></div>
-    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 300" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}</div>
+    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 7" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1코인은 1,000원 정도 · 7,000원 디저트면 7코인</small></div>
     <div class="field rwrep"><span class="t"><b>반복</b><small>${c.repeat === "once" ? "한 번 사면 끝나는 보상이에요" : "코인이 있으면 몇 번이든 살 수 있어요"}</small></span>${sw("rw-rep", c.repeat !== "once", 'aria-label="반복"')}</div>
     <button class="btn big full" data-act="submit-reward">${c.id ? "저장" : "보상 등록"}</button>
     ${c.id ? `<button class="btn sec full" style="margin-top:10px;color:var(--warn)" data-act="rdel">${S.armed === "rd"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>` : ""}`); }
@@ -2980,8 +2980,8 @@ const UNDO_ASK = {t:"완료를 취소할까요?", d:"완료 보상이 함께 회
 const claimOf = (...p) => ((S.economy && S.economy.claims) || {})[JSON.stringify(p)];
 function undoAsk(...p){ const c = claimOf(...p), f = S.economy && S.economy.firstSource === JSON.stringify(p) && claimOf("first");
   if (!c || !c.active) return UNDO_ASK; const coins = (c.coins || 0) + (f && f.active ? f.coins || 0 : 0);
-  return {t:"완료를 취소할까요?", d:c.xp || coins ? `받은 보상 +${fmt(c.xp || 0)} XP · ${fmt(coins)}코인을 되돌려요. 다시 완료하면 다시 받아요.` : "이 완료로 받은 보상은 없어요.", ok:"완료 취소"}; }
-const gainTxt = r => { const x = r && r.xp || 0, c = r && r.coins || 0; return x || c ? `${x < 0 ? "−" : "+"}${fmt(Math.abs(x))} XP · ${c < 0 ? "−" : "+"}${fmt(Math.abs(c))}코인` : ""; };
+  return {t:"완료를 취소할까요?", d:c.xp || coins ? `받은 보상 ${[c.xp ? `+${fmt(c.xp)} XP` : "", coins ? `${fmt(coins)}코인` : ""].filter(Boolean).join(" · ")}을 되돌려요. 다시 완료하면 다시 받아요.` : "이 완료로 받은 보상은 없어요.", ok:"완료 취소"}; }
+const gainTxt = r => { const x = r && r.xp || 0, c = r && r.coins || 0; return x || c ? [x ? `${x < 0 ? "−" : "+"}${fmt(Math.abs(x))} XP` : "", c ? `${c < 0 ? "−" : "+"}${fmt(Math.abs(c))}코인` : ""].filter(Boolean).join(" · ") : ""; };
 function doneToast(on, r, label){ const g = gainTxt(r); toast(on ? (g ? `완료했어요 · <b class="num">${g}</b>` : `${label || "완료했어요"}`) : (g ? `완료를 취소했어요 · <span class="num">${g}</span>` : "완료를 취소했어요")); }
 /* 연타 막기: 방금 완료한 줄은 0.5초 제자리에 두고(목록에서 내려가지 않게), 그동안 같은 체크를 다시 눌러도 무시한다 */
 const held = id => !!(S.hold && S.hold[id] > Date.now());
@@ -3052,6 +3052,7 @@ function arm(key){ S.armed = key; schedule(); setTimeout(() => { if (S.armed ===
 async function run(fn, after){
   if (S.busy) return; S.busy = true;
    try{ const result=await fn(); if (after) after(result);
+     const cap = ((result && result.events) || []).find(x => x.type === "issue" && x.rule === "daily_cap"); if (cap) setTimeout(() => toast(`오늘 ${CAP_NAMES[cap.kind] || ""} 보상은 다 받았어요 · 하루 ${DAILY_CAPS[cap.kind]}개까지`), 900);
      const gv = ((result && result.events) || []).filter(x => x.type === "issue" && x.kind === "guide"); if (gv.length){ const xp = gv.reduce((n, x) => n + x.xp, 0), co = gv.reduce((n, x) => n + x.coins, 0), all = gv.some(x => x.source === JSON.stringify(["guide","all"])); setTimeout(() => toast(`${all ? "시작 가이드를 마쳤어요!" : "시작 가이드 단계 보상"} · <b class="num">+${fmt(xp)} XP · +${fmt(co)}코인</b>`, 3000), 1600); } }
   catch(err){ const c = err && err.code;
     if (c === "quota_exceeded") toast("저장 공간이 가득 찼어요"); else toast(esc(err.message || "저장하지 못했어요. 다시 시도해 주세요")); }

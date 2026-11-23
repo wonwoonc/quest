@@ -154,7 +154,7 @@ const S = emptySnapshot();
     m3:{kind:"mission", name:"단어장 1회독", today:false, projectId:"pme", done:true, doneAt:N-2*DAY, createdAt:N-9*DAY},
     m4:{kind:"mission", name:"파트5 오답노트 정리", today:false, projectId:"pme5", done:false, createdAt:N-3*DAY},
     m5:{kind:"mission", lv:"easy", name:"치과 예약하기", today:false, projectId:null, done:false, createdAt:N-2*DAY},
-    r1:{kind:"reward", name:"좋아하는 카페 디저트", cost:100}, r2:{kind:"reward", name:"게임 1시간", cost:300}, r3:{kind:"reward", name:"주말 외식", cost:1000}
+    r1:{kind:"reward", name:"좋아하는 카페 디저트", cost:7}, r2:{kind:"reward", name:"게임 1시간", cost:5}, r3:{kind:"reward", name:"주말 외식", cost:40}
   };
   for (let i = 1; i <= 5; i++){ const k = dk(N - i*DAY); mine["d-"+k] = {kind:"diary", date:k, cond:60+i*5, emo:["평온","기쁨","피곤","설렘","평온"][i-1], text:["점심에 회사 근처를 한 바퀴 걸었다. 바람이 시원해서 머리가 맑아졌다.","모의고사 점수가 처음으로 700을 넘었다!\n파트5 오답노트를 꾸준히 한 덕분인 것 같다. 이번 주는 파트7 시간 관리를 연습해 봐야지.","야근 때문에 운동을 못 했다. 그래도 물 2리터는 지켰다.","",""][i-1], at:N - i*DAY}; }
   for (const [k,v] of Object.entries(mine)) S.mine[k] = {id:k, ...v};

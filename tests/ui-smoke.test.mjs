@@ -292,7 +292,7 @@ test('legacy main goal without deadline still accepts task progress and stats up
   assert.equal(saved.mine.task.done,true);
   assert.deepEqual(saved.projects.legacy.progress,{done:1,total:1});
   assert.equal(saved.projects.legacy.end,'');
-  assert.match(h.nodes.get('app').innerHTML,/30 \/ 100 XP/); // Approved normal task tier 3 = 30 XP, not legacy 10.
+  assert.match(h.nodes.get('app').innerHTML,/6 \/ 100 XP/); // 정책 3: 보통 미션 6 XP
   assert.deepEqual(h.alerts,[]);
 });
 
@@ -412,9 +412,9 @@ test('자료실: 4 base drawers, learn note completion grants XP/coins/stat once
   h.click('nt-edit',{id:n0.id}); assert.match(ov(),/data-act="nt-drop" data-v="mk"[^>]*>실현/); h.click('nt-drop',{v:'mk'}); assert.match(ov(),/data-act="nt-mk" data-f="next" data-v="task"><b>미션[\s\S]*data-v="daily"><b>일일 퀘스트[\s\S]*data-v="big"><b>메인 퀘스트/); h.click('nt-mk',{f:'next',v:'task'}); await h.settle();
   assert.match(ov(),/미션 추가/); assert.equal(xp(),x0,'opening mission add gives nothing');
   h.nodes.set('ta-name',{value:'매일 아침 서비스 조사'}); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
-  assert.equal(xp(),x0+10,'adding the mission completes the idea (10 XP)'); assert.equal(notes()[0].f.next,'매일 아침 서비스 조사');
+  assert.equal(xp(),x0+2,'adding the mission completes the idea (2 XP)'); assert.equal(notes()[0].f.next,'매일 아침 서비스 조사');
   h.click('nt-edit',{id:n0.id}); h.nodes.set('nf-why',{value:'수정'}); h.click('submit-note'); await h.settle();
-  assert.equal(xp(),x0+10,'editing does not re-grant');
+  assert.equal(xp(),x0+2,'editing does not re-grant');
   assert.ok(Object.values(h.snapshot().mine).some(m => m.kind === 'mission' && m.noteId === n0.id)); assert.match(app(),/미션 진행 중/);
   h.click('nt-edit',{id:n0.id}); h.click('nt-del',{id:n0.id}); assert.match(h.nodes.get('overlay').innerHTML,/자료를 삭제할까요\?/); assert.equal(notes().length,1); h.click('cfok'); await h.settle();
   assert.equal(notes().length,0); assert.equal(xp(),x0,'deleting reverses the reward');
@@ -426,9 +426,9 @@ test('자료실: 4 base drawers, learn note completion grants XP/coins/stat once
   h.click('nt-edit',{id:L.id}); assert.match(ov(),/class="nttitle"/); assert.match(ov(),/data-f="status"/); h.click('sheet-close'); await h.settle();
   h.click('ln-open',{id:L.id}); assert.match(app(),/id="nted"/); assert.doesNotMatch(app(),/목차/); assert.doesNotMatch(app(),/완성 조건/);
   h.click('ln-st',{v:'학습 중'}); await h.settle(); assert.equal(xp(),x0); assert.equal(h.snapshot().mine[L.id].f.status,'학습 중');
-  h.click('ln-st',{v:'완료'}); await h.settle(); assert.equal(xp(),x0+30,'learning completion grants 30 XP');
+  h.click('ln-st',{v:'완료'}); await h.settle(); assert.equal(xp(),x0+6,'learning completion grants 6 XP');
   h.click('ln-st',{v:'학습 중'}); await h.settle(); assert.equal(xp(),x0,'un-completing takes the reward back');
-  h.click('ln-st',{v:'완료'}); await h.settle(); assert.equal(xp(),x0+30,'completing again restores it once');
+  h.click('ln-st',{v:'완료'}); await h.settle(); assert.equal(xp(),x0+6,'completing again restores it once');
   h.click('ln-read'); assert.match(app(),/lnnote read/); assert.doesNotMatch(app(),/contenteditable/); h.click('ln-read');
   h.route('notes'); assert.match(app(),/lnstb ok">완료/);
   h.click('dr-manage'); h.click('dr-edit',{v:''}); h.nodes.set('dr-l',{value:'운동 기록'}); h.click('dr-icon',{v:'dumbbell'}); h.click('dr-area',{v:'health'}); h.click('dr-save'); await h.settle();
@@ -774,7 +774,7 @@ test('economy shop tabs and reward form omit guidance while price constraints st
   const h=await profileUI();h.route('shop');
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/buyrest|휴식권 구매|data-act="shop-tab"|>내역</);assert.doesNotMatch(h.nodes.get('app').innerHTML,removedEconomyGuidance);
   h.click('sheet',{k:'reward'});let markup=h.nodes.get('overlay').innerHTML;
-  assert.match(markup,/id="rw-cost"[^>]*placeholder="예: 300"[^>]*value=""/);assert.doesNotMatch(markup,/data-f="cost"|5 단위/,'no preset buttons, no 5-step rule');assert.doesNotMatch(markup,/rw-repeat|rw-daily|rw-weekly/);assert.doesNotMatch(markup,removedEconomyGuidance);
+  assert.match(markup,/id="rw-cost"[^>]*placeholder="예: 7"[^>]*value=""/);assert.match(markup,/1코인은 1,000원 정도 · 7,000원 디저트면 7코인/);assert.doesNotMatch(markup,/data-f="cost"|5 단위/,'no preset buttons, no 5-step rule');assert.doesNotMatch(markup,/rw-repeat|rw-daily|rw-weekly/);assert.doesNotMatch(markup,removedEconomyGuidance);
   const costField=markup.slice(markup.indexOf('<span class="lab">가격'),markup.indexOf('<span class="lab">가격')+500);
   assert.doesNotMatch(costField,/<p class="hint"/);
   h.nodes.set('rw-name',{value:'직접 정한 보상'});
@@ -882,9 +882,9 @@ test('dashboard/profile/shop omit the entire economy summary and retain balances
 test('summary stays absent with wishlist/debt and after activity rewards accrue',async()=>{
   const base=await linkedUI(),saved=base.snapshot();
   saved.mine.wish={id:'wish',kind:'reward',name:'찜한 보상',cost:65,wishlist:true};
-  saved.economy.events[0].coins=-10;
+  saved.economy.events[0].coins=-1;
   const h=await profileUI(saved),before=h.snapshot(),start=balances(before);
-  assert.equal(start.debt,10);
+  assert.equal(start.debt,1);
   const checkRoutes=()=>{
     for(const route of ['dash','me','shop']){
       h.route(route);assert.doesNotMatch(h.nodes.get('app').innerHTML,removedEconomySummary);
@@ -894,8 +894,8 @@ test('summary stays absent with wishlist/debt and after activity rewards accrue'
   checkRoutes();assert.deepEqual(h.snapshot(),before,'browsing preserves wishlist, debt and ledger');
   h.route('today');h.click('mcheck',{id:'tm'});await h.settle();
   const after=h.snapshot(),earned=balances(after);
-  assert.equal(earned.xp-start.xp,30);assert.equal(earned.raw-start.raw,60);
-  assert.equal(earned.debt,0);assert.equal(earned.gold,50);
+  assert.equal(earned.xp-start.xp,6);assert.equal(earned.raw-start.raw,4);
+  assert.equal(earned.debt,0);assert.equal(earned.gold,3);
   assert.deepEqual(after.economy.events.slice(0,before.economy.events.length),before.economy.events,'existing ledger prefix is unchanged');
   assert.equal(after.mine.wish.wishlist,true);
   checkRoutes();assert.deepEqual(h.snapshot(),after,'rendering after payout never changes rewards');
@@ -956,18 +956,18 @@ for(const field of ['lv','hlv'])test(`${field}: difficulty chips rerender the se
 });
 test('completion UI uses approved amounts, confirmation protects undo, manual goal completion is possible',async()=>{
   const h=await linkedUI();h.route('today');h.click('mcheck',{id:'tm'});await h.settle();
-  assert.match(h.nodes.get('toast').innerHTML,/완료했어요 · <b class="num">\+30 XP · \+\d+코인<\/b>/,'Q-B01: toast shows the amount actually granted');assert.ok(h.snapshot().economy.claims[JSON.stringify(['task','tm'])]?.xp===30,'reward granted');
+  assert.match(h.nodes.get('toast').innerHTML,/완료했어요 · <b class="num">\+6 XP · \+\d+코인<\/b>/,'Q-B01: toast shows the amount actually granted');assert.ok(h.snapshot().economy.claims[JSON.stringify(['task','tm'])]?.xp===6,'reward granted');
   const before=h.snapshot();h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'a re-tap right after completing is ignored (row held in place)');
   await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'undo waits for the in-app confirmation');
-  assert.match(h.nodes.get('overlay').innerHTML,/완료를 취소할까요\?[\s\S]*받은 보상 \+30 XP · \d+코인을 되돌려요/);h.click('cfno');await h.settle();assert.deepEqual(h.snapshot(),before,'cancel keeps completion');
+  assert.match(h.nodes.get('overlay').innerHTML,/완료를 취소할까요\?[\s\S]*받은 보상 \+6 XP · \d+코인을 되돌려요/);h.click('cfno');await h.settle();assert.deepEqual(h.snapshot(),before,'cancel keeps completion');
   h.click('mcheck',{id:'tm'});h.click('cfok');await h.settle();assert.equal(h.snapshot().mine.tm.done,false);
-  assert.match(h.nodes.get('toast').innerHTML,/완료를 취소했어요 · <span class="num">−30 XP · −\d+코인<\/span>/,'undo toast shows the exact amount taken back');
+  assert.match(h.nodes.get('toast').innerHTML,/완료를 취소했어요 · <span class="num">−6 XP · −\d+코인<\/span>/,'undo toast shows the exact amount taken back');
   h.click('project',{p:'main'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/활동일·주간 횟수 제한 없음|지금 완료 시|같은 목표는 평생 한 번만 지급/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/XP|코인/);
   h.click('pdone',{p:'main'});await h.settle();assert.notEqual(h.snapshot().projects.main.status,'done','open stage/missions block 달성');
   await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
   h.click('pdone',{p:'main'});h.click('pdone',{p:'main'});await h.settle();
   assert.equal(h.snapshot().projects.main.status,'done');
-  const claim=h.snapshot().economy.claims[JSON.stringify(['goal','main'])];assert.equal(claim.xp,200);assert.equal(claim.coins,100);
+  const claim=h.snapshot().economy.claims[JSON.stringify(['goal','main'])];assert.equal(claim.xp,40);assert.equal(claim.coins,20);
 });
 for(const xp of [106919,106920,106920+1000000])test(`level UI stays finite at XP ${xp} on dashboard and profile`,async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.economy.events[0].xp=xp;saved.profiles.me.stats={...saved.profiles.me.stats,xp};
@@ -1092,17 +1092,17 @@ test('repeat: monthly date opens a 1-31 popup and stores the exact day',async()=
 
 test('shop shows reward cards only (tap to edit); buying records the reward as used at once, no history tab',async()=>{
   const base=await profileUI(),saved=base.snapshot();
-  saved.mine.rw={id:'rw',kind:'reward',name:'영화 보기',cost:30,repeat:'once'};
+  saved.mine.rw={id:'rw',kind:'reward',name:'영화 보기',cost:5,repeat:'once'};
   saved.mine.tm={id:'tm',kind:'mission',name:'코인 벌기',lv:'epic',due:new Date(Date.now()+9*3600000).toISOString().slice(0,10),time:'09:00',done:false,createdAt:1};
   const h=await profileUI(saved);h.route('dash');h.click('mcheck',{id:'tm'});await h.settle();h.route('shop');
   const html=h.nodes.get('app').innerHTML;
   assert.match(html,/<div class="rcard" data-act="redit" data-id="rw" role="button"/);
   assert.doesNotMatch(html,/사용 예정|사용 완료|취소 완료|data-act="purchase-|>수정<|data-act="shop-tab"/);
-  const gold=balances(h.snapshot()).gold;assert.ok(gold>=30,`earned ${gold} coins`);
+  const gold=balances(h.snapshot()).gold;assert.ok(gold>=5,`earned ${gold} coins`);
   h.click('buy',{id:'rw'});assert.match(h.nodes.get('overlay').innerHTML,/되돌릴 수 없어요/);
   h.click('buyok');await h.settle();await h.settle();
   const ps=Object.values(h.snapshot().economy.purchases);assert.equal(ps.length,1);assert.equal(ps[0].state,'used');assert.equal(ps[0].rewardId,'rw');
-  assert.equal(balances(h.snapshot()).gold,gold-30);
+  assert.equal(balances(h.snapshot()).gold,gold-5);
 });
 test('month view: daily quests show past completions, today with a checkbox, and only the next occurrence once today is done',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
@@ -1163,10 +1163,12 @@ test('nav › 퀘스트: bulk status change, archive, task move and confirmed de
   h.click('qm-tab',{v:'goal'});h.click('qm-sel',{id:'m1'});h.click('qm-do',{v:'del'});assert.ok(h.snapshot().projects.m1,'delete waits for confirmation');
   h.click('cfok');await h.settle();const after=h.snapshot();assert.equal(after.projects.m1,undefined);assert.equal(after.projects.s1,undefined);assert.equal(after.mine.t1,undefined);assert.ok(after.projects.m2);
 });
+/* 정책 3에서는 1개당 XP가 작아 레벨 업까지 많이 해야 한다. 레벨 업 화면을 보는 테스트는 다음 레벨 바로 아래 XP를 미리 넣는다(영역 없는 보너스라 능력치에는 안 들어감) */
+const seedXp=(s,xp)=>{const T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);s.economy.events.push({seq:s.economy.events.length+1,at:Date.now()-1000,date:T,type:'issue',source:'seed',xp,coins:0});s.economy.claims.seed={xp,coins:0,active:true,kind:'weekly',date:T,week:'x',daily:false,projects:[],nonactivity:true};return s;};
 test('stats: single life-area chip on main/daily feeds numeric area XP; sub tasks inherit; undo removes it',async()=>{
   const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
   saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active'},s1:{id:'s1',owner:'me',parentId:'m1',title:'기초',end:'2099-12-31',status:'active'}};
-  saved.mine.t1={id:'t1',kind:'mission',name:'러닝화',due:T,time:'10:00',projectId:'s1',lv:'normal',done:false,createdAt:1};
+  for(const i of [1,2,3,4,5])saved.mine['t'+i]={id:'t'+i,kind:'mission',name:'러닝화'+i,due:T,time:'10:00',projectId:'s1',lv:'epic',done:false,createdAt:i};
   saved.mine.qa={id:'qa',kind:'quest',name:'독서',repeat:{type:'daily'},days:[0,1,2,3,4,5,6],lv:'easy',active:true,done:{},createdAt:1};
   const h=await profileUI(saved);
   h.click('gedit',{p:'m1'});assert.match(h.nodes.get('overlay').innerHTML,/data-act="aset" data-v="health"/);h.click('aset',{v:'health'});h.nodes.set('ge-title',{value:'마라톤'});h.click('submit-gedit');await h.settle();
@@ -1174,11 +1176,11 @@ test('stats: single life-area chip on main/daily feeds numeric area XP; sub task
   h.click('hedit',{id:'qa'});h.click('aset',{v:'growth'});h.click('aset',{v:'money'});h.click('aset',{v:'career'});h.nodes.set('he-name',{value:'독서'});h.click('submit-hedit');await h.settle();
   assert.deepEqual(h.snapshot().mine.qa.area,['growth','money'],'at most two areas');
   h.route('dash');assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="statcard"/);assert.match(h.nodes.get('app').innerHTML,/data-act="statsheet"/);h.route('stats');assert.match(h.nodes.get('app').innerHTML,/능력치[\s\S]*체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);
-  // 능력치는 모아 두었다가 레벨 업 때 적용: Lv.1에서는 0 + 모은 능력치 +3
-  h.click('mcheck',{id:'t1'});await h.settle();h.route('stats');assert.match(h.nodes.get('app').innerHTML,/체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/모은 능력치|class="stp"/);
+  // 능력치는 모아 두었다가 레벨 업 때 적용(정책 3: 경험치 25마다 1). 아주 어려운 미션 5개 = 50 XP = 능력치 2
+  for(const i of [1,2,3,4,5]){h.click('mcheck',{id:'t'+i});await h.settle();}h.route('stats');assert.match(h.nodes.get('app').innerHTML,/체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/모은 능력치|class="stp"/);
   // 레벨 업하면 적용된다(경험치를 넉넉히 더해 Lv.2로)
   const lv=h.snapshot();lv.economy.events.push({seq:lv.economy.events.length+1,at:Date.now()+1000,date:T,type:'issue',source:'bonus',xp:200,coins:0});lv.economy.claims.bonus={xp:200,coins:0,active:true,kind:'weekly',date:T,week:'x',daily:false,projects:[],nonactivity:true};
-  const h2=await profileUI(lv);h2.route('stats');assert.match(h2.nodes.get('app').innerHTML,/체력<\/b><\/button><b class="stl num">3<\/b><\/div>/);assert.doesNotMatch(h2.nodes.get('app').innerHTML,/모은 능력치/);
+  const h2=await profileUI(lv);h2.route('stats');assert.match(h2.nodes.get('app').innerHTML,/체력<\/b><\/button><b class="stl num">2<\/b><\/div>/);assert.doesNotMatch(h2.nodes.get('app').innerHTML,/모은 능력치/);
   h.click('mcheck',{id:'t1'});h.click('cfok');await h.settle();h.route('stats');assert.match(h.nodes.get('app').innerHTML,/체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);
 });
 test('daily quest made with 매일 can be switched to 하고 쉬기 / N일마다 without being asked for weekdays',async()=>{
@@ -1196,10 +1198,11 @@ test('level-up popup shows how much each stat rose (+N) from the points saved up
   const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
   saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active',area:['health']}};
   for(const i of [1,2,3])saved.mine['t'+i]={id:'t'+i,kind:'mission',name:'달리기'+i,due:T,projectId:'m1',lv:'epic',done:false,createdAt:i};
+  seedXp(saved,100-saved.economy.events.reduce((n,r)=>n+r.xp,0)-25); // Lv2까지 25 XP 남김
   const h=await profileUI(saved);
-  h.click('mcheck',{id:'t1'});await h.settle();assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/Lv 2이 됐어요/);
-  h.click('mcheck',{id:'t2'});await h.settle();const html=h.nodes.get('overlay').innerHTML;
-  assert.match(html,/Lv 2이 됐어요!/);assert.match(html,/Lv 3까지 <b class="num">[\d,]+ XP<\/b> 남았어요/);assert.match(html,/체력<\/b><\/button><b class="stl num">\d+<em class="stup">\+10<\/em><\/b>/);assert.doesNotMatch(html,/지력<\/b><\/button><b class="stl num">\d+<em/);
+  h.click('mcheck',{id:'t1'});await h.settle();h.click('mcheck',{id:'t2'});await h.settle();assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/Lv 2이 됐어요/);
+  h.click('mcheck',{id:'t3'});await h.settle();const html=h.nodes.get('overlay').innerHTML;
+  assert.match(html,/Lv 2이 됐어요!/);assert.match(html,/Lv 3까지 <b class="num">[\d,]+ XP<\/b> 남았어요/);assert.match(html,/체력<\/b><\/button><b class="stl num">\d+<em class="stup">\+1<\/em><\/b>/);assert.doesNotMatch(html,/지력<\/b><\/button><b class="stl num">\d+<em/);
 });
 test('main quest page shows sub quests as cards with progress and next task',async()=>{
   const base=await profileUI(),saved=base.snapshot();
@@ -1313,7 +1316,8 @@ test('plan: place on tasks, place + after-habit on dailies, chained next-habit p
   const t = Object.values(h.snapshot().mine).find(x => x.name === '스쿼트 5개'); assert.equal(t.place,'거실');
 });
 test('level up opens the profile popup',async()=>{
-  const h = await profileUI(); let hit = false;
+  const b0 = await profileUI(), s0 = b0.snapshot(); seedXp(s0, 100 - s0.economy.events.reduce((n,r)=>n+r.xp,0) - 3);
+  const h = await profileUI(s0); let hit = false;
   for (let i = 0; i < 30 && !hit; i++){
     h.click('sheet',{k:'add',v:'daily'}); h.nodes.set('ad-name',{value:'습관 '+i}); h.click('rpt',{v:'daily'}); h.click('tmset'); h.click('submit-add'); await h.settle();
     const q = Object.values(h.snapshot().mine).find(x => x.name === '습관 '+i);
@@ -1901,7 +1905,7 @@ test('Q-B01: daily complete → undo returns exactly what was granted for every 
   for(let i=0;i<5;i++){const s0=bal();
     for(let rep=0;rep<3;rep++){
       h.click('qcheck',{id:'qb'+i});await h.settle();const s1=bal();assert.ok(s1[0]>s0[0],'granted');
-      const m=h.nodes.get('toast').innerHTML.match(/\+(\d+) XP · \+(\d+)코인/);assert.ok(m,'toast has amounts');assert.deepEqual([+m[1],+m[2]],[s1[0]-s0[0],s1[1]-s0[1]],'toast = actual increase');
+      const m=h.nodes.get('toast').innerHTML.match(/\+(\d+) XP(?: · \+(\d+)코인)?/);assert.ok(m,'toast has amounts');assert.deepEqual([+m[1],+(m[2]||0)],[s1[0]-s0[0],s1[1]-s0[1]],'toast = actual increase (코인이 0이면 코인은 쓰지 않음)');
       await new Promise(r=>setTimeout(r,650));h.click('qcheck',{id:'qb'+i});await h.settle();h.click('cfok');await h.settle();
       assert.deepEqual(bal(),s0,`difficulty #${i}: undo restores the starting balance (round ${rep+1})`);}
   }
@@ -2008,6 +2012,7 @@ test('Q-M11: a level-up while another sheet is open waits and opens after that s
   const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
   saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active',area:['health']}};
   for(const i of [1,2])saved.mine['t'+i]={id:'t'+i,kind:'mission',name:'달리기'+i,due:T,projectId:'m1',lv:'epic',done:false,createdAt:i};
+  seedXp(saved,100-saved.economy.events.reduce((n,r)=>n+r.xp,0)-15); // t1(10)로는 안 되고 t2에서 Lv2
   const h=await profileUI(saved);
   h.click('mcheck',{id:'t1'});await h.settle();
   h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);

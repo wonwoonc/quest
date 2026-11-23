@@ -28,8 +28,8 @@ test('both kinds share five names and fixed ascending SVG geometry with one them
   }
   assert.equal(difficultyIcon('gold'),difficultyIcon('normal'));
   assert.equal(difficultyIcon('\"><script>'),difficultyIcon('normal'));
-  assert.deepEqual(TIERS.map(lv=>activityReward('quest',lv)),[[5,5],[10,10],[15,15],[20,20],[25,25]].map(([xp,coins])=>({xp,coins})));
-  assert.deepEqual(TIERS.map(lv=>activityReward('mission',lv)),[[10,10],[20,20],[30,30],[40,40],[50,50]].map(([xp,coins])=>({xp,coins})));
+  assert.deepEqual(TIERS.map(lv=>activityReward('quest',lv)),[[1,0],[2,0],[3,0],[4,0],[5,0]].map(([xp,coins])=>({xp,coins})));
+  assert.deepEqual(TIERS.map(lv=>activityReward('mission',lv)),[[2,0],[4,1],[6,1],[8,2],[10,3]].map(([xp,coins])=>({xp,coins})));
 });
 
 test('preview is uncapped regardless of historical claims, without mutating or counting extras',()=>{
@@ -51,10 +51,10 @@ test('preview is uncapped regardless of historical claims, without mutating or c
   }
   assert.deepEqual(s,before);
   s.economy.claims.used.xp=145;s.economy.claims.used.coins=85;
-  assert.equal(activityRewardPreview(s,'mission','epic',at).xp,50);
-  assert.equal(activityRewardPreview(s,'mission','epic',at).coins,50);
+  assert.equal(activityRewardPreview(s,'mission','epic',at).xp,10);
+  assert.equal(activityRewardPreview(s,'mission','epic',at).coins,3);
   s.economy.claims.used.xp=0;
-  assert.equal(activityRewardPreview(s,'mission','epic',at).xp,50);
+  assert.equal(activityRewardPreview(s,'mission','epic',at).xp,10);
   s.mine.rest={days:{[date]:true}};
   assert.equal(activityRewardPreview(s,'quest','normal',at).xp,0);
   assert.equal(activityRewardPreview(s,'quest','normal',at).rested,true);

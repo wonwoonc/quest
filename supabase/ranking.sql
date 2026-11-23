@@ -3,7 +3,8 @@
 -- 먼저 setup.sql(user_state)과 community.sql(profiles_pub)이 실행돼 있어야 한다.
 --
 -- 경험치는 기기에서 계산해 기록(user_state)에 저장되므로, 서버가 저장될 때마다 다시 계산해 랭킹 표에 옮긴다.
---  · 하루에 인정하는 경험치는 최대 600 (조작해도 하루 600, 일주일 4,200을 넘지 못한다)
+--  · 앱에는 하루 XP 상한이 없다(정책 3: 종류별 하루 개수 한도). 서버는 조작 방지용으로만 하루 400을 넘는 기록을 세지 않는다
+--    (정상 사용자의 하루 최대는 약 270: 일일 10개·미션 15개·메인 1개·스테이지 2개를 모두 가장 어렵게 했을 때)
 --  · 오늘보다 뒤 날짜의 기록은 세지 않는다
 --  · 예전 잔액을 옮긴 기록(baseline)은 한 번, 최대 50,000까지만
 --  · 비공개 계정은 랭킹에 나오지 않는다
@@ -24,7 +25,7 @@ revoke all on public.rank_stats from anon, authenticated;
 create or replace function public.rank_calc(uid uuid, d jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  cap constant integer := 600;
+  cap constant integer := 400;  -- 조작 방지용 안전선(게임 규칙의 상한이 아님)
   base_cap constant integer := 50000;
   today date := (now() at time zone 'Asia/Seoul')::date;
   ev jsonb := case when jsonb_typeof(d->'economy'->'events') = 'array' then d->'economy'->'events' else '[]'::jsonb end;

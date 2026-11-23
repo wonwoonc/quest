@@ -3,7 +3,7 @@
  */
 import {noteComplete, noteReward} from './notes.js';
 export const ENGINE_VERSION = 1;
-export const POLICY_VERSION = 2;
+export const POLICY_VERSION = 3;
 export const MAX_LEVEL = 100;
 export const TIERS = ['tiny','easy','normal','hard','epic'];
 export const LABELS = ['아주 가볍게','가볍게','꾸준히','도전','큰 도전'];
@@ -21,10 +21,22 @@ const difficultyMeta = () => Object.fromEntries(TIERS.map((key,i) =>
   [key,{n:DIFFICULTY_NAMES[i],d:DIFFICULTY_DESCRIPTIONS[i],e:difficultyIcon(key)}]));
 export const DAILY_DIFFICULTY = difficultyMeta();
 export const TASK_DIFFICULTY = difficultyMeta();
-export const DAILY_XP = [5,10,15,20,25];
-export const DAILY_COINS = [5,10,15,20,25];
-export const TASK_XP = [10,20,30,40,50];
-export const TASK_COINS = [10,20,30,40,50];
+/* 보상표(정책 3, 2026-11-23 사용자 결정): 1개당 경험치를 낮추고 하루 600 XP 상한 대신 종류별 하루 개수 한도를 둔다.
+   코인은 1코인 ≈ 1,000원 가치. 일일 퀘스트는 코인 없이(주간 꾸준함 보너스로 받음), 미션은 '아주 쉬움'은 코인 없음. */
+export const DAILY_XP = [1,2,3,4,5];
+export const DAILY_COINS = [0,0,0,0,0];
+export const TASK_XP = [2,4,6,8,10];
+export const TASK_COINS = [0,1,1,2,3];
+export const GOAL_REWARD = {main:{xp:40,coins:20}, sub:{xp:12,coins:5}};
+export const CREATE_REWARD = {main:{xp:4,coins:2}, sub:{xp:2,coins:1}};
+export const JOURNAL_REWARD = {xp:2,coins:0};
+export const FIRST_DONE_COINS = 3;
+export const WEEKLY_BONUS = [[3,12,2],[5,8,3]]; // [활동한 날 수, XP, 코인]
+/* 하루(한국 시간) 보상 개수 한도. 넘으면 완료는 되지만 보상은 0 */
+export const DAILY_CAPS = {habit:10, task:15, subDone:2, mainDone:1};
+export const CAP_NAMES = {habit:'일일 퀘스트', task:'미션', subDone:'스테이지', mainDone:'메인 퀘스트'};
+/* 능력치: 영역을 고른 활동에서 받은 경험치 25마다 1 */
+export const STAT_PER_XP = 1/25;
 // 기존 배경·테두리·칭호·카드 꾸미기 상품은 전부 제거했다.
 // 새 아이템은 {id,type,name,cost,style} 형태로 이 배열에 추가한다.
 export const CATALOG = [];
@@ -94,21 +106,27 @@ export function migrateEconomy(s,at,me='me') {
   for(const p of Object.values(s.feed))if(p.author===me&&p.ref&&Number.isFinite(p.value))history.push({pid:p.ref.id,v:p.value,at:p.createdAt});
   history.sort((a,b)=>a.at-b.at).forEach(l=>{e.metricLast[key(l.pid)]=l.v;});
 }
+/* 하루 개수 한도: 같은 날(한국 시간) 같은 종류로 보상을 받은 완료가 한도만큼 있으면 이번 것은 보상 0 */
+export function capCount(s,kind,date){return Object.values(s.economy?.claims||{}).filter(c=>c.active&&c.kind===kind&&c.date===date&&(c.xp>0||c.coins>0)).length;}
+const overCap=(s,kind,date)=>DAILY_CAPS[kind]!=null&&capCount(s,kind,date)>=DAILY_CAPS[kind];
 function claim(s,source,kind,want,at,{date=koreaDate(at),daily=false,projects=[],eligible=true}={}) {
   const e=s.economy,old=e.claims[source];
-  if(old){if(!old.active){event(e,at,'restore',source,old.xp,old.coins);old.active=true;}return old;}
+  if(old){if(!old.active){ /* 되살릴 때도 한도를 지킨다(취소했다가 다시 체크해서 한도를 넘기지 못하게) */
+      if((old.xp>0||old.coins>0)&&overCap(s,old.kind,old.date)){old.xp=0;old.coins=0;old.capped=true;}
+      event(e,at,'restore',source,old.xp,old.coins);old.active=true;}return old;}
   let {xp,coins}=want; const week=weekOf(koreaDate(at));
   if(!eligible)xp=coins=0;
+  let capped=false; if((xp>0||coins>0)&&overCap(s,kind,date)){xp=coins=0;capped=true;}
   // Persist original issuance (including zero), then the audit event. Same atomic snapshot.
-  const c={xp,coins,active:true,kind,date,week,daily,projects,policyVersion:POLICY_VERSION};e.claims[source]=c;event(e,at,'issue',source,xp,coins,{kind,policyVersion:POLICY_VERSION});return c;
+  const c={xp,coins,active:true,kind,date,week,daily,projects,policyVersion:POLICY_VERSION};if(capped)c.capped=true;e.claims[source]=c;event(e,at,'issue',source,xp,coins,{kind,policyVersion:POLICY_VERSION,...(capped?{rule:'daily_cap'}:{})});return c;
 }
 function reverse(s,source,at){const e=s.economy,c=e.claims[source];if(c?.active){event(e,at,'reverse',source,-c.xp,-c.coins);c.active=false;}}
 function activity(s,source,kind,record,date,at,on){
   if(on){const rested=!!s.mine.rest?.days?.[date]; const c=claim(s,source,kind,activityReward(kind==='habit'?'quest':'mission',record.lv),at,{date,daily:true,eligible:!rested,projects:ancestors(s,record.projectId)});if(rested)c.nonactivity=true;
     if(rested||c.nonactivity)return;
-    if(!s.economy.claims.first)claim(s,'first','first',{xp:0,coins:30},at,{projects:[],date});
+    if(!s.economy.claims.first)claim(s,'first','first',{xp:0,coins:FIRST_DONE_COINS},at,{projects:[],date});
     if(!s.economy.firstSource)s.economy.firstSource=source;
-    if(s.economy.firstSource===source&&s.economy.claims.first&&!s.economy.claims.first.active)claim(s,'first','first',{xp:0,coins:30},at);
+    if(s.economy.firstSource===source&&s.economy.claims.first&&!s.economy.claims.first.active)claim(s,'first','first',{xp:0,coins:FIRST_DONE_COINS},at);
   }else{reverse(s,source,at);if(s.economy.firstSource===source)reverse(s,'first',at);}
 }
 export function activityDays(s,week) { return [...new Set(Object.values(s.economy?.claims||{}).filter(c=>c.active&&!c.baseline&&!c.nonactivity&&['habit','task'].includes(c.kind)&&weekOf(c.date)===week&&!s.mine.rest?.days?.[c.date]).map(c=>c.date))].sort(); }
@@ -125,7 +143,7 @@ export function goalEligibility(s,p,at=Date.now(),me='me') {
   // Q-B03 보상 게이트: 만든 뒤 한 일(미션 완료·수치 기록, 메인은 보상을 받은 스테이지 포함)이 하나도 없으면 달성은 기록하되 보상은 0.
   const stageDone=!p.parentId&&Object.values(s.projects).some(x=>x.parentId===p.id&&s.economy?.claims[key('goal',x.id)]?.active&&s.economy.claims[key('goal',x.id)].xp>0);
   const gate=days.size>0||stageDone;
-  return {days:days.size,eligible,gate,xp:eligible&&gate?(p.parentId?60:200):0,coins:eligible&&gate?(p.parentId?30:100):0,reason:p.owner!==me?'내 목표만 완료 보상 지급':prior||duplicate?'이미 완료 판정됨':!gate?'보상 조건 전(진행 기록 없음)':'최초 완료 확인 시 지급'};
+  return {days:days.size,eligible,gate,xp:eligible&&gate?GOAL_REWARD[p.parentId?'sub':'main'].xp:0,coins:eligible&&gate?GOAL_REWARD[p.parentId?'sub':'main'].coins:0,reason:p.owner!==me?'내 목표만 완료 보상 지급':prior||duplicate?'이미 완료 판정됨':!gate?'보상 조건 전(진행 기록 없음)':'최초 완료 확인 시 지급'};
 }
 function metric(s,pid,v,at){if(!s.projects[pid]||!Number.isFinite(v))return;const e=s.economy,k=key(pid),prev=Object.hasOwn(e.metricLast,k)?e.metricLast[k]:s.projects[pid].metric?.start;e.metricLast[k]=v;if(prev!==v)event(e,at,'metric',key('metric',pid),0,0,{value:v,projects:ancestors(s,pid),nonactivity:!!s.mine.rest?.days?.[koreaDate(at)]});}
 function isMilestone(L){return L===2||L===3||L===5||(L>=10&&L%5===0);}
@@ -133,7 +151,7 @@ function milestones(s,at){const e=s.economy;for(let L=2;L<=balances(s).L;L++){if
 /* '첫 게임' 6단계(앱 안내 카드와 같은 조건). 단계마다 평생 한 번, 난이도에 맞춘 보상. 여섯 단계를 모두 끝내면 완료 보상.
    1단계(첫 메인 퀘스트)는 만들기 보상으로, 5단계(첫 미션 완료)는 기존 첫 완료 보너스(30코인)로 지급한다.
    이 규칙이 생기기 전에 이미 해 둔 단계는 소급 지급하지 않는다. (사용자 결정 2026-11-22) */
-export const GUIDE_REWARDS={mission:{xp:10,coins:5},daily:{xp:10,coins:5},reward:{xp:10,coins:5},buy:{xp:20,coins:10},all:{xp:50,coins:30}};
+export const GUIDE_REWARDS={mission:{xp:2,coins:1},daily:{xp:2,coins:1},reward:{xp:2,coins:1},buy:{xp:4,coins:2},all:{xp:10,coins:5}};
 export function guideSteps(s,me='me'){const mine=Object.values(s.mine||{}),gs=Object.values(s.projects||{}).filter(p=>p&&p.owner===me&&!p.parentId),ms=mine.filter(m=>m.kind==='mission');
   return {main:gs.length>0,mission:ms.length>0,daily:mine.some(m=>m.kind==='quest'),reward:mine.some(m=>m.kind==='reward'),done:ms.some(m=>m.done),buy:Object.keys(s.economy?.purchases||{}).length>0};}
 function guideRewards(s,before,at,me){const e=s.economy;
@@ -159,7 +177,7 @@ export function processEconomy(s,before,at,me='me') {
     if(m.kind==='reward'&&JSON.stringify(m)!==JSON.stringify(old)){validatePrice(m.cost);if(!['once','repeat'].includes(m.repeat||'repeat'))throw new Error('보상 반복 설정 오류');for(const k of ['dailyLimit','weeklyLimit'])if(m[k]!=null&&(!Number.isInteger(m[k])||m[k]<1))throw new Error('횟수 제한은 1 이상의 정수입니다.');}
     if(m.kind==='quest'){for(const d of new Set([...Object.keys(m.done||{}),...Object.keys(old?.done||{})]))if(!!m.done?.[d]!==!!old?.done?.[d]){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>koreaDate(at))throw new Error('미래 활동 보상은 기록할 수 없습니다.');activity(s,key('habit',id,d),'habit',m,d,at,!!m.done?.[d]);}}
     if(m.kind==='mission'&&!!m.done!==!!old?.done)activity(s,key('task',id),'task',m,koreaDate(at),at,!!m.done);
-    if(m.kind==='diary'&&!old){const d=m.date||koreaDate(at);claim(s,key('journal',d),'journal',{xp:10,coins:5},at,{date:koreaDate(at),daily:true,eligible:d===koreaDate(at)});}
+    if(m.kind==='diary'&&!old){const d=m.date||koreaDate(at);claim(s,key('journal',d),'journal',JOURNAL_REWARD,at,{date:koreaDate(at),daily:true,eligible:d===koreaDate(at)});}
     if(m.kind==='note'&&noteComplete(s,m)&&!noteComplete(before,old)){const r=noteReward(s,m);if(r.xp>0)claim(s,key('note',id),'note',{xp:r.xp,coins:r.coins},at,{daily:true});}
     // 완성 상태가 풀리면(학습 '완료' → 예정·학습 중 등) 완성 보상을 회수한다. 다시 완성하면 같은 보상이 복원된다.
     if(m.kind==='note'&&!noteComplete(s,m)&&old&&noteComplete(before,old))reverse(s,key('note',id),at);
@@ -175,14 +193,14 @@ export function processEconomy(s,before,at,me='me') {
   for(const [id,p] of Object.entries(s.feed)){const old=before.feed[id];if(p.author===me&&p.ref&&Number.isFinite(p.value)&&p.value!==old?.value)metric(s,p.ref.id,p.value,at);}
   for(const [id,p] of Object.entries(s.projects))if(p.owner===me){const old=before.projects[id],fp=fingerprint(s,p);
     // 만들기 보너스는 바로 주지 않고 보류(PENDING)했다가, 보상 조건을 채운 달성 때 함께 지급한다(Q-B03, 경제 R6). 금액은 그대로.
-    if(!old&&!e.seenGoals[key('id',id)]){const seen=e.seenGoals[fp];e.seenGoals[key('id',id)]=true;e.seenGoals[fp]=true;const sub=!!p.parentId,want={xp:sub?10:20,coins:sub?5:10},ok=!seen&&!!norm(p.title)&&(sub?!!s.projects[p.parentId]&&!s.projects[p.parentId].parentId:!!p.end);
+    if(!old&&!e.seenGoals[key('id',id)]){const seen=e.seenGoals[fp];e.seenGoals[key('id',id)]=true;e.seenGoals[fp]=true;const sub=!!p.parentId,want=CREATE_REWARD[sub?'sub':'main'],ok=!seen&&!!norm(p.title)&&(sub?!!s.projects[p.parentId]&&!s.projects[p.parentId].parentId:!!p.end);
       // 만들기 보상은 '첫 게임' 안내 단계(메인 퀘스트 하나 만들기)에 해당하는 평생 첫 메인 퀘스트 한 번만, 만들 때 바로 지급(사용자 결정 2026-11-22). 이후 메인 퀘스트·스테이지는 만들기 보상 없음.
       const firstMain=!sub&&!e.firstMainDone&&!Object.values(e.claims).some(c=>c.kind==='mainCreate'&&c.xp>0);
       if(ok&&!sub){if(firstMain){claim(s,key('create',id),'mainCreate',want,at);e.firstMainDone=true;}else claim(s,key('create',id),'mainCreate',want,at,{eligible:false});}
       // 스테이지 만들기 보상은 없앴다(사용자 결정 2026-11-22). 기록만 0으로 남긴다.
       else claim(s,key('create',id),sub?'subCreate':'mainCreate',want,at,{eligible:false});}
     if(p.status==='done'&&old?.status!=='done'){const q=goalEligibility(s,p,at,me),src=key('goal',id);
-      if(e.claims[src]||q.gate||!q.eligible){claim(s,src,p.parentId?'subDone':'mainDone',{xp:q.xp,coins:q.coins},at,{eligible:q.eligible});}
+      if(e.claims[src]||q.gate||!q.eligible){claim(s,src,p.parentId?'subDone':'mainDone',{xp:q.xp,coins:q.coins},at,{eligible:q.eligible,date:koreaDate(at)});}
       else event(e,at,'gate',src,0,0,{rule:'gate_failed',note:'보상 조건 전이라 보상 없음'});}
     const completed=e.claims[key('goal',id)];if(completed&&!completed.goalFingerprint)completed.goalFingerprint=fp;
     if(p.status!=='done'&&old?.status==='done'){reverse(s,key('goal',id),at);if(e.claims[key('create',id)]?.viaGoal)reverse(s,key('create',id),at);}
@@ -193,7 +211,7 @@ export function processEconomy(s,before,at,me='me') {
   for(const [id,p] of Object.entries(before.projects))if(p.owner===me&&!s.projects[id])reverse(s,key('create',id),at);
   const weeks=new Set([weekOf(koreaDate(at)),...Object.values(e.claims).filter(c=>['task','habit'].includes(c.kind)&&!c.baseline).map(c=>weekOf(c.date))]);
   for(const week of weeks){const days=activityDays(s,week).length;
-    for(const [n,xp,coins] of [[3,60,30],[5,40,20]]){const source=key('weekly',week,n);if(days>=n)claim(s,source,'weekly',{xp,coins},at);else reverse(s,source,at);}
+    for(const [n,xp,coins] of WEEKLY_BONUS){const source=key('weekly',week,n);if(days>=n)claim(s,source,'weekly',{xp,coins},at);else reverse(s,source,at);}
   }
   milestones(s,at);
 }
