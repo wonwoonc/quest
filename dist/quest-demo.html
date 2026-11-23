@@ -4222,7 +4222,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   if (me){ const higher = all ? [] : rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0, ms = levelOf(me.xp);
     mine = `<div class="rkme${me.score > 0 && !me.hidden ? "" : " none"}" role="status">${me.hidden ? `<span class="rknm"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`
       : me.score > 0 ? `<span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b>${all ? "내 순위" : `내 순위 · Lv ${myL}`}</b><small>${all ? (ms.need ? `Lv ${myL + 1}까지 ${fmt(Math.max(0, ms.need - ms.cur))} XP` : "") : gap ? `${fmt(nxRank)}위까지 ${fmt(gap)} XP` : myRank === 1 ? "지금 1위예요" : ""}</small></span><span class="rkv num">${all ? `<small>Lv </small>${myL}` : `+${fmt(me.score)}<small> XP</small>`}</span>`
-      : `<span class="rknm"><b>아직 순위가 없어요</b><small>${tab === "week" ? "이번 주 퀘스트를 해내면 순위에 올라요" : tab === "month" ? "이번 달 퀘스트를 해내면 순위에 올라요" : "퀘스트를 해내면 순위에 올라요"}</small></span>`}</div>`; }
+      : `<span class="rknm"><b>아직 순위가 없어요</b></span>`}</div>`; }
   let h = seg + note + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
   else { const top = all ? [] : rows.slice(0, 3);
