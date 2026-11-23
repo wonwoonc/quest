@@ -2368,6 +2368,17 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .pdf{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .pdf small{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;color:var(--muted)}.pdf small svg{width:12px;height:12px;color:var(--xp)}
 .pdf .sw{transform:scale(.8);transform-origin:right center}
+
+/* 프로필 순위 칩 등급 */
+.pfrk .rkc{border:1px solid transparent}.pfrk .rkc svg{width:13px;height:13px}
+.pfrk .rkc.t1{background:linear-gradient(135deg,#FFF1BF,#FFD45C);color:#7A4E00;border-color:#F2C230}
+.pfrk .rkc.t2{background:linear-gradient(135deg,#F4F6F8,#D6DCE3);color:#46525E;border-color:#C3CBD4}
+.pfrk .rkc.t3{background:linear-gradient(135deg,#FBE6D4,#EBB68B);color:#6E3A12;border-color:#DDA06F}
+.pfrk .rkc.t10{background:linear-gradient(135deg,#E3F6EE,#9FE0C4);color:#05583D;border-color:#5CC79C}
+.pfrk .rkc.tn{background:var(--fill);color:var(--sub);padding-left:10px}
+/* 지난날 못 한 일일 퀘스트: 회색 X */
+.qrow.hbq .check.hbck.miss,.wgc .wti.habit .wchk.miss{--qtail:var(--muted)!important;color:var(--muted)!important;opacity:.85}
+.qrow.hbq .check.hbck.miss svg,.wgc .wti.habit .wchk.miss svg{stroke-width:3.4}
 </style>
 <!--APP_ENTRY-->
 </body></html>

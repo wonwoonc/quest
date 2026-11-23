@@ -1125,9 +1125,9 @@ test('week view: daily quests follow the same today/next-occurrence rule as mont
   saved.mine.qa = {id:'qa',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:old};
   saved.mine.qb = {id:'qb',kind:'quest',name:'한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[T]:Date.now()},createdAt:old};
   const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
-  const html = h.nodes.get('app').innerHTML, ds = id => [...html.matchAll(new RegExp(`data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
-  const wk = d => html.includes(`data-v="${d}"`);
-  assert.deepEqual(ds('qa'),[T]); assert.deepEqual(ds('qb'),[T, TM].filter(wk)); assert.ok(!ds('qb').includes(D2));
+  const html = h.nodes.get('app').innerHTML, ds = id => [...html.matchAll(new RegExp(`class="wchk (?:on)?" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
+  const wk = d => html.includes(`data-v="${d}"`), miss = id => [...html.matchAll(new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
+  assert.deepEqual(ds('qa'),[T]); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
 });
 
 test('week view uses a one-day time change (timeOn) for tomorrow, same as day view',async()=>{
@@ -1140,6 +1140,19 @@ test('week view uses a one-day time change (timeOn) for tomorrow, same as day vi
   const at = html.indexOf(`data-act="hcheckd" data-id="qm" data-d="${TM}"`); assert.ok(at > 0,'내일 칸에 보인다');
   const labs = [...html.slice(0, at).matchAll(/class="wgc tlab[^"]*" data-h="(\d+)"/g)].map(m => +m[1]);
   assert.equal(labs[labs.length - 1], 21, '내일 것은 그날만 바꾼 21시 줄에 있다');
+});
+
+test('missed daily quests: past days show a gray X with strike in day view, never in month view',async()=>{
+  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
+  const Y = kd(Date.now()-DAYMS), old = Date.now()-30*DAYMS;
+  saved.mine.qx = {id:'qx',kind:'quest',name:'못 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:old};
+  saved.mine.qy = {id:'qy',kind:'quest',name:'한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:Date.now()-DAYMS},createdAt:old};
+  const h = await profileUI(saved); h.route('cal'); h.click('cpick',{v:Y,m:'day'}); h.click('cmode',{v:'day'});
+  let html = h.nodes.get('app').innerHTML;
+  assert.match(html,/class="row qrow hbq miss" data-act="hedit" data-id="qx"[\s\S]*?class="check hbck  miss"[\s\S]*?aria-label="못 한 일일 못 함"><svg[\s\S]*?<b class="done">못 한 일일<\/b>/);
+  assert.match(html,/class="row qrow hbq" data-act="hedit" data-id="qy"[\s\S]*?class="check hbck on"/);
+  h.click('cmode',{v:'month'}); html = h.nodes.get('app').innerHTML;
+  assert.doesNotMatch(html,new RegExp(`data-id="qx" data-d="${Y}"`),'월 보기에는 X를 넣지 않는다');
 });
 
 test('daily quest undo uses the in-app confirm sheet (browser confirm is never called)',async()=>{
@@ -1906,7 +1919,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
   h.click('profile',{u:'demo-r5'}); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
   app = h.nodes.get('app').innerHTML;
-  assert.match(app,/class="barmeta[\s\S]*?<div class="pfrk"><button class="rkc" data-act="rk-go" data-v="week">[\s\S]*?주간 6위<\/button><button class="rkc g" data-act="rk-go" data-v="all">전체 6위/,'경험치 줄 아래 순위 칩');
+  assert.match(app,/class="barmeta[\s\S]*?<div class="pfrk"><button class="rkc t10" data-act="rk-go" data-v="week"><svg[\s\S]*?주간 6위<\/button><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?전체 6위/,'경험치 줄 아래 순위 칩(4~10위 등급)');
   assert.match(app,/<span>달성 퀘스트 <b class="num">3<\/b><\/span>[\s\S]*?class="pdz"><div class="pdc"><b>1년에 책 50권 읽기<\/b>/,'가로 카드'); assert.doesNotMatch(app,/공개한 달성 퀘스트/);
   h.click('pd-scroll',{v:'1'});
   h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();

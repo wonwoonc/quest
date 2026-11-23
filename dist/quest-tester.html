@@ -2368,6 +2368,17 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .pdf{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .pdf small{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;color:var(--muted)}.pdf small svg{width:12px;height:12px;color:var(--xp)}
 .pdf .sw{transform:scale(.8);transform-origin:right center}
+
+/* 프로필 순위 칩 등급 */
+.pfrk .rkc{border:1px solid transparent}.pfrk .rkc svg{width:13px;height:13px}
+.pfrk .rkc.t1{background:linear-gradient(135deg,#FFF1BF,#FFD45C);color:#7A4E00;border-color:#F2C230}
+.pfrk .rkc.t2{background:linear-gradient(135deg,#F4F6F8,#D6DCE3);color:#46525E;border-color:#C3CBD4}
+.pfrk .rkc.t3{background:linear-gradient(135deg,#FBE6D4,#EBB68B);color:#6E3A12;border-color:#DDA06F}
+.pfrk .rkc.t10{background:linear-gradient(135deg,#E3F6EE,#9FE0C4);color:#05583D;border-color:#5CC79C}
+.pfrk .rkc.tn{background:var(--fill);color:var(--sub);padding-left:10px}
+/* 지난날 못 한 일일 퀘스트: 회색 X */
+.qrow.hbq .check.hbck.miss,.wgc .wti.habit .wchk.miss{--qtail:var(--muted)!important;color:var(--muted)!important;opacity:.85}
+.qrow.hbq .check.hbck.miss svg,.wgc .wti.habit .wchk.miss svg{stroke-width:3.4}
 </style>
 <script>
 (function(){"use strict";
@@ -3981,8 +3992,11 @@ const evChip = e => `<div class="wti wck wev ${e.done ? "done" : ""}" data-act="
 function tasksByDate(){ const o = {}; for (const m of mineOf("mission").filter(m => isOwnPrivateEntry(m, S.me))){ const d = dateOf(m); if (d) (o[d] = o[d] || []).push(m); if (!m.done && m.origDue && m.origDue !== d) (o[m.origDue] = o[m.origDue] || []).push({...m, _ghost:true}); } return o; }
 const dayActivityIndex = () => buildDayActivityIndex({mine:S.mine, feed:S.feed, projects:S.projects, me:S.me});
 const habitsOn = d => { const t0 = pd(d).getTime(); return mineOf("quest").filter(q => q.active !== false && isSched(q, t0) && (q.createdAt||0) <= t0 + 86399999).map(q => { const ov = (q.timeOn || {})[d]; return {...q, doneHabit:!!(q.done||{})[d], ...(ov ? {time:ov, baseTime:q.time, moved:true} : {})}; }); }; // timeOn[날짜]: 그날만 바꾼 시간
-function calHabitChip(q, d){ const done = q.doneHabit, canEdit = d === today();
-  return `<div class="wti wck habit ${done?"done":""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="wchk ${done?"on":""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit?"":"disabled"} aria-pressed="${done}" aria-label="${esc(q.name)} 완료">${I.check}</button><div class="wtx"><span>${esc(q.name)}</span></div></div>`; }
+/* 지난날 못 한 일일 퀘스트: 회색 X + 취소선(일·주 보기만, 월 보기는 뺀다) */
+const HB_X = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8"/></svg>`;
+const hbMissed = (q, d) => !q.doneHabit && d < today();
+function calHabitChip(q, d){ const done = q.doneHabit, canEdit = d === today(), miss = hbMissed(q, d);
+  return `<div class="wti wck habit ${done || miss ? "done" : ""}${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="wchk ${done?"on":""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit?"":"disabled"} aria-pressed="${done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><div class="wtx"><span>${esc(q.name)}</span></div></div>`; }
 /* 일 보기의 일퀘: 미션 줄과 같은 모양, 체크만 주황 */
 /* 시작–종료가 걸친 시간 칸마다 보여 준다(시작 칸은 그대로, 이어지는 칸은 흐리게). 0시(24)는 시작일 때만. */
 const hmm = t => { const [a, b] = (t || "0:0").split(":").map(Number); return a*60 + b; };
@@ -4001,8 +4015,8 @@ const entEnd = (time, etime) => { const st = hmm(time); return etime && hmm(etim
 function hScope(c, q){ if (!c.onDate) return ""; const x = pd(c.onDate), isT = c.onDate === today(), dl = isT ? "오늘" : `${x.getMonth()+1}/${x.getDate()} (${WD[x.getDay()]})`, open = c._tw && TK(c) === "dayT";
   return `<div class="hscope">${c.dayT ? `<span class="hsl">${dl}은</span><button class="chip ${open ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></button>`
     : `<button class="chip" data-act="hday">🕒 ${isT ? "오늘만" : `${x.getMonth()+1}/${x.getDate()}만`} 시간 바꾸기</button>`}</div>${open ? ppWrap(`${dl} 시간`, "tmdone", timeWheel(c, "dayT")) : ""}`; }
-function calHabitRow(q, d){ const done = q.doneHabit, canEdit = d === today();
-  return `<div class="row qrow hbq" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="check hbck ${done ? "on" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit ? "" : "disabled"} aria-pressed="${!!done}" aria-label="${esc(q.name)} 완료">${I.check}</button><span class="t"><b class="${done ? "done" : ""}">${esc(q.name)}</b></span></div>`; }
+function calHabitRow(q, d){ const done = q.doneHabit, canEdit = d === today(), miss = hbMissed(q, d);
+  return `<div class="row qrow hbq${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="check hbck ${done ? "on" : ""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit ? "" : "disabled"} aria-pressed="${!!done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><span class="t"><b class="${done || miss ? "done" : ""}">${esc(q.name)}</b></span></div>`; }
 function calendarDaySheet(date, asPage = false){
   const index = dayActivityIndex(), day = selectDayActivities(index, date);
   const ring = (done, total) => { const r = 15, c = 2 * Math.PI * r, f = total ? Math.min(1, done / total) : 0;
@@ -4036,7 +4050,8 @@ function habitView(){ const t = today(), actQ = mineOf("quest").filter(q => q.ac
   const nextOf = new Map(actQ.map(q => { let d = addD(t, 1); for (let k = 0; k < 400 && !occ(q, d); k++) d = addD(d, 1); return [q.id, occ(q, d) ? d : ""]; }));
   /* 그날만 바꾼 시간(timeOn)은 지난날·다음 날에도 똑같이 적용한다(일 보기 habitsOn과 같게) */
   const ov = (q, d) => { const v = (q.timeOn || {})[d]; return v ? {time:v, baseTime:q.time, moved:true} : {}; };
-  return d => d < t ? mineOf("quest").filter(q => (q.done || {})[d]).map(q => ({...q, doneHabit:true, ...ov(q, d)}))
+  return d => d < t ? (() => { const dn = mineOf("quest").filter(q => (q.done || {})[d]), ids = new Set(dn.map(q => q.id));
+      return [...dn.map(q => ({...q, doneHabit:true, ...ov(q, d)})), ...habitsOn(d).filter(q => !q.doneHabit && !ids.has(q.id)).map(q => ({...q, missed:true}))]; })()
     : d === t ? habitsOn(t)
     : actQ.filter(q => nextOf.get(q.id) === d && (!occ(q, t) || !!(q.done || {})[t])).map(q => ({...q, doneHabit:false, ...ov(q, d)})); }
 /* PC 일 보기 오른쪽 작은 월 달력: 날짜를 누르면 그날 일 보기, 점은 미션·일정이 있는 날(매일 하는 일일 퀘스트는 점 없음) */
@@ -4098,7 +4113,7 @@ function viewCal(){
     const activities = dayActivityIndex();
     h += `<section class="card mgrid mtask"><div class="wk">${["일","월","화","수","목","금","토"].map(w => `<span>${w}</span>`).join("")}</div><div class="days">`;
     const monthHabits = habitView();
-    for (let i = 0; i < 42; i++){ const d = addD(start, i), x = pd(d); if (i >= 35 && x.getMonth() !== mo) break; const l = byTime(by[d] || []); const hq = habitsOn(d), mh = monthHabits(d);
+    for (let i = 0; i < 42; i++){ const d = addD(start, i), x = pd(d); if (i >= 35 && x.getMonth() !== mo) break; const l = byTime(by[d] || []); const hq = habitsOn(d), mh = monthHabits(d).filter(q => !q.missed);
       const acts = selectDayActivities(activities,d), dailyIds = new Set(acts.daily.map(x => x.id));
       const count = acts.count + hq.filter(q => q.doneHabit && !dailyIds.has(q.id)).length;
       h += `<div class="mcell ${x.getMonth() !== mo ? "out" : ""} ${d === t ? "is-today" : ""}${x.getDay() === 6 ? " sat" : x.getDay() === 0 ? " sun" : ""}" data-act="cdate" data-v="${d}"><button class="mn" data-act="cdate" data-v="${d}" aria-label="${d} 날짜 눌러 ${d < t ? "기록" : "일정"} 보기${count ? ` · 기록·완료 ${count}개` : ''}">${x.getDate()}${count ? `<small class="activity-count">${count}</small>` : ''}</button>${(() => { /* 일퀘·일정·미션을 한 줄로 섞어 시간 순(시간 없는 것 먼저) */ const all = [...mh.map(q => ({tm:q.time || "", h:`<i class="hab ${q.doneHabit ? "done" : ""}"><button class="mchk ${q.doneHabit ? "on" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${d}" ${d === t ? "" : "disabled"} aria-pressed="${q.doneHabit}" aria-label="${esc(q.name)} 완료">${I.check}</button><span class="mtx"><span>${esc(q.name)}</span></span></i>`})), ...(evs[d] || []).map(e => ({tm:e.time || "", h:`<i class="ev"><span class="mtx"><span>${esc(e.name)}</span></span></i>`})), ...l.map(m => ({tm:m.time || "", h:`<i class="${m.done ? "done" : !m.done && d < t ? "late" : ""}"><button class="mchk ${m.done ? "on" : ""}" data-act="mcheck" data-id="${esc(m.id)}" aria-pressed="${!!m.done}" aria-label="${esc(m.name)} 완료">${I.check}</button><span class="mtx"><span>${esc(m.name)}</span></span></i>`}))].map((x, i) => ({...x, i})).sort((a, b) => a.tm < b.tm ? -1 : a.tm > b.tm ? 1 : a.i - b.i);
@@ -4320,7 +4335,13 @@ function rkChips(uid){ if (!ranking || TRIAL || !ranking.of) return "";
   const c = S.rkOf[uid]; if (!c || (c.at && Date.now() - c.at > 5 * 60e3 && !c.loading)){ S.rkOf[uid] = {...(c || {}), loading:true};
     ranking.of(uid).then(r => { S.rkOf[uid] = {...(r || {}), at:Date.now()}; if (S.view.name === "profile") render(); }, () => { S.rkOf[uid] = {at:Date.now()}; }); if (!c) return ""; }
   const w = c.week, a = c.all; if (!w && !a) return "";
-  return `<div class="pfrk">${w ? `<button class="rkc" data-act="rk-go" data-v="week">${RANK_SVG}주간 ${fmt(w)}위</button>` : ""}${a ? `<button class="rkc g" data-act="rk-go" data-v="all">전체 ${fmt(a)}위</button>` : ""}</div>`; }
+  /* 등급: 1위 금+왕관, 2·3위 은·동+메달, 4~10위 초록+리본, 11~100위 회색(아이콘 없음). 주간·전체 같은 규칙 */
+  const chip = (k, r, l) => { const t = r === 1 ? "t1" : r === 2 ? "t2" : r === 3 ? "t3" : r <= 10 ? "t10" : "tn", ic = r === 1 ? RK_CROWN : r <= 3 ? RK_MEDAL : r <= 10 ? RK_RIBBON : "";
+    return `<button class="rkc ${t}" data-act="rk-go" data-v="${k}">${ic}${l} ${fmt(r)}위</button>`; };
+  return `<div class="pfrk">${w ? chip("week", w, "주간") : ""}${a ? chip("all", a, "전체") : ""}</div>`; }
+const RK_CROWN = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`;
+const RK_MEDAL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="3.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/></svg>`;
+const RK_RIBBON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.5L6 22l3.2-1.6L11 23l1-8.5zM15.5 13.5L18 22l-3.2-1.6L13 23l-1-8.5z" fill="currentColor" opacity=".6"/><circle cx="12" cy="9" r="7" fill="currentColor"/><circle cx="12" cy="9" r="4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/></svg>`;
 /* 달성 퀘스트: 가로로 넘기는 작은 카드(높이 고정). 내 프로필은 카드마다 공개 스위치 */
 const PD_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 function pdRow(items, n, sub = ""){ return `<div class="sect3 pdh"><span>달성 퀘스트 <b class="num">${n}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n > 3 ? `<span class="pdnav"><button data-act="pd-scroll" data-v="-1" aria-label="이전" class="l">${PD_ARROW}</button><button data-act="pd-scroll" data-v="1" aria-label="다음">${PD_ARROW}</button></span>` : ""}</div><div class="pdz">${items}</div>`; }
