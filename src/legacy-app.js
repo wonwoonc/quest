@@ -1251,7 +1251,9 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
   const ms0 = (() => { const t = koreaDate(), [y, m, d] = t.split("-").map(Number), last = new Date(y, m, 0).getDate(); return {txt:`${m}월`, left:last - d}; })(), per = tab === "week" ? ws : tab === "month" ? ms0 : null;
   const asOf = c && c.at ? new Date(c.at).toTimeString().slice(0,5) : "";
-  const note = `<p class="rknote"><span>${tab === "week" ? ws.txt : tab === "month" ? ms0.txt : "레벨 순 · 상위 100명"}</span><span>${per ? (per.left ? per.left + "일 남음" : "오늘 마감") : ""}${asOf ? `${per ? " · " : ""}${asOf} 기준` : ""}</span></p>
+  const ICAL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`, ITRO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3"/></svg>`;
+  /* 기간(또는 기준)·남은 일수·기준 시각을 한 줄 카드로 */
+  const note = `<div class="rkbar"><span class="rkper">${per ? ICAL : ITRO}<b>${tab === "week" ? ws.txt : tab === "month" ? ms0.txt : "레벨 순 · 상위 100명"}</b></span><span class="rkright">${per ? `<em class="rkleft${per.left ? "" : " last"}">${per.left ? per.left + "일 남음" : "오늘 마감"}</em>` : ""}${asOf ? `<small class="num">${asOf} 기준</small>` : ""}</span></div>
     `;
   if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
   if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
