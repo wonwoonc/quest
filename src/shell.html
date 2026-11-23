@@ -2235,8 +2235,6 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .sect3.setgap{margin-top:32px}.danger-h{color:#C62828}.dangerzone{border:1.5px solid color-mix(in srgb,#C62828 35%,transparent)}.dzdesc{margin:0;padding:14px 20px 4px;font-size:13px;color:var(--sub)}
 :root[data-theme="dark"] .danger-h{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .danger-h{color:var(--warn)}}
 
-/* Q-M30 로그인 소개 */
-.authintro{list-style:none;margin:4px 0 18px;padding:0;display:grid;gap:6px}.authintro li{position:relative;padding-left:18px;font-size:14.5px;color:var(--sub)}.authintro li::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 
 /* Q-M18 터치 영역 44px 이상(보이는 크기는 그대로 두고 누르는 범위만 넓힌 곳도 있음) · Q-M20 답글 버튼과 작성자 영역 간격 */
 .ab{min-height:44px;min-width:44px;padding:10px 12px;justify-content:center}
@@ -2255,6 +2253,15 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 
 /* 주 보기: 안쪽 스크롤이 끝까지 가면 바깥(전체 화면)으로 이어서 스크롤 */
 .wgrid{overscroll-behavior-y:auto;overscroll-behavior-x:contain}
+
+/* 로그인 로고: 퀘스트 + 체크된 Q */
+.login-brand{display:inline-flex;align-items:center;gap:6px}.login-brand .qmark{width:.95em;height:.95em;flex:0 0 auto}
+.login-brand.only{font-size:30px;margin:0 0 20px;line-height:1.2}
+
+/* PC 자료실: 서랍 칩이 넘치면 좌우 스크롤 바를 보인다 */
+@media (min-width:1024px){.ntcats{scrollbar-width:auto;padding-bottom:6px}.ntcats::-webkit-scrollbar{display:block;height:8px}.ntcats::-webkit-scrollbar-thumb{background:var(--muted);border-radius:8px}.ntcats::-webkit-scrollbar-track{background:var(--line);border-radius:8px}
+  @supports (-moz-appearance:none){.ntcats{scrollbar-width:thin;scrollbar-color:var(--muted) var(--line)}}}
+  /* 맥에서도 늘 보이게: 크롬·사파리는 ::-webkit-scrollbar로 그린 막대는 항상 보인다(scrollbar-width를 정하면 이 방식이 꺼지므로 auto로 둔다) */
 </style>
 <!--APP_ENTRY-->
 </body></html>

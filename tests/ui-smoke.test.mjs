@@ -1866,7 +1866,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="rk-tab"[^>]*>이번 주|이번 주/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
   assert.match(app,/class="rkme/); assert.match(app,/214/);
   h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
-  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/누적 경험치 순/); assert.match(app,/class="rkme/); assert.match(app,/지금까지 받은 XP 합계 순이에요/);
+  app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/레벨 순 · 상위 100명/); assert.match(app,/class="rkme/); assert.match(app,/레벨이 높은 순이에요/); assert.match(app,/<span class="rkv num"><small>Lv <\/small>\d+<\/span>/,'전체 탭 값은 레벨'); assert.doesNotMatch(app.slice(app.indexOf('rklist')),/<small> XP<\/small>/,'목록 값에 XP 없음');
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
 });
 test('trial edition hides ranking',async () => {
@@ -1900,7 +1900,7 @@ test('Q-B03: achieving an empty main quest shows the no-reward notice and pays n
   assert.equal(h.snapshot().economy.events.reduce((n,x)=>n+x.xp,0),xp0,'no XP for an empty achievement');
   assert.match(h.nodes.get('overlay').innerHTML,/보상 조건 전이라 보상은 없어요/);
 });
-test('Q-H01: one progress rule everywhere, basis line only on the detail page (not on cards), achieved stages at 100%',async()=>{
+test('Q-H01: one progress rule everywhere, no basis line on cards or detail, achieved stages at 100%',async()=>{
   const base=await profileUI(),s=base.snapshot();
   s.projects.mq={id:'mq',owner:'me',title:'기말 90점',end:'2099-12-31',status:'active',metric:{start:62,target:90,unit:'점'}};
   s.projects.ds={id:'ds',owner:'me',parentId:'mq',title:'끝낸 스테이지',end:'2099-12-31',status:'done',doneAt:Date.now()};
@@ -1908,7 +1908,7 @@ test('Q-H01: one progress rule everywhere, basis line only on the detail page (n
   const h=await profileUI(s);
   h.route('qmanage');const list=h.nodes.get('app').innerHTML;h.click('project',{p:'mq'});const det=h.nodes.get('app').innerHTML;
   for(const html of [list,det])assert.match(html,/80<\/b><span>점<\/span><small class="num">\/ 90점<\/small><em class="num">64%<\/em>/);
-  assert.match(det,/수치 기준 · 80\/90점 · 시작 62점부터/,'상세 화면에는 기준 줄');assert.doesNotMatch(list,/수치 기준|미션 \d+\/\d+ 기준/,'카드에는 기준 줄이 없다');
+  for(const html of [list,det])assert.doesNotMatch(html,/수치 기준|미션 \d+\/\d+ 기준/,'카드·상세 모두 기준 줄이 없다');
   assert.match(det,/끝낸 스테이지[\s\S]*?<em class="num">100%<\/em>/,'achieved stage shows 100%');
 });
 test('Q-H02: main and stage number records never overwrite each other; stage gains add to the main value',async()=>{
@@ -1917,7 +1917,7 @@ test('Q-H02: main and stage number records never overwrite each other; stage gai
   s.projects.st={id:'st',owner:'me',parentId:'mm',title:'1단계',end:'2099-12-31',status:'active',metric:{start:0,target:300,unit:'개'}};
   s.mine.l1={id:'l1',kind:'mlog',projectId:'mm',logs:[{v:200,at:T-1000}]};s.mine.l2={id:'l2',kind:'mlog',projectId:'st',logs:[{v:50,at:T}]};
   const h=await profileUI(s);h.click('project',{p:'mm'});const html=h.nodes.get('app').innerHTML;
-  assert.match(html,/250<\/b><span>개<\/span><small class="num">\/ 1,?000개<\/small><em class="num">25%<\/em>[\s\S]*?스테이지 기록 \+50개 포함/,'main = 200 (own) + 50 (stage)');
+  assert.match(html,/250<\/b><span>개<\/span><small class="num">\/ 1,?000개<\/small><em class="num">25%<\/em>/,'main = 200 (own) + 50 (stage)');
   assert.match(html,/1단계[\s\S]*?50<\/b><span>개<\/span><small class="num">\/ 300개<\/small><em class="num">17%<\/em>/,'stage keeps its own 50');
   h.click('mlog',{p:'mm'});assert.match(h.nodes.get('overlay').innerHTML,/지난 기록 200개[\s\S]*|스테이지에 남긴 \+50개는 따로 더해져요/);
 });
@@ -2038,5 +2038,5 @@ test('Q-M30: help and guide-again rows in settings, help sheet explains how thin
   const h=await profileUI();h.route('settings');const set=h.nodes.get('app').innerHTML;
   assert.match(set,/data-k="help"><span class="t"><b>도움말<\/b>[\s\S]*?data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기/);
   h.click('sheet',{k:'help'});assert.match(h.nodes.get('overlay').innerHTML,/습관은 어디서 관리하나요\?[\s\S]*?일일 퀘스트에서 관리해요/);
-  const {authView}=await import('../src/auth-screen.js');assert.match(authView({view:'login'}),/큰 목표는 메인 퀘스트로[\s\S]*매일 할 일은 일일 퀘스트로[\s\S]*해낸 만큼 XP와 코인이 쌓여요/);
+  const {authView}=await import('../src/auth-screen.js');{const lg=authView({view:'login'});assert.match(lg,/<h1 id="auth-title" class="login-brand only"><span class="login-brand-t">퀘스트<\/span><svg class="qmark"/);assert.doesNotMatch(lg,/작은 실천으로|큰 목표는 메인 퀘스트로/);}
 });

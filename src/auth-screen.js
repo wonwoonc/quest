@@ -3,7 +3,10 @@
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MIN_PW = 8;
-const head = (title, copy) => `<p class="login-brand">퀘스트</p><h1 id="auth-title" class="authh">${title}</h1>${copy ? `<p class="login-copy">${copy}</p>` : ''}`;
+/* 로고: '퀘스트' 글자 오른쪽에 체크된 Q 체크 박스(앱 체크 박스와 같은 모양) */
+const QMARK = `<svg class="qmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.2"/><path d="M16.6 16.6L20.2 20.2"/><path d="M7.4 11.2l2.5 2.5 4.6-5" stroke-width="2.6"/></svg>`;
+const BRAND = `<span class="login-brand-t">퀘스트</span>${QMARK}`;
+const head = (title, copy) => `<p class="login-brand">${BRAND}</p><h1 id="auth-title" class="authh">${title}</h1>${copy ? `<p class="login-copy">${copy}</p>` : ''}`;
 const field = (id, label, type, ac, value = '', err = '', hint = '') => `<label class="field authf${err ? ' bad' : ''}"><span class="lab">${label}</span><input type="${type}" id="${id}" autocomplete="${ac}" value="${esc(value)}"${type === 'email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : ''} required${err ? ` aria-invalid="true" aria-describedby="${id}-err"` : ''}></label>${err ? `<p class="ferr" id="${id}-err">${esc(err)}</p>` : ''}${hint}`;
 const E = st => st.errs || {};
 const req = (id, label, href, st) => `<div class="agrow${E(st)[id] ? ' bad' : ''}"><label class="toggle"><input type="checkbox" class="auth-req" id="${id}"${E(st)[id] ? ` aria-invalid="true" aria-describedby="${id}-err"` : ''}> ${label}</label>${href ? `<a class="agview" href="${href}" target="_blank" rel="noopener">보기</a>` : ''}</div>${E(st)[id] ? `<p class="ferr" id="${id}-err">${esc(E(st)[id])}</p>` : ''}`;
@@ -31,7 +34,7 @@ export function authView(st) {
       <button type="button" class="link authlink" data-auth="go" data-v="login">로그인 화면으로</button>${FOOT}`; break;
     case 'forgot-sent': body = `${head('메일을 보냈어요', `<b>${esc(st.email)}</b>로 보낸 메일의 링크를 눌러 새 비밀번호를 정해 주세요.`)}<button type="button" class="btn big full" data-auth="go" data-v="login">로그인 화면으로</button>`; break;
     case 'reset': body = `${head('새 비밀번호 정하기', '')}<form data-auth-form="reset" novalidate>${field('auth-pw', `새 비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '새 비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '바꾸는 중…' : '비밀번호 바꾸기'}</button></form>`; break;
-    default: body = `${head('작은 실천으로<br>시작하는 나의 모험', '')}<ul class="authintro" aria-label="퀘스트 소개"><li>큰 목표는 메인 퀘스트로</li><li>매일 할 일은 일일 퀘스트로</li><li>해낸 만큼 XP와 코인이 쌓여요</li></ul>
+    default: body = `<h1 id="auth-title" class="login-brand only">${BRAND}</h1>
       <form data-auth-form="login" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', '비밀번호', 'password', 'current-password', '', E(st)['auth-pw'])}${msg}
       <button type="submit" class="btn big full"${busy}>${st.busy ? '로그인하는 중…' : '로그인'}</button></form>
       <button type="button" class="link authlink" data-auth="go" data-v="forgot">비밀번호를 잊으셨나요?</button>

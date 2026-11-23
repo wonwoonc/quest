@@ -671,7 +671,7 @@ function jLoad(dt){ if (!dt || dt > today()) return; const P0 = S.planner || {};
   if (jDirty()){ const c0 = S.compose; ask({t:"바꾼 내용을 저장할까요?", d:"저장하지 않으면 이 날짜에서 바꾼 내용은 사라져요.", ok:"저장하고 이동", safe:true, alt:"저장 안 함", altCb:() => { if (S.compose === c0) jLoad0(dt); }}, () => { const r = saveDiary(true, () => jLoad0(dt), {keep:true}); if (r === false) jLoad0(dt); }); return; }
   jLoad0(dt); }
 function jLoad0(dt){ const P = S.planner || {}, d = S.mine["d-"+dt];
-  if (d){ S.planner = {...P, date:dt, cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost("d-"+dt), edit:true, ro:true, savedAt:null}; S.drafts["pl-text"] = d.text || ""; }
+  if (d){ S.planner = {...P, date:dt, cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost("d-"+dt), edit:true, ro:false, savedAt:null}; S.drafts["pl-text"] = d.text || ""; }
   else { S.drafts["pl-text"] = ""; S.planner = {...P, date:dt, cond:70, emo:null, share:false, edit:false, ro:false, savedAt:null}; }
   if (LP && LP.sheet) LP = null; if (S.compose) renderSheet(); }
 function diaryForm(d, P, sheet = false){ const dt = P.date || today(), t0 = today(), past = dt !== t0, c = S.compose;
@@ -691,7 +691,7 @@ function diaryPage(d, P){ const dt = P.date || today(), t0 = today(), past = dt 
   const props = `<span class="ntpl">컨디션</span><div class="ntpv cond jcond"><input type="range" id="pl-cond" min="0" max="100" step="5" value="${num(P.cond)}" style="--p:${num(P.cond)}%" aria-label="컨디션"><b class="num" id="pl-cond-v">${num(P.cond)}%</b></div>
     <span class="ntpl ${P.emoOpen ? "jtop" : ""}">감정</span><div class="ntpch jemo">${P.emoOpen ? `${EMOS.map(([n]) => emo(n)).join("")}${myEmos().map(n => emo(n, true)).join("")}${P.custom ? `<span class="jemoin"><input type="text" id="pl-emo" maxlength="10" placeholder="감정" value="${D("pl-emo")}" aria-label="감정 직접 입력"><button class="ntpc on" data-act="emoadd">추가</button></span>` : `<button class="ntpc add" data-act="emocustom">+ 직접</button>`}` : `<button class="ntpc ${P.emo ? "on" : ""}" data-act="jemo" aria-expanded="false">${P.emo ? esc(P.emo) : "선택"}</button>`}</div>`;
   return `<button class="nttitle jtitle" data-act="jdpick" aria-expanded="${open}">${x.getMonth()+1}월 ${x.getDate()}일 ${WD[x.getDay()]}요일${past ? "" : `<small>오늘</small>`}<svg class="ntdc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}"/></svg></button>${cal}
-    <div class="jbar"><p class="jnote">저널은 하루에 한 편이에요. 같은 날 다시 쓰면 오늘 저널에 이어서 적혀요.</p>${ro ? `<button class="btn sm sec jedit" data-act="jrw">수정</button>` : `<span class="jsave" id="jsave" aria-live="polite">${P.savedAt ? `저장됨 · ${tmLabel(new Date(P.savedAt).toTimeString().slice(0,5))}` : d ? "" : ""}</span>`}</div>
+    <div class="jbar"><p class="jnote">저널은 하루에 한 편이에요. 같은 날 다시 쓰면 오늘 저널에 이어서 적혀요.</p><span class="jsave" id="jsave" aria-live="polite">${P.savedAt ? `저장됨 · ${tmLabel(new Date(P.savedAt).toTimeString().slice(0,5))}` : ""}</span></div>
     ${past && !d ? `<p class="jpast">지난 날짜는 보상 없이 기록만 남아요</p>` : ""}
     ${ro ? `<div class="jroprops">${propsWrap(props, false)}</div>` : propsWrap(props, !d)}
     ${(() => { /* 본문: 자료 작성과 같은 블록 편집기 (날짜가 바뀌면 그 날짜 내용으로 새로) */ if (!LP || !LP.sheet || LP.c !== c || LP.dt !== dt){ const t0 = S.drafts["pl-text"] ?? (d && d.text) ?? "", bb = d && Array.isArray(d.blocks) ? d.blocks.map(bkNorm) : null, nz = v => String(v || "").replace(/\s+/g, " ").trim();
@@ -1232,20 +1232,22 @@ function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[ta
   const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","이번 주"],["all","전체"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
   const asOf = c && c.at ? new Date(c.at).toTimeString().slice(0,5) : "";
-  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : "누적 경험치 순 · 상위 100명"}</span><span>${tab === "week" ? (ws.left ? ws.left + "일 남음" : "오늘 마감") : ""}${asOf ? ` · ${asOf} 기준` : ""}</span></p>
-    <p class="rkhow">${tab === "week" ? "이번 주 월요일(한국 시간)부터 받은 XP 합계예요. 완료를 취소하면 빠지고, 하루에 600 XP까지만 세요. 비공개 계정은 나오지 않아요." : "지금까지 받은 XP 합계 순이에요. 레벨은 표시만 해요. 하루에 600 XP까지만 세고, 비공개 계정은 나오지 않아요."}</p>`;
+  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : "레벨 순 · 상위 100명"}</span><span>${tab === "week" ? (ws.left ? ws.left + "일 남음" : "오늘 마감") : ""}${asOf ? ` · ${asOf} 기준` : ""}</span></p>
+    <p class="rkhow">${tab === "week" ? "이번 주 월요일(한국 시간)부터 받은 XP 합계예요. 완료를 취소하면 빠지고, 하루에 600 XP까지만 세요. 비공개 계정은 나오지 않아요." : "레벨이 높은 순이에요. 같은 레벨이면 랭킹 XP(하루 600 XP까지만 셈)가 많은 사람이 위예요. 비공개 계정은 나오지 않아요."}</p>`;
   if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
   if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
   /* Q-H05: 배너·시상대·목록이 같은 결과를 쓴다. 동점은 같은 순위(1, 1, 3…) + 공동. 단위는 모두 XP. 레벨은 서버 누적 XP로. */
-  const rows = c.rows, lv = x => levelOf(x).L, rk = []; rows.forEach((r, i) => { rk[i] = i && rows[i - 1].score === r.score ? rk[i - 1] : i + 1; });
-  const tie = i => rows.some((r, j) => j !== i && r.score === rows[i].score);
-  const val = r => tab === "week" ? `+${fmt(r.score)}<small> XP</small>` : `${fmt(r.score)}<small> XP</small>`;
-  const sub = r => tab === "week" ? `Lv ${lv(r.xp)}` : `Lv ${lv(r.xp)} · 달성 메인 퀘스트 ${fmt(r.done)}개`;
+  /* 전체 탭은 레벨 순으로 보여 준다(같은 레벨이면 랭킹 XP 순). 이번 주는 XP 그대로 */
+  const lv = x => levelOf(x).L, all = tab === "all", rows = all ? [...c.rows].sort((a, b) => lv(b.xp) - lv(a.xp) || b.score - a.score) : c.rows, key = r => all ? lv(r.xp) + ":" + r.score : r.score, rk = [];
+  rows.forEach((r, i) => { rk[i] = i && key(rows[i - 1]) === key(r) ? rk[i - 1] : i + 1; });
+  const tie = i => rows.some((r, j) => j !== i && key(r) === key(rows[i]));
+  const val = r => all ? `<small>Lv </small>${lv(r.xp)}` : `+${fmt(r.score)}<small> XP</small>`;
+  const sub = r => all ? `달성 메인 퀘스트 ${fmt(r.done)}개` : `Lv ${lv(r.xp)}`;
   const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${rk[i]}${tie(i) ? `<em class="rktie">공동</em>` : ""}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
   const me = c.me, mi = rows.findIndex(r => r.uid === S.me), myRank = mi >= 0 ? rk[mi] : me && me.rank, myL = me ? lv(me.xp) : statsOf(S.me).L; let mine = "";
-  if (me){ const higher = rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0;
+  if (me){ const higher = all ? [] : rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0, ms = levelOf(me.xp);
     mine = `<div class="rkme${me.score > 0 && !me.hidden ? "" : " none"}" role="status">${me.hidden ? `<span class="rknm"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`
-      : me.score > 0 ? `<span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b>내 순위 · Lv ${myL}</b><small>${gap ? `${fmt(nxRank)}위까지 ${fmt(gap)} XP` : myRank === 1 ? "지금 1위예요" : ""}</small></span><span class="rkv num">${tab === "week" ? "+" : ""}${fmt(me.score)}<small> XP</small></span>`
+      : me.score > 0 ? `<span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b>${all ? "내 순위" : `내 순위 · Lv ${myL}`}</b><small>${all ? (ms.need ? `Lv ${myL + 1}까지 ${fmt(Math.max(0, ms.need - ms.cur))} XP` : "") : gap ? `${fmt(nxRank)}위까지 ${fmt(gap)} XP` : myRank === 1 ? "지금 1위예요" : ""}</small></span><span class="rkv num">${all ? `<small>Lv </small>${myL}` : `+${fmt(me.score)}<small> XP</small>`}</span>`
       : `<span class="rknm"><b>아직 순위가 없어요</b><small>${tab === "week" ? "이번 주 퀘스트를 해내면 순위에 올라요" : "퀘스트를 해내면 순위에 올라요"}</small></span>`}</div>`; }
   let h = seg + note + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
@@ -1298,7 +1300,7 @@ const propsWrap = (props, isNew) => { const c0 = S.compose || {}; c0._pnew = !!i
 const edFsCls = () => S.edFs !== "m" ? " fs-" + S.edFs : "";
 const edFsRow = () => `<div class="ntfs"><span>글자 크기</span><div class="ntfsb" role="group" aria-label="글자 크기">${[["s","작게"],["m","중간"],["l","크게"]].map(([k, l]) => `<button data-act="ed-fs" data-v="${k}" aria-pressed="${S.edFs === k}">${l}</button>`).join("")}</div></div>`;
 /* 오늘 저널 열기(이미 쓴 날이면 수정). text가 있고 저널이 비었으면 이어 붙인다 */
-function openDiaryToday(text){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:!!d};
+function openDiaryToday(text){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:false};
   const t0 = d ? d.text || "" : S.drafts["pl-text"] || ""; S.drafts["pl-text"] = text && !t0.trim() ? text : t0; if (LP && LP.sheet) LP = null; openSheet({type:"diary"}); }
 /* 템플릿 편집 화면: 이름 + 본문 블록. 자료를 쓸 때 템플릿 선택에서 불러온다 */
 function tplEdSheet(c){ const C = noteDrawer(S, c.dk);
@@ -2022,9 +2024,8 @@ function metricFor(post){
   const x = post.ref.extra || {};
   return typeof x.ms === "number" && typeof x.mt === "number" ? msim({start:x.ms, target:x.mt, unit:x.mu || ""}, post.value) : "";
 }
-/* 카드에서는 '수치 기준 …' 줄을 빼고(card=true), 상세 화면에서만 보인다 */
 function metricBox(g, withSpark = false, card = false){ if (!g) return ""; const pg = progressOf(g);
-  return msim(pg.m, pg.cur, withSpark && pg.metric ? [pg.m.start, ...valHist(g.id).map(x => x.value)] : null, {pct:pg.pct, basis:card ? "" : pg.basis}) + leftNote(g); }
+  return msim(pg.m, pg.cur, withSpark && pg.metric ? [pg.m.start, ...valHist(g.id).map(x => x.value)] : null, {pct:pg.pct}) + leftNote(g); } /* 수치 기준 줄은 카드·상세 모두 보이지 않는다 */
 function spark(vals, w = 96, h = 40){
   if (vals.length < 2) return "";
   const mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1, p = 4;
@@ -2338,8 +2339,7 @@ function faceBlock(face, making, color, state = {}){
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
   return `<section class="card login-card" aria-labelledby="login-title">
-    <p class="login-brand">퀘스트</p><div class="login-avatar" aria-hidden="true">${sprite(COLORS[0], 1, 96)}</div>
-    <h1 id="login-title">작은 실천으로<br>시작하는 나의 모험</h1>
+    <h1 id="login-title" class="login-brand only"><span class="login-brand-t">퀘스트</span><svg class="qmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.2"/><path d="M16.6 16.6L20.2 20.2"/><path d="M7.4 11.2l2.5 2.5 4.6-5" stroke-width="2.6"/></svg></h1><div class="login-avatar" aria-hidden="true">${sprite(COLORS[0], 1, 96)}</div>
     ${TRIAL ? `<button type="button" class="btn big full" data-act="preview-login">바로 시작하기</button>
     <p class="facehint login-note">회원가입 없이 바로 쓸 수 있는 체험판이에요.<br>기록은 이 기기의 이 브라우저에만 저장돼요.</p>` : `<button type="button" class="btn big full" data-act="preview-login">로그인</button>
     <p class="login-divider">처음 오셨나요?</p><button type="button" class="btn big full kakao-signup" data-act="preview-kakao">카카오톡으로 가입하기</button>
@@ -3122,7 +3122,6 @@ document.addEventListener("click", e => {
       const fb = document.createElement("button"); fb.hidden = true; Object.assign(fb.dataset, P.data, {confirmed:"1"}); document.body.appendChild(fb); fb.click(); fb.remove(); return; }
     case "cfno": closeSheet(); return;
     case "cfalt": { const cb = c && c.altCb; S.compose = S.parentSheet; S.parentSheet = null; renderSheet(); if (cb) cb(); return; }
-    case "jrw": if (S.planner){ S.planner = {...S.planner, ro:false}; renderSheet(); setTimeout(() => { const ed = $("#nfed"); if (ed && ed.focus) ed.focus(); }, 0); } return;
     case "back": if (S.vstack && S.vstack.length){ if (HS){ HS.back(); return; } S.view = S.vstack.pop(); schedule(); scrollTo(0,0); return; } history.length > 1 ? history.back() : go("today"); return;
     case "go": go(b.dataset.v); return;
     case "feednew": S.feedFreeze = null; render(); try { window.scrollTo(0, 0); } catch (e2) {} return;
@@ -3236,7 +3235,7 @@ document.addEventListener("click", e => {
       if (k === "sub") return openSheet({type:"add", kind:"sub", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:pid || null, unit:null, area:[]});
       if (k === "profile"){ S.swatch = prof(S.me).color || S.swatch; delete S.drafts["ep-nick"]; delete S.drafts["ep-bio"]; } /* Q-M12: 열 때마다 저장된 값으로 다시 채운다 */
        if (k === "reward"){delete S.drafts["rw-name"];delete S.drafts['rw-cost'];}
-      if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:!!d}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
+      if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:false}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
        const base = {add:{kind:b.dataset.v || "once", more:b.dataset.v === "big" || b.dataset.v === "sub" || !!pid, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:b.dataset.d != null ? b.dataset.d : (!b.dataset.v || b.dataset.v === "once" ? today() : ""), period:b.dataset.per || "", projectId:pid || null, parentId:pid || null, unit:null}, mission:{today:true, projectId:null, lv:"normal"}, quest:{days:[0,1,2,3,4,5,6], lv:"easy"}, project:{unit:null}, sub:{parentId:pid || (S.view.name === "project" && S.projects[S.view.pid] && !S.projects[S.view.pid].parentId ? S.view.pid : null)}, reward:{cost:"", repeat:"repeat", rt:b.dataset.v === "get" ? "get" : "do"}, profile:{}}[k] || {};
       openSheet({type:k, ...base}); return; }
     case "sheet-bg": if (e.target === b && !(c && (c._dp === "end" || c._rp || ["add","plan","taskadd","diary","note","drawers","ntsend","fview"].includes(c.type)))) closeSheet(); return;
@@ -3344,7 +3343,7 @@ document.addEventListener("click", e => {
     case "nt-sort": { const c = S.ntCat || "all", k = b.dataset.v, o = S.ntSort; S.ntSort = o && o.cat === c && o.k === k ? (o.dir > 0 ? {cat:c, k, dir:-1} : null) : {cat:c, k, dir:1}; break; }
     case "j-mon": { const [Y, M] = (S.jMonth || today().slice(0, 7)).split("-").map(Number), d = new Date(Y, M - 1 + (+b.dataset.v), 1), ym = ymd(d).slice(0, 7); if (ym > today().slice(0, 7)) return; S.jMonth = ym; break; }
     case "j-day": { const dt = b.dataset.v; if (!dt || dt > today()) return; const d = S.mine["d-"+dt];
-      if (d){ S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(d.id), date:dt, edit:true, ro:true}; S.drafts["pl-text"] = d.text || ""; }
+      if (d){ S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(d.id), date:dt, edit:true, ro:false}; S.drafts["pl-text"] = d.text || ""; }
       else { S.planner = {cond:70, emo:null, share:false, date:dt, edit:false}; S.drafts["pl-text"] = ""; }
       openSheet({type:"diary"}); return; }
     case "nt-new": { ntKeys().forEach(k => delete S.drafts[k]); const DR = noteDrawers(S), cat = DR.some(d => d.k === S.ntCat && !d.hidden) ? S.ntCat : (DR.find(d => d.k === "memo" && !d.hidden) || DR.find(d => !d.hidden) || DR[0]).k; /* 전체에서 누르면 바로 메모(빈 화면)로 */
@@ -3526,7 +3525,7 @@ document.addEventListener("click", e => {
     case "jdpick": { const el = $("#pl-text"); if (el) S.drafts["pl-text"] = el.value; c._dp = c._dp === "jd" ? null : "jd"; c._dpm = null; renderSheet(); return; }
     case "jdclose": { const el = $("#pl-text"); if (el) S.drafts["pl-text"] = el.value; c._dp = null; renderSheet(); return; }
     case "dedit": { e.stopPropagation(); const d = S.mine[id]; if (!d) return; const from = S.compose && S.compose.type === "logs" ? "logs" : null;
-      S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(id), date:d.date, edit:true, ro:true, from}; S.drafts["pl-text"] = d.text || ""; openSheet({type:"diary"}); return; }
+      S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(id), date:d.date, edit:true, ro:false, from}; S.drafts["pl-text"] = d.text || ""; openSheet({type:"diary"}); return; }
     case "ldel": { if (S.armed !== "ld"+id){ arm("ld"+id); if (S.compose && S.compose.type === "diary") renderSheet(); return; } S.armed = null; const post = diaryPost(id), from = S.planner.from;
       run(async () => { await api.delMine(id); if (post) await api.delPost(post.id); }, () => { S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; if (S.compose){ S.compose.noSave = true; closeSheet(); } toast("저널을 삭제했어요"); if (from === "logs") openSheet({type:"logs"}); }); return; }
     case "pdone": { { const L = goalLeft(S.projects[pid]); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } } if (S.armed !== "pd"+pid){ arm("pd"+pid); return; } S.armed = null; doneProject(pid); return; }
