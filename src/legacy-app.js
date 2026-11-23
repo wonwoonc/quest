@@ -2788,10 +2788,9 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "metricon"){ const pj = S.projects[c.pid]; if (!pj){ closeSheet(); return; }
     return sheetWrap("수치 켜기", "", `<p class="mlog-t">${esc(pj.title)}</p>${metricFields(c, true)}<button class="btn big full" data-act="submit-metricon" ${S.busy?"disabled":""}>켜기</button>`); }
   if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = ownVal(pj), u = esc(m.unit), sg = stageGain(pj);
-    return sheetWrap(`현재 값으로 바꾸기`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
-      <p class="mlog-now">지금 <b class="num">${numFmt(lv)}${u}</b> → 새 값 <span class="hint">목표 ${numFmt(m.target)}${u}</span></p><p class="pbasis">수치 기록은 더하기가 아니라 지금 값을 새 값으로 바꿔요. 수치 기록에는 XP가 없어요.</p>
-      <div class="field"><label class="lab" for="ml-val">새 값 ${reqMark}</label><div class="numrow"><input type="text" inputmode="decimal" id="ml-val" data-num placeholder="예: ${numFmt(lv)}" value="${D("ml-val")}"${ia(c, "val")}><span>${u}</span></div>${fe(c, "val")}</div>
-      <button class="btn big full" data-act="submit-mlog" ${S.busy?"disabled":""}>현재 값 저장</button>`); }
+    return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
+      <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div></div>
+      <button class="btn big full" data-act="submit-mlog" ${S.busy?"disabled":""}>기록하기</button>`); }
   if (c.type === "report"){ const T = {post:"이 스토리를 신고할까요?", reply:"이 답글을 신고할까요?", user:"이 계정을 신고할까요?"}[c.kind] || "신고할까요?";
     return sheetWrap(T, "", `<p class="rpdesc">운영자가 내용을 확인하고, <a href="/community-policy" target="_blank" rel="noopener">커뮤니티 운영정책</a>에 어긋나면 숨기거나 제한할 수 있어요. 신고한 사실은 상대에게 알리지 않아요.</p>
       <fieldset class="rpreasons"><legend class="lab">신고 사유 <span class="req">*</span><span class="sr-only">필수</span></legend>${REPORT_REASONS.map(([k, l]) => `<button class="row rpopt" data-act="rp-reason" data-v="${k}" role="radio" aria-checked="${c.reason === k}"><i aria-hidden="true"></i><span>${l}</span></button>`).join("")}</fieldset>
@@ -3544,16 +3543,10 @@ document.addEventListener("click", e => {
       run(() => api.putProject(pid, d), () => { if (isProj(p)) syncProgress(p.parentId); toast("다시 진행해요"); }); return; }
     case "pdel": if (S.armed === "px"+pid){ S.armed = null; const sp = isProj(S.projects[pid]); run(async () => { const ids = [pid, ...subsOf(pid).map(x => x.id)]; for (const m of mineOf("mission").filter(m => ids.includes(m.projectId))) await api.delMine(m.id); for (const x of subsOf(pid)) await api.delProject(x.id); await api.delProject(pid); }, () => { closeSheet(); toast(sp ? "스테이지를 삭제했어요" : "메인 퀘스트를 삭제했어요"); history.back(); }); } else { arm("px"+pid); if (S.compose) renderSheet(); } return;
     case "mlog": e.stopPropagation(); delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; openSheet({type:"mlog", pid, share:false}); setTimeout(() => { const x = $("#ml-val"); x && x.focus(); }, 50); return;
-    case "submit-mlog": { const pj = S.projects[c.pid]; if (!pj) return; const raw = String(fval("ml-val")).trim(), v = numStrict(raw);
-      if (formErr(v == null ? {val:raw ? "숫자로 적어 주세요. 예: 150" : "새 값을 적어 주세요."} : v > NUM_MAX ? {val:"9,999,999 이하로 적어 주세요."} : {})) return;
-      /* Q-M08: 값이 줄면 진행률이 어떻게 바뀌는지 보여 주고 한 번 묻는다 */
-      const m0 = pj.metric, prev = ownVal(pj), up = m0.target >= m0.start, down = up ? v < prev : v > prev;
-      if (down && !c.okDown){ const pc = x => { const sp = m0.target - m0.start; return sp ? Math.round(Math.max(0, Math.min(100, (x + stageGain(pj) - m0.start)/sp*100))) : 0; }, u0 = esc(m0.unit);
-        S.drafts["ml-val"] = raw; ask({t:`${numFmt(prev)}${u0}에서 ${numFmt(v)}${u0}로 ${up ? "줄여요" : "늘려요"}`, d:`진행률이 ${pc(prev)}% → ${pc(v)}%가 돼요.`, ok:up ? "줄이기" : "바꾸기", safe:true}, () => { const c2 = S.compose; if (c2 && c2.type === "mlog"){ c2.okDown = true; const b2 = document.createElement("button"); b2.dataset.act = "submit-mlog"; b2.hidden = true; document.body.appendChild(b2); b2.click(); b2.remove(); } }); return; }
-      const dlt = v - prev, gtxt = `현재 값을 ${numFmt(v)}${esc(m0.unit)}로 바꿨어요${dlt ? ` (${dlt > 0 ? "+" : "−"}${numFmt(Math.abs(dlt))})` : ""} · 수치 기록은 XP가 없어요`;
-      if (c.share){ const text = (($("#ml-text")||{}).value||"").trim(); run(() => api.addPost({ref:{type:"project", id:pj.id, label:pj.title}, text, mood:null, value:v}, []), () => { delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; closeSheet(); toast(gtxt + " · 커뮤니티에 공유했어요"); }); return; }
+    case "submit-mlog": { const pj = S.projects[c.pid]; if (!pj) return; const v = parseNum(($("#ml-val")||{}).value); if (v == null){ toast("숫자를 넣어 주세요"); return; }
+      if (c.share){ const text = (($("#ml-text")||{}).value||"").trim(); run(() => api.addPost({ref:{type:"project", id:pj.id, label:pj.title}, text, mood:null, value:v}, []), () => { delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; closeSheet(); toast("기록하고 커뮤니티에 공유했어요"); }); return; }
       const key = "ml-" + pj.id, old = S.mine[key] || {kind:"mlog", projectId:pj.id, logs:[]}; const doc = {kind:"mlog", projectId:pj.id, logs:[...(old.logs||[]), {v, at:Date.now()}]};
-      run(() => api.putMine(key, doc), () => { delete S.drafts["ml-val"]; closeSheet(); toast(gtxt); }); return; }
+      run(() => api.putMine(key, doc), () => { delete S.drafts["ml-val"]; closeSheet(); toast(`📈 ${numFmt(v)}${esc(pj.metric.unit)} 기록했어요`); }); return; }
     case "rolldis": LS.set("rolldis", today()); break;
     case "rolldel": { if (S.armed !== "rolldel") return; S.armed = null; const t0 = today(), ls = mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < t0 && m.due === t0), pjs = new Set(ls.map(m => m.projectId).filter(Boolean));
       run(async () => { for (const m of ls) await api.delMine(m.id); }, () => { toast(`지난 미션 ${ls.length}개를 삭제했어요`); pjs.forEach(syncProgress); }); return; }

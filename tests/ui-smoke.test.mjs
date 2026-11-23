@@ -1955,7 +1955,7 @@ test('X-09: every report (story, reply, account) needs a reason and a confirmati
   }
 });
 
-test('Q-M04/M08/M09/M10/M34: number checks per field, value change confirms a drop, locked achieve shows why, stages in made order, metric-on sheet has no delete',async()=>{
+test('Q-M04/M09/M10/M34: number checks per field, number record popup as before, locked achieve shows why, stages in made order, metric-on sheet has no delete',async()=>{
   const base=await profileUI(),s=base.snapshot(),T=Date.now();
   s.projects.mm={id:'mm',owner:'me',title:'단어 1000개',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'},createdAt:1};
   s.projects.a1={id:'a1',owner:'me',parentId:'mm',title:'1단계',end:'2099-12-31',status:'done',doneAt:T,createdAt:2};
@@ -1967,12 +1967,9 @@ test('Q-M04/M08/M09/M10/M34: number checks per field, value change confirms a dr
   assert.ok(app.indexOf('1단계')<app.indexOf('2단계'),'Q-M10 1단계가 2단계보다 앞');
   assert.match(app,/class="btn gold locked" data-act="pdone" data-p="mm" aria-disabled="true" aria-describedby="pl-mm"/);
   assert.match(app,/<p class="plock" id="pl-mm">스테이지 1개가 남았어요. 모두 끝내면 달성할 수 있어요.<\/p>/);
-  // Q-M08
-  h.click('mlog',{p:'mm'});assert.match(ov(),/현재 값으로 바꾸기[\s\S]*?지금 <b class="num">200개<\/b> → 새 값[\s\S]*?현재 값 저장/);
-  h.nodes.set('ml-val',{value:'abc'});h.click('submit-mlog');await h.settle();assert.match(ov(),/id="fe-val">숫자로 적어 주세요/);
-  h.nodes.set('ml-val',{value:'0'});h.click('submit-mlog');await h.settle();assert.match(ov(),/200개에서 0개로 줄여요[\s\S]*?진행률이 20% → 0%가 돼요[\s\S]*?줄이기/);
-  assert.ok(!h.snapshot().mine['ml-mm'],'묻기 전에는 바뀌지 않는다');
-  h.click('cfok');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.at(-1).v,0);assert.match(h.nodes.get('toast').innerHTML,/현재 값을 0개로 바꿨어요 \(−200\) · 수치 기록은 XP가 없어요/);
+  // 수치 기록 팝업은 예전 모양(오늘의 수치·기록하기)
+  h.click('mlog',{p:'mm'});assert.match(ov(),/수치 기록[\s\S]*?오늘의 수치 <span class="hint">지난 기록 200개[\s\S]*?기록하기/);
+  h.nodes.set('ml-val',{value:'0'});h.click('submit-mlog');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.at(-1).v,0);assert.match(h.nodes.get('toast').innerHTML,/0개 기록했어요/);
   // Q-M34
   h.click('project',{p:'nm'});assert.match(h.nodes.get('app').innerHTML,/data-act="mon" data-p="nm">📈 수치 켜기/);h.click('mon',{p:'nm'});
   assert.match(ov(),/수치 켜기/);assert.doesNotMatch(ov(),/삭제|data-act="pdel"/);
