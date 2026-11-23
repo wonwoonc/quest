@@ -107,9 +107,22 @@ language sql stable security definer set search_path = '' as $$
   select coalesce((select s.pub_done from public.rank_stats s left join public.profiles_pub p on p.user_id = s.user_id
     where s.user_id = uid and (uid = auth.uid() or not coalesce(p.private, false))), '[]'::jsonb) $$;
 
+-- 9) 프로필 순위(주간·전체): 100위 안일 때만 숫자, 아니면 null. 비공개 계정은 본인 것도 null(랭킹에 안 나오므로)
+create or replace function public.rank_of(uid uuid) returns table(week_rank integer, all_rank integer)
+language sql stable security definer set search_path = '' as $$
+  with pool as materialized (
+    select o.user_id, public.rank_week_xp(o.days) as w, o.total_xp as a
+    from public.rank_stats o join public.profiles_pub p on p.user_id = o.user_id and not p.private),
+  me as (select w, a from pool where user_id = uid)
+  select case when me.w > 0 then nullif(least(101, 1 + (select count(*) from pool where pool.w > me.w))::integer, 101) end,
+         case when me.a > 0 then nullif(least(101, 1 + (select count(*) from pool where pool.a > me.a))::integer, 101) end
+  from me $$;
+
 revoke all on function public.rank_list(text) from public, anon;
 revoke all on function public.rank_me(text) from public, anon;
 revoke all on function public.rank_pub_done(uuid) from public, anon;
+revoke all on function public.rank_of(uuid) from public, anon;
 grant execute on function public.rank_list(text) to authenticated;
 grant execute on function public.rank_me(text) to authenticated;
 grant execute on function public.rank_pub_done(uuid) to authenticated;
+grant execute on function public.rank_of(uuid) to authenticated;

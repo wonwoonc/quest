@@ -13,6 +13,9 @@ export function createRanking({rest, me}){
       return (Array.isArray(rows) ? rows : []).filter(r => UUID.test(String(r.user_id))).map(r => ({uid:r.user_id === me() ? 'me' : r.user_id, score:int(r.score), xp:int(r.total_xp), done:int(r.done_main), profile:r.user_id === me() ? null : cleanProfile(r.user_id, false, r.profile)})); },
     async mine(kind){ const rows = await rpc('rank_me', {kind:K(kind)}); const r = Array.isArray(rows) ? rows[0] : rows;
       return r ? {rank:int(r.rank), score:int(r.score), xp:int(r.total_xp), done:int(r.done_main), hidden:!!r.hidden} : null; },
+    /* 프로필 순위: 100위 안일 때만 숫자, 아니면 null. 비공개 계정은 둘 다 null */
+    async of(uid){ const rows = await rpc('rank_of', {uid:uid === 'me' ? me() : uid}); const r = Array.isArray(rows) ? rows[0] : rows; const top = v => { const n = int(v); return n >= 1 && n <= 100 ? n : null; };
+      return r ? {week:top(r.week_rank), all:top(r.all_rank)} : {week:null, all:null}; },
     async achievements(uid){ return pubList(await rpc('rank_pub_done', {uid:uid === 'me' ? me() : uid})); }
   };
 }
@@ -29,6 +32,8 @@ export function demoRanking(){
   return {
     list:kind => { const sc = p => kind === 'week' ? p.week : kind === 'month' ? p.month : p.xp; return wait(ppl.slice().sort((a, b) => sc(b) - sc(a)).map(p => ({uid:p.uid, score:sc(p), xp:p.xp, done:p.done, profile:prof(p)}))); },
     mine:kind => wait(kind === 'week' ? {rank:214, score:240, xp:0, done:0, hidden:false} : kind === 'month' ? {rank:388, score:910, xp:0, done:0, hidden:false} : {rank:5032, score:0, xp:0, done:0, hidden:false}),
+    of:uid => { const at = (k, sc) => { const i = ppl.slice().sort((a, b) => sc(b) - sc(a)).findIndex(p => p.uid === uid); return i >= 0 && i < 100 ? i + 1 : null; };
+      return wait({week:at('week', p => p.week), all:at('all', p => p.xp)}); },
     achievements:uid => wait(pub[uid] || [])
   };
 }

@@ -1892,6 +1892,17 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
   app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.doesNotMatch(app,/class=\"rkleft/,'전체 탭은 남은 일수 없음'); assert.match(app,/class="rkme/); assert.doesNotMatch(app,/class="rkhow/); assert.match(app,/<span class="rkv num"><small>Lv <\/small>\d+<\/span>/,'전체 탭 값은 레벨'); assert.doesNotMatch(app.slice(app.indexOf('rklist')),/<small> XP<\/small>/,'목록 값에 XP 없음');
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
+  h.click('profile',{u:'demo-r5'}); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
+  app = h.nodes.get('app').innerHTML;
+  assert.match(app,/class="barmeta[\s\S]*?<div class="pfrk"><button class="rkc" data-act="rk-go" data-v="week">[\s\S]*?주간 6위<\/button><button class="rkc g" data-act="rk-go" data-v="all">전체 6위/,'경험치 줄 아래 순위 칩');
+  assert.match(app,/<span>달성 퀘스트 <b class="num">3<\/b><\/span>[\s\S]*?class="pdz"><div class="pdc"><b>1년에 책 50권 읽기<\/b>/,'가로 카드'); assert.doesNotMatch(app,/공개한 달성 퀘스트/);
+  h.click('pd-scroll',{v:'1'});
+  h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();
+  assert.match(h.nodes.get('app').innerHTML,/data-act="rk-tab" data-v="all" aria-pressed="true"/,'칩을 누르면 해당 랭킹 탭');
+});
+test('profile rank chips: none when outside top 100 (own demo rank 214 / 5,032)',async()=>{
+  const h=await profileUI(); h.route('profile'); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
+  assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="pfrk"/);
 });
 test('trial edition hides ranking',async () => {
   const h = harness(), html = await readFile(root+'/dist/quest.html','utf8');
