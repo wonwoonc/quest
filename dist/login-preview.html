@@ -2278,6 +2278,14 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 @media (min-width:1024px){.sheet:has(.mlrow){max-width:380px!important;margin-left:auto;margin-right:auto}}
 
 .mloff{display:block;margin:12px auto 0;padding:11px 8px;color:var(--sub);font-size:14px;font-weight:600}
+
+.qsh .qsn{margin-left:auto;margin-right:6px;font-size:12px;color:var(--muted);font-weight:600}
+
+/* 일일 퀘스트: 불꽃·연속 일수는 제목 오른쪽 */
+.dqc h3.dqh{display:flex;align-items:center;gap:8px}.dqc h3.dqh>span{min-width:0;flex:1 1 auto}.dqc h3.dqh .fire{flex:0 0 auto;font-size:14px;white-space:nowrap}
+.qrow .dqt{display:flex;align-items:center;gap:6px;min-width:0}.qrow .dqt b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qrow .dqt .fire{flex:0 0 auto;font-size:12.5px;font-weight:700;white-space:nowrap}
+.qrow .t small:empty{display:none}
+.ppqbtn{margin:8px 0 4px;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <script>
 (function(){"use strict";
@@ -3556,7 +3564,7 @@ function charCard(uid, extra = "", nameExtra = ""){
 function habitRow(q){
   const done = !!(q.done||{})[today()], st = streakOf(q);
   return `<div class="row qrow" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button class="check hbck ${done?"on":""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} 완료">${I.check}</button>
-    <span class="t"><b class="${done?"done":""}">${esc(q.name)}</b><small><span class="fire">🔥 ${st.cur || 0}${streakUnit(q)}</span>${q.active === false ? " · 보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
+    <span class="t"><span class="dqt"><b class="${done?"done":""}">${esc(q.name)}</b><span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
 }
 const lateDays = m => !m.done && m.origDue && m.origDue < (m.due || today()) ? Math.round((pd(today()) - pd(m.origDue)) / DAY) : 0;
 function taskTimeTag(m){
@@ -4665,8 +4673,8 @@ function dailyCard(q){
   const st = streakOf(q), lv = HLV[lvKey(q.lv)], t = today(), dn = !!(q.done || {})[t], sch = isSched(q, Date.now());
   const chip = dn ? `<span class="st">✓ 오늘 완료</span>` : sch ? `<span class="st plan">오늘 할 일</span>` : `<span class="st plan">오늘 쉬는 날</span>`;
   return `<section class="card pgc dqc" data-act="hedit" data-id="${q.id}" role="button" tabindex="0">
-    <div class="pgtop">${chip}${q.time ? `<span class="st dd">${tmLabel(q.time)}</span>` : ""}<b class="pct num">🔥 ${st.cur}${streakUnit(q)}</b></div>
-    <h3>${esc(q.name)}</h3>
+    <div class="pgtop">${chip}${q.time ? `<span class="st dd">${tmLabel(q.time)}</span>` : ""}</div>
+    <h3 class="dqh"><span>${esc(q.name)}</span><b class="fire num">🔥 ${st.cur}${streakUnit(q)}</b></h3>
     ${afterOf(q) || q.place ? `<p class="pgplan">${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</p>` : ""}
     <div class="pgmeta"><span>${lv.e} ${esc(lv.n)}</span><span>${repeatLabel(q)}</span><span>최장 ${st.best}${streakUnit(q)} · 총 ${st.total}회</span></div>
     ${hMonth(q, t.slice(0, 7), true)}
@@ -5460,8 +5468,9 @@ const planName = c => S.drafts[c.type === "taskadd" ? "ta-name" : c.type === "te
 function questPop(o){ const live = x => x.status !== "done" && !isCx(x) && !isPlanned(x), /* 진행 중인 것만 */ mains = goalsOf(S.me).filter(live).sort(gOrder);
   const orphan = o.onlyMain ? [] : Object.values(S.projects).filter(p => live(p) && p.owner === S.me && p.parentId && !mains.some(g => g.id === p.parentId));
   /* 메인 퀘스트는 카드 머리(제목을 누르면 메인 선택), 스테이지는 그 아래 들여 쓴 줄로 구분 */
-  const card = g => { const ss = o.onlyMain ? [] : subsOf(g.id).filter(live), mon = o.cur === g.id, inS = ss.some(x => x.id === o.cur);
-    return `<div class="qsc ${mon || inS ? "on" : ""}" data-qt="${esc((g.title || "") + " " + ss.map(x => x.title).join(" "))}"><button class="qsh ${mon ? "sel" : ""}" data-act="${o.set}" data-v="${g.id}" aria-pressed="${mon}"><b>${esc(g.title)}</b>${g.end ? `<small>${dday(g.end)}</small>` : ""}${mon ? `<svg class="qsck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : ""}</button>
+  /* o.drill: 스테이지는 그 메인 퀘스트를 고른 뒤에만 펼친다(미션 추가·수정) */
+  const card = g => { const ss0 = o.onlyMain ? [] : subsOf(g.id).filter(live), mon = o.cur === g.id, inS = ss0.some(x => x.id === o.cur), ss = o.drill && !(o.sub === g.id || mon || inS) ? [] : ss0;
+    return `<div class="qsc ${mon || inS ? "on" : ""}" data-qt="${esc((g.title || "") + " " + ss.map(x => x.title).join(" "))}"><button class="qsh ${mon ? "sel" : ""}" data-act="${o.set}" data-v="${g.id}" aria-pressed="${mon}"><b>${esc(g.title)}</b>${o.drill && ss0.length && !ss.length ? `<small class="qsn">스테이지 ${ss0.length}</small>` : ""}${g.end ? `<small>${dday(g.end)}</small>` : ""}${mon ? `<svg class="qsck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : ""}</button>
       ${ss.length ? `<div class="qsst">${ss.map(x => `<button class="qsr ${o.cur === x.id ? "sel" : ""}" data-act="${o.set}" data-v="${x.id}" aria-pressed="${o.cur === x.id}"><span class="qsrt">${esc(x.title)}</span>${x.end ? `<small>${dday(x.end)}</small>` : ""}${o.cur === x.id ? `<svg class="qsck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : ""}</button>`).join("")}</div>` : ""}</div>`; };
   const list = mains.map(card).join("") + orphan.map(x => `<div class="qsc ${o.cur === x.id ? "on" : ""}" data-qt="${esc(x.title)}"><button class="qsr ${o.cur === x.id ? "sel" : ""}" data-act="${o.set}" data-v="${x.id}"><span class="qsrt">${esc(x.title)}</span></button></div>`).join("");
   const many = mains.length + orphan.length > 4;
@@ -5472,7 +5481,8 @@ document.addEventListener("input", e => { if (!e.target || !e.target.matches || 
 /* 미션·일일·스토리·스테이지 화면에서 띄우는 퀘스트 팝업(c.qp) */
 function sheetQPop(c){ const q = c && c.qp; if (!q) return "";
   if (q.kind === "pp") return questPop({title:"메인 퀘스트 선택", cur:c.parentId, onlyMain:true, noOff:true, set:"ppset", close:"qpclose"});
-  return questPop({title:q.m === "main" ? "메인 퀘스트 연결" : "퀘스트 연결", cur:q.m === "ref" ? (c.ref || {}).id : c.projectId, onlyMain:q.m === "main", sub:q.sub, set:"tqset", subAct:"tqsub", close:"qpclose"}); }
+  const drill = !q.m && ["taskadd","tedit"].includes(c.type) || (c.type === "add" && c.kind === "once" && !q.m);
+  return questPop({title:q.m === "main" ? "메인 퀘스트 연결" : "퀘스트 연결", cur:q.m === "ref" ? (c.ref || {}).id : c.projectId, onlyMain:q.m === "main", sub:q.sub, drill, center:drill, set:"tqset", subAct:"tqsub", close:"qpclose"}); }
 const ppWrap = (t, close, body) => `<div class="dppop" data-act="dpstay"><div class="dppop-in" data-act="dpstay" role="dialog" aria-label="${t}"><div class="dppop-h"><b class="dppop-t">${t}</b><button class="iconbtn" data-act="${close}" aria-label="닫기">${I.close}</button></div>${body}</div></div>`;
 function planPop(c){
   const k = c._pp, after = k === "after";
@@ -5480,7 +5490,7 @@ function planPop(c){
   const v = after ? (c.afterId ? "" : c.after || "") : c.place || "";
   return ppWrap(after ? "앞 행동" : "장소", "ppclose", `<p class="pphint">${after ? "이 일을 무엇을 한 뒤에 할까요?" : "어디서 할까요?"}</p>
     <div class="ppin"><input type="text" id="pp-in" maxlength="${after ? 40 : 30}" placeholder="${after ? "예: 점심 먹은 후" : "예: 책상 앞"}" value="${esc(v)}" autocomplete="off"></div>
-    ${cands.length ? `<small class="ppsub">내 일일 퀘스트 뒤에 붙이기</small><div class="pplist">${cands.map(q => `<button class="row rpitem" data-act="aftq" data-v="${q.id}" aria-pressed="${c.afterId === q.id}"><span class="t"><b>${esc(q.name)}</b></span>${c.afterId === q.id ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>` : ""}
+    ${cands.length ? (!c._ppq ? `<button class="btn sec full ppqbtn" data-act="ppq-open">${c.afterId && S.mine[c.afterId] ? `내 일일 퀘스트 뒤에 · ${esc(S.mine[c.afterId].name)}` : "내 일일 퀘스트 뒤에 붙이기"}</button>` : `<small class="ppsub">내 일일 퀘스트 뒤에 붙이기</small><div class="pplist">${cands.map(q => `<button class="row rpitem" data-act="aftq" data-v="${q.id}" aria-pressed="${c.afterId === q.id}"><span class="t"><b>${esc(q.name)}</b></span>${c.afterId === q.id ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>`) : ""}
     <div class="ppbtns">${(after ? afterLabel(c) : c.place) ? `<button class="btn ghost" data-act="ppclr">지우기</button>` : ""}<button class="btn primary" data-act="ppok">확인</button></div>`);
 }
 /* 일정 시간: 한 줄("11/18 (수) 15:00 – 16:00")을 누르면 날짜 줄 + 시작·종료 시간 바퀴가 함께 열린다. 종일·여러 날은 칩. */
@@ -6073,7 +6083,10 @@ document.addEventListener("click", e => {
     case "ppick": preserveSheetDrafts(); c.qp = {kind:"pp"}; renderSheet(); return;
     case "ppset": preserveSheetDrafts(); c.parentId = b.dataset.v; c.qp = null; renderSheet(); return;
     case "qpclose": preserveSheetDrafts(); c.qp = null; renderSheet(); return;
-    case "tqset": { preserveSheetDrafts(); const m = (c.qp || {}).m; if (m === "ref") c.ref = b.dataset.v ? {type:"project", id:b.dataset.v, label:S.projects[b.dataset.v].title} : null; else { c.projectId = b.dataset.v || null; if (c.projectId && (c.type === "taskadd" || c.type === "tedit")){ const au = areaUp(c.projectId); if (au.length) c.area = au.slice(0, 2); } } c.qp = null; renderSheet(); return; }
+    case "tqset": { preserveSheetDrafts(); const m = (c.qp || {}).m; if (m === "ref") c.ref = b.dataset.v ? {type:"project", id:b.dataset.v, label:S.projects[b.dataset.v].title} : null; else { c.projectId = b.dataset.v || null; if (c.projectId && (c.type === "taskadd" || c.type === "tedit")){ const au = areaUp(c.projectId); if (au.length) c.area = au.slice(0, 2); } }
+      /* 미션: 스테이지가 있는 메인 퀘스트를 고르면 창을 닫지 않고 그 스테이지를 펼친다(메인에 그대로 연결해도 된다) */
+      const g0 = c.projectId && S.projects[c.projectId], hasSt = g0 && !g0.parentId && m !== "ref" && m !== "main" && ["taskadd","tedit","add"].includes(c.type) && subsOf(g0.id).some(x => x.status !== "done" && !isCx(x) && !isPlanned(x));
+      c.qp = hasSt ? {...c.qp, sub:g0.id} : null; renderSheet(); return; }
     case "tqclear": c.projectId = null; renderSheet(); return;
     case "tqsub": if (c.qp) c.qp.sub = b.dataset.v || null; renderSheet(); return;
     case "inpost": { const text = ($("#ps-text").value||"").trim(), ph = S.inPhotos || []; let value;
@@ -6173,8 +6186,8 @@ document.addEventListener("click", e => {
     case "qday": { if (!c.days) c.days = []; preserveSheetDrafts();
       if (b.dataset.v === "all") c.days = [0,1,2,3,4,5,6]; else { const i = +b.dataset.v; c.days = c.days.includes(i) ? c.days.filter(x => x !== i) : [...c.days, i]; }
       renderSheet(); return; }
-    case "aftq": { preserveSheetDrafts(); const v = b.dataset.v; c.afterId = c.afterId === v ? null : v; c.after = c.afterId ? `${S.mine[v].name} 후` : ""; c._pp = null; renderSheet(); return; }
-    case "ppopen": { preserveSheetDrafts(); delete S.drafts["pp-in"]; c._pp = b.dataset.v; c._tw = false; c._dp = null; renderSheet(); const el = $("#pp-in"); if (el && el.focus) el.focus(); return; }
+    case "aftq": { preserveSheetDrafts(); const v = b.dataset.v; c.afterId = c.afterId === v ? null : v; c.after = c.afterId ? `${S.mine[v].name} 후` : ""; c._pp = null; c._ppq = false; renderSheet(); return; }
+    case "ppopen": { preserveSheetDrafts(); delete S.drafts["pp-in"]; c._pp = b.dataset.v; c._ppq = false; c._tw = false; c._dp = null; renderSheet(); const el = $("#pp-in"); if (el && el.focus) el.focus(); return; }
     case "ppclose": preserveSheetDrafts(); c._pp = null; renderSheet(); return;
     case "ppok": { const k = c._pp, v = (($("#pp-in") || {}).value || "").trim(); preserveSheetDrafts(); if (k === "place") c.place = v; else if (k === "after"){ if (v || !c.afterId){ c.after = v; c.afterId = null; } } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
     case "ppclr": { preserveSheetDrafts(); if (c._pp === "place") c.place = ""; else { c.after = ""; c.afterId = null; } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
@@ -6499,6 +6512,7 @@ document.addEventListener("click", e => {
     case "gdone": S.gDone = S.gDone === pid ? null : pid; break;
     case "actmore": S.actN = (S.actN || 10) + 10; break;
     case "jfold": { const k = b.dataset.k; if (!S.jOpen) S.jOpen = new Set(); S.jOpen.has(k) ? S.jOpen.delete(k) : S.jOpen.add(k); if (S.compose && S.compose.type === "logs"){ renderSheet(); return; } break; }
+    case "ppq-open": preserveSheetDrafts(); { const pv = $("#pp-in"); if (pv) S.drafts["pp-in"] = pv.value; } c._ppq = true; renderSheet(); return;
     case "tm-clear": preserveSheetDrafts(); c.time = ""; c.etime = ""; c._tw = false; renderSheet(); return;
     case "tmset": { preserveSheetDrafts(); keepEvFields(c); const tk = b.dataset.tk || "time"; if (!c.time) c.time = c.type === "hedit" || c.kind === "daily" ? "09:00" : defT(c.due); if ((tk === "etime" || ((c.type === "taskadd" || c.type === "tedit") && !c.ev)) && (!c.etime || c.etime <= c.time)) c.etime = addMin(c.time, 60);
       if (c.etime && c._tw && TK(c) === "time" && tk !== "time" && (c.edate || c.due) === c.due && (c.etime || "") <= (c.time || "")) c.etime = addMin(c.time, 60);
