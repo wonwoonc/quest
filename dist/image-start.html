@@ -3409,17 +3409,17 @@ const streakUnit = q => (qRepeat(q).type === "daily" || qRepeat(q).type === "wee
 const STREAKS = new WeakMap();
 function streakOf(q){
   const t0 = today(), rest = S.mine.rest, hit = STREAKS.get(q); if (hit && hit.t === t0 && hit.r === rest) return hit.v;
-  const done = q.done || {}, rd = restDays(), rep = qRepeat(q), now = Date.now(), from = dayStart(q.createdAt || 0); let cur = 0, t = now;
+  const done = q.done || {}, skip = q.skip || {}, rd = restDays(), rep = qRepeat(q), now = Date.now(), from = dayStart(q.createdAt || 0); let cur = 0, t = now; /* 오늘 '못 함'을 고르면 연속 기록이 바로 끊긴다 */
   for (let i = 0; i < 400; i++){
     if (t < from) break;
     const k = koreaDate(t);
-    if (occursOn(rep, k)){ if (rd[k]){} else if (done[k]) cur++; else if (i > 0) break; }
+    if (occursOn(rep, k)){ if (rd[k]){} else if (done[k]) cur++; else if (i > 0 || skip[k]) break; }
     t -= DAY;
   }
   let best = 0, run = 0; t = new Date(koreaDate(q.createdAt || now)+'T00:00:00+09:00').getTime();
   while (t <= now){
     const k = koreaDate(t);
-    if (occursOn(rep, k)){ if (rd[k]){} else if (done[k]){ run++; if (run > best) best = run; } else if (k !== t0) run = 0; }
+    if (occursOn(rep, k)){ if (rd[k]){} else if (done[k]){ run++; if (run > best) best = run; } else if (k !== t0 || skip[k]) run = 0; }
     t += DAY;
   }
   const v = {cur, best:Math.max(best, cur), total:Object.keys(done).length};
@@ -3680,9 +3680,9 @@ function charCard(uid, extra = "", nameExtra = "", under = ""){
     ${extra}</section>`;
 }
 function habitRow(q){
-  const done = !!(q.done||{})[today()], st = streakOf(q);
-  return `<div class="row qrow" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button class="check hbck ${done?"on":""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} 완료">${I.check}</button>
-    <span class="t dqtt"><span class="dqt"><b class="${done?"done":""}">${esc(q.name)}</b>${q.time ? `<span class="tday soft">${tmLabel(q.time)}</span>` : ""}<span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
+  const done = !!(q.done||{})[today()], st = streakOf(q), miss = hbSkipped(q, today());
+  return `<div class="row qrow${miss ? " hbq miss" : ""}" data-act="hedit" data-id="${q.id}" data-d="${today()}" data-hlp="${q.id}" role="button" tabindex="0"><button class="check hbck ${done?"on":""}${miss ? " miss" : ""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} ${miss ? "못 함 · 눌러서 취소" : "완료"}">${miss ? HB_X : I.check}</button>
+    <span class="t dqtt"><span class="dqt"><b class="${done || miss ?"done":""}">${esc(q.name)}</b>${q.time ? `<span class="tday soft">${tmLabel(q.time)}</span>` : ""}<span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
 }
 const lateDays = m => !m.done && m.origDue && m.origDue < (m.due || today()) ? Math.round((pd(today()) - pd(m.origDue)) / DAY) : 0;
 function taskTimeTag(m){
@@ -3994,9 +3994,11 @@ const dayActivityIndex = () => buildDayActivityIndex({mine:S.mine, feed:S.feed, 
 const habitsOn = d => { const t0 = pd(d).getTime(); return mineOf("quest").filter(q => q.active !== false && isSched(q, t0) && (q.createdAt||0) <= t0 + 86399999).map(q => { const ov = (q.timeOn || {})[d]; return {...q, doneHabit:!!(q.done||{})[d], ...(ov ? {time:ov, baseTime:q.time, moved:true} : {})}; }); }; // timeOn[날짜]: 그날만 바꾼 시간
 /* 지난날 못 한 일일 퀘스트: 회색 X + 취소선(일·주 보기만, 월 보기는 뺀다) */
 const HB_X = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8"/></svg>`;
-const hbMissed = (q, d) => !q.doneHabit && d < today();
+/* 오늘 직접 고른 '못 함'(q.skip[오늘]). 완료가 있으면 완료가 이긴다 */
+const hbSkipped = (q, d) => !!(q.skip || {})[d] && !(q.done || {})[d];
+const hbMissed = (q, d) => !q.doneHabit && (d < today() || hbSkipped(q, d));
 function calHabitChip(q, d){ const done = q.doneHabit, canEdit = d === today(), miss = hbMissed(q, d);
-  return `<div class="wti wck habit ${done || miss ? "done" : ""}${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="wchk ${done?"on":""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit?"":"disabled"} aria-pressed="${done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><div class="wtx"><span>${esc(q.name)}</span></div></div>`; }
+  return `<div class="wti wck habit ${done || miss ? "done" : ""}${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}"${canEdit ? ` data-hlp="${esc(q.id)}"` : ""} role="button" tabindex="0"><button class="wchk ${done?"on":""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit?"":"disabled"} aria-pressed="${done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><div class="wtx"><span>${esc(q.name)}</span></div></div>`; }
 /* 일 보기의 일퀘: 미션 줄과 같은 모양, 체크만 주황 */
 /* 시작–종료가 걸친 시간 칸마다 보여 준다(시작 칸은 그대로, 이어지는 칸은 흐리게). 0시(24)는 시작일 때만. */
 const hmm = t => { const [a, b] = (t || "0:0").split(":").map(Number); return a*60 + b; };
@@ -4016,7 +4018,7 @@ function hScope(c, q){ if (!c.onDate) return ""; const x = pd(c.onDate), isT = c
   return `<div class="hscope">${c.dayT ? `<span class="hsl">${dl}은</span><button class="chip ${open ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></button>`
     : `<button class="chip" data-act="hday">🕒 ${isT ? "오늘만" : `${x.getMonth()+1}/${x.getDate()}만`} 시간 바꾸기</button>`}</div>${open ? ppWrap(`${dl} 시간`, "tmdone", timeWheel(c, "dayT")) : ""}`; }
 function calHabitRow(q, d){ const done = q.doneHabit, canEdit = d === today(), miss = hbMissed(q, d);
-  return `<div class="row qrow hbq${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="check hbck ${done ? "on" : ""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit ? "" : "disabled"} aria-pressed="${!!done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><span class="t"><b class="${done || miss ? "done" : ""}">${esc(q.name)}</b></span></div>`; }
+  return `<div class="row qrow hbq${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}"${canEdit ? ` data-hlp="${esc(q.id)}"` : ""} role="button" tabindex="0"><button class="check hbck ${done ? "on" : ""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit ? "" : "disabled"} aria-pressed="${!!done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><span class="t"><b class="${done || miss ? "done" : ""}">${esc(q.name)}</b></span></div>`; }
 function calendarDaySheet(date, asPage = false){
   const index = dayActivityIndex(), day = selectDayActivities(index, date);
   const ring = (done, total) => { const r = 15, c = 2 * Math.PI * r, f = total ? Math.min(1, done / total) : 0;
@@ -5780,7 +5782,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     ${difficultySelector(c,'quest','hlv')}
     ${areaField(c)}
     <button class="btn big full" data-act="submit-hedit" ${S.busy?"disabled":""}>저장</button>
-    <div class="btnrow">${dn ? `<button class="btn soft" data-act="shareq" data-id="${q.id}">공유</button>` : ""}<button class="btn sec" data-act="htoggle">${q.active === false ? "보관 해제" : "보관"}</button><button class="btn sec" style="color:var(--warn)" data-act="hdel">${S.armed === "hd"+c.id ? "정말 삭제" : "삭제"}</button></div>`); }
+    <div class="btnrow">${dn ? `<button class="btn soft" data-act="shareq" data-id="${q.id}">공유</button>` : ""}${!dn && q.active !== false && habitsOn(today()).some(x => x.id === q.id) ? `<button class="btn sec" data-act="hskip" data-id="${q.id}">${hbSkipped(q, today()) ? "못 함 취소" : "오늘은 못 함"}</button>` : ""}<button class="btn sec" data-act="htoggle">${q.active === false ? "보관 해제" : "보관"}</button><button class="btn sec" style="color:var(--warn)" data-act="hdel">${S.armed === "hd"+c.id ? "정말 삭제" : "삭제"}</button></div>`); }
   if (c.type === "post") return postSheet(quick);
   if (c.type === "reward"){
     return sheetWrap(c.id ? "보상 수정" : "보상 추가", "", `
@@ -5817,6 +5819,9 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     return sheetWrap(mine ? "내 스토리" : esc(nameOf(a)) + "님의 스토리", "", `<div class="sheetlist mlist">${mine
       ? item("editpost", "수정", "글과 수치 기록을 고쳐요") + item("ptoggle-reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기", p.noReply ? "지금은 답글을 받을 수 없어요" : "") + item("ptoggle-likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기", p.hideLikes ? "다른 사람에게 공감 수가 안 보여요" : "") + item("delpost", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)
       : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "커뮤니티에서 다시 보이지 않아요") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "이 사람의 스토리와 답글이 모두 안 보여요", true) + (TRIAL ? "" : item("preport", "신고", "부적절한 스토리를 운영자에게 알려요", true))}</div>`); }
+  if (c.type === "hmenu"){ const q = S.mine[c.id]; if (!q){ closeSheet(); return; } const k = today(), dn = !!(q.done || {})[k], sk = hbSkipped(q, k);
+    return sheetWrap(esc(q.name), "", `<div class="sheetlist mlist">${dn ? "" : sk ? `<button class="row mitem" data-act="hskip" data-id="${esc(q.id)}"><span class="t"><b>못 함 취소</b><small>오늘 다시 할 수 있어요</small></span></button>`
+      : `<button class="row mitem" data-act="hm-done"><span class="t"><b>완료</b><small>오늘 해냈어요</small></span></button><button class="row mitem" data-act="hskip" data-id="${esc(q.id)}"><span class="t"><b>오늘은 못 함</b><small>X로 표시되고 연속 기록이 끊겨요</small></span></button>`}<button class="row mitem" data-act="hedit" data-id="${esc(q.id)}" data-d="${k}"><span class="t"><b>수정</b><small>이름·반복·시간을 바꿔요</small></span></button></div>`); }
   if (c.type === "rmenu"){ const r = S.replies[c.rid]; if (!r){ closeSheet(); return; } const a = r.author;
     if (a === S.me) return sheetWrap("내 답글", "", `<div class="sheetlist mlist"><button class="row mitem" data-act="reditreply" data-c="${esc(r.id)}"><span class="t"><b>수정</b><small>답글 내용을 고쳐요</small></span></button><button class="row mitem warn" data-act="rdelreply" data-c="${esc(r.id)}"><span class="t"><b>${S.armed === "rx"+r.id ? "한 번 더 누르면 삭제돼요" : "삭제"}</b><small>삭제한 답글은 되돌릴 수 없어요</small></span></button></div>`);
     return sheetWrap(esc(nameOf(a)) + "님의 답글", "", `<div class="sheetlist mlist"><button class="row mitem warn" data-act="rreport" data-c="${esc(r.id)}"><span class="t"><b>신고</b><small>부적절한 답글을 운영자에게 알려요</small></span></button>
@@ -6182,6 +6187,18 @@ let tapT = null, tapKey = null;
   ["pointerup", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, lpEnd, {passive:true, capture:t === "scroll"}));
   document.addEventListener("contextmenu", e => { const el = e.target.closest(".reply[data-rid]"); if (!el) return; e.preventDefault(); lpEnd(); rmenu(el.dataset.rid); });
   document.addEventListener("click", e => { if (S._reoJust && Date.now() - S._reoJust < 400){ e.stopPropagation(); e.preventDefault(); S._reoJust = 0; } }, true);
+})();
+/* 일일 퀘스트 '오늘은 못 함': 오늘 것만 기록(지난날은 저절로 X). 보상 없음, 연속 기록은 끊긴다 */
+function setSkip(q, on){ const k = today(), cur = S.mine[q.id]; if (!cur) return;
+  run(() => api.putMine(q.id, {...cur, skip:on ? {[k]:Date.now()} : {}}), () => { if (S.compose && S.compose.type === "hmenu") closeSheet(); else if (S.compose) renderSheet(); toast(on ? "오늘은 못 한 걸로 표시했어요 · 연속 기록이 끊겨요" : "못 함을 취소했어요"); }); }
+/* 오늘 일일 퀘스트를 길게 누르면 완료 · 오늘은 못 함 · 수정 메뉴 */
+if (typeof document !== "undefined" && document.addEventListener) (() => {
+  let lp = null, fired = 0; const end = () => { if (lp){ clearTimeout(lp.t); lp = null; } if (fired){ S._reoJust = Date.now(); fired = 0; } }; /* 손을 뗄 때 뒤따르는 눌림은 막는다 */
+  const menu = id => { if (!S.canWrite || !S.mine[id] || (S.compose && S.compose.type === "hmenu")) return; fired = 1; S._reoJust = Date.now(); if (navigator.vibrate) try { navigator.vibrate(12); } catch {} openSheet({type:"hmenu", id}); };
+  document.addEventListener("pointerdown", e => { if (e.button > 0 || !e.target.closest) return; const el = e.target.closest("[data-hlp]"); if (!el) return; end(); lp = {x:e.clientX, y:e.clientY, t:setTimeout(() => { lp = null; menu(el.dataset.hlp); }, 500)}; });
+  document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) end(); }, {passive:true});
+  ["pointerup", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, end, {passive:true, capture:t === "scroll"}));
+  document.addEventListener("contextmenu", e => { const el = e.target.closest && e.target.closest("[data-hlp]"); if (!el) return; e.preventDefault(); end(); menu(el.dataset.hlp); });
 })();
 /* 학습 보드: 카드를 길게 눌러 다른 칸으로 옮기면 상태가 바뀐다 */
 (() => { let t = null, p0 = null, drag = null, over = null;
@@ -6622,7 +6639,7 @@ document.addEventListener("click", e => {
       if (!text && !(p.imgs) && patch.value === undefined && !p.ref){ toast("내용을 넣어 주세요"); return; }
       patch.editedAt = Date.now();
       run(() => api.editPost(c.pid, patch), () => { delete S.drafts["ep-text"]; delete S.drafts["ep-val"]; closeSheet(); toast("스토리를 수정했어요"); }); return; }
-    case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const k = today(), was = !!(q.done||{})[k];
+    case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const k = today(), was = !!(q.done||{})[k]; if (hbSkipped(q, k)){ setSkip(q, false); return; }
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const done = {...(cur.done||{})}; if (!!done[k] !== was){ end(); return; } if (was) delete done[k]; else done[k] = Date.now();
         run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};const nx = was ? null : chainSort(todayHabits()).find(x => x.afterId === id && !(x.done||{})[k]);if (nx) toast(`${gainTxt(r) ? `<span class="num">${gainTxt(r)}</span> · ` : ""}다음 습관: <b>${esc(nx.name)}</b> <button class="btn xs" data-act="qcheck" data-id="${nx.id}">완료</button>`, 5000);}).finally(end); };
       if (was) ask(undoAsk("habit", id, k), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
@@ -6719,9 +6736,12 @@ document.addEventListener("click", e => {
     case "hday": preserveSheetDrafts(); c.dayT = c.dayT || c.time || "09:00"; c._tk = "dayT"; c._tw = true; c._pp = null; renderSheet(); return;
     case "hrevert": preserveSheetDrafts(); c.dayT = null; if (TK(c) === "dayT") c._tw = false; renderSheet(); return;
     case "htoggle": { const q = S.mine[c.id]; run(() => api.putMine(c.id, {...q, active:q.active === false}), () => { closeSheet(); toast(q.active === false ? "보관을 해제했어요" : "보관했어요"); }); return; }
-    case "hcheckd": { e.stopPropagation(); const q = S.mine[id]; if (!q || !S.canWrite) return; const d = b.dataset.d; if (d !== today()){ toast("지난 날짜는 바꿀 수 없어요"); return; } const was = !!(q.done||{})[d];
+    case "hcheckd": { e.stopPropagation(); const q = S.mine[id]; if (!q || !S.canWrite) return; const d = b.dataset.d; if (d !== today()){ toast("지난 날짜는 바꿀 수 없어요"); return; } if (hbSkipped(q, d)){ setSkip(q, false); return; } const was = !!(q.done||{})[d];
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const dn = {...(cur.done||{})}; if (!!dn[d] !== was){ end(); return; } if (was) delete dn[d]; else dn[d] = Date.now(); run(() => api.putMine(id, {...cur, done:dn}), r => doneToast(!was, r)).finally(end); };
       if (was) ask(undoAsk("habit", id, d), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
+    case "hskip": { const q = S.mine[b.dataset.id || c.id]; if (!q || !S.canWrite) return; if ((q.done || {})[today()]){ toast("오늘은 이미 완료했어요"); return; } setSkip(q, !hbSkipped(q, today())); return; }
+    case "hm-done": { const q = S.mine[c.id]; closeSheet(); if (!q || !S.canWrite || (q.done || {})[today()]) return; const k = today();
+      run(() => api.putMine(q.id, {...q, done:{...(q.done || {}), [k]:Date.now()}, skip:{}}), r => doneToast(true, r)); return; }
     case "hdel": { const hid = c.id; if (S.armed !== "hd"+hid){ arm("hd"+hid); renderSheet(); return; } S.armed = null; run(() => api.delMine(hid), () => { closeSheet(); toast("일일 퀘스트를 삭제했어요"); }); return; }
     case "submit-add": { const name = String(fval("ad-name")).trim(), K = c.kind, errs = {};
       if (!name) errs.name = "무엇을 할지 적어 주세요.";
