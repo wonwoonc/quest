@@ -4928,8 +4928,7 @@ const rType = r => r && r.rt === "get" ? "get" : "do";
 /* 구매 내역: 산 보상 목록(취소한 구매 제외) */
 function shopLog(){ const ps = Object.values((S.economy && S.economy.purchases) || {}).filter(p => p && p.state !== "cancelled" && (p.kind === "buy" || p.rewardId || p.legacy) && p.name).sort((a, b) => (b.at || 0) - (a.at || 0));
   if (!ps.length) return `<div class="card empty"><strong>아직 구매한 보상이 없어요</strong>코인을 모아 경험이나 아이템을 받아 보세요.</div>`;
-  const ym = koreaDate(Date.now()).slice(0, 7), mon = ps.filter(p => p.at && koreaDate(p.at).slice(0, 7) === ym), sum = l => l.reduce((n, p) => n + num(p.cost), 0);
-  let h = `<section class="card slsum"><div><small>이번 달</small><b class="num">${fmt(mon.length)}번</b><span class="num">${fmt(sum(mon))}코인 사용</span></div><div><small>전체</small><b class="num">${fmt(ps.length)}번</b><span class="num">${fmt(sum(ps))}코인 사용</span></div></section>`;
+  let h = "";
   const days = []; for (const p of ps){ const d = p.at ? koreaDate(p.at) : ""; const g = days[days.length - 1]; if (g && g.d === d) g.l.push(p); else days.push({d, l:[p]}); }
   for (const {d, l} of days){ const D0 = d ? pd(d) : null;
     h += `<p class="sect3 slday">${D0 ? `${D0.getMonth()+1}월 ${D0.getDate()}일 ${WD[D0.getDay()]}요일` : "날짜 없음"}</p><section class="card tight shoplog">`;
