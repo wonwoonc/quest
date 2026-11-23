@@ -2262,6 +2262,17 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 @media (min-width:1024px){.ntcats{scrollbar-width:auto;padding-bottom:6px}.ntcats::-webkit-scrollbar{display:block;height:8px}.ntcats::-webkit-scrollbar-thumb{background:var(--muted);border-radius:8px}.ntcats::-webkit-scrollbar-track{background:var(--line);border-radius:8px}
   @supports (-moz-appearance:none){.ntcats{scrollbar-width:thin;scrollbar-color:var(--muted) var(--line)}}}
   /* 맥에서도 늘 보이게: 크롬·사파리는 ::-webkit-scrollbar로 그린 막대는 항상 보인다(scrollbar-width를 정하면 이 방식이 꺼지므로 auto로 둔다) */
+
+/* 수치 기록: 입력 칸·버튼은 작게 한 줄, 아래에 기록 내역 */
+.mlrow{display:flex;gap:8px;align-items:center}.mlrow .numrow{flex:1 1 auto;max-width:220px}.numrow.sm input{height:40px;font-size:16px}.mlrow .btn{flex:0 0 auto;min-height:40px}
+.mlhbtn{margin-top:14px;border-top:1px solid var(--line)}
+.mlhist{display:grid;gap:2px;margin:4px 0 6px}.mlh-row{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line)}.mlh-row:last-child{border-bottom:0}
+.mlh-d{flex:1 1 auto;font-size:13px;color:var(--sub)}.mlh-v{font-size:15px;margin-right:4px}.mlh-tag{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--fill);color:var(--sub);margin-left:4px}
+.mlh-row.edit .numrow{flex:0 1 150px}.mlh-row .btn.danger{color:#C62828}.mlh-empty{margin:8px 4px;color:var(--muted);font-size:14px}
+
+.sheet .numrow.sm input{height:40px;min-height:40px;font-size:17px!important;font-weight:700;padding:0 12px;border-radius:12px}.sheet .numrow.sm{gap:6px}.sheet .numrow.sm span{font-size:14px}
+.mlrow .btn.sm{height:40px;padding:0 14px;font-size:14px;border-radius:12px}.mlrow .numrow{max-width:180px}
+.mlhbtn[aria-expanded="true"] svg{transform:rotate(90deg)}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

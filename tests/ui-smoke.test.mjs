@@ -2037,3 +2037,19 @@ test('Q-M30: help and guide-again rows in settings, help sheet explains how thin
   h.click('sheet',{k:'help'});assert.match(h.nodes.get('overlay').innerHTML,/습관은 어디서 관리하나요\?[\s\S]*?일일 퀘스트에서 관리해요/);
   const {authView}=await import('../src/auth-screen.js');{const lg=authView({view:'login'});assert.match(lg,/<h1 id="auth-title" class="login-brand only"><svg class="qmark"[\s\S]*?<\/svg><span class="login-brand-t">퀘스트<\/span>/);assert.doesNotMatch(lg,/작은 실천으로|큰 목표는 메인 퀘스트로/);}
 });
+
+test('number record popup: small input row, history can be edited and deleted (shared ones keep the story)',async()=>{
+  const base=await profileUI(),s=base.snapshot(),T=Date.now();
+  s.projects.mm={id:'mm',owner:'me',title:'단어 1000개',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'}};
+  s.mine['ml-mm']={id:'ml-mm',kind:'mlog',projectId:'mm',logs:[{v:100,at:T-3000},{v:200,at:T-2000}]};
+  s.feed.ps={id:'ps',author:'me',text:'공유',ref:{type:'project',id:'mm',label:'단어 1000개'},value:250,createdAt:T-1000};
+  const h=await profileUI(s),ov=()=>h.nodes.get('overlay').innerHTML;
+  h.click('mlog',{p:'mm'});assert.match(ov(),/<div class="mlrow"><div class="numrow sm"><input[^>]*id="ml-val"[\s\S]*?<button class="btn sm" data-act="submit-mlog"[^>]*>기록하기/);
+  assert.match(ov(),/수치 기록 내역<\/b><small>3개/);h.click('mlhist');
+  assert.match(ov(),/250개[\s\S]*?200개[\s\S]*?100개/,'최근 순');assert.match(ov(),/스토리<\/em>/);
+  h.click('mlh-edit',{id:'ml-mm~1'});h.nodes.set('mlh-val',{value:'180'});h.click('mlh-save',{id:'ml-mm~1'});await h.settle();
+  assert.equal(h.snapshot().mine['ml-mm'].logs[1].v,180);assert.match(h.nodes.get('toast').innerHTML,/기록을 수정했어요/);
+  h.click('mlh-del',{id:'ml-mm~0'});assert.equal(h.snapshot().mine['ml-mm'].logs.length,2,'한 번 눌러서는 지우지 않는다');assert.match(ov(),/한 번 더/);
+  h.click('mlh-del',{id:'ml-mm~0'});await h.settle();assert.deepEqual(h.snapshot().mine['ml-mm'].logs.map(l=>l.v),[180]);
+  h.click('mlh-del',{id:'ps'});h.click('mlh-del',{id:'ps'});await h.settle();assert.ok(h.snapshot().feed.ps,'스토리는 남는다');assert.equal(typeof h.snapshot().feed.ps.value,'object');
+});

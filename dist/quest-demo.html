@@ -2262,6 +2262,17 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 @media (min-width:1024px){.ntcats{scrollbar-width:auto;padding-bottom:6px}.ntcats::-webkit-scrollbar{display:block;height:8px}.ntcats::-webkit-scrollbar-thumb{background:var(--muted);border-radius:8px}.ntcats::-webkit-scrollbar-track{background:var(--line);border-radius:8px}
   @supports (-moz-appearance:none){.ntcats{scrollbar-width:thin;scrollbar-color:var(--muted) var(--line)}}}
   /* 맥에서도 늘 보이게: 크롬·사파리는 ::-webkit-scrollbar로 그린 막대는 항상 보인다(scrollbar-width를 정하면 이 방식이 꺼지므로 auto로 둔다) */
+
+/* 수치 기록: 입력 칸·버튼은 작게 한 줄, 아래에 기록 내역 */
+.mlrow{display:flex;gap:8px;align-items:center}.mlrow .numrow{flex:1 1 auto;max-width:220px}.numrow.sm input{height:40px;font-size:16px}.mlrow .btn{flex:0 0 auto;min-height:40px}
+.mlhbtn{margin-top:14px;border-top:1px solid var(--line)}
+.mlhist{display:grid;gap:2px;margin:4px 0 6px}.mlh-row{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line)}.mlh-row:last-child{border-bottom:0}
+.mlh-d{flex:1 1 auto;font-size:13px;color:var(--sub)}.mlh-v{font-size:15px;margin-right:4px}.mlh-tag{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--fill);color:var(--sub);margin-left:4px}
+.mlh-row.edit .numrow{flex:0 1 150px}.mlh-row .btn.danger{color:#C62828}.mlh-empty{margin:8px 4px;color:var(--muted);font-size:14px}
+
+.sheet .numrow.sm input{height:40px;min-height:40px;font-size:17px!important;font-weight:700;padding:0 12px;border-radius:12px}.sheet .numrow.sm{gap:6px}.sheet .numrow.sm span{font-size:14px}
+.mlrow .btn.sm{height:40px;padding:0 14px;font-size:14px;border-radius:12px}.mlrow .numrow{max-width:180px}
+.mlhbtn[aria-expanded="true"] svg{transform:rotate(90deg)}
 </style>
 <script>
 (function(){"use strict";
@@ -5689,8 +5700,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     return sheetWrap("수치 켜기", "", `<p class="mlog-t">${esc(pj.title)}</p>${metricFields(c, true)}<button class="btn big full" data-act="submit-metricon" ${S.busy?"disabled":""}>켜기</button>`); }
   if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = ownVal(pj), u = esc(m.unit), sg = stageGain(pj);
     return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
-      <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div></div>
-      <button class="btn big full" data-act="submit-mlog" ${S.busy?"disabled":""}>기록하기</button>`); }
+      <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="mlrow"><div class="numrow sm"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div><button class="btn sm" data-act="submit-mlog" ${S.busy?"disabled":""}>기록하기</button></div></div>
+      ${mlogHist(c, pj)}`); }
   if (c.type === "report"){ const T = {post:"이 스토리를 신고할까요?", reply:"이 답글을 신고할까요?", user:"이 계정을 신고할까요?"}[c.kind] || "신고할까요?";
     return sheetWrap(T, "", `<p class="rpdesc">운영자가 내용을 확인하고, <a href="/community-policy" target="_blank" rel="noopener">커뮤니티 운영정책</a>에 어긋나면 숨기거나 제한할 수 있어요. 신고한 사실은 상대에게 알리지 않아요.</p>
       <fieldset class="rpreasons"><legend class="lab">신고 사유 <span class="req">*</span><span class="sr-only">필수</span></legend>${REPORT_REASONS.map(([k, l]) => `<button class="row rpopt" data-act="rp-reason" data-v="${k}" role="radio" aria-checked="${c.reason === k}"><i aria-hidden="true"></i><span>${l}</span></button>`).join("")}</fieldset>
@@ -5799,6 +5810,13 @@ function metricFields(c, only = false){
 const stageGain = pj => pj.parentId || !pj.metric ? 0 : subsOf(pj.id).filter(sp => sp.metric && String(sp.metric.unit || "").trim() === String(pj.metric.unit || "").trim()).reduce((n, sp) => { const l = valLatest(sp.id); return n + (l ? l.value - sp.metric.start : 0); }, 0);
 function lastVal(pj){ return ownVal(pj) + stageGain(pj); }
 /* 직접 기록하는 칸에는 메인에 직접 남긴 값만(스테이지 몫을 다시 더하지 않게) */
+/* 수치 기록 내역: 최근 순. 수정은 그 줄에서 바로, 삭제는 한 번 더 눌러 확정. 스토리로 공유한 기록은 수치만 바꾸거나 빼고 스토리는 남긴다 */
+function mlogHist(c, pj){ const hs = [...valHist(pj.id)].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), u = esc(pj.metric.unit);
+  const head = `<button class="row mlhbtn" data-act="mlhist" aria-expanded="${!!c.hist}"><span class="t"><b>수치 기록 내역</b><small>${hs.length}개</small></span>${I.chev}</button>`;
+  if (!c.hist) return head; if (!hs.length) return head + `<p class="mlh-empty">아직 기록이 없어요</p>`;
+  return head + `<div class="mlhist">${hs.map(x => { const d = new Date(x.createdAt || 0), when = `${d.getMonth()+1}/${d.getDate()} ${d.toTimeString().slice(0,5)}`, id = esc(x.id);
+    if (c.editId === x.id) return `<div class="mlh-row edit"><span class="mlh-d num">${when}</span><div class="numrow sm"><input type="text" inputmode="decimal" id="mlh-val" value="${esc(S.drafts["mlh-val"] ?? String(x.value))}" aria-label="${when} 수치"><span>${u}</span></div><button class="btn sm" data-act="mlh-save" data-id="${id}">저장</button><button class="btn sec sm" data-act="mlh-cancel">취소</button></div>`;
+    return `<div class="mlh-row"><span class="mlh-d num">${when}${x._priv ? "" : ` <em class="mlh-tag">스토리</em>`}</span><b class="mlh-v num">${numFmt(x.value)}${u}</b><button class="btn sec xs" data-act="mlh-edit" data-id="${id}">수정</button><button class="btn sec xs${S.armed === "mlh" + x.id ? " danger" : ""}" data-act="mlh-del" data-id="${id}">${S.armed === "mlh" + x.id ? "한 번 더" : "삭제"}</button></div>`; }).join("")}</div>`; }
 function ownVal(pj){ const l = valLatest(pj.id); return l ? l.value : pj.metric.start; }
 function postSheet(quick){
   const c = S.compose;
@@ -6447,6 +6465,17 @@ document.addEventListener("click", e => {
       if (c.share){ const text = (($("#ml-text")||{}).value||"").trim(); run(() => api.addPost({ref:{type:"project", id:pj.id, label:pj.title}, text, mood:null, value:v}, []), () => { delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; closeSheet(); toast("기록하고 커뮤니티에 공유했어요"); }); return; }
       const key = "ml-" + pj.id, old = S.mine[key] || {kind:"mlog", projectId:pj.id, logs:[]}; const doc = {kind:"mlog", projectId:pj.id, logs:[...(old.logs||[]), {v, at:Date.now()}]};
       run(() => api.putMine(key, doc), () => { delete S.drafts["ml-val"]; closeSheet(); toast(`📈 ${numFmt(v)}${esc(pj.metric.unit)} 기록했어요`); }); return; }
+    case "mlhist": c.hist = !c.hist; c.editId = null; renderSheet(); return;
+    case "mlh-edit": delete S.drafts["mlh-val"]; c.editId = id; S.armed = null; renderSheet(); setTimeout(() => { const el = $("#mlh-val"); if (el && el.focus) el.focus(); }, 30); return;
+    case "mlh-cancel": c.editId = null; delete S.drafts["mlh-val"]; renderSheet(); return;
+    case "mlh-save": case "mlh-del": { const pj = S.projects[c.pid]; if (!pj) return; const priv = id.includes("~");
+      let v; if (a === "mlh-save"){ v = parseNum((($("#mlh-val")||{}).value) ?? S.drafts["mlh-val"]); if (v == null){ toast("숫자를 넣어 주세요"); return; } }
+      else if (S.armed !== "mlh" + id){ S.armed = "mlh" + id; renderSheet(); return; }
+      S.armed = null; const done = () => { c.editId = null; delete S.drafts["mlh-val"]; renderSheet(); toast(a === "mlh-save" ? "기록을 수정했어요" : priv ? "기록을 삭제했어요" : "스토리는 남기고 수치만 뺐어요"); };
+      if (priv){ const [key, ix] = [id.slice(0, id.lastIndexOf("~")), +id.slice(id.lastIndexOf("~") + 1)], d0 = S.mine[key]; if (!d0) return; const logs = [...(d0.logs || [])];
+        if (a === "mlh-save") logs[ix] = {...logs[ix], v}; else logs.splice(ix, 1); const doc = {...d0, logs}; delete doc.id; run(() => api.putMine(key, doc), done); }
+      else run(() => api.editPost(id, a === "mlh-save" ? {value:v} : {value:null}), done);
+      return; }
     case "rolldis": LS.set("rolldis", today()); break;
     case "rolldel": { if (S.armed !== "rolldel") return; S.armed = null; const t0 = today(), ls = mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < t0 && m.due === t0), pjs = new Set(ls.map(m => m.projectId).filter(Boolean));
       run(async () => { for (const m of ls) await api.delMine(m.id); }, () => { toast(`지난 미션 ${ls.length}개를 삭제했어요`); pjs.forEach(syncProgress); }); return; }
