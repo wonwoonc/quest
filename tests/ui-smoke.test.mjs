@@ -327,6 +327,22 @@ for (const kind of ['once','sub','big','daily']) {
     else { assert.match(html,/data-act="rptopen"/); assert.doesNotMatch(html,/data-act="rpt"/); h.click("rptopen"); assert.match(h.nodes.get("overlay").innerHTML,/반복 선택[\s\S]*data-act="rpt" data-v="weekly"/); h.click("rpt",{v:"weekly"}); assert.doesNotMatch(h.nodes.get("overlay").innerHTML,/반복 선택/); assert.match(h.nodes.get("overlay").innerHTML,/data-act="qday"/); }
   });
 }
+test('closing mission/event add without saving drops the typed name',async () => {
+  const h = await linkedUI(); const ov = () => h.nodes.get('overlay').innerHTML;
+  h.click('taskadd'); for(const fn of h.events.input||[])fn({target:{id:'ta-name',value:'적다 만 미션',dataset:{}}}); h.click('sheet-close'); assert.equal(h.nodes.get('overlay').innerHTML.includes('적다 만 미션'),false); 
+  h.click('taskadd'); assert.doesNotMatch(ov(),/적다 만 미션/);
+  h.click('sheet',{k:'add',v:'daily'}); for(const fn of h.events.input||[])fn({target:{id:'ad-name',value:'적다 만 습관',dataset:{}}}); h.click('cset',{f:'hlv',v:'epic'}); assert.match(ov(),/value="적다 만 습관"/,'창 안에서는 유지'); h.click('sheet-close'); h.click('sheet',{k:'add',v:'daily'}); assert.doesNotMatch(ov(),/적다 만 습관/);
+});
+test('mission quest picker: main with stages opens as accordion, pick main directly or a stage, popup closes',async () => {
+  const h = await linkedUI(); const ov = () => h.nodes.get('overlay').innerHTML;
+  h.click('taskadd'); h.click('tqpick');
+  assert.match(ov(),/data-act="tqsub" data-v="main" aria-expanded="false"/); assert.doesNotMatch(ov(),/data-act="tqset" data-v="sub"/);
+  h.click('tqsub',{v:'main'}); assert.match(ov(),/aria-expanded="true"/); assert.match(ov(),/메인 퀘스트에 바로 연결/); assert.match(ov(),/data-act="tqset" data-v="sub"/);
+  h.click('tqset',{v:'main'}); assert.doesNotMatch(ov(),/class="qsheet"/);
+  h.click('tqpick'); assert.match(ov(),/aria-expanded="true"/,'선택한 메인은 펼쳐진 채로 열림');
+  h.click('tqset',{v:'sub'}); assert.doesNotMatch(ov(),/class="qsheet"/);
+  h.click('tqpick'); h.click('tqsub',{v:''}); assert.match(ov(),/aria-expanded="false"/); assert.match(ov(),/class="qsn">[^<]+</);
+});
 for (const projectId of [null,'main','sub']) {
   test(`taskadd ${projectId}: no kind switch; linked selector works and persists exact task type`,async () => {
     const h = await linkedUI(); h.click('taskadd',projectId ? {p:projectId} : {});
