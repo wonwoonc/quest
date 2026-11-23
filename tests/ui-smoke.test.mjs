@@ -1282,7 +1282,7 @@ test('plan: place on tasks, place + after-habit on dailies, chained next-habit p
   const a = Object.values(h.snapshot().mine).find(x => x.name === '양치');
   h.click('sheet',{k:'add',v:'daily'}); h.nodes.set('ad-name',{value:'영어 한 줄 읽기'});
   assert.match(h.nodes.get('overlay').innerHTML,/실행 계획/); assert.match(h.nodes.get('overlay').innerHTML,/data-act="ppopen" data-v="after"/);
-  h.click('ppopen',{v:'after'}); assert.match(h.nodes.get('overlay').innerHTML,/id="pp-in"/); assert.match(h.nodes.get('overlay').innerHTML,/class="pplist ppscroll"/); assert.match(h.nodes.get('overlay').innerHTML,/data-act="aftq" data-v="/);
+  h.click('ppopen',{v:'after'}); assert.match(h.nodes.get('overlay').innerHTML,/id="pp-in"/); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-act="aftq"/); h.click('ppq-tog'); assert.match(h.nodes.get('overlay').innerHTML,/class="pplist ppscroll"/); assert.match(h.nodes.get('overlay').innerHTML,/data-act="aftq" data-v="/);
   h.click('aftq',{v:a.id}); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/id="pp-in"/); assert.match(h.nodes.get('overlay').innerHTML,/양치 후/);
   h.click('ppopen',{v:'place'}); h.nodes.set('pp-in',{value:'욕실'}); h.click('ppok'); assert.match(h.nodes.get('overlay').innerHTML,/욕실/);
   h.nodes.set('ad-name',{value:'영어 한 줄 읽기'});

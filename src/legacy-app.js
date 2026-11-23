@@ -1062,7 +1062,7 @@ function viewCal(){
       const acts = selectDayActivities(activities,d), dailyIds = new Set(acts.daily.map(x => x.id));
       const count = acts.count + hq.filter(q => q.doneHabit && !dailyIds.has(q.id)).length;
       h += `<div class="mcell ${x.getMonth() !== mo ? "out" : ""} ${d === t ? "is-today" : ""}${x.getDay() === 6 ? " sat" : x.getDay() === 0 ? " sun" : ""}" data-act="cdate" data-v="${d}"><button class="mn" data-act="cdate" data-v="${d}" aria-label="${d} 날짜 눌러 ${d < t ? "기록" : "일정"} 보기${count ? ` · 기록·완료 ${count}개` : ''}">${x.getDate()}${count ? `<small class="activity-count">${count}</small>` : ''}</button>${(() => { /* 일퀘·일정·미션을 한 줄로 섞어 시간 순(시간 없는 것 먼저) */ const all = [...mh.map(q => ({tm:q.time || "", h:`<i class="hab ${q.doneHabit ? "done" : ""}"><button class="mchk ${q.doneHabit ? "on" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${d}" ${d === t ? "" : "disabled"} aria-pressed="${q.doneHabit}" aria-label="${esc(q.name)} 완료">${I.check}</button><span class="mtx"><span>${esc(q.name)}</span></span></i>`})), ...(evs[d] || []).map(e => ({tm:e.time || "", h:`<i class="ev"><span class="mtx"><span>${esc(e.name)}</span></span></i>`})), ...l.map(m => ({tm:m.time || "", h:`<i class="${m.done ? "done" : !m.done && d < t ? "late" : ""}"><button class="mchk ${m.done ? "on" : ""}" data-act="mcheck" data-id="${esc(m.id)}" aria-pressed="${!!m.done}" aria-label="${esc(m.name)} 완료">${I.check}</button><span class="mtx"><span>${esc(m.name)}</span></span></i>`}))].map((x, i) => ({...x, i})).sort((a, b) => a.tm < b.tm ? -1 : a.tm > b.tm ? 1 : a.i - b.i);
-        const MAX = 4; return all.slice(0, MAX).map(x => x.h).join("") + (all.length > MAX ? `<i class="more">+${all.length - MAX}</i>` : ""); })()}</div>`; }
+        const MAX = 6; return all.slice(0, MAX).map(x => x.h).join("") + (all.length > MAX ? `<i class="more">+${all.length - MAX}</i>` : ""); })()}</div>`; }
     h += `</div></section>`;
   } else {
     const y = D0.getFullYear();
@@ -2569,7 +2569,7 @@ function planPop(c){
   const v = after ? (c.afterId ? "" : c.after || "") : c.place || "";
   return ppWrap(after ? "앞 행동" : "장소", "ppclose", `<p class="pphint">${after ? "이 일을 무엇을 한 뒤에 할까요?" : "어디서 할까요?"}</p>
     <div class="ppin"><input type="text" id="pp-in" maxlength="${after ? 40 : 30}" placeholder="${after ? "예: 점심 먹은 후" : "예: 책상 앞"}" value="${esc(v)}" autocomplete="off"></div>
-    ${cands.length ? `<small class="ppsub">내 일일 퀘스트 뒤에 붙이기</small><div class="pplist ppscroll">${cands.map(q => `<button class="row rpitem" data-act="aftq" data-v="${q.id}" aria-pressed="${c.afterId === q.id}"><span class="t"><b>${esc(q.name)}</b></span>${c.afterId === q.id ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>` : ""}
+    ${cands.length ? `<button class="btn sec full ppqbtn" data-act="ppq-tog" aria-expanded="${!!c._ppq}">${c.afterId && S.mine[c.afterId] ? `내 일일 퀘스트 뒤에 · ${esc(S.mine[c.afterId].name)}` : "내 일일 퀘스트 뒤에 붙이기"}</button>${c._ppq ? `<div class="pplist ppscroll">${cands.map(q => `<button class="row rpitem" data-act="aftq" data-v="${q.id}" aria-pressed="${c.afterId === q.id}"><span class="t"><b>${esc(q.name)}</b></span>${c.afterId === q.id ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>` : ""}` : ""}
     <div class="ppbtns">${(after ? afterLabel(c) : c.place) ? `<button class="btn ghost" data-act="ppclr">지우기</button>` : ""}<button class="btn primary" data-act="ppok">확인</button></div>`);
 }
 /* 일정 시간: 한 줄("11/18 (수) 15:00 – 16:00")을 누르면 날짜 줄 + 시작·종료 시간 바퀴가 함께 열린다. 종일·여러 날은 칩. */
@@ -3265,8 +3265,9 @@ document.addEventListener("click", e => {
     case "qday": { if (!c.days) c.days = []; preserveSheetDrafts();
       if (b.dataset.v === "all") c.days = [0,1,2,3,4,5,6]; else { const i = +b.dataset.v; c.days = c.days.includes(i) ? c.days.filter(x => x !== i) : [...c.days, i]; }
       renderSheet(); return; }
-    case "aftq": { preserveSheetDrafts(); const v = b.dataset.v; c.afterId = c.afterId === v ? null : v; c.after = c.afterId ? `${S.mine[v].name} 후` : ""; c._pp = null; renderSheet(); return; }
-    case "ppopen": { preserveSheetDrafts(); delete S.drafts["pp-in"]; c._pp = b.dataset.v; c._tw = false; c._dp = null; renderSheet(); const el = $("#pp-in"); if (el && el.focus) el.focus(); return; }
+    case "aftq": { preserveSheetDrafts(); const v = b.dataset.v; c.afterId = c.afterId === v ? null : v; c.after = c.afterId ? `${S.mine[v].name} 후` : ""; c._pp = null; c._ppq = false; renderSheet(); return; }
+    case "ppq-tog": { preserveSheetDrafts(); const pv = $("#pp-in"); if (pv) S.drafts["pp-in"] = pv.value; c._ppq = !c._ppq; renderSheet(); return; }
+    case "ppopen": { preserveSheetDrafts(); delete S.drafts["pp-in"]; c._pp = b.dataset.v; c._ppq = false; c._tw = false; c._dp = null; renderSheet(); const el = $("#pp-in"); if (el && el.focus) el.focus(); return; }
     case "ppclose": preserveSheetDrafts(); c._pp = null; renderSheet(); return;
     case "ppok": { const k = c._pp, v = (($("#pp-in") || {}).value || "").trim(); preserveSheetDrafts(); if (k === "place") c.place = v; else if (k === "after"){ if (v || !c.afterId){ c.after = v; c.afterId = null; } } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
     case "ppclr": { preserveSheetDrafts(); if (c._pp === "place") c.place = ""; else { c.after = ""; c.afterId = null; } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
