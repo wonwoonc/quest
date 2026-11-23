@@ -2022,6 +2022,16 @@ test('main quest page lists its daily quests by next day, then time of day',asyn
   const pos=['이른 산책','아침 단어','단어 뒤 복습','점심 듣기','저녁 복습','시간 없는 습관','내일 크로스핏'].map(n=>sec.indexOf(n)); // 오늘 것 먼저(시간 순), 내일 것은 06:00이어도 뒤
   assert.ok(pos.every(x=>x>0)&&pos.every((x,i)=>!i||x>pos[i-1]),'시간 순(시간 없는 것은 뒤): '+pos.join(','));
 });
+test('day view has a small month calendar: dots on days with missions, tap a date to open that day, arrows change month',async()=>{
+  const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10),T2=new Date(Date.now()+9*3600000+2*86400000).toISOString().slice(0,10);
+  saved.mine.mx={id:'mx',kind:'mission',name:'점 확인',due:T2,time:'10:00',done:false,createdAt:1};
+  const h=await profileUI(saved);h.route('dash');h.click('cmode',{v:'day'});let app=h.nodes.get('app').innerHTML;
+  assert.match(app,/<aside class="card mcal"/);assert.match(app,new RegExp(`class="mcd[^"]*tdy[^"]*sel[^"]*" data-act="mcday" data-v="${T}"`));
+  assert.match(app,new RegExp(`data-act="mcday" data-v="${T2}" aria-label="[^"]*할 일 있음"`),'미션 있는 날에 점');assert.doesNotMatch(app,/날짜를 누르면 그날로 이동/,'설명 없음');
+  h.click('mcday',{v:T2});app=h.nodes.get('app').innerHTML;assert.match(app,/점 확인/);assert.match(app,new RegExp(`class="mcd[^"]*sel[^"]*" data-act="mcday" data-v="${T2}"`));
+  const m=+T2.slice(5,7),nm=m===12?1:m+1;h.click('mcnav',{v:'1'});assert.match(h.nodes.get('app').innerHTML,new RegExp(`<b>\\d{4}년 ${nm}월</b>`));
+  h.click('cmode',{v:'week'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="card mcal"/,'일 보기에만');
+});
 test('Q-M11: a level-up while another sheet is open waits and opens after that sheet closes',async()=>{
   const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
   saved.projects={m1:{id:'m1',owner:'me',title:'마라톤',end:'2099-12-31',status:'active',area:['health']}};
