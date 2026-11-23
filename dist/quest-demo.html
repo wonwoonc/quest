@@ -2331,19 +2331,19 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* PC 일 보기: 왼쪽 타임라인(막대는 내용 길이만큼) + 오른쪽 작은 월 달력 */
 .mcal{display:none}
 @media (min-width:1024px){
-  .dcal:has(> .mcal){display:grid!important;grid-template-columns:minmax(0,1fr) 320px;column-gap:20px;align-items:start}
+  .dcal:has(> .mcal){display:grid!important;grid-template-columns:minmax(0,1fr) 360px;column-gap:20px;align-items:start}
   .dcal:has(> .mcal) > .chead{grid-column:1/-1}
   .dcal:has(> .mcal) .tl .tlc .row{width:fit-content!important;min-width:min(340px,100%);max-width:100%;padding-right:22px!important}
-  .mcal{display:block;padding:14px 14px 12px!important;margin:0!important;position:sticky;top:12px}
-  .mcal .mch{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.mcal .mch b{font-size:15px;font-weight:800}
+  .mcal{display:block;padding:16px 16px 14px!important;margin:0!important;position:sticky;top:12px}
+  .mcal .mch{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}.mcal .mch b{font-size:16px;font-weight:800}
   .mcal .mch span{display:flex;gap:2px}.mcal .mch .iconbtn{width:30px;height:30px}.mcal .mch .iconbtn svg{width:16px;height:16px}.mcal .mch .fwd svg{transform:scaleX(-1)}
   .mcal .mcg{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;text-align:center}
-  .mcal .mcw{font-size:11.5px;font-weight:700;color:var(--muted);padding:4px 0 6px}.mcal .mcw.sun{color:#E5484D}.mcal .mcw.sat{color:#3D7BE0}
-  .mcal .mcd{position:relative;height:38px;display:flex;align-items:center;justify-content:center;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);border:0;background:transparent;border-radius:999px;cursor:pointer;padding:0}
+  .mcal .mcw{font-size:12.5px;font-weight:700;color:var(--muted);padding:2px 0 8px}.mcal .mcw.sun{color:#E5484D}.mcal .mcw.sat{color:#3D7BE0}
+  .mcal .mcd{position:relative;height:44px;display:flex;align-items:center;justify-content:center;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);border:0;background:transparent;border-radius:999px;cursor:pointer;padding:0}
   .mcal .mcd:hover{background:var(--fill)}.mcal .mcd.o{color:var(--muted);opacity:.45}.mcal .mcd.sun{color:#E5484D}.mcal .mcd.sat{color:#3D7BE0}
   .mcal .mcd.sel{background:var(--accent-soft);color:var(--accent);font-weight:800}
-  .mcal .mcd.tdy span{background:var(--accent);color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800}
-  .mcal .mcd i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .mcal .mcd.tdy span{background:var(--accent);color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .mcal .mcd i{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--accent)}
 }
 </style>
 <script>
