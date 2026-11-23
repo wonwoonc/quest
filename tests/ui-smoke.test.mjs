@@ -1925,10 +1925,10 @@ test('작성 화면 정보 칸 숨기기/보기: 새 자료는 늘 펼친 채, �
 });
 test('ranking (demo): nav entry, week podium + list + my bar, all tab, public achievements on profile',async () => {
   const h = harness(), html = await readFile(root+'/dist/quest-demo.html','utf8');
+  h.context.setTimeout = (f) => { setImmediate(f); return 1; }; /* 대시보드가 처음부터 랭킹 목록을 불러오므로 시작 전에 바꾼다 */
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
   assert.match(h.nodes.get('nav').innerHTML,/href="#rank"/);
-  h.context.setTimeout = (f) => { setImmediate(f); return 1; };
-  h.route('rank'); await new Promise(r => setTimeout(r, 20)); await h.settle();
+  h.route('rank'); await new Promise(r => setTimeout(r, 160)); await h.settle(); /* 대시보드에서 먼저 시작한 랭킹 목록 불러오기(가상 지연)를 기다린다 */
   let app = h.nodes.get('app').innerHTML;
   assert.match(app,/data-act="rk-tab" data-v="week"[^>]*>주간 랭킹/);assert.doesNotMatch(app,/월간 랭킹|data-act="rk-tab" data-v="month"/);assert.match(app,/data-v="all"[^>]*>전체 랭킹/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
   assert.match(app,/class="rkme/); assert.doesNotMatch(app,/이번 달 경험치|이번 주 경험치/); assert.doesNotMatch(app,/class="rkbar|\d+:\d+ 기준/,'날짜 줄 없이 한 줄'); assert.match(app,/class="rkpd/); assert.match(app,/<small>내 순위<\/small><b class="num">214<i>위<\/i>/); assert.match(app,/<small>얻은 경험치<\/small><b class="num">240<i>XP/); assert.match(app,/<small>마감까지<\/small><b class="num">\d+<i>일/); assert.doesNotMatch(app,/더 모으면/); assert.doesNotMatch(app,/위까지 \d/,'다음 순위 문구 없음');
@@ -1937,7 +1937,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
   h.click('profile',{u:'demo-r5'}); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
   app = h.nodes.get('app').innerHTML;
-  assert.match(app,/class="barmeta[\s\S]*?<div class="pfrk"><button class="rkc t10" data-act="rk-go" data-v="week"><svg[\s\S]*?주간 6위<\/button><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?전체 6위/,'경험치 줄 아래 순위 칩(4~10위 등급)');
+  assert.match(app,/class="barmeta[\s\S]*?<div class="pfrk"><button class="rkc t10" data-act="rk-go" data-v="week"><svg[\s\S]*?주간 6위<\/button><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위/,'경험치 줄 아래 순위 칩(4~10위 등급)');
   assert.match(app,/<span>달성 퀘스트 <b class="num">3<\/b><\/span>[\s\S]*?class="pdz"><div class="pdc"><b>1년에 책 50권 읽기<\/b>/,'가로 카드'); assert.doesNotMatch(app,/공개한 달성 퀘스트/);
   h.click('pd-scroll',{v:'1'});
   h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();
@@ -2003,9 +2003,9 @@ test('Q-H02: main and stage number records never overwrite each other; stage gai
 
 test('Q-H05: tied scores share a rank with 공동, banner rank equals the list, all rows use XP',async () => {
   const h = harness(), html = await readFile(root+'/dist/quest-demo.html','utf8');
-  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
   h.context.setTimeout = (f) => { setImmediate(f); return 1; };
-  h.route('rank'); await new Promise(r => setTimeout(r, 20)); await h.settle();
+  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
+  h.route('rank'); await new Promise(r => setTimeout(r, 160)); await h.settle(); /* 대시보드에서 먼저 시작한 랭킹 목록 불러오기(가상 지연)를 기다린다 */
   const app = h.nodes.get('app').innerHTML;
   assert.match(app,/rkpd p1[\s\S]*?\+[\d,]+ XP/,'podium shows XP unit');assert.match(app,/rkrow[\s\S]*?\+[\d,]+<small> XP<\/small>/,'rows show the same unit');
   assert.doesNotMatch(app,/이번 주 월요일\(한국 시간\)부터/);
