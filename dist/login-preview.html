@@ -4266,9 +4266,10 @@ S.rkTab = "week"; S.rk = {}; S.pubDone = {};
 function rkLoad(tab, force){ const c = S.rk[tab]; if (!ranking || (c && (c.loading || (!force && Date.now() - c.at < 60000)))) return; S.rk[tab] = {...(c || {}), loading:true, at:Date.now()};
   Promise.all([ranking.list(tab), ranking.mine(tab).catch(() => null)]).then(([rows, me]) => { for (const r of rows) if (r.profile && !S.profiles[r.uid]) S.profiles[r.uid] = r.profile; S.rk[tab] = {rows, me, at:Date.now()}; if (S.view.name === "rank") render(); },
     e => { S.rk[tab] = {rows:(c && c.rows) || null, me:c && c.me, err:(e && e.message) || "불러오지 못했어요", at:Date.now()}; if (S.view.name === "rank") render(); }); }
-const rkTabOf = v => v === "all" || v === "month" ? v : "week";
+/* 월간 탭은 뺐다(2026-11-23 결정). 서버 월간 집계는 남겨 둠 */
+const rkTabOf = v => v === "all" ? v : "week";
 function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
-  const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","주간 랭킹"],["month","월간 랭킹"],["all","전체 랭킹"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
+  const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","주간 랭킹"],["all","전체 랭킹"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
   const ms0 = (() => { const t = koreaDate(), [y, m, d] = t.split("-").map(Number), last = new Date(y, m, 0).getDate(); return {txt:`${m}월`, left:last - d}; })(), per = tab === "week" ? ws : tab === "month" ? ms0 : null;
   /* 내 순위 한 줄 카드: 순위 · 경험치 · 다음 순위까지, 맨 뒤에 남은 일수 */
