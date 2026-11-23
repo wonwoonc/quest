@@ -3145,8 +3145,10 @@ const cxGoalsOf = uid => Object.values(S.projects).filter(p => p.owner === uid &
 const isOver = p => !!p && !!p.end && p.status !== "done" && !isCx(p) && p.end < today();
 const overOf = uid => Object.values(S.projects).filter(p => p.owner === uid && isOver(p) && !(p.parentId && isCx(S.projects[p.parentId]))).sort((a,b) => a.end < b.end ? -1 : 1);
 /* Q-M10: 상세의 스테이지 줄은 완료 여부와 상관없이 만든 순서(옮긴 순서가 있으면 그 순서). 새 스테이지는 끝에 */
-/* 스테이지는 마감이 가까운 순(마감 없는 것은 뒤, 같으면 만든 순). 끝낸 스테이지는 맨 뒤 */
-const stageSeq = (a, b) => (a.status === "done") - (b.status === "done") || ((a.end || "9999-99-99") < (b.end || "9999-99-99") ? -1 : (a.end || "9999-99-99") > (b.end || "9999-99-99") ? 1 : 0) || (a.createdAt||0) - (b.createdAt||0);
+/* 스테이지 순서: 기본은 마감이 가까운 순(마감 없는 것은 뒤, 같으면 만든 순). 끝낸 스테이지는 맨 뒤.
+   길게 눌러 끌어서 바꾼 순서(order)가 있으면 그 순서를 따르고, 그 뒤에 새로 만든 스테이지는 끝에 마감 순으로 붙는다 */
+const byDue = (a, b) => ((a.end || "9999-99-99") < (b.end || "9999-99-99") ? -1 : (a.end || "9999-99-99") > (b.end || "9999-99-99") ? 1 : 0) || (a.createdAt||0) - (b.createdAt||0);
+const stageSeq = (a, b) => (a.status === "done") - (b.status === "done") || ((a.order != null) !== (b.order != null) ? (a.order != null ? -1 : 1) : a.order != null && a.order !== b.order ? a.order - b.order : 0) || byDue(a, b);
 const subsOf = gid => Object.values(S.projects).filter(p => p.parentId === gid && !isCx(p)).sort(stageSeq);
 const famIds = p => p.parentId ? [p.id] : [p.id, ...subsOf(p.id).map(x => x.id)];
 const goalLabel = p => p ? (p.parentId ? `🔗 ${p.title}` : `🎯 ${p.title}`) : "";
@@ -5148,7 +5150,7 @@ function viewGoal(){
   </section>`;
   if (!sp && (subs.length || mine)){ const addable = mine && p.status !== "done" && !isCx(p), cxs = Object.values(S.projects).filter(x => x.parentId === p.id && isCx(x));
     h += `<div class="subhead"><h2>스테이지 <span class="num">${subs.filter(x => x.status === "done").length}/${subs.length}</span></h2></div>
-    <div class="plgrid hsc">${[...subs].sort(stageSeq).map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : `<small>메인 퀘스트를 작은 관문으로 나눠 보세요</small>`}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
+    <div class="plgrid hsc" data-reobox="st">${[...subs].sort(stageSeq).map(x => { const c0 = plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, ""); return mine && x.status !== "done" ? c0.replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`) : c0; }).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : `<small>메인 퀘스트를 작은 관문으로 나눠 보세요</small>`}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
   if (mine){
     const ms = mineOf("mission").filter(m => m.projectId === p.id).sort((x,y) => x.done - y.done);
     const subT = sp ? [] : subs.map(x => ({x, l:mineOf("mission").filter(m => m.projectId === x.id).sort((a,b) => a.done - b.done)})).filter(o => o.l.length);

@@ -1985,7 +1985,9 @@ test('Q-M04/M09/M10/M34: number checks per field, number record popup as before,
   s.mine.l1={id:'l1',kind:'mlog',projectId:'mm',logs:[{v:200,at:T-1000}]};
   const h=await profileUI(s),ov=()=>h.nodes.get('overlay').innerHTML;
   h.click('project',{p:'mm'});let app=h.nodes.get('app').innerHTML;
-  assert.ok(app.indexOf('급한 단계')<app.indexOf('2단계'),'마감 가까운 스테이지가 앞(나중에 만들었어도)'); assert.ok(app.indexOf('2단계')<app.indexOf('1단계'),'끝낸 스테이지는 맨 뒤'); assert.doesNotMatch(app,/data-reo="a2"/,'스테이지는 끌어서 순서 바꾸기 없음');
+  assert.ok(app.indexOf('급한 단계')<app.indexOf('2단계'),'마감 가까운 스테이지가 앞(나중에 만들었어도)'); assert.ok(app.indexOf('2단계')<app.indexOf('1단계'),'끝낸 스테이지는 맨 뒤'); assert.match(app,/data-reo="a2"/,'길게 눌러 끌기 가능');
+  s.projects.a2.order=0; s.projects.a3.order=1; const h2=await profileUI(s); h2.click('project',{p:'mm'}); const app2=h2.nodes.get('app').innerHTML;
+  assert.ok(app2.indexOf('2단계')<app2.indexOf('급한 단계'),'직접 바꾼 순서가 마감 순보다 우선');
   assert.match(app,/class="btn gold locked" data-act="pdone" data-p="mm" aria-disabled="true"/);
   assert.doesNotMatch(app,/class="plock"/,'남은 조건 문구는 보이지 않는다');
   // 수치 기록 팝업은 예전 모양(오늘의 수치·기록하기)
