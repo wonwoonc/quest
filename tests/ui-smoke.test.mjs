@@ -1013,7 +1013,7 @@ test('shop: 경험 / 아이템 / 구매 내역 tabs (no style catalog); rewards 
   assert.match(html,/data-act="shoptab" data-v="do" aria-pressed="true">경험[\s\S]*data-v="get"[^>]*>아이템[\s\S]*data-v="log"[^>]*>구매 내역/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('shoptab',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
-  h.click('shoptab',{v:'log'});html=h.nodes.get('app').innerHTML;assert.match(html,/아직 구매한 보상이 없어요|class="card tight qlist shoplog"/);
+  h.click('shoptab',{v:'log'});html=h.nodes.get('app').innerHTML;assert.match(html,/아직 구매한 보상이 없어요|class="card tight shoplog"/);
 });
 
 // Small markup tree reader: validates actual built output ancestry, not a source substring only.
@@ -1879,8 +1879,10 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   h.context.setTimeout = (f) => { setImmediate(f); return 1; };
   h.route('rank'); await new Promise(r => setTimeout(r, 20)); await h.settle();
   let app = h.nodes.get('app').innerHTML;
-  assert.match(app,/data-act="rk-tab"[^>]*>이번 주|이번 주/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
+  assert.match(app,/data-act="rk-tab" data-v="week"[^>]*>주간 랭킹/);assert.match(app,/data-v="month"[^>]*>월간 랭킹/);assert.match(app,/data-v="all"[^>]*>전체 랭킹/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
   assert.match(app,/class="rkme/); assert.match(app,/214/);
+  h.click('rk-tab',{v:'month'}); await new Promise(r => setTimeout(r, 160)); await h.settle();
+  app = h.nodes.get('app').innerHTML; assert.match(app,/이번 달 경험치/); assert.match(app,/class="rkpd/); assert.match(app,/388위/); assert.match(app,/\+910<small> XP/);
   h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
   app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.match(app,/레벨 순 · 상위 100명/); assert.match(app,/class="rkme/); assert.doesNotMatch(app,/class="rkhow/); assert.match(app,/<span class="rkv num"><small>Lv <\/small>\d+<\/span>/,'전체 탭 값은 레벨'); assert.doesNotMatch(app.slice(app.indexOf('rklist')),/<small> XP<\/small>/,'목록 값에 XP 없음');
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
@@ -1925,7 +1927,8 @@ test('Q-H01: one progress rule everywhere, no basis line on cards or detail, ach
   h.route('qmanage');const list=h.nodes.get('app').innerHTML;h.click('project',{p:'mq'});const det=h.nodes.get('app').innerHTML;
   for(const html of [list,det])assert.match(html,/80<\/b><span>점<\/span><small class="num">\/ 90점<\/small><em class="num">64%<\/em>/);
   for(const html of [list,det])assert.doesNotMatch(html,/수치 기준|미션 \d+\/\d+ 기준/,'카드·상세 모두 기준 줄이 없다');
-  assert.match(det,/끝낸 스테이지[\s\S]*?<em class="num">100%<\/em>/,'achieved stage shows 100%');
+  assert.match(det,/끝낸 스테이지<\/h3><span class="st done">🏆 [^<]*완료<\/span>/,'완료 칩은 제목 오른쪽');
+  assert.doesNotMatch(det.slice(det.indexOf('끝낸 스테이지')).split('</section>')[0],/class="msim"/,'수치가 없으면 미션 막대 없음');
 });
 test('Q-H02: main and stage number records never overwrite each other; stage gains add to the main value',async()=>{
   const base=await profileUI(),s=base.snapshot(),T=Date.now();
@@ -1953,8 +1956,9 @@ test('Q-H06: journals count in 전체, show up in 전체 search, and have a row 
   s.mine.n1={id:'n1',kind:'note',cat:'memo',f:{title:'메모 하나'},createdAt:1,updatedAt:1};
   const h=await profileUI(s);h.route('notes');let html=h.nodes.get('app').innerHTML;
   assert.match(html,/data-v="all"[^>]*>전체 <span class="num">2<\/span>/,'전체 = notes + journals');
+  assert.doesNotMatch(html,/class="sect3 ntjh"/);assert.match(html,/<div class="ntgrid">(?:(?!<div class="ntgrid">)[\s\S])*data-id="d-2026-11-20"(?:(?!<div class="ntgrid">)[\s\S])*data-id="n1"/,'자료와 저널이 한 목록(최근 순)');
   for(const fn of h.events.input||[])fn({target:{id:'nt-q',value:'일요일'}});await h.settle();
-  html=h.nodes.get('app').innerHTML;assert.match(html,/class="sect3 ntjh">저널 <span class="num">1<\/span>[\s\S]*?data-act="dedit" data-id="d-2026-11-20"/,'journal found by 전체 search');
+  html=h.nodes.get('app').innerHTML;assert.match(html,/data-act="dedit" data-id="d-2026-11-20"/,'journal found by 전체 search');assert.doesNotMatch(html,/class="sect3 ntjh"/,'저널을 따로 나누지 않는다');
   h.click('nt-cat',{v:'memo'});html=h.nodes.get('app').innerHTML;assert.match(html,/‘일요일’와 맞는 메모이 없어요[\s\S]*전체에서 찾기/);
   h.click('dr-manage');assert.match(h.nodes.get('overlay').innerHTML,/저널<\/b><small>기본 서랍/);
 });

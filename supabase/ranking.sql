@@ -1,4 +1,4 @@
--- 퀘스트 랭킹: 이번 주 경험치 · 전체(누적 레벨) 상위 100명, 공개한 달성 퀘스트
+-- 퀘스트 랭킹: 주간 · 월간 경험치 · 전체(누적 레벨) 상위 100명, 공개한 달성 퀘스트
 -- Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여 넣고 Run. 여러 번 실행해도 안전하다.
 -- 먼저 setup.sql(user_state)과 community.sql(profiles_pub)이 실행돼 있어야 한다.
 --
@@ -12,7 +12,7 @@
 create table if not exists public.rank_stats (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   total_xp   integer not null default 0,
-  days       jsonb   not null default '{}'::jsonb,   -- 최근 14일 하루 경험치(상한 적용)
+  days       jsonb   not null default '{}'::jsonb,   -- 최근 40일 하루 경험치(상한 적용, 월간 랭킹용)
   done_main  integer not null default 0,             -- 달성한 메인 퀘스트 수
   pub_done   jsonb   not null default '[]'::jsonb,   -- 공개한 달성 메인 퀘스트(최근 20개): [{t, at}]
   updated_at timestamptz not null default now()
@@ -31,7 +31,7 @@ declare
   pj jsonb := case when jsonb_typeof(d->'projects') = 'object' then d->'projects' else '{}'::jsonb end;
   tot bigint := 0; recent jsonb := '{}'::jsonb; r record; dd date; v integer; dm integer; pub jsonb;
 begin
-  select coalesce(least(sum((e->>'xp')::numeric), base_cap), 0)::bigint into tot
+  select least(coalesce(sum((e->>'xp')::numeric), 0), base_cap)::bigint into tot  -- least()는 NULL을 무시하므로 먼저 0으로 바꾼다(없으면 50,000이 붙던 문제)
     from jsonb_array_elements(ev) e where e->>'type' = 'baseline' and (e->>'xp') ~ '^-?[0-9]+(\.[0-9]+)?$';
   tot := greatest(tot, 0);
   for r in select e->>'date' as day, sum((e->>'xp')::numeric) as xp from jsonb_array_elements(ev) e
@@ -41,7 +41,7 @@ begin
     if dd > today then continue; end if;
     v := greatest(0, least(r.xp, cap))::integer;
     tot := tot + v;
-    if dd >= today - 13 and v > 0 then recent := recent || jsonb_build_object(r.day, v); end if;
+    if dd >= today - 40 and v > 0 then recent := recent || jsonb_build_object(r.day, v); end if;
   end loop;
   select count(*) into dm from jsonb_each(pj) x(k, p)
     where jsonb_typeof(p) = 'object' and p->>'status' = 'done' and coalesce(p->>'parentId', '') = '';
@@ -72,20 +72,31 @@ language sql stable set search_path = '' as $$
   select coalesce(sum(v::integer), 0)::integer from jsonb_each_text(days) x(k, v)
   where k >= to_char(date_trunc('week', now() at time zone 'Asia/Seoul'), 'YYYY-MM-DD') $$;
 
--- 6) 상위 100명: kind = 'week' | 'all'
+-- 5-1) 이번 달(한국 시간 1일부터) 경험치
+create or replace function public.rank_month_xp(days jsonb) returns integer
+language sql stable set search_path = '' as $$
+  select coalesce(sum(v::integer), 0)::integer from jsonb_each_text(days) x(k, v)
+  where k >= to_char(date_trunc('month', now() at time zone 'Asia/Seoul'), 'YYYY-MM-DD') $$;
+
+-- 5-2) 종류별 점수: week | month | all
+create or replace function public.rank_score(kind text, days jsonb, total integer) returns integer
+language sql stable set search_path = '' as $$
+  select case when kind = 'week' then public.rank_week_xp(days) when kind = 'month' then public.rank_month_xp(days) else total end $$;
+
+-- 6) 상위 100명: kind = 'week' | 'month' | 'all'
 create or replace function public.rank_list(kind text) returns table(user_id uuid, score integer, total_xp integer, done_main integer, profile jsonb)
 language sql stable security definer set search_path = '' as $$
-  select s.user_id, case when kind = 'week' then public.rank_week_xp(s.days) else s.total_xp end as score, s.total_xp, s.done_main, p.data
+  select s.user_id, public.rank_score(kind, s.days, s.total_xp) as score, s.total_xp, s.done_main, p.data
   from public.rank_stats s join public.profiles_pub p on p.user_id = s.user_id and not p.private
-  where (case when kind = 'week' then public.rank_week_xp(s.days) else s.total_xp end) > 0
+  where public.rank_score(kind, s.days, s.total_xp) > 0
   order by 2 desc, s.total_xp desc, s.user_id limit 100 $$;
 
 -- 7) 내 순위
 create or replace function public.rank_me(kind text) returns table(rank integer, score integer, total_xp integer, done_main integer, hidden boolean)
 language sql stable security definer set search_path = '' as $$
-  with me as (select s.*, case when kind = 'week' then public.rank_week_xp(s.days) else s.total_xp end as sc from public.rank_stats s where s.user_id = auth.uid())
+  with me as (select s.*, public.rank_score(kind, s.days, s.total_xp) as sc from public.rank_stats s where s.user_id = auth.uid())
   select (1 + (select count(*) from public.rank_stats o join public.profiles_pub p on p.user_id = o.user_id and not p.private
-            where (case when kind = 'week' then public.rank_week_xp(o.days) else o.total_xp end) > me.sc))::integer,
+            where public.rank_score(kind, o.days, o.total_xp) > me.sc))::integer,
          me.sc, me.total_xp, me.done_main, coalesce((select p.private from public.profiles_pub p where p.user_id = me.user_id), false)
   from me $$;
 

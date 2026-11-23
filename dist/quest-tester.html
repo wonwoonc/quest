@@ -2301,6 +2301,20 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .qacc .qsst .qsr{background:var(--card,#fff)}
 .qsr.qsmain .qsrt{font-weight:700}
 .qsr.qsmain::before{display:none}
+.pgtl>.st.done{flex:none;margin-top:2px;white-space:nowrap;font-size:12px}
+/* 상점 구매 내역 */
+.slsum{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:16px 4px}
+.slsum>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 12px}.slsum>div+div{border-left:1px solid var(--line)}
+.slsum small{font-size:12px;color:var(--sub);font-weight:600}.slsum b{font-size:22px;color:var(--ink)}.slsum span{font-size:12.5px;color:var(--sub)}
+.slday{margin:18px 4px 8px;font-size:13px;font-weight:700;color:var(--sub)}
+.shoplog .slrow{padding:12px 16px;gap:12px;min-height:64px}
+.shoplog .slimg{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);font-size:22px}
+.shoplog .slimg img{width:100%;height:100%;object-fit:cover}
+.shoplog .slrow .t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.shoplog .slrow .t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shoplog .slrow .t small{font-size:12.5px;color:var(--sub)}
+.shoplog .slcost{display:inline-flex;flex-direction:row;align-items:baseline;gap:2px;padding:5px 10px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap}
+.shoplog .slcost small{font-size:11.5px;font-weight:600;color:var(--sub)}
 </style>
 <script>
 (function(){"use strict";
@@ -4119,6 +4133,13 @@ function ntTitle(n){ const {f} = ntN(n); return f.title || (f.url && ntHost(f.ur
 function ntRunL(n){ const ts = ntTasks(n), dq = mineOf("quest").find(q => q.noteId === n.id && q.active !== false), pg = Object.values(S.projects).filter(p => p.noteId === n.id && p.owner === S.me && !isCx(p));
   return dq ? "일일 진행 중" : pg.some(p => p.status !== "done") ? "메인 진행 중" : ts.length && !ts.every(m => m.done) ? "미션 진행 중" : pg.length || ts.length ? "실행함" : ""; }
 const ntAt = n => n.updatedAt || n.createdAt || 0, ntMD = t => { const d = new Date(t || Date.now()); return `${d.getMonth()+1}.${d.getDate()}`; };
+/* 자료실 전체 보기: 자료와 저널을 한 목록에 최근 순으로 섞어서 보여 준다 */
+const jAt = d => d.updatedAt || d.createdAt || (pd(d.date) || new Date()).getTime();
+function jRow(d){ const [y, m, dd] = d.date.split("-").map(Number), wd = "일월화수목금토"[new Date(y, m-1, dd).getDay()];
+  return `<button class="ntlrow" data-act="dedit" data-id="${d.id}"><span class="ntri">${nic("journal")}</span><b class="t">${m}월 ${dd}일 ${wd}요일 저널</b><small class="num">${m}.${dd}</small></button>`; }
+function ntAllMerged(ns, js, v){ const items = [...ns.map(n => ({t:ntAt(n), n})), ...js.map(d => ({t:jAt(d), d}))].sort((a, b) => b.t - a.t);
+  if (v === "list") return `<section class="card tight ntlist">${items.map(x => x.n ? ntListRows([x.n]).replace(/^<section class="card tight ntlist">|<\/section>$/g, "") : jRow(x.d)).join("")}</section>`;
+  return `<div class="ntgrid">${items.map(x => x.n ? ntCard(x.n) : jCard(x.d)).join("")}</div>`; }
 function ntListRows(ns){
   return `<section class="card tight ntlist">${ns.map(n => { const C = noteDrawer(S, ntN(n).cat), done = noteComplete(S, n);
     return `<button class="ntlrow" data-act="nt-edit" data-id="${n.id}"><span class="ntri">${nic(n.unsorted ? "inbox" : C.ic)}</span><b class="t">${esc(ntTitle(n))}</b>${done ? `<span class="ntdone" aria-label="완성">${nic("check")}</span>` : ""}<small class="num">${ntMD(ntAt(n))}</small></button>`; }).join("")}</section>`; }
@@ -4166,16 +4187,18 @@ function jMonthView(jAll){
     <div class="jmg">${WD.map(w => `<span class="jmw">${w}</span>`).join("")}${cells}</div>
     <div class="jmleg"><span>컨디션</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><span>높음</span></div>
     <div class="jmsum"><div><small>기록한 날</small><b class="num">${ds.length}일</b></div><div><small>평균 컨디션</small><b class="num">${avg == null ? "-" : avg + "%"}</b></div><div><small>자주 느낀 감정</small><b>${top ? esc(top[0]) : "-"}</b></div></div></section>`; }
-/* 랭킹: 이번 주 경험치 · 전체(누적 레벨) 상위 100명. 서버 값이라 불러와서 잠시 기억한다 */
+/* 랭킹: 주간·월간 경험치 · 전체(누적 레벨) 상위 100명. 서버 값이라 불러와서 잠시 기억한다 */
 S.rkTab = "week"; S.rk = {}; S.pubDone = {};
 function rkLoad(tab, force){ const c = S.rk[tab]; if (!ranking || (c && (c.loading || (!force && Date.now() - c.at < 60000)))) return; S.rk[tab] = {...(c || {}), loading:true, at:Date.now()};
   Promise.all([ranking.list(tab), ranking.mine(tab).catch(() => null)]).then(([rows, me]) => { for (const r of rows) if (r.profile && !S.profiles[r.uid]) S.profiles[r.uid] = r.profile; S.rk[tab] = {rows, me, at:Date.now()}; if (S.view.name === "rank") render(); },
     e => { S.rk[tab] = {rows:(c && c.rows) || null, me:c && c.me, err:(e && e.message) || "불러오지 못했어요", at:Date.now()}; if (S.view.name === "rank") render(); }); }
-function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[tab]; rkLoad(tab);
-  const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","이번 주"],["all","전체"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
+const rkTabOf = v => v === "all" || v === "month" ? v : "week";
+function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
+  const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","주간 랭킹"],["month","월간 랭킹"],["all","전체 랭킹"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
+  const ms0 = (() => { const t = koreaDate(), [y, m, d] = t.split("-").map(Number), last = new Date(y, m, 0).getDate(); return {txt:`${m}월`, left:last - d}; })(), per = tab === "week" ? ws : tab === "month" ? ms0 : null;
   const asOf = c && c.at ? new Date(c.at).toTimeString().slice(0,5) : "";
-  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : "레벨 순 · 상위 100명"}</span><span>${tab === "week" ? (ws.left ? ws.left + "일 남음" : "오늘 마감") : ""}${asOf ? `${tab === "week" ? " · " : ""}${asOf} 기준` : ""}</span></p>
+  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : tab === "month" ? `${ms0.txt} · 이번 달 경험치` : "레벨 순 · 상위 100명"}</span><span>${per ? (per.left ? per.left + "일 남음" : "오늘 마감") : ""}${asOf ? `${per ? " · " : ""}${asOf} 기준` : ""}</span></p>
     `;
   if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
   if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
@@ -4191,10 +4214,10 @@ function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[ta
   if (me){ const higher = all ? [] : rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0, ms = levelOf(me.xp);
     mine = `<div class="rkme${me.score > 0 && !me.hidden ? "" : " none"}" role="status">${me.hidden ? `<span class="rknm"><b>비공개 계정은 랭킹에 나오지 않아요</b><small>설정에서 계정 공개로 바꾸면 순위에 올라요</small></span>`
       : me.score > 0 ? `<span class="rkn num">${fmt(myRank)}위</span><span class="rknm"><b>${all ? "내 순위" : `내 순위 · Lv ${myL}`}</b><small>${all ? (ms.need ? `Lv ${myL + 1}까지 ${fmt(Math.max(0, ms.need - ms.cur))} XP` : "") : gap ? `${fmt(nxRank)}위까지 ${fmt(gap)} XP` : myRank === 1 ? "지금 1위예요" : ""}</small></span><span class="rkv num">${all ? `<small>Lv </small>${myL}` : `+${fmt(me.score)}<small> XP</small>`}</span>`
-      : `<span class="rknm"><b>아직 순위가 없어요</b><small>${tab === "week" ? "이번 주 퀘스트를 해내면 순위에 올라요" : "퀘스트를 해내면 순위에 올라요"}</small></span>`}</div>`; }
+      : `<span class="rknm"><b>아직 순위가 없어요</b><small>${tab === "week" ? "이번 주 퀘스트를 해내면 순위에 올라요" : tab === "month" ? "이번 달 퀘스트를 해내면 순위에 올라요" : "퀘스트를 해내면 순위에 올라요"}</small></span>`}</div>`; }
   let h = seg + note + mine;
-  if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
-  else { const top = tab === "week" ? rows.slice(0, 3) : [];
+  if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
+  else { const top = all ? [] : rows.slice(0, 3);
     if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkrk num">${rk[i]}</span>${av(r.uid, 44, false)}<b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
@@ -4220,8 +4243,7 @@ function viewNotes(){
     <div class="chips ntcats" role="group" aria-label="서랍" data-swipe>${chip("all", "전체", all.length + (jHidden ? 0 : jAll.length))}${DR.filter(d => !d.hidden || d.k === cat).map(d => chip(d.k, `${nic(d.ic)}${esc(d.l)}`, all.filter(n => ntN(n).cat === d.k && !n.unsorted).length)).join("")}${jHidden && cat !== "journal" ? "" : chip("journal", `${nic("journal")}저널`, jAll.length)}<button class="chip ntmng" data-act="dr-manage">+ 서랍</button></div>
     ${cat === "journal" ? (ntViewOf("journal") === "month" ? jMonthView(jAll) : jList.length ? `<div class="ntgrid">${jList.map(jCard).join("")}</div>` : `${q ? emptyQ() : `<section class="card empty"><strong>저널 서랍이 비어 있어요</strong>「+ 저널 추가」로 오늘 하루를 남겨 보세요.</section>`}`) : ""}
     ${cat === "all" && !q ? ntInbox(all) : ""}
-    ${jInAll.length ? `<p class="sect3 ntjh">저널 <span class="num">${jInAll.length}</span></p><div class="ntgrid">${jInAll.slice(0, q ? 60 : 6).map(jCard).join("")}</div>${!q && jInAll.length > 6 ? `<button class="btn sec full" data-act="nt-cat" data-v="journal">저널 모두 보기</button>` : ""}` : ""}
-    ${cat === "journal" ? "" : grid.length ? (v => v === "list" ? ntListRows(grid) : v === "table" ? ntTable(grid, cat) : v === "board" ? ntBoard(grid, cat) : v === "group" ? ntGroups(grid) : `<div class="ntgrid">${grid.map(ntCard).join("")}</div>`)(ntViewOf(cat)) : cat === "all" && !q && list.length ? "" : q ? (jInAll.length ? "" : emptyQ()) : jInAll.length ? "" : `<section class="card empty"><strong>${cat !== "all" ? `${esc(noteDrawer(S, cat).l)} 서랍이 비어 있어요` : "자료실이 비어 있어요"}</strong>「+ 자료 추가」로 첫 자료를 담아 보세요.</section>`}`;
+    ${cat === "all" && (grid.length || jInAll.length) ? ntAllMerged(grid, jInAll, ntViewOf("all")) : cat === "journal" ? "" : grid.length ? (v => v === "list" ? ntListRows(grid) : v === "table" ? ntTable(grid, cat) : v === "board" ? ntBoard(grid, cat) : v === "group" ? ntGroups(grid) : `<div class="ntgrid">${grid.map(ntCard).join("")}</div>`)(ntViewOf(cat)) : cat === "all" && !q && list.length ? "" : q ? (jInAll.length ? "" : emptyQ()) : jInAll.length ? "" : `<section class="card empty"><strong>${cat !== "all" ? `${esc(noteDrawer(S, cat).l)} 서랍이 비어 있어요` : "자료실이 비어 있어요"}</strong>「+ 자료 추가」로 첫 자료를 담아 보세요.</section>`}`;
 }
 /* 자료 작성 화면: 큰 제목 → 서랍별 속성 몇 줄 → 글 상자(요약·이유 등) → 자유 본문. 종류는 위 알약에서 언제든 바꾼다 */
 const NT_URL_RE = /(https?:\/\/|www\.)\S+|\b[\w-]+\.(com|net|org|io|co|kr|me|tv|be|ly)(\/\S*)?/i;
@@ -4901,11 +4923,15 @@ const rType = r => r && r.rt === "get" ? "get" : "do";
 /* 구매 내역: 산 보상 목록(취소한 구매 제외) */
 function shopLog(){ const ps = Object.values((S.economy && S.economy.purchases) || {}).filter(p => p && p.state !== "cancelled" && (p.kind === "buy" || p.rewardId || p.legacy) && p.name).sort((a, b) => (b.at || 0) - (a.at || 0));
   if (!ps.length) return `<div class="card empty"><strong>아직 구매한 보상이 없어요</strong>코인을 모아 경험이나 아이템을 받아 보세요.</div>`;
-  let last = "", h = `<section class="card tight qlist shoplog">`;
-  for (const p of ps){ const d = p.at ? koreaDate(p.at) : ""; if (d !== last){ last = d; const D0 = d ? pd(d) : null; h += `<div class="mday">${D0 ? `${D0.getMonth()+1}/${D0.getDate()} (${WD[D0.getDay()]})` : "날짜 없음"}</div>`; }
-    const r = p.rewardId && S.mine[p.rewardId], img = p.img || (r && r.img);
-    h += `<div class="row slrow"><span class="slimg">${img ? `<img src="${esc(img)}" alt="">` : "🎁"}</span><span class="t"><b>${esc(p.name)}</b><small>${r ? (rType(r) === "get" ? "아이템" : "경험") : "보상"}</small></span><span class="slcost num">−${fmt(num(p.cost))} 🪙</span></div>`; }
-  return h + `</section>`; }
+  const ym = koreaDate(Date.now()).slice(0, 7), mon = ps.filter(p => p.at && koreaDate(p.at).slice(0, 7) === ym), sum = l => l.reduce((n, p) => n + num(p.cost), 0);
+  let h = `<section class="card slsum"><div><small>이번 달</small><b class="num">${fmt(mon.length)}번</b><span class="num">${fmt(sum(mon))}코인 사용</span></div><div><small>전체</small><b class="num">${fmt(ps.length)}번</b><span class="num">${fmt(sum(ps))}코인 사용</span></div></section>`;
+  const days = []; for (const p of ps){ const d = p.at ? koreaDate(p.at) : ""; const g = days[days.length - 1]; if (g && g.d === d) g.l.push(p); else days.push({d, l:[p]}); }
+  for (const {d, l} of days){ const D0 = d ? pd(d) : null;
+    h += `<p class="sect3 slday">${D0 ? `${D0.getMonth()+1}월 ${D0.getDate()}일 ${WD[D0.getDay()]}요일` : "날짜 없음"}</p><section class="card tight shoplog">`;
+    for (const p of l){ const r = p.rewardId && S.mine[p.rewardId], img = p.img || (r && r.img), src = img && (img.startsWith("data:") ? img : mediaSrc(img)), tm = p.at ? new Date(p.at).toTimeString().slice(0, 5) : "";
+      h += `<div class="row slrow"><span class="slimg">${src ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</span><span class="t"><b>${esc(p.name)}</b><small>${r ? (rType(r) === "get" ? "아이템" : "경험") : "보상"}${tm ? ` · ${tmLabel(tm)}` : ""}</small></span><span class="slcost num">−${fmt(num(p.cost))}<small>코인</small></span></div>`; }
+    h += `</section>`; }
+  return h; }
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
   /* 보상은 구매하는 순간 사용 완료로 기록된다(사용 예정·내역 없음). */
@@ -4967,7 +4993,7 @@ function metricFor(post){
   const x = post.ref.extra || {};
   return typeof x.ms === "number" && typeof x.mt === "number" ? msim({start:x.ms, target:x.mt, unit:x.mu || ""}, post.value) : "";
 }
-function metricBox(g, withSpark = false, card = false){ if (!g) return ""; const pg = progressOf(g);
+function metricBox(g, withSpark = false, card = false){ if (!g) return ""; const pg = progressOf(g); if (!pg.metric) return leftNote(g); /* 수치 기록이 없으면 미션 막대는 보이지 않는다 */
   return msim(pg.m, pg.cur, withSpark && pg.metric ? [pg.m.start, ...valHist(g.id).map(x => x.value)] : null, {pct:pg.pct}) + leftNote(g); } /* 수치 기준 줄은 카드·상세 모두 보이지 않는다 */
 function spark(vals, w = 96, h = 40){
   if (vals.length < 2) return "";
@@ -5151,7 +5177,7 @@ function coverField(c){ const v = c.cover || "", src = v.startsWith("data:") ? v
 async function saveCover(c){ const v = c.cover; if (!v) return null; if (v.startsWith("data:")){ const k = "cv-" + uid8(); await api.putMedia(k, v); return k; } return v; }
 function wdMetric(g){ return metricBox(g, false, true); }
 function qHead(g){ const pr = goalProgress(g), done = g.status === "done";
-  return `<h3 class="qh3">${esc(g.title)}</h3><div class="pgtop">${done ? `<span class="st done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : `${stChip(g)}${g.end ? `<span class="st dd">${dday(g.end)}</span>` : ""}`}</div><div class="wdbar"><span class="num">미션 ${pr.done}/${pr.total}</span></div>${wdMetric(g)}`; }
+  return `<h3 class="qh3">${esc(g.title)}</h3><div class="pgtop">${done ? `<span class="st done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : `${stChip(g)}${g.end ? `<span class="st dd">${dday(g.end)}</span>` : ""}`}</div>${g.metric ? `<div class="wdbar"><span class="num">미션 ${pr.done}/${pr.total}</span></div>` : ""}${wdMetric(g)}`; }
 function pgCard(g){
   const pr = goalProgress(g), done = g.status === "done", subs = subsOf(g.id);
   const m = g.metric; /* 진행률은 metricBox → progressOf 하나로 */
@@ -5160,8 +5186,8 @@ function pgCard(g){
   if (m) meta.push(`✅ 미션 ${pr.done}/${pr.total}`); // 수치가 없으면 막대가 미션 진행도라 중복 표시 안 함
   return `<section class="card pgc ${done ? "done" : ""}" data-act="project" data-p="${g.id}" role="button" tabindex="0">
     ${coverHtml(g, {badge:false})}
-    <div class="pgtl"><h3>${esc(g.title)}${g.parentId && S.projects[g.parentId] ? `<span class="parlab">🎯 ${esc(S.projects[g.parentId].title)}</span>` : ""}</h3>${!done && g.end && !isCx(g) ? `<span class="st dd">${dday(g.end)}</span>` : ""}</div>
-    ${done ? `<div class="pgtop"><span class="st done">🏆 ${g.doneAt ? `${new Date(g.doneAt).getMonth()+1}/${new Date(g.doneAt).getDate()} 달성` : "달성"}</span></div>` : isCx(g) || isPlanned(g) ? `<div class="pgtop">${stChip(g)}</div>` : ""}
+    <div class="pgtl"><h3>${esc(g.title)}${g.parentId && S.projects[g.parentId] ? `<span class="parlab">🎯 ${esc(S.projects[g.parentId].title)}</span>` : ""}</h3>${done ? `<span class="st done">🏆 ${g.doneAt ? `${new Date(g.doneAt).getMonth()+1}/${new Date(g.doneAt).getDate()} ${g.parentId ? "완료" : "달성"}` : g.parentId ? "완료" : "달성"}</span>` : !isCx(g) && g.end ? `<span class="st dd">${dday(g.end)}</span>` : ""}</div>
+    ${!done && (isCx(g) || isPlanned(g)) ? `<div class="pgtop">${stChip(g)}</div>` : ""}
     ${metricBox(g, false, true)}
     ${meta.length ? `<div class="pgmeta">${meta.map(x => `<span>${x}</span>`).join("")}</div>` : ""}
     ${subs.length ? `<div class="pgsubs">${subs.map(x => { const p2 = goalProgress(x); return `<button class="pgsub ${x.status === "done" ? "ok" : ""}" data-act="project" data-p="${x.id}"><span>${x.status === "done" ? "✓" : "🔗"}</span>${esc(x.title)}${p2.total && x.status !== "done" ? ` <em class="num">${p2.done}/${p2.total}</em>` : ""}</button>`; }).join("")}</div>` : ""}
@@ -6298,8 +6324,8 @@ document.addEventListener("click", e => {
     case "nf-pick": { const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = F_ACCEPT; inp.onchange = () => addFiles(c, inp.files); inp.click(); return; }
     case "fv-back": openSheet(c.back); return;
     case "nt-cat": S.ntCat = b.dataset.v; S.ntVOpen = false; break;
-    case "rk-tab": S.rkTab = b.dataset.v === "all" ? "all" : "week"; break;
-    case "rk-retry": rkLoad(S.rkTab === "all" ? "all" : "week", true); break;
+    case "rk-tab": S.rkTab = rkTabOf(b.dataset.v); break;
+    case "rk-retry": rkLoad(rkTabOf(S.rkTab), true); break;
     case "pub-done": { const p = S.projects[b.dataset.id]; if (!p || p.owner !== S.me || p.status !== "done") return; const on0 = !p.pub;
       run(() => api.putProject(p.id, {...p, pub:on0}), () => { toast(on0 ? "프로필에 공개했어요" : "공개를 껐어요"); if (S.compose && S.compose.type === "reward-got") renderSheet(); }); return; }
     case "nt-vmenu": S.ntVOpen = !S.ntVOpen; break;
