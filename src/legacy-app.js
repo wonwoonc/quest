@@ -1239,7 +1239,7 @@ function viewRank(){ const tab = S.rkTab === "all" ? "all" : "week", c = S.rk[ta
   const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","이번 주"],["all","전체"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
   const asOf = c && c.at ? new Date(c.at).toTimeString().slice(0,5) : "";
-  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : "레벨 순 · 상위 100명"}</span><span>${tab === "week" ? (ws.left ? ws.left + "일 남음" : "오늘 마감") : ""}${asOf ? ` · ${asOf} 기준` : ""}</span></p>
+  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : "레벨 순 · 상위 100명"}</span><span>${tab === "week" ? (ws.left ? ws.left + "일 남음" : "오늘 마감") : ""}${asOf ? `${tab === "week" ? " · " : ""}${asOf} 기준` : ""}</span></p>
     `;
   if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
   if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
