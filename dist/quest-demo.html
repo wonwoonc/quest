@@ -2379,6 +2379,11 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* 지난날 못 한 일일 퀘스트: 회색 X */
 .qrow.hbq .check.hbck.miss,.wgc .wti.habit .wchk.miss{--qtail:var(--muted)!important;color:var(--muted)!important;opacity:.85}
 .qrow.hbq .check.hbck.miss svg,.wgc .wti.habit .wchk.miss svg{stroke-width:3.4}
+
+/* 일일 퀘스트: 완료·못 함 글자는 어두운 화면에서도 회색(주황 남지 않게) */
+.qrow.hbq .t b.done,.qrow.miss .t b,.wgc .wti.habit.done .wtx span{color:var(--muted)!important}
+/* 길게 누르기 메뉴를 쓰는 줄은 글자 선택·끌기를 막는다(메뉴가 가려지지 않게) */
+[data-hlp],[data-hlp] *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 </style>
 <script>
 (function(){"use strict";
@@ -6197,11 +6202,13 @@ function setSkip(q, on){ const k = today(), cur = S.mine[q.id]; if (!cur) return
 /* 오늘 일일 퀘스트를 길게 누르면 완료 · 오늘은 못 함 · 수정 메뉴 */
 if (typeof document !== "undefined" && document.addEventListener) (() => {
   let lp = null, fired = 0; const end = () => { if (lp){ clearTimeout(lp.t); lp = null; } if (fired){ S._reoJust = Date.now(); fired = 0; } }; /* 손을 뗄 때 뒤따르는 눌림은 막는다 */
-  const menu = id => { if (!S.canWrite || !S.mine[id] || (S.compose && S.compose.type === "hmenu")) return; fired = 1; S._reoJust = Date.now(); if (navigator.vibrate) try { navigator.vibrate(12); } catch {} openSheet({type:"hmenu", id}); };
+  const menu = id => { if (!S.canWrite || !S.mine[id] || (S.compose && S.compose.type === "hmenu")) return; fired = 1; S._reoJust = Date.now(); try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch {} if (navigator.vibrate) try { navigator.vibrate(12); } catch {} openSheet({type:"hmenu", id}); };
   document.addEventListener("pointerdown", e => { if (e.button > 0 || !e.target.closest) return; const el = e.target.closest("[data-hlp]"); if (!el) return; end(); lp = {x:e.clientX, y:e.clientY, t:setTimeout(() => { lp = null; menu(el.dataset.hlp); }, 500)}; });
   document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) end(); }, {passive:true});
   ["pointerup", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, end, {passive:true, capture:t === "scroll"}));
   document.addEventListener("contextmenu", e => { const el = e.target.closest && e.target.closest("[data-hlp]"); if (!el) return; e.preventDefault(); end(); menu(el.dataset.hlp); });
+  document.addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("[data-hlp]")) e.preventDefault(); });
+  document.addEventListener("selectstart", e => { if (e.target.closest && e.target.closest("[data-hlp]")) e.preventDefault(); });
 })();
 /* 학습 보드: 카드를 길게 눌러 다른 칸으로 옮기면 상태가 바뀐다 */
 (() => { let t = null, p0 = null, drag = null, over = null;
