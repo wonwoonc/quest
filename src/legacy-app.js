@@ -1251,7 +1251,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
   const ms0 = (() => { const t = koreaDate(), [y, m, d] = t.split("-").map(Number), last = new Date(y, m, 0).getDate(); return {txt:`${m}월`, left:last - d}; })(), per = tab === "week" ? ws : tab === "month" ? ms0 : null;
   const asOf = c && c.at ? new Date(c.at).toTimeString().slice(0,5) : "";
-  const note = `<p class="rknote"><span>${tab === "week" ? `${ws.txt} · 이번 주 경험치` : tab === "month" ? `${ms0.txt} · 이번 달 경험치` : "레벨 순 · 상위 100명"}</span><span>${per ? (per.left ? per.left + "일 남음" : "오늘 마감") : ""}${asOf ? `${per ? " · " : ""}${asOf} 기준` : ""}</span></p>
+  const note = `<p class="rknote"><span>${tab === "week" ? ws.txt : tab === "month" ? ms0.txt : "레벨 순 · 상위 100명"}</span><span>${per ? (per.left ? per.left + "일 남음" : "오늘 마감") : ""}${asOf ? `${per ? " · " : ""}${asOf} 기준` : ""}</span></p>
     `;
   if (!c || (!c.rows && !c.err)) return seg + note + `<div class="card empty"><strong>순위를 불러오는 중이에요</strong></div>`;
   if (!c.rows) return seg + note + `<div class="card empty"><strong>순위를 불러오지 못했어요</strong>${esc(c.err || "")}<button class="btn sec" style="margin-top:12px" data-act="rk-retry">다시 시도</button></div>`;
