@@ -2053,3 +2053,16 @@ test('number record popup: small input row, history can be edited and deleted (s
   h.click('mlh-del',{id:'ml-mm~0'});await h.settle();assert.deepEqual(h.snapshot().mine['ml-mm'].logs.map(l=>l.v),[180]);
   h.click('mlh-del',{id:'ps'});h.click('mlh-del',{id:'ps'});await h.settle();assert.ok(h.snapshot().feed.ps,'스토리는 남는다');assert.equal(typeof h.snapshot().feed.ps.value,'object');
 });
+
+test('number record can be cancelled right after saving from the notice',async()=>{
+  const base=await profileUI(),s=base.snapshot();
+  s.projects.mm={id:'mm',owner:'me',title:'단어',end:'2099-12-31',status:'active',metric:{start:0,target:1000,unit:'개'}};
+  const h=await profileUI(s);h.click('mlog',{p:'mm'});h.nodes.set('ml-val',{value:'120'});h.click('submit-mlog');await h.settle();
+  assert.equal(h.snapshot().mine['ml-mm'].logs.length,1);assert.match(h.nodes.get('toast').innerHTML,/120개 기록했어요 <button class="btn xs" data-act="mlog-undo">취소/);
+  h.click('mlog-undo');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.length,0);assert.match(h.nodes.get('toast').innerHTML,/수치 기록을 취소했어요/);
+});
+test('journal: after editing a past journal in its sheet, closing it leaves today\'s journal on the dashboard (not the past date)',async()=>{
+  const base=await profileUI(),s=base.snapshot();s.mine['d-2026-01-05']={id:'d-2026-01-05',kind:'diary',date:'2026-01-05',text:'예전 일기',cond:60,emo:null};
+  const h=await profileUI(s);h.click('dedit',{id:'d-2026-01-05'});h.click('sheet-close');await h.settle();h.route('dash');
+  assert.doesNotMatch(h.nodes.get('app').innerHTML,/지난 날짜는 보상 없이|예전 일기<\/textarea>/);
+});

@@ -470,7 +470,11 @@ WEB.addEventListener && WEB.addEventListener("change", () => schedule());
 /* 퀘스트 제목은 줄바꿈 없이 한 줄: 넘치면 글자 크기를 줄인다(최소 12px, 그래도 넘치면 말줄임) */
 function fitTitles(){ document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; while (el.scrollWidth > el.clientWidth + 1 && fs > 12){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
 let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(fitTitles, 120); });
-function render(){ requestAnimationFrame(fitTitles); { const a = document.activeElement; if (S.view.name === "learn" && a && a.closest && a.closest("#nted")){ S.lpPending = true; return; } } IXC = null;
+/* 한글 입력 조합 중에는 화면을 다시 그리지 않는다(다시 그리면 입력칸이 새로 만들어져 'ㅎㄹㅇㄴ'처럼 자모가 흩어진다). 조합이 끝나면 미뤄 둔 그리기를 한다 */
+let imeOn = false, imePend = false;
+document.addEventListener("compositionstart", () => { imeOn = true; });
+document.addEventListener("compositionend", () => { imeOn = false; if (imePend){ imePend = false; setTimeout(render, 0); } });
+function render(){ { const a = document.activeElement; if (imeOn && a && a.closest && a.closest("#app")){ imePend = true; return; } } requestAnimationFrame(fitTitles); { const a = document.activeElement; if (S.view.name === "learn" && a && a.closest && a.closest("#nted")){ S.lpPending = true; return; } } IXC = null;
   MY = S.me ? computeMine() : null;
   const setup = !!entryScreen || !hasProfile();
   document.body.classList.toggle('onboarding', setup);
@@ -718,7 +722,10 @@ function saveDiary(quiet, after, opt = {}){ if (!S.canWrite) return false; if (S
       if (from === "logs") openSheet({type:"logs"}); }); }
 const diaryPost = key =>Object.values(S.feed).find(p => p.author === S.me && p.ref && p.ref.type === "diary" && p.ref.id === key);
 /* 대시보드 저널 칩: 오늘의 미션처럼 요약 카드 + 목록 카드. 목록 카드에 최근 저널(오늘 포함 3개)과 쓰기·수정 버튼. */
-function logToday(){ const d = S.mine["d-"+today()];
+function logToday(){
+  /* 지난 날짜 저널을 창에서 고친 뒤 창을 닫으면 그 날짜·내용이 남아 대시보드 '오늘의 저널' 칸에 지난 날짜로 열리던 문제: 창이 닫혀 있으면 오늘 것으로 되돌린다 */
+  if (S.planner && S.planner.date && S.planner.date !== today() && !(S.compose && S.compose.type === "diary")){ S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; }
+  const d = S.mine["d-"+today()];
   const head = `<section class="card today jtoday" data-act="sheet" data-k="diary" role="button" tabindex="0" aria-label="오늘의 저널 쓰기"><div class="ringwrap jicon">${d && EMOI[d.emo] ? EMOI[d.emo] : "📓"}</div><div class="tinfo"><small>오늘의 저널</small><h2>${d ? "오늘 기록을 남겼어요" : "오늘 하루를 기록해 보세요"}</h2></div></section>`;
   if (S.planner.edit) return head + diaryCard();
   const all = mineOf("diary").sort((a,b) => (b.date||"") < (a.date||"") ? -1 : 1), ds = all.slice(0, 3);
@@ -2470,7 +2477,8 @@ function closeSheet(){ const nc = S.compose; if (nc && nc.type === "tpled"){ del
     const ok = saveNote(nc, (key, r, fresh) => { nc.noSave = true; closeSheet(); dumpDone(nc); if (r && fresh && r.xp > 0) toast("자료 완성!"); }, true);
     if (ok === false){ nc.noSave = true; closeSheet(); } else if (ok === undefined) nc.saving = false; else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
   closeSheet0(); }
-function closeSheet0(){ if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "apick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (!S.compose && S.pendLv){ const pl = S.pendLv; S.pendLv = null; openSheet({type:"levelup", ...pl}); } }
+function closeSheet0(){ const wasDiary = S.compose && S.compose.type === "diary"; if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "apick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (wasDiary && !(S.compose && S.compose.type === "diary")){ if (S.planner && S.planner.date && S.planner.date !== today()){ S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; } render(); } /* 저널 창을 닫으면 대시보드 '오늘의 저널' 칸을 오늘 것으로 다시 그린다 */
+  if (!S.compose && S.pendLv){ const pl = S.pendLv; S.pendLv = null; openSheet({type:"levelup", ...pl}); } }
 const D = k => esc(S.drafts[k]||"");
 function difficultySelector(c,kind,field='lv') {
   const levels=kind==='quest'?HLV:TLV, selected=lvKey(c[field]||(kind==='quest'?'easy':'normal'));
@@ -3551,9 +3559,13 @@ document.addEventListener("click", e => {
     case "pdel": if (S.armed === "px"+pid){ S.armed = null; const sp = isProj(S.projects[pid]); run(async () => { const ids = [pid, ...subsOf(pid).map(x => x.id)]; for (const m of mineOf("mission").filter(m => ids.includes(m.projectId))) await api.delMine(m.id); for (const x of subsOf(pid)) await api.delProject(x.id); await api.delProject(pid); }, () => { closeSheet(); toast(sp ? "스테이지를 삭제했어요" : "메인 퀘스트를 삭제했어요"); history.back(); }); } else { arm("px"+pid); if (S.compose) renderSheet(); } return;
     case "mlog": e.stopPropagation(); delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; openSheet({type:"mlog", pid, share:false}); setTimeout(() => { const x = $("#ml-val"); x && x.focus(); }, 50); return;
     case "submit-mlog": { const pj = S.projects[c.pid]; if (!pj) return; const v = parseNum(($("#ml-val")||{}).value); if (v == null){ toast("숫자를 넣어 주세요"); return; }
-      if (c.share){ const text = (($("#ml-text")||{}).value||"").trim(); run(() => api.addPost({ref:{type:"project", id:pj.id, label:pj.title}, text, mood:null, value:v}, []), () => { delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; closeSheet(); toast("기록하고 커뮤니티에 공유했어요"); }); return; }
+      if (c.share){ const text = (($("#ml-text")||{}).value||"").trim(); run(() => api.addPost({ref:{type:"project", id:pj.id, label:pj.title}, text, mood:null, value:v}, []), () => { delete S.drafts["ml-val"]; delete S.drafts["ml-text"]; closeSheet(); const np = Object.values(S.feed).filter(p => p.author === S.me && p.ref && p.ref.id === pj.id && p.value === v).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; S.mlUndo = np ? {post:np.id} : null; toast(`기록하고 커뮤니티에 공유했어요 ${np ? `<button class="btn xs" data-act="mlog-undo">취소</button>` : ""}`, 6000); }); return; }
       const key = "ml-" + pj.id, old = S.mine[key] || {kind:"mlog", projectId:pj.id, logs:[]}; const doc = {kind:"mlog", projectId:pj.id, logs:[...(old.logs||[]), {v, at:Date.now()}]};
-      run(() => api.putMine(key, doc), () => { delete S.drafts["ml-val"]; closeSheet(); toast(`📈 ${numFmt(v)}${esc(pj.metric.unit)} 기록했어요`); }); return; }
+      run(() => api.putMine(key, doc), () => { delete S.drafts["ml-val"]; closeSheet(); S.mlUndo = {key, at:doc.logs[doc.logs.length - 1].at}; toast(`📈 ${numFmt(v)}${esc(pj.metric.unit)} 기록했어요 <button class="btn xs" data-act="mlog-undo">취소</button>`, 6000); }); return; }
+    /* 방금 남긴 수치 기록 취소(알림의 [취소]). 공유한 기록은 함께 올린 스토리도 지운다. 지난 기록은 '수치 기록 내역'에서 삭제 */
+    case "mlog-undo": { const u0 = S.mlUndo; S.mlUndo = null; if (!u0) return;
+      if (u0.post){ run(() => api.delPost(u0.post), () => toast("수치 기록을 취소했어요")); return; }
+      const d0 = S.mine[u0.key]; if (!d0) return; const logs = (d0.logs || []).filter(l => l.at !== u0.at), doc = {...d0, logs}; delete doc.id; run(() => api.putMine(u0.key, doc), () => toast("수치 기록을 취소했어요")); return; }
     case "mlhist": c.hist = !c.hist; c.editId = null; renderSheet(); return;
     case "mlh-edit": delete S.drafts["mlh-val"]; c.editId = id; S.armed = null; renderSheet(); setTimeout(() => { const el = $("#mlh-val"); if (el && el.focus) el.focus(); }, 30); return;
     case "mlh-cancel": c.editId = null; delete S.drafts["mlh-val"]; renderSheet(); return;
