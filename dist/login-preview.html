@@ -4034,9 +4034,11 @@ function viewCalDay(){ const date = S.view.date; if (!date || activityDate(date)
 // and only once today's is done (or not scheduled today). After midnight it rolls forward by itself.
 function habitView(){ const t = today(), actQ = mineOf("quest").filter(q => q.active !== false), occ = (q, d) => occursOn(qRepeat(q), d) && activityDate(q.createdAt || 0) <= d;
   const nextOf = new Map(actQ.map(q => { let d = addD(t, 1); for (let k = 0; k < 400 && !occ(q, d); k++) d = addD(d, 1); return [q.id, occ(q, d) ? d : ""]; }));
-  return d => d < t ? mineOf("quest").filter(q => (q.done || {})[d]).map(q => ({...q, doneHabit:true}))
+  /* 그날만 바꾼 시간(timeOn)은 지난날·다음 날에도 똑같이 적용한다(일 보기 habitsOn과 같게) */
+  const ov = (q, d) => { const v = (q.timeOn || {})[d]; return v ? {time:v, baseTime:q.time, moved:true} : {}; };
+  return d => d < t ? mineOf("quest").filter(q => (q.done || {})[d]).map(q => ({...q, doneHabit:true, ...ov(q, d)}))
     : d === t ? habitsOn(t)
-    : actQ.filter(q => nextOf.get(q.id) === d && (!occ(q, t) || !!(q.done || {})[t])).map(q => ({...q, doneHabit:false})); }
+    : actQ.filter(q => nextOf.get(q.id) === d && (!occ(q, t) || !!(q.done || {})[t])).map(q => ({...q, doneHabit:false, ...ov(q, d)})); }
 /* PC 일 보기 오른쪽 작은 월 달력: 날짜를 누르면 그날 일 보기, 점은 미션·일정이 있는 날(매일 하는 일일 퀘스트는 점 없음) */
 function dayMiniCal(date, by, evs, t){ if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = t;
   const ym = (S.cal.mm && /^\d{4}-\d{2}$/.test(S.cal.mm)) ? S.cal.mm : date.slice(0, 7), [Y, M] = ym.split("-").map(Number);

@@ -1130,6 +1130,18 @@ test('week view: daily quests follow the same today/next-occurrence rule as mont
   assert.deepEqual(ds('qa'),[T]); assert.deepEqual(ds('qb'),[T, TM].filter(wk)); assert.ok(!ds('qb').includes(D2));
 });
 
+test('week view uses a one-day time change (timeOn) for tomorrow, same as day view',async()=>{
+  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
+  const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), old = Date.now()-30*DAYMS;
+  saved.mine.qm = {id:'qm',kind:'quest',name:'시간 바꾼 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,time:'07:00',timeOn:{[TM]:'21:30'},done:{[T]:Date.now()},createdAt:old};
+  const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
+  const html = h.nodes.get('app').innerHTML;
+  if (!html.includes(`data-v="${TM}"`)) return; // 이번 주 마지막 날이면 내일이 안 보인다
+  const at = html.indexOf(`data-act="hcheckd" data-id="qm" data-d="${TM}"`); assert.ok(at > 0,'내일 칸에 보인다');
+  const labs = [...html.slice(0, at).matchAll(/class="wgc tlab[^"]*" data-h="(\d+)"/g)].map(m => +m[1]);
+  assert.equal(labs[labs.length - 1], 21, '내일 것은 그날만 바꾼 21시 줄에 있다');
+});
+
 test('daily quest undo uses the in-app confirm sheet (browser confirm is never called)',async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.mine.qz={id:'qz',kind:'quest',name:'취소 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:1};
   const h=await profileUI(saved);h.route('today');h.context.confirm=()=>{throw new Error('native confirm used');};const q=saved.mine.qz;
