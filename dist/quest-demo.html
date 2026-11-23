@@ -5131,8 +5131,9 @@ function ovLay(g, html){ if (!g || g.owner !== S.me || !S.canWrite) return html;
     if (st) in_ = `${ic}<b>스테이지 기한이 지났어요</b><small>${esc(st.title)} · ${dday(st.end)}</small>${btns(st)}`; }
   return in_ ? html.replace('class="card pgc', 'class="card pgc isover').replace(/<\/section>\s*$/, `<div class="ovlay">${in_}</div></section>`) : html; }
 /* 메인 퀘스트에 연결된(보관 안 한) 일일 퀘스트 */
-/* 메인 퀘스트 화면의 일일 퀘스트: 시간 순, '앞 행동'으로 붙인 습관은 그 습관 바로 뒤(대시보드와 같은 순서) */
-const linkedHabits = pid => chainSort(mineOf("quest").filter(q => q.projectId === pid && q.active !== false).sort(habitOrder));
+/* 메인 퀘스트 화면의 일일 퀘스트: 다음에 할 날(오늘 → 내일 → 그 뒤) 순, 같은 날이면 시간 순.
+   '앞 행동'으로 붙인 습관은 그 습관 바로 뒤(대시보드와 같은 순서) */
+const linkedHabits = pid => chainSort(mineOf("quest").filter(q => q.projectId === pid && q.active !== false).map(q => [q, nextOn(q) || "9999-99-99"]).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || habitOrder(a[0], b[0])).map(x => x[0]));
 /* 미션 목록을 날짜별로 묶는다(날짜 머리글 + 그날 미션) */
 function mDayLabel(d){ if (!d) return "날짜 없음"; const t = today(), D0 = pd(d), md = `${D0.getMonth()+1}/${D0.getDate()} (${WD[D0.getDay()]})`; return d === t ? "오늘" : d === addD(t, 1) ? "내일" : d < t ? `지난 날짜 · ${md}` : md; }
 function nextOn(q){ const r = qRepeat(q), t = today(); for (let i = 0; i < 120; i++){ const d = addD(t, i); if (occursOn(r, d)) return d; } return ""; }
@@ -5705,7 +5706,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     ${c.img ? `<button class="link" style="margin:-6px 0 12px" data-act="rimgdel">이미지 빼기</button>` : ""}
     <div class="field"><label class="lab" for="rw-name">보상 이름 ${reqMark}</label><input type="text" id="rw-name" maxlength="40" placeholder="예: 좋아하는 카페 디저트" value="${D("rw-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     <div class="field"><span class="lab">종류</span><div class="chips">${RTYPES.map(([k, l, d]) => `<button class="chip" data-act="rtset" data-v="${k}" aria-pressed="${(c.rt || "do") === k}">${l} <small>${d}</small></button>`).join("")}</div></div>
-    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 700" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1,000원은 100코인 정도 · 7,000원 디저트면 700코인</small></div>
+    <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 700" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1,000원은 100코인 정도</small></div>
     <div class="field rwrep"><span class="t"><b>반복</b><small>${c.repeat === "once" ? "한 번 사면 끝나는 보상이에요" : "코인이 있으면 몇 번이든 살 수 있어요"}</small></span>${sw("rw-rep", c.repeat !== "once", 'aria-label="반복"')}</div>
     <button class="btn big full" data-act="submit-reward">${c.id ? "저장" : "보상 등록"}</button>
     ${c.id ? `<button class="btn sec full" style="margin-top:10px;color:var(--warn)" data-act="rdel">${S.armed === "rd"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>` : ""}`); }

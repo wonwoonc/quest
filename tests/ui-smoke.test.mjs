@@ -774,7 +774,7 @@ test('economy shop tabs and reward form omit guidance while price constraints st
   const h=await profileUI();h.route('shop');
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/buyrest|휴식권 구매|data-act="shop-tab"|>내역</);assert.doesNotMatch(h.nodes.get('app').innerHTML,removedEconomyGuidance);
   h.click('sheet',{k:'reward'});let markup=h.nodes.get('overlay').innerHTML;
-  assert.match(markup,/id="rw-cost"[^>]*placeholder="예: 700"[^>]*value=""/);assert.match(markup,/1,000원은 100코인 정도 · 7,000원 디저트면 700코인/);assert.doesNotMatch(markup,/data-f="cost"|5 단위/,'no preset buttons, no 5-step rule');assert.doesNotMatch(markup,/rw-repeat|rw-daily|rw-weekly/);assert.doesNotMatch(markup,removedEconomyGuidance);
+  assert.match(markup,/id="rw-cost"[^>]*placeholder="예: 700"[^>]*value=""/);assert.match(markup,/1,000원은 100코인 정도<\/small>/);assert.doesNotMatch(markup,/디저트면/);assert.doesNotMatch(markup,/data-f="cost"|5 단위/,'no preset buttons, no 5-step rule');assert.doesNotMatch(markup,/rw-repeat|rw-daily|rw-weekly/);assert.doesNotMatch(markup,removedEconomyGuidance);
   const costField=markup.slice(markup.indexOf('<span class="lab">가격'),markup.indexOf('<span class="lab">가격')+500);
   assert.doesNotMatch(costField,/<p class="hint"/);
   h.nodes.set('rw-name',{value:'직접 정한 보상'});
@@ -2017,8 +2017,9 @@ test('main quest page lists its daily quests by time of day',async()=>{
   saved.projects={m1:{id:'m1',owner:'me',title:'토익',end:'2099-12-31',status:'active'}};
   for(const [id,name,time,c] of [['q1','저녁 복습','21:00',1],['q2','아침 단어','07:30',2],['q3','시간 없는 습관','',3],['q4','점심 듣기','12:10',4],['q5','이른 산책','6:05',5]])saved.mine[id]={id,kind:'quest',name,time,projectId:'m1',repeat:{type:'daily'},days:[0,1,2,3,4,5,6],lv:'easy',active:true,done:{},createdAt:c};
   saved.mine.q6={...saved.mine.q3,id:'q6',name:'단어 뒤 복습',time:'',afterId:'q2',createdAt:6};
+  { const dow=new Date(Date.now()+9*3600000).getUTCDay(); saved.mine.q7={...saved.mine.q1,id:'q7',name:'내일 크로스핏',time:'06:00',repeat:{type:'weekly'},days:[(dow+1)%7],createdAt:7}; }
   const h=await profileUI(saved);h.click('project',{p:'m1'});const app=h.nodes.get('app').innerHTML,sec=app.slice(app.indexOf('<h2>일일 퀘스트</h2>'));
-  const pos=['이른 산책','아침 단어','단어 뒤 복습','점심 듣기','저녁 복습','시간 없는 습관'].map(n=>sec.indexOf(n));
+  const pos=['이른 산책','아침 단어','단어 뒤 복습','점심 듣기','저녁 복습','시간 없는 습관','내일 크로스핏'].map(n=>sec.indexOf(n)); // 오늘 것 먼저(시간 순), 내일 것은 06:00이어도 뒤
   assert.ok(pos.every(x=>x>0)&&pos.every((x,i)=>!i||x>pos[i-1]),'시간 순(시간 없는 것은 뒤): '+pos.join(','));
 });
 test('Q-M11: a level-up while another sheet is open waits and opens after that sheet closes',async()=>{
