@@ -4318,9 +4318,10 @@ function jMonthView(jAll){
     <div class="jmsum"><div><small>기록한 날</small><b class="num">${ds.length}일</b></div><div><small>평균 컨디션</small><b class="num">${avg == null ? "-" : avg + "%"}</b></div><div><small>자주 느낀 감정</small><b>${top ? esc(top[0]) : "-"}</b></div></div></section>`; }
 /* 랭킹: 주간·월간 경험치 · 전체(누적 레벨) 상위 100명. 서버 값이라 불러와서 잠시 기억한다 */
 S.rkTab = "week"; S.rk = {}; S.pubDone = {}; S.rkOf = {};
-function rkLoad(tab, force){ const c = S.rk[tab]; if (!ranking || (c && ((c.loading && Date.now() - c.at < 20000) || (!force && !c.loading && Date.now() - c.at < 60000)))) return; /* 불러오기가 20초 넘게 멈춰 있으면 다시 시도 */ S.rk[tab] = {...(c || {}), loading:true, at:Date.now()};
-  Promise.all([ranking.list(tab), ranking.mine(tab).catch(() => null)]).then(([rows, me]) => { for (const r of rows) if (r.profile && !S.profiles[r.uid]) S.profiles[r.uid] = r.profile; S.rk[tab] = {rows, me, at:Date.now()}; if (["rank", "today", "feed"].includes(S.view.name)) render(); },
-    e => { S.rk[tab] = {rows:(c && c.rows) || null, me:c && c.me, err:(e && e.message) || "불러오지 못했어요", at:Date.now()}; if (S.view.name === "rank") render(); }); }
+function rkLoad(tab, force){ const c = S.rk[tab]; if (!ranking || (c && ((c.loading && Date.now() - c.at < 20000) || (!force && !c.loading && Date.now() - c.at < (c.err ? 5000 : 60000))))) return; /* 불러오기가 20초 넘게 멈춰 있으면 다시 시도 */ S.rk[tab] = {...(c || {}), loading:true, at:Date.now()};
+  Promise.all([ranking.list(tab), ranking.mine(tab).catch(() => null)]).then(([rows, me]) => { for (const r of rows) if (r.profile && !S.profiles[r.uid]) S.profiles[r.uid] = r.profile; S.rk[tab] = {rows, me, at:Date.now()}; if (["rank", "today", "dash", "feed", "profile", "post"].includes(S.view.name)) render(); }, /* 새로고침 직후에도 칩이 보이게: 칩을 그리는 화면은 모두 다시 그린다 */
+    e => { const n = ((c && c.tries) || 0) + 1; S.rk[tab] = {rows:(c && c.rows) || null, me:c && c.me, err:(e && e.message) || "불러오지 못했어요", at:Date.now(), tries:n}; if (S.view.name === "rank") render();
+      if (n <= 3) setTimeout(() => rkLoad(tab), 5000 * n); /* 로그인 확인 전에 불렀다가 실패한 경우 등: 잠시 뒤 다시 */ }); }
 /* 월간 탭은 뺐다(2026-11-23 결정). 서버 월간 집계는 남겨 둠 */
 const rkTabOf = v => v === "all" ? v : "week";
 function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);

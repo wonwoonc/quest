@@ -1944,6 +1944,14 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();
   assert.match(h.nodes.get('app').innerHTML,/data-act="rk-tab" data-v="all" aria-pressed="true"/,'칩을 누르면 해당 랭킹 탭');
 });
+test('rank chip shows right after a fresh load on the profile (lists arrive after the first render)',async()=>{
+  const h = harness(), html = await readFile(root+'/dist/quest-demo.html','utf8');
+  h.context.setTimeout = (f) => { setImmediate(f); return 1; };
+  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
+  h.click('profile',{u:'demo-r0'}); /* 랭킹 목록이 아직 오기 전에 프로필을 연다(새로고침 직후와 같은 상황) */
+  for (let i=0;i<4;i++){ await new Promise(r => setTimeout(r, 120)); await h.settle(); }
+  assert.match(h.nodes.get('app').innerHTML,/<div class="pfrk rkov"><button class="rkc t1"[\s\S]*?랭킹 1위/);
+});
 test('profile rank chips: none when outside top 100 (own demo rank 214 / 5,032)',async()=>{
   const h=await profileUI(); h.route('profile'); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="pfrk"/);
