@@ -956,12 +956,12 @@ for(const field of ['lv','hlv'])test(`${field}: difficulty chips rerender the se
 });
 test('completion UI uses approved amounts, confirmation protects undo, manual goal completion is possible',async()=>{
   const h=await linkedUI();h.route('today');h.click('mcheck',{id:'tm'});await h.settle();
-  assert.match(h.nodes.get('toast').innerHTML,/완료했어요 · <b class="num">\+6 XP · \+[\d,]+코인<\/b>/,'Q-B01: toast shows the amount actually granted');assert.ok(h.snapshot().economy.claims[JSON.stringify(['task','tm'])]?.xp===6,'reward granted');
+  assert.doesNotMatch(h.nodes.get('toast').innerHTML,/완료했어요/,'완료 알림은 띄우지 않는다(누른 자리의 +XP로 충분)');assert.ok(h.snapshot().economy.claims[JSON.stringify(['task','tm'])]?.xp===6,'reward granted');
   const before=h.snapshot();h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'a re-tap right after completing is ignored (row held in place)');
   await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'undo waits for the in-app confirmation');
   assert.match(h.nodes.get('overlay').innerHTML,/완료를 취소할까요\?/); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/XP|코인|경험치|보상/,'취소 확인 창에 보상 언급 없음');h.click('cfno');await h.settle();assert.deepEqual(h.snapshot(),before,'cancel keeps completion');
   h.click('mcheck',{id:'tm'});h.click('cfok');await h.settle();assert.equal(h.snapshot().mine.tm.done,false);
-  assert.equal(h.nodes.get('toast').innerHTML,'완료를 취소했어요','undo toast without XP/coins');
+  assert.doesNotMatch(h.nodes.get('toast').innerHTML,/완료를 취소했어요|XP|코인/,'완료 취소 알림도 없다');
   h.click('project',{p:'main'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/활동일·주간 횟수 제한 없음|지금 완료 시|같은 목표는 평생 한 번만 지급/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/XP|코인/);
   h.click('pdone',{p:'main'});await h.settle();assert.notEqual(h.snapshot().projects.main.status,'done','open stage/missions block 달성');
   await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
@@ -1367,7 +1367,7 @@ test('plan: place on tasks, place + after-habit on dailies, chained next-habit p
   assert.equal(b.place,'욕실'); assert.equal(b.afterId,a.id); assert.equal(b.after,'');
   h.route('daily'); assert.match(h.nodes.get('app').innerHTML,/양치 후/); assert.match(h.nodes.get('app').innerHTML,/욕실/); h.route('dash');
   h.click('qcheck',{id:a.id}); await h.settle();
-  assert.match(h.nodes.get('toast').innerHTML,/다음 습관: <b>영어 한 줄 읽기<\/b>/);
+  assert.doesNotMatch(h.nodes.get('toast').innerHTML,/다음 습관/,'다음 습관 알림은 없앴다');
   h.click('taskadd'); assert.match(h.nodes.get('overlay').innerHTML,/data-v="place"/); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-v="after"/);
   h.nodes.set('ta-name',{value:'스쿼트 5개'}); h.click('ppopen',{v:'place'}); h.nodes.set('pp-in',{value:'거실'}); h.click('ppok'); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
   const t = Object.values(h.snapshot().mine).find(x => x.name === '스쿼트 5개'); assert.equal(t.place,'거실');
@@ -1489,7 +1489,7 @@ test('main edition: checklist yes, no trial notice or reminder; settings = 계�
   assert.equal((set.match(/class="sect3[^"]*">([^<]+)</g)||[]).map(x=>x.replace(/.*>/,'').replace(/<$/,'')).join(','),'계정,화면,알림,개인정보 보호,데이터,정보,데이터 삭제');
   assert.doesNotMatch(set,/로컬 비공개 표시|저장 위치|프로토타입|로컬 테스트 프로필|data-act="acct-|함께하기/,'no account rows without login');
   assert.match(set,/data-act="setn" data-k="like"[\s\S]*data-k="follow"[\s\S]*<b>계정 비공개<\/b>[\s\S]*data-act="setpriv"[\s\S]*차단한 계정[\s\S]*숨길 단어/);
-  const p0=!!h.snapshot().profiles.me.private;h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,!p0,'switch flips');assert.match(h.nodes.get('toast').innerHTML,p0?/공개로 바꿨어요/:/비공개로 바꿨어요/);
+  const p0=!!h.snapshot().profiles.me.private;h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,!p0,'switch flips');assert.doesNotMatch(h.nodes.get('toast').innerHTML,/바꿨어요/);
   assert.match(set,/화면 모드[\s\S]*data-act="theme"[\s\S]*data-act="navedit"/);assert.match(set,/앱 버전<\/b><small>1\.0</);assert.match(set,/기록 파일로 저장[\s\S]*파일에서 기록 불러오기[\s\S]*기록 전체 삭제/);
   h.route('feed');assert.match(h.nodes.get('topbar').innerHTML,/data-v="activity"/);
   const trialLogin=harness(undefined,'',{trial:true}),html=await readFile(root+'/dist/quest-tester.html','utf8');
@@ -1602,7 +1602,7 @@ test('reward form has a repeat switch; once rewards sell one time and show the b
   h.click('redit',{id:r.id});assert.match(h.nodes.get('overlay').innerHTML,/aria-checked="false"/,'edit keeps the setting');h.click('sheet-close');
   const saved2=h.snapshot();saved2.mine[r.id]={...saved2.mine[r.id],cost:5};
   const g=await profileUI(saved2);g.route('shop');g.click('buy',{id:r.id});g.click('buyok');await g.settle();await g.settle();
-  app=g.nodes.get('app').innerHTML;assert.match(app,/class="btn sm done0" disabled>구매 완료 · \d+\/\d+</);assert.match(g.nodes.get('toast').innerHTML,/구매했어요 · −5코인 · 남은 코인 [\d,]+/);assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
+  app=g.nodes.get('app').innerHTML;assert.match(app,/class="btn sm done0" disabled>구매 완료 · \d+\/\d+</);assert.equal(g.nodes.get('toast').innerHTML,'<span class="num">−5코인</span>','구매 알림은 쓴 코인만');assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
 });
 
 test('another member story: quest chip is not clickable and metric graph uses the snapshot saved on the story',async()=>{
@@ -1982,7 +1982,7 @@ test('Q-B01: daily complete → undo returns exactly what was granted for every 
   for(let i=0;i<5;i++){const s0=bal();
     for(let rep=0;rep<3;rep++){
       h.click('qcheck',{id:'qb'+i});await h.settle();const s1=bal();assert.ok(s1[0]>s0[0],'granted');
-      const m=h.nodes.get('toast').innerHTML.match(/\+(\d+) XP(?: · \+([\d,]+)코인)?/);assert.ok(m,'toast has amounts');assert.deepEqual([+m[1],+String(m[2]||0).replace(/,/g,'')],[s1[0]-s0[0],s1[1]-s0[1]],'toast = actual increase (코인이 0이면 코인은 쓰지 않음)');
+      assert.ok(s1[0]>s0[0],'XP가 늘었다');
       await new Promise(r=>setTimeout(r,650));h.click('qcheck',{id:'qb'+i});await h.settle();h.click('cfok');await h.settle();
       assert.deepEqual(bal(),s0,`difficulty #${i}: undo restores the starting balance (round ${rep+1})`);}
   }
@@ -2073,7 +2073,7 @@ test('Q-M04/M09/M10/M34: number checks per field, number record popup as before,
   assert.doesNotMatch(app,/class="plock"/,'남은 조건 문구는 보이지 않는다');
   // 수치 기록 팝업은 예전 모양(오늘의 수치·기록하기)
   h.click('mlog',{p:'mm'});assert.match(ov(),/수치 기록[\s\S]*?오늘의 수치 <span class="hint">지난 기록 200개[\s\S]*?기록하기/);
-  h.nodes.set('ml-val',{value:'0'});h.click('submit-mlog');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.at(-1).v,0);assert.match(h.nodes.get('toast').innerHTML,/0개 기록했어요/);
+  h.nodes.set('ml-val',{value:'0'});h.click('submit-mlog');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.at(-1).v,0);assert.doesNotMatch(h.nodes.get('toast').innerHTML,/기록했어요/);
   // Q-M34
   h.click('project',{p:'nm'});assert.match(h.nodes.get('app').innerHTML,/data-act="mon" data-p="nm">📈 수치 켜기/);h.click('mon',{p:'nm'});
   assert.match(ov(),/수치 켜기/);assert.doesNotMatch(ov(),/삭제|data-act="pdel"/);
@@ -2143,7 +2143,7 @@ test('Q-M22: unfollow asks first, the row stays with a follow button, and the no
   h.click('flist',{v:'following',u:'me'});assert.match(ov(),/data-act="follow" data-u="u2">팔로잉 ✓</);
   h.click('follow',{u:'u2'});assert.match(ov(),/친구님 팔로우를 취소할까요\?[\s\S]*?data-act="cfno">닫기<[\s\S]*?>팔로우 취소</);assert.ok(Object.values(h.snapshot().follows).some(f=>f.to==='u2'),'묻기 전에는 그대로');
   h.click('cfok');await h.settle();assert.ok(!Object.values(h.snapshot().follows).some(f=>f.from==='me'&&f.to==='u2'));
-  assert.match(ov(),/data-act="follow" data-u="u2">팔로우</,'행은 남고 버튼만 팔로우');assert.match(h.nodes.get('toast').innerHTML,/님 팔로우를 취소했어요/); assert.doesNotMatch(h.nodes.get('toast').innerHTML,/되돌리기/);
+  assert.match(ov(),/data-act="follow" data-u="u2">팔로우</,'행은 남고 버튼만 팔로우');assert.doesNotMatch(h.nodes.get('toast').innerHTML,/팔로우를 취소했어요|되돌리기/);
 });
 
 test('Q-M12/M13/M25: profile sheet refills each time with counters, backup asks first, wiping needs the typed word, danger zone is separate',async()=>{
@@ -2173,7 +2173,7 @@ test('number record popup: small input row, history (own records only, no story 
   assert.match(ov(),/수치 기록 내역<\/b><small>2개/,'스토리에 붙은 수치는 내역에 없다');h.click('mlhist');
   assert.match(ov(),/200개[\s\S]*?100개/,'최근 순');assert.doesNotMatch(ov(),/mlh-v num">250개|스토리<\/em>/);
   h.click('mlh-edit',{id:'ml-mm~1'});h.nodes.set('mlh-val',{value:'180'});h.click('mlh-save',{id:'ml-mm~1'});await h.settle();
-  assert.equal(h.snapshot().mine['ml-mm'].logs[1].v,180);assert.match(h.nodes.get('toast').innerHTML,/기록을 수정했어요/);
+  assert.equal(h.snapshot().mine['ml-mm'].logs[1].v,180);assert.doesNotMatch(h.nodes.get('toast').innerHTML,/기록을 수정했어요/);
   h.click('mlh-del',{id:'ml-mm~0'});assert.equal(h.snapshot().mine['ml-mm'].logs.length,2,'한 번 눌러서는 지우지 않는다');assert.match(ov(),/한 번 더/);
   h.click('mlh-del',{id:'ml-mm~0'});await h.settle();assert.deepEqual(h.snapshot().mine['ml-mm'].logs.map(l=>l.v),[180]);
 });
@@ -2184,7 +2184,7 @@ test('number record can be turned off from its popup (records are kept)',async()
   s.mine['ml-mm']={id:'ml-mm',kind:'mlog',projectId:'mm',logs:[{v:100,at:1}]};
   const h=await profileUI(s);h.click('mlog',{p:'mm'});assert.match(h.nodes.get('overlay').innerHTML,/data-act="mlog-off">수치 기록 끄기/);
   h.click('mlog-off');assert.match(h.nodes.get('overlay').innerHTML,/수치 기록을 끌까요\?/);assert.ok(h.snapshot().projects.mm.metric,'묻기 전에는 그대로');
-  h.click('cfok');await h.settle();assert.equal(h.snapshot().projects.mm.metric,null);assert.equal(h.snapshot().mine['ml-mm'].logs.length,1,'기록은 남는다');assert.match(h.nodes.get('toast').innerHTML,/수치 기록을 껐어요/);
+  h.click('cfok');await h.settle();assert.equal(h.snapshot().projects.mm.metric,null);assert.equal(h.snapshot().mine['ml-mm'].logs.length,1,'기록은 남는다');assert.doesNotMatch(h.nodes.get('toast').innerHTML,/수치 기록을 껐어요/);
   assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/수치 기록 내역/);
 });
 test('journal: after editing a past journal in its sheet, closing it leaves today\'s journal on the dashboard (not the past date)',async()=>{

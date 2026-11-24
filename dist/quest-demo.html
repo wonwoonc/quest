@@ -6101,7 +6101,18 @@ function chkGo(b, on, go){ const id = b && b.dataset && b.dataset.id; if (id && 
 function ask(o, cb){ if (S.compose && (S.compose.type === "note" || S.compose.type === "diary")) preserveSheetDrafts(); S.parentSheet = S.compose && S.compose.type !== "confirm" ? S.compose : null; S.compose = {type:"confirm", t:esc(o.t), d:esc(o.d || ""), ok:esc(o.ok || "확인"), safe:!!o.safe, chk:o.check ? {label:esc(o.check.label), on:!!o.check.on} : null, alt:o.alt ? esc(o.alt) : "", no:o.no ? esc(o.no) : "", altCb:o.altCb || null, cb}; renderSheet(); }
 function askAsync(text){ return new Promise(res => { let done = false; ask({t:text, ok:"확인"}, () => { done = true; res(true); }); const c0 = S.compose; const iv = setInterval(() => { if (S.compose !== c0 && !done){ clearInterval(iv); res(false); } else if (done) clearInterval(iv); }, 200); }); }
 let tt = 0;
-function toast(html, ms = 2200){ const t = $("#toast"); t.innerHTML = html; t.classList.toggle("act", /data-act=/.test(html)); t.classList.remove("mid"); /* 알림 자리는 하나: 화면 아래(2026-11-24) */ t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), ms); }
+/* 결과가 화면에 바로 보이는 확인 알림은 띄우지 않는다(2026-11-24 사용자 결정). 입력 확인·실패·진행 중·보상 한도 알림은 그대로 */
+const QUIET = [/^미션(을 추가했어요|으로 바꿨어요|을 삭제했어요)$/, /^일정을 (추가했어요|고쳤어요|삭제했어요)$/, /^(저장했어요|수정했어요|삭제했어요|복사했어요|보관했어요|보관을 해제했어요|다시 진행해요|순서를 바꿨어요)$/, /^지난 미션 \d+개를 삭제했어요$/,
+  /^일일 퀘스트를 (만들었어요|삭제했어요)$/, /^(그날 시간을 바꿨어요|원래 시간으로 되돌렸어요|못 함을 취소했어요)$/, /^'.*' (보관을 해제했어요|추가)$/,
+  /^(스테이지|메인 퀘스트)를 (만들었어요|삭제했어요|포기했어요)$/, /^(예정으로 바꿨어요|진행을 시작했어요|완료를 취소했어요|달성을 취소했어요|대표 사진을 바꿨어요|수치 기록을 (켰|껐)어요|프로필에 공개했어요|공개를 껐어요)$/, /까지 연장했어요$/,
+  /^[\d.,-]+\S* 기록했어요$/, /^기록(을 수정했어요|을 삭제했어요|하고 커뮤니티에 공유했어요)$/, /^스토리는 남기고 수치만 뺐어요$/,
+  /^(스토리를 (공유|수정|삭제|숨겼)|커뮤니티에 공유)했어요$/, /^스토리를 숨겼어요$/, /^답글(을 (남겼|수정했|삭제했)어요| 기능을 (켰|껐)어요)$/, /^공감 수를 (숨겼어요|다시 보여줘요)$/,
+  /님을 팔로우했어요$/, /님 팔로우를 취소했어요$/, /님에게 팔로우를 요청했어요$/, /님을 차단했어요$/, /^(차단을 해제했어요|팔로우 요청을 (수락|거절)했어요|계정을 (비공개|공개)로 바꿨어요)$/,
+  /^보상을 (등록|수정|삭제)했어요$/, /^(지난 )?저널을 (저장|수정|삭제)했어요$/, /^(자료를 (저장|삭제)했어요|자료실에 담았어요)$/, /^템플릿을 (만들었|수정했|삭제했)어요$/, /^(.+ )?서랍을 (만들었|수정했|삭제했)어요$/,
+  /^\d+개를 털어 넣었어요$/, /^필요 없는 생각을 덜어 냈어요$/, /^자료실 '.*'로 옮겼어요$/, /^「.*」 칸으로 옮겼어요$/, /^파일 \d+개를 붙였어요$/, /^(프로필을 저장했어요|시작 가이드를 다시 보여 드려요)$/,
+  /^완료했어요( · .*)?$/, /^(자료|학습) 완성!$/];
+const quietToast = html => { const p = String(html).replace(/<[^>]*>/g, "").replace(/^[^가-힣A-Za-z0-9'「\[\-−]+/u, "").trim(); return QUIET.some(r => r.test(p)); };
+function toast(html, ms = 2200){ if (quietToast(html)) return; const t = $("#toast"); t.innerHTML = html; t.classList.toggle("act", /data-act=/.test(html)); t.classList.remove("mid"); /* 알림 자리는 하나: 화면 아래(2026-11-24) */ t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), ms); }
 /* '+N XP' 떠오르기: 마지막으로 누른 자리(5초 안) 위, 없으면 화면 아래 가운데 */
 function xpFloat(n){ S.lastXpFloat = n; try { xpFloat0(n); } catch (e) {} }
 function xpFloat0(n){ if (typeof document === "undefined" || !document.body || !document.createElement) return; const t = S.lastTap && Date.now() - S.lastTap.at < 5000 ? S.lastTap : null;
@@ -6682,7 +6693,7 @@ document.addEventListener("click", e => {
       run(() => api.editPost(c.pid, patch), () => { delete S.drafts["ep-text"]; delete S.drafts["ep-val"]; closeSheet(); toast("스토리를 수정했어요"); }); return; }
     case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const k = today(), was = !!(q.done||{})[k]; if (hbSkipped(q, k)){ setSkip(q, false); return; }
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const done = {...(cur.done||{})}; if (!!done[k] !== was){ end(); return; } if (was) delete done[k]; else done[k] = Date.now();
-        run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};const nx = was ? null : chainSort(todayHabits()).find(x => x.afterId === id && !(x.done||{})[k]);if (nx) toast(`${gainTxt(r) ? `<span class="num">${gainTxt(r)}</span> · ` : ""}다음 습관: <b>${esc(nx.name)}</b> <button class="btn xs" data-act="qcheck" data-id="${nx.id}">완료</button>`, 5000);}).finally(end); };
+        run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};const nx = was ? null : chainSort(todayHabits()).find(x => x.afterId === id && !(x.done||{})[k]);}).finally(end); };
       if (was) ask(undoAsk("habit", id, k), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "shareq": { const q = S.mine[id]; if (!q) return; openCompose({ref:habitSnap(q), fixed:true, title:`🔥 ${esc(q.name)}<br>${streakOf(q).cur}일째 해냈어요`}); return; }
     case "mcheck": { const m = S.mine[id]; if (!m || !S.canWrite) return; const nd = !m.done;
@@ -6692,7 +6703,7 @@ document.addEventListener("click", e => {
     case "buy": { const r = S.mine[id], pr = priceOf(r); if ((MY ? MY.gold : 0) < pr) return;
       openSheet({type:"buyconf", id}); return; }
     case "buyok": { const r = S.mine[c.id]; if (!r) return closeSheet(); const pr = priceOf(r); if ((MY ? MY.gold : 0) < pr){ closeSheet(); toast("코인이 부족해요"); return; }
-      const pid = uid8(); run(async () => { await api.redeem(r.id, pid); await api.purchaseAction(pid, "use"); }, () => { rewardSheet({emoji:"🎁", title:`'${esc(r.name)}' 구매 완료!`, desc:"마음껏 즐기세요!", g:-pr}); toast(`구매했어요 · −${fmt(pr)}코인 · 남은 코인 ${fmt(economySummary(S).gold)}`); }); return; }
+      const pid = uid8(); run(async () => { await api.redeem(r.id, pid); await api.purchaseAction(pid, "use"); }, () => { rewardSheet({emoji:"🎁", title:`'${esc(r.name)}' 구매 완료!`, desc:"마음껏 즐기세요!", g:-pr}); toast(`<span class="num">−${fmt(pr)}코인</span>`); }); return; }
     case "emocustom": S.planner.custom = true; reDiary(); setTimeout(() => { const x = $("#pl-emo"); x && x.focus(); }, 0); return;
     case "emoadd": { const v = (($("#pl-emo")||{}).value||"").trim(); if (!v){ toast("감정을 적어 주세요"); return; } S.planner.extra = [...new Set([...(S.planner.extra||[]), v])]; S.planner.emo = v; S.planner.custom = false; S.planner.emoOpen = false; delete S.drafts["pl-emo"]; reDiary(); return; }
     case "hset": go("daily"); return;
