@@ -959,9 +959,9 @@ test('completion UI uses approved amounts, confirmation protects undo, manual go
   assert.match(h.nodes.get('toast').innerHTML,/완료했어요 · <b class="num">\+6 XP · \+[\d,]+코인<\/b>/,'Q-B01: toast shows the amount actually granted');assert.ok(h.snapshot().economy.claims[JSON.stringify(['task','tm'])]?.xp===6,'reward granted');
   const before=h.snapshot();h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'a re-tap right after completing is ignored (row held in place)');
   await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();assert.deepEqual(h.snapshot(),before,'undo waits for the in-app confirmation');
-  assert.match(h.nodes.get('overlay').innerHTML,/완료를 취소할까요\?[\s\S]*받은 보상 \+6 XP · [\d,]+코인을 되돌려요/);h.click('cfno');await h.settle();assert.deepEqual(h.snapshot(),before,'cancel keeps completion');
+  assert.match(h.nodes.get('overlay').innerHTML,/완료를 취소할까요\?/); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/XP|코인|경험치|보상/,'취소 확인 창에 보상 언급 없음');h.click('cfno');await h.settle();assert.deepEqual(h.snapshot(),before,'cancel keeps completion');
   h.click('mcheck',{id:'tm'});h.click('cfok');await h.settle();assert.equal(h.snapshot().mine.tm.done,false);
-  assert.match(h.nodes.get('toast').innerHTML,/완료를 취소했어요 · <span class="num">−6 XP · −[\d,]+코인<\/span>/,'undo toast shows the exact amount taken back');
+  assert.equal(h.nodes.get('toast').innerHTML,'완료를 취소했어요','undo toast without XP/coins');
   h.click('project',{p:'main'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/활동일·주간 횟수 제한 없음|지금 완료 시|같은 목표는 평생 한 번만 지급/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/XP|코인/);
   h.click('pdone',{p:'main'});await h.settle();assert.notEqual(h.snapshot().projects.main.status,'done','open stage/missions block 달성');
   await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
@@ -1662,7 +1662,7 @@ test('overdue quest: card overlay (dashboard + quest screen), extend, give up (a
   assert.equal(h.snapshot().projects.m.status,'active');
   h.click('pdone2',{p:'m'}); h.click('cfok'); await h.settle(); assert.equal(h.snapshot().projects.m.status,'done');
   const xp0=h.snapshot().economy?.claims?.['goal:m']; 
-  h.click('project',{p:'m'}); assert.match(app(),/data-act="pundone" data-p="m">달성 취소/); h.click('pundone',{p:'m'}); assert.match(ov(),/메인 퀘스트 달성을 취소할까요/); assert.match(ov(),/경험치와 코인이 회수/);
+  h.click('project',{p:'m'}); assert.match(app(),/data-act="pundone" data-p="m">달성 취소/); h.click('pundone',{p:'m'}); assert.match(ov(),/메인 퀘스트 달성을 취소할까요/); assert.match(ov(),/진행 중으로 돌아가요/); assert.doesNotMatch(ov(),/경험치|코인|회수/);
   h.click('cfok'); await h.settle(); const s2=h.snapshot(); assert.equal(s2.projects.m.status,'active'); assert.ok(!s2.projects.m.doneAt);
   const g=Object.entries(s2.economy?.claims||{}).find(([k])=>k.includes('m')&&k.startsWith('goal')); if(g) assert.equal(g[1].active,false);
 });
