@@ -2131,7 +2131,7 @@ test('Q-M22: unfollow asks first, the row stays with a follow button, and the no
   h.click('flist',{v:'following',u:'me'});assert.match(ov(),/data-act="follow" data-u="u2">팔로잉 ✓</);
   h.click('follow',{u:'u2'});assert.match(ov(),/친구님 팔로우를 취소할까요\?[\s\S]*?data-act="cfno">닫기<[\s\S]*?>팔로우 취소</);assert.ok(Object.values(h.snapshot().follows).some(f=>f.to==='u2'),'묻기 전에는 그대로');
   h.click('cfok');await h.settle();assert.ok(!Object.values(h.snapshot().follows).some(f=>f.from==='me'&&f.to==='u2'));
-  assert.match(ov(),/data-act="follow" data-u="u2">팔로우</,'행은 남고 버튼만 팔로우');assert.match(h.nodes.get('toast').innerHTML,/팔로우를 취소했어요 <button class="btn xs" data-act="follow" data-u="u2">되돌리기/);
+  assert.match(ov(),/data-act="follow" data-u="u2">팔로우</,'행은 남고 버튼만 팔로우');assert.match(h.nodes.get('toast').innerHTML,/님 팔로우를 취소했어요/); assert.doesNotMatch(h.nodes.get('toast').innerHTML,/되돌리기/);
 });
 
 test('Q-M12/M13/M25: profile sheet refills each time with counters, backup asks first, wiping needs the typed word, danger zone is separate',async()=>{

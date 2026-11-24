@@ -6443,7 +6443,7 @@ document.addEventListener("click", e => {
         ask({t:`${esc(nameOf(u))}님 팔로우를 취소할까요?`, ok:"팔로우 취소", no:"닫기"}, () => { document.body.appendChild(fb); fb.click(); fb.remove(); }); return; }
       if (S.compose && S.compose.type === "pmenu") closeSheet();
       S.followPending = {...(S.followPending || {})}; if (ask0) S.followPending[u] = true; else delete S.followPending[u];
-      run(() => api.follow(u, f), () => { if (S.compose && S.compose.type === "flist") renderSheet(); }); toast(ask0 ? `${esc(nameOf(u))}님에게 팔로우를 요청했어요` : f ? `${esc(nameOf(u))}님을 팔로우했어요` : `팔로우를 취소했어요 <button class="btn xs" data-act="follow" data-u="${esc(u)}">되돌리기</button>`, f ? 2200 : 5000); } return;
+      run(() => api.follow(u, f), () => { if (S.compose && S.compose.type === "flist") renderSheet(); }); toast(ask0 ? `${esc(nameOf(u))}님에게 팔로우를 요청했어요` : f ? `${esc(nameOf(u))}님을 팔로우했어요` : `${esc(nameOf(u))}님 팔로우를 취소했어요`, 2200); } return; /* 되돌리기 버튼은 없앴다(2026-11-24) */
     case "like": { const p = S.feed[pid]; if (!p || !canAct() || p.author === S.me) return; const was = liked(p); run(() => api.like(pid, !was)); if (!was) burstAt(b.closest(".body").querySelector("[data-dt]")); return; }
     case "rlike": { const r = S.replies[b.dataset.c]; if (!r) return; run(() => api.likeReply(r.id, !on((r.likes||{})[S.me]))); return; }
     case "reply": { if (!canAct()){ toast("먼저 캐릭터를 만들어 주세요"); return; } const p0 = S.feed[pid]; if (!p0) return; if (p0.noReply){ toast("답글을 막아 둔 스토리예요"); return; }
