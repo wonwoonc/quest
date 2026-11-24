@@ -1951,6 +1951,7 @@ test('rank chip shows right after a fresh load on the profile (lists arrive afte
   h.click('profile',{u:'demo-r0'}); /* 랭킹 목록이 아직 오기 전에 프로필을 연다(새로고침 직후와 같은 상황) */
   for (let i=0;i<4;i++){ await new Promise(r => setTimeout(r, 120)); await h.settle(); }
   assert.match(h.nodes.get('app').innerHTML,/<div class="pfrk rkov"><button class="rkc t1"[\s\S]*?랭킹 1위/);
+  assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="rail"><div class="pfrk/,'프로필의 스토리 캐릭터에는 칩 없음');
 });
 test('profile rank chips: none when outside top 100 (own demo rank 214 / 5,032)',async()=>{
   const h=await profileUI(); h.route('profile'); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
