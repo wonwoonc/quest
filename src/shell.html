@@ -2398,6 +2398,12 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 
 /* 로그인·불러오는 중 화면: 체크 아이콘과 "퀘스트"를 가운데로 */
 .authcard .login-brand{display:flex;justify-content:center}
+
+/* 알림은 언제나 화면 아래 같은 자리(창이 열려 있어도). PC는 본문 가운데에 맞춘다 */
+#toast.mid{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);box-shadow:none}
+#toast.mid.show{transform:translate(-50%,0)}
+#toast{z-index:400}
+@media (min-width:1024px){#toast{bottom:32px!important;left:calc(50% + 122px)}body.navmini #toast{left:calc(50% + 42px)}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
