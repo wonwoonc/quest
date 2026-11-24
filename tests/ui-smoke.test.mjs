@@ -1130,6 +1130,17 @@ test('week view: daily quests follow the same today/next-occurrence rule as mont
   assert.deepEqual(ds('qa'),[T]); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
 });
 
+test('dashboard daily list shows (and sorts by) today\'s one-day time change',async()=>{
+  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
+  const T = kd(Date.now()), old = Date.now()-30*DAYMS;
+  saved.mine.qt1 = {id:'qt1',kind:'quest',name:'아침 일퀘',repeat:{type:'daily'},days:[],lv:'easy',active:true,time:'07:00',timeOn:{[T]:'22:30'},done:{},createdAt:old};
+  saved.mine.qt2 = {id:'qt2',kind:'quest',name:'점심 일퀘',repeat:{type:'daily'},days:[],lv:'easy',active:true,time:'12:00',done:{},createdAt:old+1};
+  const h = await profileUI(saved); h.route('dash'); await h.settle(); const app = h.nodes.get('app').innerHTML;
+  assert.match(app,/아침 일퀘<\/b><span class="tday soft">22:30</,'오늘 바꾼 시간이 칩에');
+  assert.ok(app.indexOf('점심 일퀘') < app.indexOf('아침 일퀘'),'바꾼 시간으로 정렬');
+  assert.equal(h.snapshot().mine.qt1.time,'07:00','원래 시간은 그대로');
+});
+
 test('skipped today (못 함) still shows the next daily quest occurrence in the week view',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), old = Date.now()-30*DAYMS;

@@ -3523,7 +3523,9 @@ function goalProgress(p){
 /* 일일 퀘스트 순서: 시간 순(분으로 비교해 "9:00"·"09:00" 모두 맞게), 시간 없는 것은 뒤, 같으면 만든 순 */
 const hMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : 1e9; };
 const habitOrder = (a, b) => hMin(a.time) - hMin(b.time) || (a.createdAt||0) - (b.createdAt||0);
-const todayHabits = () => chainSort(mineOf("quest").filter(q => q.active !== false && isSched(q, Date.now())).sort(habitOrder));
+/* 그날만 바꾼 시간(timeOn[날짜])이 있으면 그 시간. 저장할 때는 쓰지 않는다(표시·정렬용) */
+const hTimeOn = (q, d) => (q.timeOn || {})[d] || q.time;
+const todayHabits = () => { const k = today(); return chainSort(mineOf("quest").filter(q => q.active !== false && isSched(q, Date.now())).sort((a, b) => habitOrder({...a, time:hTimeOn(a, k)}, {...b, time:hTimeOn(b, k)}))); };
 
 /* ================= render core ================= */
 let raf = 0;
@@ -3707,7 +3709,7 @@ function charCard(uid, extra = "", nameExtra = "", under = ""){
 function habitRow(q){
   const done = !!(q.done||{})[today()], st = streakOf(q), miss = hbSkipped(q, today());
   return `<div class="row qrow${miss ? " hbq miss" : ""}" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button data-hlp="${q.id}" class="check hbck ${done?"on":""}${miss ? " miss" : ""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} ${miss ? "못 함 · 눌러서 취소" : "완료"}">${miss ? HB_X : I.check}</button>
-    <span class="t dqtt"><span class="dqt"><b class="${done || miss ?"done":""}">${esc(q.name)}</b>${q.time ? `<span class="tday soft">${tmLabel(q.time)}</span>` : ""}<span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
+    <span class="t dqtt"><span class="dqt"><b class="${done || miss ?"done":""}">${esc(q.name)}</b>${hTimeOn(q, today()) ? `<span class="tday soft">${tmLabel(hTimeOn(q, today()))}</span>` : ""}<span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
 }
 const lateDays = m => !m.done && m.origDue && m.origDue < (m.due || today()) ? Math.round((pd(today()) - pd(m.origDue)) / DAY) : 0;
 function taskTimeTag(m){
@@ -4871,7 +4873,7 @@ function dailyCard(q){
   const st = streakOf(q), lv = HLV[lvKey(q.lv)], t = today(), dn = !!(q.done || {})[t], sch = isSched(q, Date.now());
   const chip = dn ? `<span class="st">✓ 오늘 완료</span>` : sch ? `<span class="st plan">오늘 할 일</span>` : `<span class="st plan">오늘 쉬는 날</span>`;
   return `<section class="card pgc dqc" data-act="hedit" data-id="${q.id}" role="button" tabindex="0">
-    <div class="pgtop">${chip}${q.time ? `<span class="st dd">${tmLabel(q.time)}</span>` : ""}</div>
+    <div class="pgtop">${chip}${hTimeOn(q, t) ? `<span class="st dd">${tmLabel(hTimeOn(q, t))}</span>` : ""}</div>
     <h3 class="dqh"><span>${esc(q.name)}</span><b class="fire num">🔥 ${st.cur}${streakUnit(q)}</b></h3>
     ${afterOf(q) || q.place ? `<p class="pgplan">${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</p>` : ""}
     <div class="pgmeta"><span>${lv.e} ${esc(lv.n)}</span><span>${repeatLabel(q)}</span><span>최장 ${st.best}${streakUnit(q)} · 총 ${st.total}회</span></div>
@@ -5270,7 +5272,7 @@ function gmPeriod(list, gv){ const t = today(), by = {}, P = S.gmV.p; for (const
   return `<div class="gmnav"><button data-act="gmnav" data-v="-1" aria-label="이전">${I.back}</button><b class="num">${head}</b><button class="fwd" data-act="gmnav" data-v="1" aria-label="다음">${I.back}</button></div>${body}`; }
 function lhRow(q){ const done = !!(q.done || {})[today()], st = streakOf(q), nd = nextOn(q), t = today(), D0 = nd ? pd(nd) : null;
   const when = !nd ? "" : nd === t ? `<span class="tday">오늘</span>` : nd === tomorrow() ? `<span class="tday soft">내일</span>` : `<span class="tday soft">${D0.getMonth()+1}/${D0.getDate()}</span>`;
-  return `<div class="row qrow lhrow" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button class="check hbck ${done ? "on" : ""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} 완료">${I.check}</button><span class="t"><b class="${done ? "done" : ""}">${esc(q.name)}</b><small class="task-meta">${when}${q.time ? ` <span class="tday soft">${tmLabel(q.time)}</span>` : ""} <span class="fire">🔥 ${st.cur || 0}${streakUnit(q)}</span></small></span></div>`; }
+  return `<div class="row qrow lhrow" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button class="check hbck ${done ? "on" : ""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} 완료">${I.check}</button><span class="t"><b class="${done ? "done" : ""}">${esc(q.name)}</b><small class="task-meta">${when}${hTimeOn(q, nd || t) ? ` <span class="tday soft">${tmLabel(hTimeOn(q, nd || t))}</span>` : ""} <span class="fire">🔥 ${st.cur || 0}${streakUnit(q)}</span></small></span></div>`; }
 /* 메인 퀘스트를 달성·포기할 때 연결된 일일 퀘스트를 보관할지 함께 묻는다(기본: 계속) */
 const habitChk = pid => { const n = isProj(S.projects[pid]) ? 0 : linkedHabits(pid).length; return n ? {label:`연결된 일일 퀘스트 ${n}개도 보관하기`, on:false} : null; };
 async function archiveLinked(pid){ for (const q of linkedHabits(pid)) await api.putMine(q.id, {...q, active:false}); }
