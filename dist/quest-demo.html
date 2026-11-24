@@ -2383,7 +2383,7 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* 일일 퀘스트: 완료·못 함 글자는 어두운 화면에서도 회색(주황 남지 않게) */
 .qrow.hbq .t b.done,.qrow.miss .t b,.wgc .wti.habit.done .wtx span{color:var(--muted)!important}
 /* 길게 누르기 메뉴를 쓰는 줄은 글자 선택·끌기를 막는다(메뉴가 가려지지 않게) */
-[data-hlp],[data-hlp] *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+[data-hlp],[data-hlp] *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}[data-hlp]{touch-action:manipulation}
 
 /* 순위 칩: 대시보드 내 카드 · 커뮤니티 글 작성자 옆(높은 것 하나) */
 .wdp .pfrk{margin-top:6px}
@@ -4083,7 +4083,7 @@ function habitView(){ const t = today(), actQ = mineOf("quest").filter(q => q.ac
   return d => d < t ? (() => { const dn = mineOf("quest").filter(q => (q.done || {})[d]), ids = new Set(dn.map(q => q.id));
       return [...dn.map(q => ({...q, doneHabit:true, ...ov(q, d)})), ...habitsOn(d).filter(q => !q.doneHabit && !ids.has(q.id)).map(q => ({...q, missed:true}))]; })()
     : d === t ? habitsOn(t)
-    : actQ.filter(q => nextOf.get(q.id) === d && (!occ(q, t) || !!(q.done || {})[t])).map(q => ({...q, doneHabit:false, ...ov(q, d)})); }
+    : actQ.filter(q => nextOf.get(q.id) === d && (!occ(q, t) || !!(q.done || {})[t] || hbSkipped(q, t))).map(q => ({...q, doneHabit:false, ...ov(q, d)})); } /* 오늘 못 함을 골라도 다음 일퀘가 바로 보인다 */
 /* PC 일 보기 오른쪽 작은 월 달력: 날짜를 누르면 그날 일 보기, 점은 미션·일정이 있는 날(매일 하는 일일 퀘스트는 점 없음) */
 function dayMiniCal(date, by, evs, t){ if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = t;
   const ym = (S.cal.mm && /^\d{4}-\d{2}$/.test(S.cal.mm)) ? S.cal.mm : date.slice(0, 7), [Y, M] = ym.split("-").map(Number);
@@ -6227,8 +6227,8 @@ function setSkip(q, on){ const k = today(), cur = S.mine[q.id]; if (!cur) return
   run(() => api.putMine(q.id, {...cur, skip:on ? {[k]:Date.now()} : {}}), () => { if (S.compose) renderSheet(); toast(on ? "오늘은 못 한 걸로 표시했어요 · 연속 기록이 끊겨요" : "못 함을 취소했어요"); }); }
 /* 오늘 일일 퀘스트의 체크 칸을 길게 누르면 바로 "오늘은 못 함"(X). 못 함 상태에서 길게 누르거나 X를 누르면 취소 */
 if (typeof document !== "undefined" && document.addEventListener) (() => {
-  let lp = null, fired = 0; const end = () => { if (lp){ clearTimeout(lp.t); lp = null; } if (fired){ S._reoJust = Date.now(); fired = 0; } }; /* 손을 뗄 때 뒤따르는 눌림은 막는다 */
-  const menu = id => { const q = S.mine[id]; if (!S.canWrite || !q || S.busy) return; fired = 1; S._reoJust = Date.now(); try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch {} if (navigator.vibrate) try { navigator.vibrate(12); } catch {} if ((q.done || {})[today()]){ toast("오늘은 이미 완료했어요"); return; } setSkip(q, !hbSkipped(q, today())); };
+  let lp = null, fired = 0, lastAt = 0; const end = () => { if (lp){ clearTimeout(lp.t); lp = null; } if (fired){ S._reoJust = Date.now(); fired = 0; } }; /* 손을 뗄 때 뒤따르는 눌림은 막는다 */
+  const menu = id => { const q = S.mine[id]; if (!S.canWrite || !q || S.busy || Date.now() - lastAt < 1200) return; lastAt = Date.now(); fired = 1; /* 안드로이드는 길게 누르면 타이머와 contextmenu가 둘 다 와서 두 번 바뀌던 문제 */ S._reoJust = Date.now(); try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch {} if (navigator.vibrate) try { navigator.vibrate(12); } catch {} if ((q.done || {})[today()]){ toast("오늘은 이미 완료했어요"); return; } setSkip(q, !hbSkipped(q, today())); };
   document.addEventListener("pointerdown", e => { if (e.button > 0 || !e.target.closest) return; const el = e.target.closest("[data-hlp]"); if (!el) return; end(); lp = {x:e.clientX, y:e.clientY, t:setTimeout(() => { lp = null; menu(el.dataset.hlp); }, 500)}; });
   document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) end(); }, {passive:true});
   ["pointerup", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, end, {passive:true, capture:t === "scroll"}));

@@ -1130,6 +1130,17 @@ test('week view: daily quests follow the same today/next-occurrence rule as mont
   assert.deepEqual(ds('qa'),[T]); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
 });
 
+test('skipped today (못 함) still shows the next daily quest occurrence in the week view',async()=>{
+  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
+  const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), old = Date.now()-30*DAYMS;
+  saved.mine.qk = {id:'qk',kind:'quest',name:'못 함 다음',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},skip:{[T]:Date.now()},createdAt:old};
+  saved.mine.ql = {id:'ql',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:old};
+  const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
+  const html = h.nodes.get('app').innerHTML; if (!html.includes(`data-v="${TM}"`)) return;
+  assert.match(html,new RegExp(`data-id="qk" data-d="${TM}"`),'못 함 → 내일 것이 보인다');
+  assert.doesNotMatch(html,new RegExp(`data-id="ql" data-d="${TM}"`),'아직 안 한(못 함도 아님) 것은 오늘이 끝나야 다음이 보인다');
+});
+
 test('week view uses a one-day time change (timeOn) for tomorrow, same as day view',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), old = Date.now()-30*DAYMS;
