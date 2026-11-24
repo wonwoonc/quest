@@ -6227,8 +6227,8 @@ if (typeof document !== "undefined" && document.addEventListener) (() => {
   let lp = null, fired = 0, lastAt = 0; const end = () => { if (lp){ clearTimeout(lp.t); lp = null; } if (fired){ S._reoJust = Date.now(); fired = 0; } }; /* 손을 뗄 때 뒤따르는 눌림은 막는다 */
   const menu = id => { const q = S.mine[id]; if (!S.canWrite || !q || S.busy || Date.now() - lastAt < 1200) return; lastAt = Date.now(); fired = 1; /* 안드로이드는 길게 누르면 타이머와 contextmenu가 둘 다 와서 두 번 바뀌던 문제 */ S._reoJust = Date.now(); try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch {} if (navigator.vibrate) try { navigator.vibrate(12); } catch {} if ((q.done || {})[today()]){ toast("오늘은 이미 완료했어요"); return; } setSkip(q, !hbSkipped(q, today())); };
   document.addEventListener("pointerdown", e => { if (e.button > 0 || !e.target.closest) return; const el = e.target.closest("[data-hlp]"); if (!el) return; end(); lp = {x:e.clientX, y:e.clientY, t:setTimeout(() => { lp = null; menu(el.dataset.hlp); }, 500)}; });
-  document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) end(); }, {passive:true});
-  ["pointerup", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, end, {passive:true, capture:t === "scroll"}));
+  document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 14) end(); }, {passive:true});
+  ["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, end, {passive:true})); /* 스크롤 이벤트로는 끊지 않는다(폰 주소창이 움직일 때도 와서 자주 끊겼다). 손가락 이동은 pointermove가 잡는다 */
   document.addEventListener("contextmenu", e => { const el = e.target.closest && e.target.closest("[data-hlp]"); if (!el) return; e.preventDefault(); end(); menu(el.dataset.hlp); });
   document.addEventListener("dragstart", e => { if (e.target.closest && e.target.closest("[data-hlp]")) e.preventDefault(); });
   document.addEventListener("selectstart", e => { if (e.target.closest && e.target.closest("[data-hlp]")) e.preventDefault(); });
