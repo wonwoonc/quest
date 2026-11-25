@@ -2404,6 +2404,22 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 #toast.mid.show{transform:translate(-50%,0)}
 #toast{z-index:400}
 @media (min-width:1024px){#toast{bottom:32px!important;left:calc(50% + 122px)}body.navmini #toast{left:calc(50% + 42px)}}
+
+/* 꾸민 캐릭터 */
+.avatar-doll{display:block;flex:none}.avatar-doll img{width:100%;height:100%;object-fit:contain;display:block}
+.av .avatar-doll img{object-fit:cover}
+.dollpv{display:grid;place-items:center;margin:0 auto 14px;width:184px;height:184px;border-radius:28%;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 16%,var(--card)),color-mix(in srgb,var(--accent) 30%,var(--card)))}
+.dtabs{margin:0 0 12px}.dtabs button{flex:1}
+.dbody{min-height:220px}
+.dlab{margin:10px 2px 8px;font-size:13px;font-weight:700;color:var(--sub)}
+.dopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.dopt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
+.dopt img{width:56px;height:56px;border-radius:12px;background:var(--fill)}
+.dopt small{font-size:11.5px;color:var(--sub);white-space:nowrap}
+.dopt.on{border-color:var(--accent);background:var(--accent-soft)}.dopt.on small{color:var(--accent);font-weight:700}
+.dsw{display:flex;flex-wrap:wrap;gap:10px}
+.dswc{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.dswc.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--card) inset}
 </style>
 <script>
 (function(){"use strict";
@@ -3064,6 +3080,7 @@ const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, econom
 const {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} = __require("notes.js");
 const {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} = __require("legal.js");
 const {eventsFromLedger} = __require("telemetry.js");
+const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, SKINS, HAIRS} = __require("avatar.js");
 const {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} = __require("day-activities.js");
 function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null}) {
 const entryParams = new URLSearchParams(location.search || '');
@@ -3494,7 +3511,9 @@ function fullbody(image, size){ const src = image && (image.startsWith('data:') 
   return `<span class="avatar-fullbody" style="width:${size}px;height:${size}px"${src ? '' : ` data-k="${esc(image)}"`}>${src ? `<img src="${esc(src)}" alt="전신 캐릭터" draggable="false">` : ''}</span>`; }
 function photoAv(image, size){ const src = image && (image.startsWith('data:') ? image : mediaSrc(image));
   return `<span class="avatar-photo" style="width:${size}px;height:${size}px"${src ? '' : ` data-k="${esc(image)}"`}>${src ? `<img src="${esc(src)}" alt="프로필 사진" draggable="false">` : ''}</span>`; }
-const fig = (uid, size, inner) => faceOf(uid) ? (prof(uid).avatarStyle === 'photo' ? photoAv(faceOf(uid), size) : prof(uid).avatarStyle === 'fullbody' ? fullbody(faceOf(uid), size) : chibi(colorOf(uid), statsOf(uid).L, faceOf(uid), size)) : spriteImg(colorOf(uid), statsOf(uid).L, inner || Math.round(size*.64));
+/* 꾸민 캐릭터(부품 겹치기). 작은 자리(64px 이하)는 머리·어깨만 */
+function dollFig(cfg, size){ return `<span class="avatar-doll" style="width:${size}px;height:${size}px"><img src="${dollSrc(cfg, {crop:size <= 64})}" alt="" draggable="false"></span>`; }
+const fig = (uid, size, inner) => prof(uid).avatarStyle === 'doll' && prof(uid).doll ? dollFig(prof(uid).doll, size) : faceOf(uid) ? (prof(uid).avatarStyle === 'photo' ? photoAv(faceOf(uid), size) : prof(uid).avatarStyle === 'fullbody' ? fullbody(faceOf(uid), size) : chibi(colorOf(uid), statsOf(uid).L, faceOf(uid), size)) : spriteImg(colorOf(uid), statsOf(uid).L, inner || Math.round(size*.64));
 const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px;--pc:${colorOf(uid)}">${fig(uid, size)}</${act?"button":"span"}>`;
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
@@ -5468,9 +5487,10 @@ function viewProfile(){
   return h;
 }
 function faceBlock(face, making, color, state = {}){
-  return `<div class="obstage" aria-label="캐릭터 미리보기">${face ? (state.avatarStyle === 'photo' ? photoAv(face, 150) : state.avatarStyle === 'fullbody' ? fullbody(face, 150) : chibi(color, 1, face, 150)) : sprite(color, 1, 96)}</div>
-    <p class="facehint">사진을 올리면 프로필 사진으로 쓸 수 있어요.</p>
-    <div class="facebtns"><button type="button" class="btn sec sm" data-act="faceupload">사진 업로드</button>${face ? `<button type="button" class="btn sec sm" data-act="facedel">기본 캐릭터로</button>` : ''}</div>`;
+  const doll = state.avatarStyle === 'doll' && state.doll;
+  return `<div class="obstage" aria-label="캐릭터 미리보기">${doll ? dollFig(state.doll, 150) : face ? (state.avatarStyle === 'photo' ? photoAv(face, 150) : state.avatarStyle === 'fullbody' ? fullbody(face, 150) : chibi(color, 1, face, 150)) : sprite(color, 1, 96)}</div>
+    <p class="facehint">캐릭터를 꾸미거나 사진을 올릴 수 있어요.</p>
+    <div class="facebtns"><button type="button" class="btn sm" data-act="doll-open">캐릭터 꾸미기</button><button type="button" class="btn sec sm" data-act="faceupload">사진 업로드</button>${face || doll ? `<button type="button" class="btn sec sm" data-act="facedel">기본 캐릭터로</button>` : ''}</div>`;
 }
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
@@ -5836,7 +5856,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     ${c.id ? `<button class="btn sec full" style="margin-top:10px;color:var(--warn)" data-act="rdel">${S.armed === "rd"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>` : ""}`); }
   if (c.type === "profile"){ const p = prof(S.me), fc = c.face === undefined ? p.face : c.face;
     return sheetWrap("프로필 편집", "", `
-    ${faceBlock(fc || "", c.making, S.swatch, {...c, avatarStyle:c.avatarStyle ?? p.avatarStyle})}
+    ${faceBlock(fc || "", c.making, S.swatch, {...c, avatarStyle:c.avatarStyle ?? p.avatarStyle, doll:c.doll ?? p.doll})}
     <div class="field"><label class="lab" for="ep-nick">닉네임 ${reqMark}</label><input type="text" id="ep-nick" maxlength="20" data-cnt="20" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/20</p></div>
     <div class="field"><label class="lab" for="ep-bio">소개 <span class="hint">선택</span></label><textarea id="ep-bio" rows="2" maxlength="80" data-cnt="80" aria-describedby="cnt-ep-bio" placeholder="예: 매일 1% 성장하는 직장인">${esc(S.drafts["ep-bio"] ?? p.bio ?? "")}</textarea><p class="fcnt" id="cnt-ep-bio">${[...String(S.drafts["ep-bio"] ?? p.bio ?? "")].length}/80</p></div>
     <button class="btn big full" data-act="submit-profile" ${c.making ? 'disabled' : ''}>저장하기</button>`); }
@@ -5859,6 +5879,21 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     return sheetWrap(mine ? "내 스토리" : esc(nameOf(a)) + "님의 스토리", "", `<div class="sheetlist mlist">${mine
       ? item("editpost", "수정", "글과 수치 기록을 고쳐요") + item("ptoggle-reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기", p.noReply ? "지금은 답글을 받을 수 없어요" : "") + item("ptoggle-likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기", p.hideLikes ? "다른 사람에게 공감 수가 안 보여요" : "") + item("delpost", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)
       : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "커뮤니티에서 다시 보이지 않아요") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "이 사람의 스토리와 답글이 모두 안 보여요", true) + (TRIAL ? "" : item("preport", "신고", "부적절한 스토리를 운영자에게 알려요", true))}</div>`); }
+  if (c.type === "doll"){ const cfg = c.cfg, T = c.tab || "face";
+    const tabs = [["body","몸"],["face","얼굴"],["eyes","눈"],["mouth","코·입"],["hair","머리"]];
+    const opt = (k, v, crop = true) => `<button class="dopt${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}"><img src="${dollSrc({...cfg, [k]:v}, {crop})}" alt=""><small>${PART_NAMES[k][v]}</small></button>`;
+    const sw = (k, list) => `<div class="dsw">${list.map((col, v) => `<button class="dswc${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" style="background:${col}" aria-label="${k === "skin" ? "피부색" : "머리색"} ${v + 1}" aria-pressed="${cfg[k] === v}"></button>`).join("")}</div>`;
+    const grp = (lab, inner) => `<p class="dlab">${lab}</p>${inner}`;
+    const many = (k, crop = true) => `<div class="dopts">${Array.from({length:PART_N[k]}, (_, v) => opt(k, v, crop)).join("")}</div>`;
+    const body = T === "body" ? grp("몸형", many("body", false)) + grp("피부색", sw("skin", SKINS))
+      : T === "face" ? grp("얼굴형", many("face"))
+      : T === "eyes" ? grp("눈", many("eyes")) + grp("눈썹", many("brows"))
+      : T === "mouth" ? grp("코", many("nose")) + grp("입", many("mouth"))
+      : grp("머리 모양", many("hair")) + grp("머리색", sw("hairColor", HAIRS));
+    return sheetWrap("캐릭터 꾸미기", "", `<div class="dollpv">${dollFig(cfg, 168)}</div>
+      <div class="seg dtabs" role="group" aria-label="꾸밀 부분">${tabs.map(([k, l]) => `<button data-act="doll-tab" data-v="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
+      <div class="dbody">${body}</div>
+      <div class="btnrow"><button class="btn sec" data-act="doll-rand">무작위</button><button class="btn" data-act="doll-save" ${S.busy ? "disabled" : ""}>저장</button></div>`); }
   if (c.type === "rmenu"){ const r = S.replies[c.rid]; if (!r){ closeSheet(); return; } const a = r.author;
     if (a === S.me) return sheetWrap("내 답글", "", `<div class="sheetlist mlist"><button class="row mitem" data-act="reditreply" data-c="${esc(r.id)}"><span class="t"><b>수정</b><small>답글 내용을 고쳐요</small></span></button><button class="row mitem warn" data-act="rdelreply" data-c="${esc(r.id)}"><span class="t"><b>${S.armed === "rx"+r.id ? "한 번 더 누르면 삭제돼요" : "삭제"}</b><small>삭제한 답글은 되돌릴 수 없어요</small></span></button></div>`);
     return sheetWrap(esc(nameOf(a)) + "님의 답글", "", `<div class="sheetlist mlist"><button class="row mitem warn" data-act="rreport" data-c="${esc(r.id)}"><span class="t"><b>신고</b><small>부적절한 답글을 운영자에게 알려요</small></span></button>
@@ -6850,6 +6885,14 @@ document.addEventListener("click", e => {
     case "faceupload": { const inSheet = c && c.type === "profile", tgt = inSheet ? c : S.ob;
       if (!inSheet){ const n = $("#nick"); if (n) S.drafts.nick = n.value; } else { ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); }
       choosePhotos(false, async list => { if (!list || !list[0]) return; tgt.face = await shrinkImg(list[0], 800, 160000); tgt.avatarStyle = "photo"; tgt.characterError = ""; if (inSheet){ if (S.compose === tgt) renderSheet(); } else schedule(); }); return; }
+    case "doll-open": { const fromOb = !(c && c.type === "profile"), base = fromOb ? (S.ob && S.ob.doll) : (c.doll || prof(S.me).doll); if (c && c.type === "profile") ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); else { const n = $("#nick"); if (n) S.drafts.nick = n.value; }
+      openSheet({type:"doll", cfg:cleanDoll(base) || randomDoll(), tab:"face", fromOb, back:fromOb ? null : c}); return; }
+    case "doll-tab": c.tab = b.dataset.v; renderSheet(); return;
+    case "doll-set": { const k = b.dataset.k; if (!(k in PART_N)) return; c.cfg = cleanDoll({...c.cfg, [k]:+b.dataset.v}); renderSheet(); return; }
+    case "doll-rand": c.cfg = randomDoll(); renderSheet(); return;
+    case "doll-save": { const cfg = cleanDoll(c.cfg); if (!cfg) return;
+      if (c.fromOb){ S.ob = {...(S.ob || {}), doll:cfg, avatarStyle:"doll"}; closeSheet(); render(); return; }
+      const back = c.back; run(() => api.saveProfile({doll:cfg, avatarStyle:"doll"}), () => { if (back){ back.doll = cfg; back.avatarStyle = "doll"; closeSheet0(); openSheet(back); } else closeSheet(); }); return; }
     case "facedel": { const inSheet = c && c.type === "profile", tgt = inSheet ? c : S.ob; if (tgt.making) return; tgt.avatarStyle = null; tgt.characterError = ''; if (inSheet){ ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); c.face = ""; renderSheet(); } else { const n = $("#nick"); if (n) S.drafts.nick = n.value; S.ob.face = ""; schedule(); } return; }
     case "submit-profile": { if (c.making) return; const nick = String(fval("ep-nick")).trim(); if (formErr(!nick ? {name:"닉네임을 적어 주세요."} : {})) return;
       run(async () => { const fk = await storeFace(c.face); await api.saveProfile({nick, bio:($("#ep-bio").value||"").trim(), color:S.swatch, ...(fk !== undefined ? {face:fk, avatarStyle:c.avatarStyle || null} : {})}); }, () => { delete S.drafts["ep-nick"]; delete S.drafts["ep-bio"]; closeSheet(); toast("프로필을 저장했어요"); }); return; }
@@ -6889,7 +6932,7 @@ document.addEventListener("change", e => { if (e.target.id === "ml-share" && S.c
 document.addEventListener("submit", e => {
   e.preventDefault(); if (!S.canWrite) return; const f = e.target;
   if (f.dataset.form === "profile"){ if (entryScreen === 'login' || S.ob.making) return; const nick = $("#nick").value.trim(); if (!nick) return;
-    run(async () => { const fk = await storeFace(S.ob.face); await api.saveProfile({nick, color:S.swatch, bio:"", face:fk || null, avatarStyle:S.ob.avatarStyle || null}); }, () => { entryScreen = null; delete S.drafts.nick; S.ob = {face:"", making:false}; if (!LS.get("firstSeen", 0)) LS.set("firstSeen", Date.now()); go('qmanage'); openSheet({type:"welcome"}); }); }
+    run(async () => { const fk = await storeFace(S.ob.face); await api.saveProfile({nick, color:S.swatch, bio:"", face:fk || null, avatarStyle:S.ob.avatarStyle || null, ...(S.ob.avatarStyle === "doll" && S.ob.doll ? {doll:cleanDoll(S.ob.doll)} : {})}); }, () => { entryScreen = null; delete S.drafts.nick; S.ob = {face:"", making:false}; if (!LS.get("firstSeen", 0)) LS.set("firstSeen", Date.now()); go('qmanage'); openSheet({type:"welcome"}); }); }
   else if (f.dataset.form === "hide"){ const w = ($("#set-hide").value||"").trim(); if (!w) return; const st = getSet();
     run(() => api.putMine("settings", {kind:"settings", ...st, hidden:[...new Set([...st.hidden, w])]}), () => { delete S.drafts["set-hide"]; }); }
 });
@@ -7059,6 +7102,93 @@ function eventsFromLedger(rows, before = {}, after = {}) {
 }
 
 Object.assign(__exports,{P0_EVENTS,createTelemetry,eventsFromLedger});
+},
+"avatar.js":function(__require,__exports){
+"use strict";
+/* 캐릭터(부품 겹치기 SVG). 그림은 설정값으로 그리고, 저장은 설정값만 한다.
+ * 캔버스 100×130, 2.3등신 정면. 겹치는 순서:
+ * 뒷머리 → 몸(피부) → 상의 → 하의 → 신발 → 귀 → 얼굴형 → 볼 → 눈 → 눈썹 → 코 → 입 → 앞머리
+ * 지금 그림은 임시(직접 그린 단순 도형)다. 일러스트레이터·AI·구매 소스로 바꿀 때도 같은 캔버스·기준점·순서를 지킨다. */
+
+const DOLL_V = 1;
+const SKINS = ['#FFE6D2', '#F7D0B0', '#E6B088', '#C68C62', '#8E5B3C'];
+const HAIRS = ['#2B2321', '#5B3A28', '#8C5A2E', '#E1B24C', '#C4553E', '#8A909A', '#7B63D6', '#3E86E8'];
+const PART_N = {body:2, face:3, eyes:6, brows:4, nose:3, mouth:5, hair:6, skin:SKINS.length, hairColor:HAIRS.length};
+const PART_NAMES = {body:['몸형 A', '몸형 B'], face:['둥근형', '갸름형', '각진형'], eyes:['점 눈', '맑은 눈', '웃는 눈', '졸린 눈', '반짝 눈', '아몬드 눈'],
+  brows:['일자', '둥근', '진한', '또렷한'], nose:['점', '곡선', '없음'], mouth:['미소', '활짝', '오', '무표정', '고양이'], hair:['짧은 머리', '가르마', '삐죽 머리', '단발', '긴 머리', '포니테일']};
+
+const INK = '#2A2A2A';
+const clampI = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
+/* 저장·서버에서 받은 값을 안전한 설정으로(모르는 값은 0, 모르는 키는 버린다) */
+function cleanDoll(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const o = {v:DOLL_V}; for (const k of Object.keys(PART_N)) o[k] = clampI(d[k], PART_N[k]); return o;
+}
+function randomDoll(rnd = Math.random){ const o = {v:DOLL_V}; for (const k of Object.keys(PART_N)) o[k] = Math.floor(rnd() * PART_N[k]); return o; }
+const dollKey = d => Object.keys(PART_N).map(k => d[k]).join('.');
+
+/* 부품 그림. s: 외곽선 속성(외곽선 없는 화풍이면 빈 문자열) */
+const eyePair = (f) => f(40) + f(60);
+function eyes(i){
+  return eyePair(x => [
+    `<circle cx="${x}" cy="53" r="3" fill="${INK}"/>`,
+    `<ellipse cx="${x}" cy="53" rx="3.6" ry="4.4" fill="${INK}"/><circle cx="${x + 1.2}" cy="51.4" r="1.3" fill="#fff"/>`,
+    `<path d="M${x - 4} 54 Q${x} 48.5 ${x + 4} 54" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`,
+    `<path d="M${x - 4} 52 Q${x} 55 ${x + 4} 52" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`,
+    `<ellipse cx="${x}" cy="53" rx="4.4" ry="5.4" fill="${INK}"/><circle cx="${x + 1.5}" cy="51" r="1.7" fill="#fff"/><circle cx="${x - 1.4}" cy="55.2" r=".8" fill="#fff"/>`,
+    `<path d="M${x - 4.6} 53 Q${x} 47.6 ${x + 4.6} 53 Q${x} 56 ${x - 4.6} 53Z" fill="${INK}"/>`][i]);
+}
+function brows(i, col){
+  const L = [`M36 45H44`, `M36 46Q40 42 44 45`, `M36 45H44`, `M36 43L44 46`][i], R = [`M56 45H64`, `M56 45Q60 42 64 46`, `M56 45H64`, `M56 46L64 43`][i];
+  const w = i === 2 ? 3.4 : 2;
+  return `<path d="${L} ${R}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+}
+const nose = i => [`<circle cx="50" cy="59" r="1.2" fill="${INK}" opacity=".55"/>`, `<path d="M49.5 56.5Q52 59 49.5 60.5" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>`, ``][i];
+const mouth = i => [
+  `<path d="M45 64Q50 69 55 64" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`,
+  `<path d="M44 63Q50 73 56 63Z" fill="#8E2B33" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M47 67Q50 70 53 67" fill="#F07A86"/>`,
+  `<ellipse cx="50" cy="65" rx="2.4" ry="2.9" fill="#8E2B33" stroke="${INK}" stroke-width="1.4"/>`,
+  `<path d="M46 65H54" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`,
+  `<path d="M44 64Q47 67 50 64Q53 67 56 64" fill="none" stroke="${INK}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`][i];
+const FACE = [`<circle cx="50" cy="49" r="27"/>`, `<ellipse cx="50" cy="49" rx="25" ry="29"/>`, `<path d="M24 32Q24 21 35 21H65Q76 21 76 32V58Q76 75 50 77Q24 75 24 58Z"/>`];
+/* 머리: [뒷머리, 앞머리] */
+const HAIR = [
+  [``, `M22 47Q20 16 50 16Q80 16 78 47Q73 31 61 31Q55 37 46 32Q36 37 28 33Q24 39 22 47Z`],
+  [``, `M22 49Q19 14 52 15Q82 17 78 49Q76 32 66 28Q50 35 34 26Q26 35 22 49Z`],
+  [``, `M22 45L25 25L33 31L37 16L45 27L52 13L58 27L66 16L69 31L77 25L78 45Q70 33 50 33Q30 33 22 45Z`],
+  [`M20 49Q18 14 50 14Q82 14 80 49V71Q76 77 70 73V52H30V73Q24 77 20 71Z`, `M24 45Q24 20 50 19Q76 20 76 45Q72 35 64 37Q56 31 50 37Q44 31 36 37Q28 35 24 45Z`],
+  [`M19 47Q16 12 50 12Q84 12 81 47L84 94Q76 100 70 94V52H30V94Q24 100 16 94Z`, `M24 45Q24 20 50 19Q76 20 76 45Q72 35 64 37Q56 31 50 37Q44 31 36 37Q28 35 24 45Z`],
+  [`M73 29Q93 33 89 62Q85 76 78 67Q84 50 71 40Z`, `M22 47Q20 16 50 16Q80 16 78 47Q74 31 62 29Q50 27 40 31Q28 35 22 47Z`]];
+/* 몸형 A(어깨 넓게)·B(좁게). 피부: 목·팔·다리, 옷: 민소매·반바지, 신발 */
+const BODY = [
+  {skin:`<rect x="45" y="70" width="10" height="12" rx="3"/><rect x="24" y="81" width="9" height="23" rx="4.5"/><rect x="67" y="81" width="9" height="23" rx="4.5"/><rect x="37" y="102" width="11" height="20" rx="4"/><rect x="52" y="102" width="11" height="20" rx="4"/><path d="M33 80Q50 76 67 80L66 104H34Z"/>`,
+   top:`M35 80H40Q50 87 60 80H65L66 99H34Z`, shorts:`M34 97H66L67 111H52L50 104L48 111H33Z`, shoes:[42.5, 57.5]},
+  {skin:`<rect x="45.5" y="70" width="9" height="12" rx="3"/><rect x="28" y="81" width="8" height="22" rx="4"/><rect x="64" y="81" width="8" height="22" rx="4"/><rect x="38.5" y="102" width="10" height="20" rx="4"/><rect x="51.5" y="102" width="10" height="20" rx="4"/><path d="M36 80Q50 77 64 80L62.5 104H37.5Z"/>`,
+   top:`M37.5 80H41.5Q50 86 58.5 80H62.5L63 99H37Z`, shorts:`M37 97H63L64 111H51.5L50 105L48.5 111H36Z`, shoes:[43.5, 56.5]}];
+
+/* opts.outline: 굵은 외곽선 화풍(기본), false면 외곽선 없는 부드러운 화풍. opts.crop: 머리와 어깨만(작은 동그라미 자리용) */
+function dollSvg(d, opts = {}){
+  const c = cleanDoll(d) || cleanDoll({}), ol = opts.outline !== false, skin = SKINS[c.skin], hair = HAIRS[c.hairColor], B = BODY[c.body];
+  const st = ol ? ` stroke="${INK}" stroke-width="2" stroke-linejoin="round"` : '';
+  const shade = ol ? '' : `<path d="M26 46Q50 30 74 46" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="7"/>`;
+  const [hb, hf] = HAIR[c.hair];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opts.crop ? '10 12 80 80' : '0 0 100 130'}"><ellipse cx="50" cy="126" rx="22" ry="3" fill="#000" opacity=".12"/>`
+    + (hb ? `<path d="${hb}" fill="${hair}"${st}/>` : '')
+    + `<g fill="${skin}"${st}>${B.skin}</g>`
+    + `<path d="${B.top}" fill="#FFFFFF"${st}/><path d="${B.shorts}" fill="#3B5BA5"${st}/>`
+    + B.shoes.map(x => `<ellipse cx="${x}" cy="123" rx="7" ry="3.6" fill="#4A4A4A"${st}/>`).join('')
+    + `<g fill="${skin}"${st}><circle cx="24" cy="53" r="5"/><circle cx="76" cy="53" r="5"/>${FACE[c.face]}</g>${shade}`
+    + `<ellipse cx="34" cy="61" rx="4.2" ry="2.5" fill="#FF8FA3" opacity=".38"/><ellipse cx="66" cy="61" rx="4.2" ry="2.5" fill="#FF8FA3" opacity=".38"/>`
+    + eyes(c.eyes) + brows(c.brows, c.hairColor === 3 ? '#8C5A2E' : hair === HAIRS[0] ? INK : hair) + nose(c.nose) + mouth(c.mouth)
+    + `<path d="${hf}" fill="${hair}"${st}/>`
+    + (ol ? '' : `<path d="${hf}" fill="#fff" opacity=".10"/>`)
+    + `</svg>`;
+}
+const CACHE = new Map();
+function dollSrc(d, opts = {}){ const c = cleanDoll(d); if (!c) return ''; const k = dollKey(c) + (opts.outline === false ? 'n' : 'o') + (opts.crop ? 'c' : ''); let u = CACHE.get(k);
+  if (!u){ u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dollSvg(c, opts)); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); } return u; }
+
+Object.assign(__exports,{DOLL_V,SKINS,HAIRS,PART_N,PART_NAMES,cleanDoll,randomDoll,dollKey,dollSvg,dollSrc});
 },
 "day-activities.js":function(__require,__exports){
 "use strict";
@@ -7392,6 +7522,7 @@ Object.assign(__exports,{createRanking,demoRanking});
  * - 앱 안에서 나는 'me', 다른 사람은 계정 id(uuid). 서버에는 내 계정 id로 저장된다.
  * - 남이 쓴 내용은 그대로 믿지 않고 앱이 쓰는 필드만 골라 담는다(cleanPost 등). */
 const {balances} = __require("economy.js");
+const {cleanDoll} = __require("avatar.js");
 
 const ME = 'me';
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -7434,7 +7565,7 @@ const FACEV = /^[a-z0-9]{1,16}$/, STYLES = new Set(['photo', 'fullbody']);
 // 다른 사람의 프로필 사진은 'rf~<계정 id>' 키로 가리키고, 실제 주소는 서명된 임시 주소(remote)로 받는다.
 const cleanProfile = (uid, priv, d) => { const p = plain(d) ? d : {}, face = FACEV.test(p.face || '') ? p.face : '';
   return {uid, nick:str(p.nick, 40) || '모험가', bio:str(p.bio, 300), color:COLOR.test(p.color || '') ? p.color : '#3DBE8B', private:!!priv, stats:{xp:time(p.xp), gold:time(p.gold)},
-    face:face ? 'rf~' + uid : null, faceV:face || null, avatarStyle:face && STYLES.has(p.avatarStyle) ? p.avatarStyle : null}; };
+    face:face ? 'rf~' + uid : null, faceV:face || null, avatarStyle:face && STYLES.has(p.avatarStyle) ? p.avatarStyle : p.avatarStyle === 'doll' && cleanDoll(p.doll) ? 'doll' : null, doll:cleanDoll(p.doll)}; }; /* doll: 꾸민 캐릭터 설정값(그림 아님) */
 const facePath = (uid, v) => `${uid}/p/face-${v}`;
 const photoPath = (uid, postId, i) => `${uid}/s/${postId}~${i}`;
 // 볼 사진 목록: 남의 스토리 사진과 프로필 사진(내 것은 이 기기 기록에 있다)
@@ -7524,7 +7655,8 @@ function extract(snap){
     follows:Object.fromEntries(Object.values(snap.follows || {}).filter(f => f && f.from === ME && UUID.test(String(f.to))).map(f => [f.to, time(f.at)])),
     blocks:Array.isArray(blocked) ? [...new Set(blocked.filter(u => UUID.test(String(u))))].sort() : [],
     profile:me ? JSON.stringify({private:!!me.private, data:{nick:str(me.nick, 20), bio:str(me.bio, 80), /* Q-M13 앱·서버 같은 한도 */ color:COLOR.test(me.color || '') ? me.color : '#3DBE8B', xp, gold,
-      ...(faceData(snap, me) ? {face:hash(faceData(snap, me)), avatarStyle:STYLES.has(me.avatarStyle) ? me.avatarStyle : null} : {})}}) : ''
+      ...(faceData(snap, me) ? {face:hash(faceData(snap, me)), avatarStyle:STYLES.has(me.avatarStyle) ? me.avatarStyle : null} : {}),
+      ...(me.avatarStyle === 'doll' && cleanDoll(me.doll) ? {avatarStyle:'doll', doll:cleanDoll(me.doll)} : {})}}) : ''
   };
 }
 

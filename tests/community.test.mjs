@@ -170,3 +170,10 @@ test('X-10: telemetry keeps P0 events, strips text/email, dedupes by event_id an
   assert.deepEqual(ev.map(x => x[0]), ['mission_completed', 'daily_quest_uncompleted', 'shop_purchase_completed', 'level_up']);
   assert.equal(ev[0][1].toast_xp_shown, ev[0][1].xp_delta);
 });
+
+test('cleanProfile keeps a drawn character only as safe settings (unknown keys dropped, out-of-range parts reset)', async () => {
+  const {cleanProfile} = await import('../src/community.js');
+  const p = cleanProfile('u1', false, {nick:'a', avatarStyle:'doll', doll:{hair:99, eyes:2, x:'<script>', skin:-1}});
+  assert.equal(p.avatarStyle, 'doll'); assert.equal(p.doll.eyes, 2); assert.equal(p.doll.hair, 0); assert.equal(p.doll.skin, 0); assert.ok(!('x' in p.doll));
+  const q = cleanProfile('u2', false, {nick:'b', avatarStyle:'doll'}); assert.equal(q.avatarStyle, null); assert.equal(q.doll, null);
+});

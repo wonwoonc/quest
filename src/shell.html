@@ -2404,6 +2404,22 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 #toast.mid.show{transform:translate(-50%,0)}
 #toast{z-index:400}
 @media (min-width:1024px){#toast{bottom:32px!important;left:calc(50% + 122px)}body.navmini #toast{left:calc(50% + 42px)}}
+
+/* 꾸민 캐릭터 */
+.avatar-doll{display:block;flex:none}.avatar-doll img{width:100%;height:100%;object-fit:contain;display:block}
+.av .avatar-doll img{object-fit:cover}
+.dollpv{display:grid;place-items:center;margin:0 auto 14px;width:184px;height:184px;border-radius:28%;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 16%,var(--card)),color-mix(in srgb,var(--accent) 30%,var(--card)))}
+.dtabs{margin:0 0 12px}.dtabs button{flex:1}
+.dbody{min-height:220px}
+.dlab{margin:10px 2px 8px;font-size:13px;font-weight:700;color:var(--sub)}
+.dopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.dopt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
+.dopt img{width:56px;height:56px;border-radius:12px;background:var(--fill)}
+.dopt small{font-size:11.5px;color:var(--sub);white-space:nowrap}
+.dopt.on{border-color:var(--accent);background:var(--accent-soft)}.dopt.on small{color:var(--accent);font-weight:700}
+.dsw{display:flex;flex-wrap:wrap;gap:10px}
+.dswc{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.dswc.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--card) inset}
 </style>
 <!--APP_ENTRY-->
 </body></html>

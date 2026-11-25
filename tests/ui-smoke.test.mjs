@@ -2203,3 +2203,16 @@ test('journal: after editing a past journal in its sheet, closing it leaves toda
   const h=await profileUI(s);h.click('dedit',{id:'d-2026-01-05'});h.click('sheet-close');await h.settle();h.route('dash');
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/지난 날짜는 보상 없이|예전 일기<\/textarea>/);
 });
+
+test('character maker: open from the profile sheet, pick parts, save → profile keeps only the settings and shows the drawn character',async()=>{
+  const h=await profileUI(), ov=()=>h.nodes.get('overlay').innerHTML; h.route('dash'); h.click('sheet',{k:'profile'});
+  assert.match(ov(),/data-act="doll-open">캐릭터 꾸미기/);
+  h.click('doll-open'); assert.match(ov(),/캐릭터 꾸미기[\s\S]*class="dollpv"[\s\S]*data-act="doll-tab" data-v="face" aria-pressed="true"/);
+  h.click('doll-tab',{v:'hair'}); assert.match(ov(),/data-act="doll-set" data-k="hair" data-v="5"[\s\S]*포니테일/); assert.match(ov(),/data-k="hairColor" data-v="7"/);
+  h.click('doll-set',{k:'hair',v:'5'}); h.click('doll-set',{k:'hairColor',v:'3'}); h.click('doll-set',{k:'evil',v:'1'});
+  h.click('doll-save'); await h.settle();
+  const p=h.snapshot().profiles.me; assert.equal(p.avatarStyle,'doll'); assert.equal(p.doll.hair,5); assert.equal(p.doll.hairColor,3); assert.ok(!('evil' in p.doll),'모르는 키는 버린다');
+  assert.ok(!JSON.stringify(p.doll).includes('svg'),'그림이 아니라 설정값만 저장');
+  assert.match(ov(),/id="ep-nick"/,'저장하면 프로필 편집 창으로 돌아온다'); h.click('sheet-close'); await h.settle();
+  assert.match(h.nodes.get('app').innerHTML,/class="avatar-doll"[^>]*><img src="data:image\/svg\+xml/);
+});
