@@ -54,9 +54,9 @@ export async function build() {
     cfShell = await replaceAsync(shell, /<style>([\s\S]*?)<\/style>/g, async (_, css) => '<style>' + (await esb.transform(css, {loader:'css', minify:true, legalComments:'none', charset:'utf8'})).code + '</style>');
   } catch (e) { if (e && e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
   // 함수로 바꿔 넣는다: 문자열로 넣으면 코드 안의 $` $' $& 가 특수 문자로 해석돼 코드가 깨진다
-  // 휴대폰 알림·홈 화면 추가(출시판만): 설치 정보·아이콘·서비스 워커를 루트에 둔다
+  // 홈 화면 추가(출시판만): 설치 정보·아이콘을 루트에 둔다
   cfShell = cfShell.replace('<title>퀘스트</title>', '<title>퀘스트</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="퀘스트">');
-  for (const f of ['sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']) await writeFile(path.join(cf,f), await readFile(path.join(root,'pwa',f)));
+  for (const f of ['manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']) await writeFile(path.join(cf,f), await readFile(path.join(root,'pwa',f)));
   await writeFile(path.join(cf,'index.html'),cfShell.replace('<!--APP_ENTRY-->', () => '<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
   // 앱 없이 열리는 공개 페이지(앱스토어 등록용): /privacy, /delete-account
   const {publicPages} = await import('./public-pages.mjs');
@@ -77,8 +77,6 @@ export async function build() {
 /
   Cache-Control: no-cache
 /index.html
-  Cache-Control: no-cache
-/sw.js
   Cache-Control: no-cache
 /app/*
   Cache-Control: no-cache

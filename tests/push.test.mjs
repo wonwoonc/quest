@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planReminders, leadOf} from '../src/remind.js';
-import {createPush} from '../src/push.js';
-import {message} from '../functions/api/push/tick.js';
+import {createPushPlan} from '../src/push.js';
 
 // 2026-11-26 08:00 KST (목요일)
 const NOW = Date.parse('2026-11-25T23:00:00Z');
@@ -35,16 +34,12 @@ test('알림 목록: 오늘 할 시간 정한 일퀘·미션·일정만, 미리 
   assert.notEqual(planReminders(snap, NOW, 0, 1)[0].key, planReminders(snap, NOW, 10, 1)[0].key, '미리 알림을 바꾸면 새 알림');
 });
 
-test('알림 묶음 문구: 같은 분에 여러 개면 "외 N개"', () => {
-  assert.equal(message([{title:'A', body:'b', fire_at:'2026-11-26T00:50:00Z'}]).title, 'A');
-  assert.equal(message([{title:'B', body:'x', fire_at:'2026-11-26T00:51:00Z'}, {title:'A', body:'y', fire_at:'2026-11-26T00:50:00Z'}, {title:'C', body:'z', fire_at:'2026-11-26T00:52:00Z'}]).title, 'A 외 2개');
-});
-
 test('알림 목록 올리기: 켠 계정만, 3초 모아서, 같은 목록은 다시 안 올림', async () => {
   const calls = []; let fire = null;
-  const p = createPush({rest:async (path, o) => { calls.push([path, o.body.rows.length]); }, me:() => 'u', host:{}, setTimer:f => { fire = f; return 1; }, clearTimer:() => {}});
+  const p = createPushPlan({rest:async (path, o) => { calls.push([path, o.body.rows.length]); }, setTimer:f => { fire = f; return 1; }, clearTimer:() => {}});
   p.plan(snap); p.plan(snap); await fire(); assert.equal(calls.length, 1); assert.equal(calls[0][0], '/rest/v1/rpc/set_push_plan'); assert.ok(calls[0][1] > 3);
   p.plan(snap); await fire(); assert.equal(calls.length, 1, '같은 목록');
   p.plan({...snap, mine:{...snap.mine, settings:{kind:'settings', push:false}}}); await fire(); assert.deepEqual(calls[1], ['/rest/v1/rpc/set_push_plan', 0], '끄면 빈 목록');
-  assert.equal(await createPush({rest:async () => {}, me:() => 'u', host:{navigator:{}}}).state(), 'unsupported');
+  const q = createPushPlan({rest:async () => { calls.push(['x']); }, setTimer:f => { fire = f; return 1; }, clearTimer:() => {}}); const n = calls.length;
+  q.plan({...snap, mine:{...snap.mine, settings:{kind:'settings'}}}); await fire(); assert.equal(calls.length, n, '처음부터 꺼져 있으면 올리지 않음');
 });

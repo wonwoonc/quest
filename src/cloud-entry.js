@@ -7,7 +7,7 @@ import {createCommunity, mergeView, ownOnly} from './community.js';
 import {mountAuth} from './auth-screen.js';
 import {createRanking} from './ranking.js';
 import {createTelemetry} from './telemetry.js';
-import {createPush} from './push.js';
+import {createPushPlan} from './push.js';
 
 const host = window, ls = host.localStorage, KEY = NAMESPACES.empty, PREF_KEY = KEY + ':preferences';
 const site = host.location.origin + host.location.pathname;
@@ -109,8 +109,8 @@ function start(notice, st, view){
   };
   const ranking = createRanking({rest:cloud.rest, me:() => cloud.user().id});
   telemetry = createTelemetry({rest:cloud.rest, me:() => cloud.user() && cloud.user().id, ls, route:() => host.location.hash, viewport:() => host.innerWidth});
-  push = createPush({rest:cloud.rest, me:() => cloud.user().id, host});
-  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking, telemetry, push});
+  push = createPushPlan({rest:cloud.rest});
+  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking, telemetry});
   /* 알림 목록: 앱을 열 때·화면으로 돌아올 때 다시 올린다(7일 앞까지라 날이 바뀌면 새로 채운다) */
   push.plan(app.snapshot());
   telemetry.track('app_open', {entry:entryEvent ? 'login' : 'direct'}); if (entryEvent) telemetry.track(entryEvent, {method:'email'}); entryEvent = '';
