@@ -771,7 +771,7 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 #app[data-v="feed"] > .card:last-child,#app[data-v="post"] > .card:last-child,#app[data-v="profile"] > .card.feedcard:last-child{border-bottom:0}
 #app[data-v="feed"] > .feedcard > .tp,#app[data-v="post"] > .feedcard > .tp{grid-template-columns:100px 1fr;column-gap:12px!important;padding-left:0!important}
 #app[data-v="feed"] > .feedcard > .tp > .rail,#app[data-v="post"] > .feedcard > .tp > .rail{align-items:stretch}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .av,#app[data-v="post"] > .feedcard > .tp > .rail > .av{width:100px!important;height:133px!important;flex:none;margin:0;border-radius:var(--r)}
+#app[data-v="feed"] > .feedcard > .tp > .rail > .av,#app[data-v="post"] > .feedcard > .tp > .rail > .av{width:100px!important;height:125px!important;flex:none;margin:0;border-radius:var(--r)}
 #app[data-v="feed"] > .feedcard > .tp > .rail > .av .sprite,#app[data-v="post"] > .feedcard > .tp > .rail > .av .sprite{width:52px!important;height:52px!important}
 /* 커뮤니티 스토리: 윗줄은 캐릭터 타일 + (닉네임·퀘스트 칩), 글·사진·버튼은 그 아래 전체 폭으로 */
 #app[data-v="feed"] > .feedcard > .tp,#app[data-v="post"] > .feedcard > .tp{grid-template-rows:auto 1fr}
@@ -2431,15 +2431,15 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--stg1:#323A42;--stg2:#1C2126}}
 :root[data-theme="dark"]{--stg1:#323A42;--stg2:#1C2126}
 .av,.char .stage,.obstage,.wdp-cv{--stage:radial-gradient(120% 95% at 50% 32%,var(--stg1) 0%,var(--stg2) 100%);background:var(--stage)}
-/* 캐릭터 칸 통일(2026-11-26): 큰 캐릭터 칸(커뮤니티 글 옆·프로필·대시보드·캐릭터 만들기 미리보기)은 모두 정확히 3:4(커뮤니티 칸 100×133).
+/* 캐릭터 칸 통일(2026-11-26): 큰 캐릭터 칸(커뮤니티 글 옆·프로필·대시보드·캐릭터 만들기 미리보기)은 모두 4:5(커뮤니티 칸 100×125).
  * 크기만 화면마다 다르고, 칸 안의 캐릭터 자리도 같은 비율: 캐릭터 키는 칸 높이의 80%, 위 여백 12.4%·아래 7.6%(위:아래 = 1.618:1, 바닥에 선 느낌).
- * padding %는 칸 폭 기준이라 3:4 칸에서 높이 비율 × 4/3으로 적는다. 랭킹 칩은 고려하지 않는다. 작은 동그라미는 그대로 */
-.pcard .char .stage,.wdp-cv,.obstage{aspect-ratio:3 / 4!important;height:auto!important;min-height:0!important;flex:none!important}
+ * padding %는 칸 폭 기준이라 4:5 칸에서 높이 비율 × 5/4로 적는다. 랭킹 칩은 고려하지 않는다. 작은 동그라미는 그대로 */
+.pcard .char .stage,.wdp-cv,.obstage{aspect-ratio:4 / 5!important;height:auto!important;min-height:0!important;flex:none!important}
 .pcard .char .stage{align-self:start}
 .obstage{width:150px}
 .obstage .avatar-doll{position:absolute;inset:0;width:100%!important;height:100%!important;box-sizing:border-box}
 .av .avatar-doll{padding:14%}
-#app[data-v="feed"] .feedcard .rail > .av .avatar-doll,#app[data-v="post"] .feedcard .rail > .av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll,.obstage .avatar-doll{padding:16.53% 4% 10.13%}
+#app[data-v="feed"] .feedcard .rail > .av .avatar-doll,#app[data-v="post"] .feedcard .rail > .av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll,.obstage .avatar-doll{padding:15.5% 4% 9.5%}
 </style>
 <script>
 (function(){"use strict";
