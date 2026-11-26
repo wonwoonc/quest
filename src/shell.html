@@ -2441,6 +2441,14 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .av .avatar-doll{padding:14%}
 #app[data-v="feed"] .feedcard .rail > .av .avatar-doll,#app[data-v="post"] .feedcard .rail > .av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll,.obstage .avatar-doll{padding:11.27% 2% 6.97%}
 .wd-ggrid.hs > .wdp-m .wdp-fig:has(.avatar-doll){transform:none} /* 휴대폰 대시보드의 92% 축소는 꾸민 캐릭터에 쓰지 않는다(다른 칸과 같은 크기) */
+/* 커뮤니티 퀘스트 카드(진행 막대 있는 것)는 아래 선을 캐릭터 칸(125px)에 맞춘다: 이름 줄 아래 36px부터 89px */
+#app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm{height:89px;box-sizing:border-box;padding-top:4px;padding-bottom:4px;align-content:center}
+#app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm > .msim,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm > .msim{margin:3px 0 1px}
+/* 랭킹 칩은 캐릭터 칸 폭에 비례(글자 = 칸 폭의 10%, 커뮤니티 칸 100px에서 10px) */
+#app[data-v="feed"] > .feedcard > .tp > .rail,#app[data-v="post"] > .feedcard > .tp > .rail,.pcard .char .stage,.wdp-cv{container-type:inline-size}
+#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov,.pcard .char .stage > .pfrk.rkov,.wdp-cv > .pfrk.rkov{top:4cqw;left:4cqw}
+#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,.pcard .char .stage > .pfrk.rkov .rkc,.wdp-cv > .pfrk.rkov .rkc{font-size:10cqw;padding:1cqw 5cqw 1cqw 4cqw;gap:2cqw}
+#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,.pcard .char .stage > .pfrk.rkov .rkc svg,.wdp-cv > .pfrk.rkov .rkc svg{width:10cqw;height:10cqw}
 </style>
 <!--APP_ENTRY-->
 </body></html>
