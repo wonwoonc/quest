@@ -7,7 +7,7 @@
 - 출시할 앱은 루트 `/` ("퀘스트", `src/`). `/app/` ("퀘스트라인")은 기능을 옮긴 뒤 없앤다(아래 3번).
 - 테스트 307개 통과(+ 예정된 실패 1개: "오픈채팅 주소 없음" TODO). `npm run build` → `npm test`.
 - 원격 `main`에 모두 올라가 있다. 테스트판 아티팩트 "퀘스트 테스트판" = https://claude.ai/artifact/VecMpSALhBcdGdRZqWgfVq (게시 파일 `dist/quest-artifact.html`).
-- 서버 SQL은 `supabase/`. 먼저 실행할 파일은 각 파일 맨 위 주석에 적혀 있다(setup이 가장 먼저, fix-2026-11은 setup·community·ranking·events 뒤). **fix-2026-11.sql은 운영 Supabase에 실행 완료**(사용자 확인, 2026-11-26). 다른 파일이 모두 실행됐는지는 이 문서를 쓸 때 확인하지 못했다.
+- 서버 SQL은 `supabase/`. 먼저 실행할 파일은 각 파일 맨 위 주석에 적혀 있다(setup이 가장 먼저, fix-2026-11은 setup·community·ranking·events 뒤). **fix-2026-11.sql·push.sql은 운영 Supabase에 실행 완료**(사용자 확인, 2026-11-26). 다른 파일이 모두 실행됐는지는 이 문서를 쓸 때 확인하지 못했다.
 
 ## 최근에 한 일 (요약)
 - 캐릭터 꾸미기: 부품 겹치기 SVG(`src/avatar.js`). 저장은 번호만. 임시 그림이다 → 아래 2번.
@@ -35,7 +35,7 @@
 - 3번(2026-11-26): 아침·저녁 알림과 퀘스트 패스 결제를 먼저 옮긴다(AI 설계는 나중).
   - 알림(2026-11-26): **앱스토어 앱 알림**으로 한다(웹 푸시 아님). 지금은 설정과 알림 목록만 만들어 두고, 앱을 스토어에 올릴 때 실제 발송을 붙인다.
     - 된 것: 설정 "푸시 알림" 스위치(계정 설정 `settings.push`) + "미리 알림"(정시·5·10·30분·1시간 전, `settings.pushLead`, 기본 10분).
-      알림을 켠 계정은 기록이 바뀔 때마다 앞으로 7일치 알림 목록(`src/remind.js`)을 `set_push_plan`으로 서버 `push_due`에 올린다(`src/push.js`, `supabase/push.sql` — 운영 실행 필요).
+      알림을 켠 계정은 기록이 바뀔 때마다 앞으로 7일치 알림 목록(`src/remind.js`)을 `set_push_plan`으로 서버 `push_due`에 올린다(`src/push.js`, `supabase/push.sql` — 운영 실행 완료, 사용자 확인 2026-11-26).
       홈 화면 추가용 설치 정보·아이콘(`pwa/`)도 출시판 루트에 넣었다.
     - 앱 낼 때 할 일: ① 앱 감싸기(Capacitor 등)와 FCM(안드로이드)·APNs(아이폰) 설정 ② 기기 토큰 표(`push_devices`: token, user_id, platform) ③ 1분마다 `push_due`에서 때가 된 줄(fire_at ≤ 지금, 10분 넘게 늦은 것 제외, sent=false)을 골라 보내고 sent=true로 바꾸는 서버 함수 + Supabase cron 개발자 계정 가입·결제는 사용자가 직접.
     - 한계: 앱을 7일 넘게 안 열면 그 뒤 목록이 없다(앱이 나오면 앱 쪽에서 정기적으로 다시 올리게 한다).
