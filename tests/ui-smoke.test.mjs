@@ -1270,7 +1270,7 @@ test('level-up popup shows how much each stat rose (+N) from the points saved up
   const h=await profileUI(saved);
   h.click('mcheck',{id:'t1'});await h.settle();h.click('mcheck',{id:'t2'});await h.settle();assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/이 됐어요/);
   h.click('mcheck',{id:'t3'});await h.settle();const html=h.nodes.get('overlay').innerHTML;
-  assert.match(html,/Lv \d+이 됐어요!/);assert.match(html,/Lv \d+까지 <b class="num">[\d,]+ XP<\/b> 남았어요/);assert.match(html,/체력<\/b><\/button><b class="stl num">\d+<em class="stup">\+1<\/em><\/b>/);assert.doesNotMatch(html,/지력<\/b><\/button><b class="stl num">\d+<em/);
+  assert.match(html,/Lv \d+ 달성!/);assert.doesNotMatch(html,/남았어요/);assert.match(html,/체력<\/b><\/button><b class="stl num">\d+<em class="stup">\+1<\/em><\/b>/);assert.doesNotMatch(html,/지력<\/b><\/button><b class="stl num">\d+<em/);
 });
 test('main quest page shows sub quests as cards with progress and next task',async()=>{
   const base=await profileUI(),saved=base.snapshot();
@@ -1394,7 +1394,7 @@ test('level up opens the profile popup',async()=>{
   }
   assert.ok(hit, 'level-up popup should open');
   const html = h.nodes.get('overlay').innerHTML;
-  assert.match(html, /Lv \d+이 됐어요!/); assert.doesNotMatch(html, /lvup-btns|>좋아요</, '좋아요 버튼 없음(닫기는 위 X)'); assert.doesNotMatch(html, /강점|보완/); assert.match(html, /data-act="sheet-close" aria-label="닫기"/); assert.match(html, /class="card stprof"/); assert.match(html, /능력치/); assert.doesNotMatch(html, /class="card wdp"|꾸미기|lvshop/);
+  assert.match(html, /Lv \d+ 달성!/); assert.doesNotMatch(html, /lvup-msg|까지 <b class="num">/); assert.doesNotMatch(html, /lvup-btns|>좋아요</, '좋아요 버튼 없음(닫기는 위 X)'); assert.doesNotMatch(html, /강점|보완/); assert.match(html, /data-act="sheet-close" aria-label="닫기"/); assert.match(html, /class="card stprof"/); assert.match(html, /능력치/); assert.doesNotMatch(html, /class="card wdp"|꾸미기|lvshop/);
   h.click('sheet-close'); await h.settle();
   assert.equal(h.nodes.get('overlay').innerHTML, '');
 });
@@ -2126,7 +2126,7 @@ test('Q-M11: a level-up while another sheet is open waits and opens after that s
   h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
   h.click('mcheck',{id:'t2'});await h.settle();
   assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/class="lvup"/);
-  h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv \d+이 됐어요!/);
+  h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv \d+ 달성!/);
 });
 
 test('Q-M14/M15: reward cards never leave an empty image box, repeat rewards say how often bought, no explanation paragraph in the shop',async()=>{
