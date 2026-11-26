@@ -3407,7 +3407,7 @@ document.addEventListener("click", e => {
     case "follow": if (!canAct()){ toast("먼저 캐릭터를 만들어 주세요"); return; } { const f = !(isFollowing(S.me, u) || pendingTo(u)), ask0 = f && community && prof(u).private;
       /* Q-M22: 팔로잉을 누르면 바로 끊지 않고 묻는다. 끊은 뒤 5초 동안 되돌리기 */
       if (!f && isFollowing(S.me, u) && b.dataset.ok !== "1"){ const fb = document.createElement("button"); fb.dataset.act = "follow"; fb.dataset.u = u; fb.dataset.ok = "1"; fb.hidden = true;
-        ask({t:`${esc(nameOf(u))}님 팔로우를 취소할까요?`, ok:"팔로우 취소", no:"닫기"}, () => { document.body.appendChild(fb); fb.click(); fb.remove(); }); return; }
+        ask({t:`${nameOf(u)}님 팔로우를 취소할까요?`, ok:"팔로우 취소", no:"닫기"}, () => { document.body.appendChild(fb); fb.click(); fb.remove(); }); return; }
       if (S.compose && S.compose.type === "pmenu") closeSheet();
       S.followPending = {...(S.followPending || {})}; if (ask0) S.followPending[u] = true; else delete S.followPending[u];
       run(() => api.follow(u, f), () => { if (S.compose && S.compose.type === "flist") renderSheet(); }); toast(ask0 ? `${esc(nameOf(u))}님에게 팔로우를 요청했어요` : f ? `${esc(nameOf(u))}님을 팔로우했어요` : `${esc(nameOf(u))}님 팔로우를 취소했어요`, 2200); } return; /* 되돌리기 버튼은 없앴다(2026-11-24) */
@@ -3444,7 +3444,7 @@ document.addEventListener("click", e => {
       openSheet({type:"taskadd", eid:id, evOK:true, ev:true, due:ev.date, edate:evEDate(ev), allday:!ev.time, time:ev.time || "09:00", etime:evEnd(ev) || addMin(ev.time || "09:00", 60), place:ev.place || "", note:ev.note || "", _evx:!!(ev.place || ev.note), lv:"normal", period:"", projectId:null}); return; }
     case "evcheck": { e.stopPropagation(); const ev = S.mine[id]; if (!ev || !S.canWrite) return; const d = {...ev, done:!ev.done}; if (d.done) d.doneAt = Date.now(); else delete d.doneAt; delete d.id;
       run(() => api.putMine(id, d), () => {}); return; }
-    case "evdel": { const ev = S.mine[c.eid]; if (!ev) return; ask({t:"이 일정을 삭제할까요?", d:esc(ev.name), ok:"삭제"}, () => run(() => api.delMine(c.eid), () => { closeSheet(); toast("일정을 삭제했어요"); })); return; }
+    case "evdel": { const ev = S.mine[c.eid]; if (!ev) return; ask({t:"이 일정을 삭제할까요?", d:ev.name, ok:"삭제"}, () => run(() => api.delMine(c.eid), () => { closeSheet(); toast("일정을 삭제했어요"); })); return; }
     case "pl-mode": QM().mode = b.dataset.v; QM().sel = []; break;
     case "pl-tab": QM().ptab = b.dataset.v; break;
     case "wrmode": S.wrMode = b.dataset.v === "dump" ? "dump" : "story"; render(); return;
@@ -3667,7 +3667,7 @@ document.addEventListener("click", e => {
     case "ldel": { if (S.armed !== "ld"+id){ arm("ld"+id); if (S.compose && S.compose.type === "diary") renderSheet(); return; } S.armed = null; const post = diaryPost(id), from = S.planner.from;
       run(async () => { await api.delMine(id); if (post) await api.delPost(post.id); }, () => { S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; if (S.compose){ S.compose.noSave = true; closeSheet(); } toast("저널을 삭제했어요"); if (from === "logs") openSheet({type:"logs"}); }); return; }
     case "pdone": { { const L = goalLeft(S.projects[pid]); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } } if (S.armed !== "pd"+pid){ arm("pd"+pid); return; } S.armed = null; doneProject(pid); return; }
-    case "pdone2": { const p = S.projects[pid]; if (!p) return; const sp = isProj(p); { const L = goalLeft(p); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } } ask({t:`이 ${sp ? "스테이지를 완료" : "메인 퀘스트를 달성"}할까요?`, d:esc(p.title), ok:sp ? "완료" : "달성", check:habitChk(pid)}, arch => { if (arch) archiveLinked(pid).catch(() => {}); doneProject(pid); }); return; }
+    case "pdone2": { const p = S.projects[pid]; if (!p) return; const sp = isProj(p); { const L = goalLeft(p); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } } ask({t:`이 ${sp ? "스테이지를 완료" : "메인 퀘스트를 달성"}할까요?`, d:p.title, ok:sp ? "완료" : "달성", check:habitChk(pid)}, arch => { if (arch) archiveLinked(pid).catch(() => {}); doneProject(pid); }); return; }
     case "pcancel": { const p = S.projects[pid]; if (!p) return; const sp = isProj(p), n = openMissionsOf(pid), ks = sp ? 0 : subsOf(pid).filter(x => x.status !== "done").length;
       ask({t:`이 ${sp ? "스테이지" : "메인 퀘스트"}를 포기할까요?`, d:`보상 없이 '포기'로 보관돼요. 스토리와 끝낸 미션은 그대로 남아요.${ks ? ` 끝내지 않은 스테이지 ${ks}개도 함께 포기돼요.` : ""}${n ? ` 끝내지 않은 미션 ${n}개는 삭제돼요.` : ""}`, ok:"포기하기", check:habitChk(pid)}, arch => { if (arch) archiveLinked(pid).catch(() => {}); cancelProject(pid); }); return; }
     case "pdue": { const p = S.projects[pid]; if (!p) return; openSheet({type:"pdue", pid, end:addD(today(), 7)}); return; }
