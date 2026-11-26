@@ -7,7 +7,7 @@
 - 출시할 앱은 루트 `/` ("퀘스트", `src/`). `/app/` ("퀘스트라인")은 기능을 옮긴 뒤 없앤다(아래 3번).
 - 테스트 307개 통과(+ 예정된 실패 1개: "오픈채팅 주소 없음" TODO). `npm run build` → `npm test`.
 - 원격 `main`에 모두 올라가 있다. 테스트판 아티팩트 "퀘스트 테스트판" = https://claude.ai/artifact/VecMpSALhBcdGdRZqWgfVq (게시 파일 `dist/quest-artifact.html`).
-- 서버 SQL은 `supabase/`. 실행 순서: setup → community → community-2 → profile-limits → future-time → ranking → events → fix-2026-11. **fix-2026-11.sql까지 운영 Supabase에 실행 완료**(사용자 확인, 2026-11-26).
+- 서버 SQL은 `supabase/`. 먼저 실행할 파일은 각 파일 맨 위 주석에 적혀 있다(setup이 가장 먼저, fix-2026-11은 setup·community·ranking·events 뒤). **fix-2026-11.sql은 운영 Supabase에 실행 완료**(사용자 확인, 2026-11-26). 다른 파일이 모두 실행됐는지는 이 문서를 쓸 때 확인하지 못했다.
 
 ## 최근에 한 일 (요약)
 - 캐릭터 꾸미기: 부품 겹치기 SVG(`src/avatar.js`). 저장은 번호만. 임시 그림이다 → 아래 2번.
