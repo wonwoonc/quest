@@ -2444,11 +2444,11 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* 커뮤니티 퀘스트 카드(진행 막대 있는 것)는 아래 선을 캐릭터 칸(125px)에 맞춘다: 이름 줄 아래 36px부터 89px */
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm{height:89px;box-sizing:border-box;padding-top:4px;padding-bottom:4px;align-content:center}
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm > .msim,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm > .msim{margin:3px 0 1px}
-/* 랭킹 칩은 캐릭터 칸 폭에 비례: 글자 = 칸 폭의 7%(커뮤니티 7px · 프로필 9.8px · PC 대시보드 12.6px), 위치·안쪽 여백도 같은 비율 */
-#app[data-v="feed"] > .feedcard > .tp > .rail,#app[data-v="post"] > .feedcard > .tp > .rail,.pcard .char .stage,.wdp-cv{container-type:inline-size}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov,.pcard .char .stage > .pfrk.rkov,.wdp-cv > .pfrk.rkov{top:5.09cqw;left:5.09cqw}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,.pcard .char .stage > .pfrk.rkov .rkc,.wdp-cv > .pfrk.rkov .rkc{font-size:7cqw;padding:1.28cqw 4.46cqw 1.28cqw 3.82cqw;gap:1.91cqw}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,.pcard .char .stage > .pfrk.rkov .rkc svg,.wdp-cv > .pfrk.rkov .rkc svg{width:7cqw;height:7cqw}
+/* 랭킹 칩: 어디서나 같은 크기(글자 9px, 2026-11-26 — 휴대폰 프로필 9.8px보다 조금 작게). 위치·여백도 같은 값 */
+.pfrk.rkov,#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov,.pcard .char .stage > .pfrk.rkov,.wdp-cv > .pfrk.rkov{top:6.5px;left:6.5px}
+.pfrk.rkov .rkc,#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,.pcard .char .stage > .pfrk.rkov .rkc,.wdp-cv > .pfrk.rkov .rkc,.feedcard .rail .pfrk.rkov .rkc,.ph .pfrk .rkc{font-size:9px;padding:1.6px 5.7px 1.6px 4.9px;gap:2.5px}
+.pfrk.rkov .rkc svg,#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,.pcard .char .stage > .pfrk.rkov .rkc svg,.wdp-cv > .pfrk.rkov .rkc svg,.feedcard .rail .pfrk.rkov .rkc svg,.ph .pfrk .rkc svg{width:9px;height:9px}
+.pfrk.rkov .rkc.tn,.ph .pfrk .rkc.tn{padding-left:5.7px}
 /* 레벨 업 창: 뒤 화면을 살짝 흐리게 해 창에 집중 */
 .scrim.lvscrim{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 @media (prefers-reduced-transparency:reduce){.scrim.lvscrim{-webkit-backdrop-filter:none;backdrop-filter:none}}
