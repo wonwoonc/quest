@@ -39,12 +39,13 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
     expires_at:Number(data.expires_at) || Math.floor(now() / 1000) + (Number(data.expires_in) || 3600), user:{id:user.id, email:user.email || ''}});
   const redirect = site ? '?redirect_to=' + encodeURIComponent(site) : '';
 
-  async function call(path, {method = 'GET', body, auth = false, prefer, raw = false, type = 'application/json', upsert = false, keepalive = false} = {}) {
+  async function call(path, {method = 'GET', body, auth = false, prefer, raw = false, type = 'application/json', upsert = false, keepalive = false, retried = false} = {}) {
     const headers = {apikey:key};
     if (body !== undefined) headers['Content-Type'] = raw ? type : 'application/json';
     if (upsert) headers['x-upsert'] = 'true';
     if (prefer) headers.Prefer = prefer;
     if (auth){ await fresh(); if (!session) throw fail('session_not_found'); headers.Authorization = 'Bearer ' + session.access_token; }
+    const sent = auth ? session.access_token : null;
     let res;
     try { res = await fetch(url + path, {method, headers, body:body === undefined ? undefined : raw ? body : JSON.stringify(body), ...(keepalive ? {keepalive:true} : {})}); }
     catch { throw fail('network'); }
@@ -52,19 +53,33 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
     if (!res.ok){
       const code = (data && (data.error_code || data.code || data.error)) || String(res.status);
-      if (res.status === 401 && auth) keep(null);
+      /* 401: 다른 창이 토큰을 바꿨거나 만료됐다. 한 번 새로 받아 다시 보내고, 그래도 안 되면 그때 로그아웃 */
+      if (res.status === 401 && auth && !retried){ adopt(); if (session && session.access_token === sent) await fresh(true).catch(() => {}); if (session && session.access_token !== sent) return call(path, {method, body, auth, prefer, raw, type, upsert, keepalive, retried:true}); }
+      if (res.status === 401 && auth) drop(sent);
       throw fail(code, data && (data.msg || data.message || data.error_description) ? '요청을 처리하지 못했어요. (' + String(data.msg || data.message || data.error_description).slice(0, 80) + ')' : undefined);
     }
     return data;
   }
-  // 만료 1분 전이면 미리 갱신. 갱신 토큰이 무효면 로그아웃 상태로.
-  async function fresh(){
-    if (!session || session.expires_at * 1000 - now() > 60000) return;
-    try { keep(fromToken(await call('/auth/v1/token?grant_type=refresh_token', {method:'POST', body:{refresh_token:session.refresh_token}}))); }
-    catch (e) { if (e.code !== 'network') keep(null); throw e; }
+  /* 같은 브라우저의 다른 창이 먼저 토큰을 새로 받았으면 그걸 쓴다(갱신 토큰은 한 번 쓰면 바뀌어서, 옛 토큰으로 갱신하면 실패한다) */
+  const valid = s => s && typeof s.access_token === 'string' && s.user && typeof s.user.id === 'string';
+  function adopt(){ const s = read(SESSION_KEY); if (valid(s) && (!session || s.user.id === session.user.id) && s.access_token !== (session && session.access_token)) session = s; }
+  /* 로그아웃은 내가 가진 세션이 아직 저장돼 있을 때만 지운다(다른 창이 새로 받은 세션까지 지우지 않게) */
+  function drop(token){ const s = read(SESSION_KEY); if (!s || !valid(s) || s.access_token === token || (session && s.access_token === session.access_token)) keep(null); else session = s; }
+  // 만료 1분 전이면 미리 갱신(한 번에 하나만). 갱신 토큰이 무효면, 다른 창이 받은 새 세션이 없을 때만 로그아웃.
+  let refreshing = null;
+  async function fresh(force = false){
+    adopt();
+    if (!session || (!force && session.expires_at * 1000 - now() > 60000)) return;
+    if (refreshing) return refreshing;
+    const used = session.refresh_token, had = session.access_token;
+    refreshing = (async () => {
+      try { keep(fromToken(await call('/auth/v1/token?grant_type=refresh_token', {method:'POST', body:{refresh_token:used}}))); }
+      catch (e) { if (e.code === 'network') throw e; adopt(); if (session && session.refresh_token !== used) return; drop(had); throw e; }
+    })().finally(() => { refreshing = null; });
+    return refreshing;
   }
   return {
-    user:() => session ? session.user : null,
+    user:() => { if (!session){ const s = read(SESSION_KEY); if (valid(s)) session = s; } return session ? session.user : null; }, /* 다른 창에서 다시 로그인했으면 이어서 쓴다 */
     async signUp(email, password){
       const data = await call('/auth/v1/signup' + redirect, {method:'POST', body:{email, password}});
       if (data && data.access_token){ keep(fromToken(data)); return {confirm:false}; }
@@ -138,7 +153,10 @@ export async function loadState({cloud, ls, key, backup = () => {}}) {
   if (local){
     const mine = meta && meta.uid === uid;
     if ((mine && meta.dirty) || (!meta && !row && hasContent(local))){
-      const data = {...validateSnapshot(local), prefs:row && row.data ? row.data.prefs : pickPrefs(ls.getItem(key + ':preferences'))};
+      /* 저장 못 한 이 기기 사본: 그사이 서버가 바뀌었으면(다른 기기) 덮지 않고 합친다 */
+      const own = validateSnapshot(local), changed = row && row.data && row.data.v && !(meta && meta.at && meta.at === row.updated_at);
+      const {prefs:_p, ...remote} = changed ? row.data : {};
+      const data = {...(changed ? validateSnapshot(mergeSnapshot(null, own, remote)) : own), prefs:row && row.data ? row.data.prefs : pickPrefs(ls.getItem(key + ':preferences'))};
       row = {data, updated_at:await cloud.push(data)};
     } else if (!meta && row && hasContent(local)){ backup('이 기기', local); notice = '이 기기에 남아 있던 기록은 백업 파일로 내려받았어요'; }
   }
@@ -155,7 +173,12 @@ export async function loadState({cloud, ls, key, backup = () => {}}) {
 export function createSync({cloud, ls, key, initial = null, at = null, delay = 1500, shape = d => d, onChange = () => {}, onMerged = () => null, setTimer = setTimeout, clearTimer = clearTimeout, onState = () => {}}) {
   const prefKey = key + ':preferences';
   const noPrefs = d => { if (!d || typeof d !== 'object') return d; const {prefs, ...rest} = d; return rest; };
-  let mem = initial, last = at, base = noPrefs(shape(parse(initial))) || null, timer = null, running = null, writes = 0, saved = 0;
+  let mem = initial, last = at, base = noPrefs(shape(parse(initial))) || null, timer = null, running = null, writes = 0, saved = 0, uid = cloud.user() && cloud.user().id, stashed = false;
+  /* 저장하지 못한 기록은 이 기기에 보관한다(로그인이 풀렸거나 연결이 끊겼을 때, 창을 닫을 때). 다시 로그인하면 loadState가 서버 기록과 합쳐 올린다 */
+  const stash = () => { if (writes === saved || !uid || mem == null) return false;
+    try { ls.setItem(key, mem); } catch { try { const d = parse(mem); if (d) { d.media = {}; ls.setItem(key, JSON.stringify(d)); } } catch { return false; } }
+    cloud.setMeta({uid, dirty:true, at:last}); stashed = true; return true; };
+  const unstash = () => { if (!stashed) return; try { ls.removeItem(key); } catch {} cloud.setMeta(null); stashed = false; };
   let prefsSeen = JSON.stringify(pickPrefs(ls.getItem(prefKey)));
   const schedule = (ms = delay) => { if (timer) clearTimer(timer); timer = setTimer(() => { timer = null; flush(); }, ms); };
   const mark = () => { writes++; onState('dirty'); schedule(); };
@@ -163,7 +186,9 @@ export function createSync({cloud, ls, key, initial = null, at = null, delay = 1
   async function flush(opt = {}){
     if (timer){ clearTimer(timer); timer = null; }
     while (running) await running;
-    if (writes === saved || !cloud.user()) return;
+    if (writes === saved) return;
+    if (!cloud.user()){ stash(); onState('auth'); return; }
+    uid = cloud.user().id;
     const seen = writes, prefs = pickPrefs(ls.getItem(prefKey)), local = noPrefs(shape(parse(mem))) || {};
     running = (async () => {
       try {
@@ -183,9 +208,9 @@ export function createSync({cloud, ls, key, initial = null, at = null, delay = 1
             saved = seen; writes++; onState('dirty'); if (!opt.keepalive) schedule(2000); return; }
           mem = text;
         }
-        last = now; base = target; saved = seen; onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule();
+        last = now; base = target; saved = seen; if (writes === saved) unstash(); onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule();
       }
-      catch (e) { onState(e && e.code === 'network' ? 'offline' : 'error', e); }
+      catch (e) { stash(); onState(!cloud.user() ? 'auth' : e && e.code === 'network' ? 'offline' : 'error', e); }
       finally { running = null; }
     })();
     return running;
@@ -196,6 +221,6 @@ export function createSync({cloud, ls, key, initial = null, at = null, delay = 1
       setItem(k, v){ if (k === key){ mem = String(v); mark(); onChange(mem); return; } ls.setItem(k, v); if (k === prefKey && prefsChanged()) mark(); },
       removeItem(k){ if (k === key){ mem = null; mark(); return; } ls.removeItem(k); if (k === prefKey && prefsChanged()) mark(); }
     },
-    flush, pending:() => writes !== saved, at:() => last
+    flush, stash, pending:() => writes !== saved, at:() => last
   };
 }

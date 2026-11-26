@@ -27,8 +27,10 @@ export function mergeEconomy(b, l, r){
   if (same(l, b)) return r;
   if (same(r, b) || same(l, r)) return l;
   if (!plain(l) || !plain(r)) return l || r;
-  const B = plain(b) ? b : {events:[], claims:{}}, be = B.events || [], le = l.events || [], re = r.events || [];
-  if (!startsWith(le, be) || !startsWith(re, be)) return l; /* 갈라진 기점을 모르면 이 기기 쪽을 그대로 */
+  const le = l.events || [], re = r.events || [];
+  if (!plain(b)) return mergeEconomyNoBase(l, r, le, re);
+  const B = b, be = B.events || [];
+  if (!startsWith(le, be) || !startsWith(re, be)) return mergeEconomyNoBase(l, r, le, re); /* 기준이 안 맞으면 공통 앞부분으로 */
   /* 같은 보상·구매를 양쪽에서 다르게 바꿨으면 서버 쪽만 남긴다 */
   const clash = new Set();
   for (const name of ['claims', 'purchases']){ const bm = B[name] || {}, lm = l[name] || {}, rm = r[name] || {};
@@ -37,6 +39,20 @@ export function mergeEconomy(b, l, r){
   for (const name of ['claims', 'purchases']) if (out[name]) for (const k of clash) if (Object.hasOwn(r[name] || {}, k)) out[name][k] = r[name][k];
   const rn = re.slice(be.length), ln = le.slice(be.length).filter(x => !clash.has(x.source));
   out.events = [...be, ...rn, ...ln].map((x, i) => ({...x, seq:i + 1}));
+  return out;
+}
+
+/* 기준 기록이 없을 때(이 기기에 보관해 둔 사본을 다시 올릴 때): 사건 목록의 같은 앞부분을 기준으로 삼고,
+ * 보상·구매는 뒷부분에서 바꾼 쪽을 따른다. 양쪽 뒷부분에 같은 보상이 있으면 서버 쪽만 남긴다 */
+function mergeEconomyNoBase(l, r, le, re){
+  let n = 0; while (n < le.length && n < re.length && same(le[n], re[n])) n++;
+  const ln0 = le.slice(n), rn = re.slice(n), ls = new Set(ln0.map(x => x.source)), rs = new Set(rn.map(x => x.source));
+  const out = merge3(undefined, r, l); /* 그 밖의 칸은 겹치면 서버 쪽(아래에서 보상·구매만 다시 정한다) */
+  for (const name of ['claims', 'purchases']){ const lm = l[name] || {}, rm = r[name] || {}, m = {};
+    for (const k of new Set([...Object.keys(lm), ...Object.keys(rm)])) m[k] = rs.has(k) || !Object.hasOwn(lm, k) ? rm[k] : ls.has(k) ? lm[k] : (Object.hasOwn(rm, k) ? rm[k] : lm[k]);
+    for (const k of Object.keys(m)) if (m[k] === undefined) delete m[k];
+    if (l[name] || r[name]) out[name] = m; }
+  out.events = [...re.slice(0, n), ...rn, ...ln0.filter(x => !rs.has(x.source))].map((x, i) => ({...x, seq:i + 1}));
   return out;
 }
 

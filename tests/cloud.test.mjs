@@ -192,3 +192,42 @@ test('two devices: a save never wipes the other device\'s changes (conditional w
   const m = mergeSnapshot({economy:eb}, {economy:el}, {economy:er}).economy;
   assert.deepEqual(m.events.map(e => [e.seq, e.source]), [[1, 'a'], [2, 'same'], [3, 'y'], [4, 'x']]); assert.equal(m.claims.same.at, 2); assert.ok(m.claims.x && m.claims.y);
 });
+
+test('two tabs: a token refreshed in one tab is reused by the other (rotated refresh token never logs both out)', async () => {
+  const sb = fakeSupabase({confirm:false}), ls = memLS(); let t = 1e12; const now = () => t;
+  const used = new Set(); const fetch = async (url, o = {}) => { const u = new URL(url);
+    if (u.pathname === '/auth/v1/token' && u.searchParams.get('grant_type') === 'refresh_token'){ const rt = JSON.parse(o.body).refresh_token; if (used.has(rt)) return {ok:false, status:400, text:async () => JSON.stringify({error_code:'refresh_token_already_used'})}; used.add(rt); }
+    return sb.fetch(url, o); };
+  const A = createCloud({fetch, ls, url:'https://x.supabase.co', key:'pk', now});
+  await A.signUp('a@b.co', 'password1');
+  const B = createCloud({fetch, ls, url:'https://x.supabase.co', key:'pk', now});
+  assert.equal(B.user().id, A.user().id);
+  t += 7200e3; // 둘 다 만료
+  await A.pull(); // A가 먼저 갱신(갱신 토큰이 바뀜)
+  await B.pull(); // B는 옛 갱신 토큰을 들고 있다
+  assert.ok(B.user(), 'B는 A가 받은 새 세션을 쓴다'); assert.ok(A.user()); assert.ok(ls.getItem(SESSION_KEY), '저장된 로그인이 지워지지 않는다');
+  // 진짜로 무효가 되면 그때 로그아웃
+  used.add(JSON.parse(ls.getItem(SESSION_KEY)).refresh_token); t += 7200e3;
+  await assert.rejects(B.pull()); assert.equal(B.user(), null);
+});
+
+test('login lost mid-session: unsaved records are kept on this device and merged in after logging back in (other device changes kept)', async () => {
+  const sb = fakeSupabase({confirm:false}), {cloud, ls} = make(sb), states = [];
+  await cloud.signUp('a@b.co', 'password1'); const uid = cloud.user().id;
+  const base = snap('나', {mine:{m0:{id:'m0', kind:'mission', name:'처음'}}});
+  const s0 = createSync({cloud, ls, key:KEY, initial:null, at:null, setTimer:() => 1, clearTimer:() => {}});
+  s0.driver.setItem(KEY, JSON.stringify(base)); await s0.flush(); const t0 = sb.rows.get(uid).updated_at;
+  const sync = createSync({cloud, ls, key:KEY, initial:JSON.stringify(base), at:t0, setTimer:() => 1, clearTimer:() => {}, onState:s => states.push(s)});
+  ls.removeItem(SESSION_KEY); await cloud.signOut(); // 로그인이 풀렸다
+  sync.driver.setItem(KEY, JSON.stringify({...base, mine:{...base.mine, m1:{id:'m1', kind:'mission', name:'풀린 뒤 쓴 미션'}}}));
+  await sync.flush(); await sync.flush(); // '다시 시도'
+  assert.equal(states.at(-1), 'auth', '저장 안 됨이 아니라 로그인이 풀렸다고 알린다'); assert.equal(sync.pending(), true);
+  assert.ok(JSON.parse(ls.getItem(KEY)).mine.m1, '이 기기에 보관'); assert.deepEqual(JSON.parse(ls.getItem(META_KEY)), {uid, dirty:true, at:t0});
+  // 그사이 다른 기기가 저장
+  sb.rows.get(uid).data = {...base, mine:{...base.mine, m2:{id:'m2', kind:'mission', name:'다른 기기'}}, prefs:{}}; sb.rows.get(uid).updated_at = 't999';
+  // 새로고침 → 다시 로그인 → 불러오기
+  const again = createCloud({fetch:sb.fetch, ls, url:'https://x.supabase.co', key:'pk'}); await again.signIn('a@b.co', 'password1');
+  const st = await loadState({cloud:again, ls, key:KEY});
+  const mine = JSON.parse(st.text).mine; assert.ok(mine.m0 && mine.m1 && mine.m2, '보관한 기록과 다른 기기 기록이 모두 남는다');
+  assert.ok(sb.rows.get(uid).data.mine.m1, '서버에도 올라갔다'); assert.equal(ls.getItem(KEY), null, '보관본은 정리');
+});

@@ -54,13 +54,16 @@ function saveBar(){
   el.innerHTML = '<span class="savebar-t"></span><button type="button" class="btn sm">다시 시도</button>';
   host.document.body.appendChild(el);
   const t = el.querySelector('.savebar-t'), b = el.querySelector('button');
-  b.addEventListener('click', () => { if (sync) sync.flush(); if (comm) comm.flush(); });
+  let authLost = false;
+  b.addEventListener('click', () => { if (authLost){ if (sync) sync.stash(); leaving = true; host.location.reload(); return; } if (sync) sync.flush(); if (comm) comm.flush(); }); /* 로그인이 풀렸으면 기록을 이 기기에 보관하고 다시 로그인 화면으로 */
   const bad = {};
   return (src, state) => {
-    if (state === 'offline' || state === 'error') bad[src] = state; else if (state === 'saved') delete bad[src];
+    if (state === 'offline' || state === 'error' || state === 'auth') bad[src] = state; else if (state === 'saved') delete bad[src];
     if (state === 'saved'){ const left = Object.values(bad)[0]; if (!left){ el.hidden = true; return; } state = left; }
+    authLost = state === 'auth';
+    if (state === 'auth'){ t.textContent = '로그인이 풀렸어요 · 쓴 기록은 이 기기에 보관했어요'; b.disabled = false; b.textContent = '다시 로그인'; el.hidden = false; return; }
     if (state === 'offline' || state === 'error'){
-      t.textContent = state === 'offline' ? '연결이 끊겨 저장되지 않았어요' : '저장되지 않았어요';
+      t.textContent = state === 'offline' ? '연결이 끊겨 저장되지 않았어요 · 이 기기에 보관했어요' : '저장되지 않았어요 · 이 기기에 보관했어요';
       b.disabled = false; b.textContent = '다시 시도'; el.hidden = false; return;
     }
     if (state === 'saving' && !el.hidden){ b.disabled = true; b.textContent = '저장하는 중…'; }
@@ -98,7 +101,7 @@ function start(notice, st, view){
   if (notice) setTimeout(() => app.notify(notice), 300);
   host.addEventListener('beforeunload', e => { if (leaving || !(sync.pending() || comm.pending())) return; sync.flush({keepalive:true}); comm.flush(); e.preventDefault(); e.returnValue = ''; });
   // Q-M07: 화면을 벗어나거나(휴대폰에서 앱 전환) 닫히는 순간 기다리던 저장을 바로 보낸다. 1.5초 모으기를 기다리다 새로고침으로 잃지 않게.
-  host.addEventListener('pagehide', () => { if (!leaving && sync.pending()) sync.flush({keepalive:true}); });
+  host.addEventListener('pagehide', () => { if (!leaving && sync.pending()){ sync.stash(); sync.flush({keepalive:true}); } }); /* 닫히는 순간 못 올라가도 이 기기 사본으로 다음에 이어서 올린다 */
   host.document.addEventListener('visibilitychange', () => { if (host.document.visibilityState === 'hidden' && sync.pending()) sync.flush({keepalive:true}); });
   host.addEventListener('online', () => { sync.flush(); comm.flush(); });
   host.setInterval(() => { if (sync.pending()) sync.flush(); if (comm.pending()) comm.flush(); }, 30000);
