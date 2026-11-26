@@ -2,6 +2,7 @@
  * 의존성 없이 fetch로 Supabase Auth(GoTrue)와 REST(PostgREST)를 직접 부른다.
  * 기록은 계정당 한 줄(user_state.data = 앱 스냅샷 전체)로 저장하고, 기기의 localStorage는 그 사본(캐시)이다.
  * 공개용 키(publishable)만 들어간다. 비밀 키는 절대 여기에 넣지 않는다. 데이터 보호는 서버의 행 단위 보안(RLS)이 맡는다. */
+import {mergeSnapshot} from './merge.js';
 import {validateSnapshot} from './storage.js';
 
 export const CLOUD_URL = 'https://rqoghflmyxpoqrhydgce.supabase.co';
@@ -98,6 +99,11 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
       const rows = await call('/rest/v1/user_state?on_conflict=user_id&select=updated_at', {method:'POST', auth:true, prefer:'resolution=merge-duplicates,return=representation', body:{user_id:session.user.id, data:snapshot}, keepalive});
       return Array.isArray(rows) && rows[0] ? rows[0].updated_at : null;
     },
+    /* 서버 기록이 내가 마지막으로 본 것(at)과 같을 때만 덮어쓴다. 그사이 다른 기기가 저장했으면 {conflict:true} */
+    async pushIf(snapshot, at, {keepalive = false} = {}){
+      const rows = await call('/rest/v1/user_state?user_id=eq.' + encodeURIComponent(session.user.id) + '&updated_at=eq.' + encodeURIComponent(at) + '&select=updated_at', {method:'PATCH', auth:true, prefer:'return=representation', body:{data:snapshot}, keepalive});
+      return Array.isArray(rows) && rows[0] ? {at:rows[0].updated_at} : {conflict:true};
+    },
     // 커뮤니티 표(supabase/community.sql) 읽기·쓰기. 응답이 없으면 null.
     rest:(path, o = {}) => call(path, {...o, auth:true}),
     // 사진 저장소(비공개 media 버킷): 올리기, 볼 수 있는 사진의 1시간짜리 주소 받기
@@ -142,21 +148,43 @@ export async function loadState({cloud, ls, key, backup = () => {}}) {
 }
 
 /* 기록은 메모리에만 두고, 바뀔 때마다 서버로 올린다(1.5초 모아서). 실패하면 다시 시도할 때까지 '저장 안 됨'으로 남는다.
- * 계정 설정(화면 모드·메뉴 순서)이 바뀌어도 함께 올린다. 다른 설정 키는 이 기기에만 저장한다. */
-export function createSync({cloud, ls, key, initial = null, at = null, delay = 1500, shape = d => d, onChange = () => {}, setTimer = setTimeout, clearTimer = clearTimeout, onState = () => {}}) {
+ * 계정 설정(화면 모드·메뉴 순서)이 바뀌어도 함께 올린다. 다른 설정 키는 이 기기에만 저장한다.
+ * 여러 기기·창: 서버 기록이 내가 마지막으로 본 것과 같을 때만 덮어쓴다. 그사이 다른 쪽이 저장했으면 서버 기록을 받아
+ * 양쪽 변경을 합친 뒤(merge.js) 올리고, 합친 기록을 화면에 반영한다(onMerged). 화면에 반영하지 못하면(입력 중 등)
+ * 기준을 옮기지 않고 잠시 뒤 다시 합친다 — 그래야 다음 저장이 다른 쪽 변경을 지우지 않는다. */
+export function createSync({cloud, ls, key, initial = null, at = null, delay = 1500, shape = d => d, onChange = () => {}, onMerged = () => null, setTimer = setTimeout, clearTimer = clearTimeout, onState = () => {}}) {
   const prefKey = key + ':preferences';
-  let mem = initial, last = at, timer = null, running = null, writes = 0, saved = 0;
+  const noPrefs = d => { if (!d || typeof d !== 'object') return d; const {prefs, ...rest} = d; return rest; };
+  let mem = initial, last = at, base = noPrefs(shape(parse(initial))) || null, timer = null, running = null, writes = 0, saved = 0;
   let prefsSeen = JSON.stringify(pickPrefs(ls.getItem(prefKey)));
-  const schedule = () => { if (timer) clearTimer(timer); timer = setTimer(() => { timer = null; flush(); }, delay); };
+  const schedule = (ms = delay) => { if (timer) clearTimer(timer); timer = setTimer(() => { timer = null; flush(); }, ms); };
   const mark = () => { writes++; onState('dirty'); schedule(); };
   const prefsChanged = () => { const p = JSON.stringify(pickPrefs(ls.getItem(prefKey))); if (p === prefsSeen) return false; prefsSeen = p; return true; };
   async function flush(opt = {}){
     if (timer){ clearTimer(timer); timer = null; }
     while (running) await running;
     if (writes === saved || !cloud.user()) return;
-    const seen = writes, data = {...(shape(parse(mem)) || {}), prefs:pickPrefs(ls.getItem(prefKey))};
+    const seen = writes, prefs = pickPrefs(ls.getItem(prefKey)), local = noPrefs(shape(parse(mem))) || {};
     running = (async () => {
-      try { onState('saving'); last = await cloud.push(data, opt); saved = seen; onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule(); }
+      try {
+        onState('saving'); let target = local, now = last, merged = false;
+        for (let i = 0; ; i++){
+          if (i > 4) throw Object.assign(new Error('다른 기기와 동시에 저장하고 있어요. 잠시 뒤 다시 시도해요'), {code:'conflict'});
+          if (!now){ now = await cloud.push({...target, prefs}, opt); break; }
+          const r = await cloud.pushIf({...target, prefs}, now, opt);
+          if (!r.conflict){ now = r.at; break; }
+          const row = await cloud.pull();
+          if (!row){ now = null; continue; }
+          target = mergeSnapshot(base, target, noPrefs(row.data) || {}); now = row.updated_at; merged = true;
+        }
+        if (merged && JSON.stringify(target) !== JSON.stringify(local)){
+          const text = opt.keepalive ? null : onMerged(target);
+          if (typeof text !== 'string'){ /* 화면에 못 넣었다: 서버엔 합친 기록이 있다. 기준은 그대로 두고 잠시 뒤 다시 합친다 */
+            saved = seen; writes++; onState('dirty'); if (!opt.keepalive) schedule(2000); return; }
+          mem = text;
+        }
+        last = now; base = target; saved = seen; onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule();
+      }
       catch (e) { onState(e && e.code === 'network' ? 'offline' : 'error', e); }
       finally { running = null; }
     })();

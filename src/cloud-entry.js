@@ -70,7 +70,7 @@ function saveBar(){
 function start(notice, st, view){
   if (auth){ auth.unmount(); auth = null; }
   bar = saveBar();
-  sync = createSync({cloud, ls, key:KEY, initial:st.text, at:st.at, onState:s => { if ((s === 'error' || s === 'offline') && telemetry) telemetry.track('save_failed', {src:'record', state:s}); bar('rec', s); }, shape:ownOnly, onChange:text => { try { comm.change(JSON.parse(text)); } catch { /* 다음 저장 때 */ } }});
+  sync = createSync({cloud, ls, key:KEY, initial:st.text, at:st.at, onMerged:adoptMerged, onState:s => { if ((s === 'error' || s === 'offline') && telemetry) telemetry.track('save_failed', {src:'record', state:s}); bar('rec', s); }, shape:ownOnly, onChange:text => { try { comm.change(JSON.parse(text)); } catch { /* 다음 저장 때 */ } }});
   const leave = go => { leaving = true; go(); };
   const account = {
     email:cloud.user().email,
@@ -111,6 +111,22 @@ function start(notice, st, view){
     try { const row = await cloud.pull(); if (row && row.updated_at !== sync.at() && !sync.pending()){
       host.sessionStorage.setItem('quest:cloud:notice', '다른 기기에서 바뀐 기록을 불러왔어요'); leave(() => host.location.reload()); } } catch { /* 다음에 다시 확인 */ }
   });
+}
+
+/* 다른 기기·창의 변경과 합친 내 기록을 화면에 넣는다. 남의 스토리·답글·팔로우는 지금 화면 것을 그대로 두고,
+ * 내 글은 공감 수를 지금 화면 것으로 유지한다. 입력 중이라 못 넣으면 null(조금 뒤 다시 합친다). 넣었으면 화면 기록 전체를 돌려준다. */
+function adoptMerged(own){
+  if (!app) return null;
+  const cur = app.snapshot(), mine = (o, k) => o && o.author === 'me', keepOthers = (all, ownMap, fix) => {
+    const out = Object.fromEntries(Object.entries(all || {}).filter(([, x]) => !mine(x)));
+    for (const [id, x] of Object.entries(ownMap || {})) out[id] = fix ? fix(x, (all || {})[id]) : x; return out; };
+  const full = {...own,
+    feed:keepOthers(cur.feed, own.feed, (p, c) => ({...p, reactions:c ? c.reactions || {} : {}, joiners:c ? c.joiners || {} : {}})),
+    replies:keepOthers(cur.replies, own.replies, (r, c) => ({...r, likes:c ? c.likes || {} : {}})),
+    follows:cur.follows || {}, profiles:{...(cur.profiles || {}), ...(own.profiles || {})}};
+  if (!app.adopt(full)) return null;
+  setTimeout(() => refreshCommunity(true), 0);
+  return JSON.stringify(app.snapshot());
 }
 
 /* 커뮤니티: 서버 보기를 화면 상태에 넣고, 그 상태를 기준으로 내 몫을 올리기 시작한다. */

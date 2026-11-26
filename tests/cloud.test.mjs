@@ -29,6 +29,8 @@ function fakeSupabase({confirm = true} = {}){
     if (p === '/auth/v1/recover' || p === '/auth/v1/resend') return res(200, {});
     if (p === '/rest/v1/user_state' && method === 'GET'){ const id = who(headers); assert.equal(u.searchParams.get('user_id'), 'eq.' + id, 'RLS-style own row'); const r = rows.get(id); return res(200, r ? [r] : []); }
     if (p === '/rest/v1/user_state' && method === 'POST'){ const id = who(headers); assert.equal(data.user_id, id); assert.match(headers.Prefer, /resolution=merge-duplicates/); const r = {data:data.data, updated_at:'t' + (++tick)}; rows.set(id, r); return res(201, [{updated_at:r.updated_at}]); }
+    if (p === '/rest/v1/user_state' && method === 'PATCH'){ const id = who(headers); assert.equal(u.searchParams.get('user_id'), 'eq.' + id); const r = rows.get(id);
+      if (!r || u.searchParams.get('updated_at') !== 'eq.' + r.updated_at) return res(200, []); r.data = data.data; r.updated_at = 't' + (++tick); return res(200, [{updated_at:r.updated_at}]); }
     if (p === '/rest/v1/rpc/delete_my_account'){ const id = who(headers); users.delete(id); rows.delete(id); return res(204); }
     return res(404, {});
   }
@@ -152,4 +154,41 @@ test('auth screen: login / sign-up (required consents + terms) / sent views esca
   assert.ok(!authView({view:'login'}).includes('authchoice'));
   assert.match(authView({view:'reset'}), /data-auth-form="reset"[\s\S]*새 비밀번호/);
   assert.match(authView({view:'error', error:'x'}), /data-auth="retry"[\s\S]*data-auth="logout"/);
+});
+
+test('two devices: a save never wipes the other device\'s changes (conditional write + merge, no double rewards)', async () => {
+  const {mergeSnapshot} = await import('../src/merge.js');
+  const sb = fakeSupabase({confirm:false}), A = make(sb), B = make(sb, memLS());
+  await A.cloud.signUp('a@b.co', 'password1'); await B.cloud.signIn('a@b.co', 'password1'); const uid = A.cloud.user().id;
+  const base = snap('나', {mine:{q1:{id:'q1', kind:'quest', name:'물', done:{'2026-11-25':1}}}, projects:{}});
+  let fireA = null, fireB = null;
+  const sA = createSync({cloud:A.cloud, ls:A.ls, key:KEY, initial:JSON.stringify(base), at:null, setTimer:fn => { fireA = fn; return 1; }, clearTimer:() => {}});
+  sA.driver.setItem(KEY, JSON.stringify(base)); await sA.flush(); const t0 = sb.rows.get(uid).updated_at;
+  const adopted = [];
+  const sB = createSync({cloud:B.cloud, ls:B.ls, key:KEY, initial:JSON.stringify(base), at:t0, setTimer:fn => { fireB = fn; return 1; }, clearTimer:() => {}, onMerged:m => { adopted.push(m); return JSON.stringify(m); }});
+  // A(휴대폰): 미션 추가 + 일퀘 오늘 체크
+  sA.driver.setItem(KEY, JSON.stringify({...base, mine:{...base.mine, m1:{id:'m1', kind:'mission', name:'휴대폰 미션'}, q1:{...base.mine.q1, done:{...base.mine.q1.done, '2026-11-26':2}}}}));
+  await sA.flush();
+  // B(PC, 오래된 화면): 다른 미션 추가 + 닉네임 변경
+  sB.driver.setItem(KEY, JSON.stringify({...base, profiles:{me:{uid:'me', nick:'피시'}}, mine:{...base.mine, m2:{id:'m2', kind:'mission', name:'PC 미션'}}}));
+  await sB.flush();
+  const d = sb.rows.get(uid).data;
+  assert.ok(d.mine.m1 && d.mine.m2, '두 기기의 미션이 모두 남는다'); assert.deepEqual(Object.keys(d.mine.q1.done).sort(), ['2026-11-25', '2026-11-26'], 'A의 체크가 지워지지 않는다');
+  assert.equal(d.profiles.me.nick, '피시'); assert.equal(adopted.length, 1, '합친 기록을 화면에 넣었다'); assert.equal(sB.pending(), false);
+  // A가 다시 저장해도 B의 변경을 지우지 않는다
+  sA.driver.setItem(KEY, JSON.stringify({...JSON.parse(sA.driver.getItem(KEY)), mine:{...JSON.parse(sA.driver.getItem(KEY)).mine, m3:{id:'m3', kind:'mission', name:'또'}}}));
+  await sA.flush(); const d2 = sb.rows.get(uid).data; assert.ok(d2.mine.m2 && d2.mine.m3 && d2.profiles.me.nick === '피시', 'A의 다음 저장도 합쳐진다');
+  // 화면에 못 넣으면(입력 중) 기준을 옮기지 않고 다시 시도 → 다음 저장도 지우지 않는다
+  let block = true; const sC = createSync({cloud:B.cloud, ls:B.ls, key:KEY, initial:JSON.stringify(base), at:t0, setTimer:() => 1, clearTimer:() => {}, onMerged:m => block ? null : JSON.stringify(m)});
+  sC.driver.setItem(KEY, JSON.stringify({...base, mine:{...base.mine, m4:{id:'m4', kind:'mission', name:'입력 중'}}})); await sC.flush();
+  assert.equal(sC.pending(), true, '다시 합칠 일이 남는다'); assert.ok(sb.rows.get(uid).data.mine.m3 && sb.rows.get(uid).data.mine.m4);
+  sC.driver.setItem(KEY, JSON.stringify({...base, mine:{...base.mine, m4:{id:'m4', kind:'mission', name:'입력 중'}, m5:{id:'m5', kind:'mission', name:'더'}}})); block = false; await sC.flush();
+  const d3 = sb.rows.get(uid).data; assert.ok(d3.mine.m1 && d3.mine.m2 && d3.mine.m3 && d3.mine.m4 && d3.mine.m5, '아무것도 사라지지 않는다'); assert.equal(sC.pending(), false);
+  // 보상 원장: 같은 보상을 양쪽에서 받으면 한 번만, 다른 보상은 둘 다, 번호는 다시 매긴다
+  const ev = (seq, source, xp) => ({seq, at:seq, date:'2026-11-26', type:'issue', source, xp, coins:0});
+  const eb = {version:1, events:[ev(1, 'a', 2)], claims:{a:{xp:2, coins:0, active:true}}};
+  const el = {version:1, events:[ev(1, 'a', 2), ev(2, 'x', 4), ev(3, 'same', 6)], claims:{a:eb.claims.a, x:{xp:4, coins:0, active:true}, same:{xp:6, coins:0, active:true, at:1}}};
+  const er = {version:1, events:[ev(1, 'a', 2), ev(2, 'same', 6), ev(3, 'y', 8)], claims:{a:eb.claims.a, same:{xp:6, coins:0, active:true, at:2}, y:{xp:8, coins:0, active:true}}};
+  const m = mergeSnapshot({economy:eb}, {economy:el}, {economy:er}).economy;
+  assert.deepEqual(m.events.map(e => [e.seq, e.source]), [[1, 'a'], [2, 'same'], [3, 'y'], [4, 'x']]); assert.equal(m.claims.same.at, 2); assert.ok(m.claims.x && m.claims.y);
 });
