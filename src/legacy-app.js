@@ -413,7 +413,7 @@ function photoAv(image, size){ const src = image && (image.startsWith('data:') ?
 /* 꾸민 캐릭터: 어디서나 전신. 캐릭터 칸(.av·프로필·대시보드)에서는 칸에 맞춰 크게, 둘레에 여백을 조금 남긴다(shell.html) */
 function dollFig(cfg, size){ return `<span class="avatar-doll" style="width:${size}px;height:${size}px"><img src="${dollSrc(cfg)}" alt="" draggable="false"></span>`; }
 const fig = (uid, size, inner) => prof(uid).avatarStyle === 'doll' && prof(uid).doll ? dollFig(prof(uid).doll, size) : faceOf(uid) ? (prof(uid).avatarStyle === 'photo' ? photoAv(faceOf(uid), size) : prof(uid).avatarStyle === 'fullbody' ? fullbody(faceOf(uid), size) : chibi(colorOf(uid), statsOf(uid).L, faceOf(uid), size)) : spriteImg(colorOf(uid), statsOf(uid).L, inner || Math.round(size*.64));
-const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px;--pc:${colorOf(uid)}">${fig(uid, size)}</${act?"button":"span"}>`;
+const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px">${fig(uid, size)}</${act?"button":"span"}>`;
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
 const SETDEF = {notif:{like:true, reply:true, follow:true, join:true}, blocked:[], hidden:[], hidePosts:[]};
@@ -625,7 +625,7 @@ function growFit(t){ t.style.height = "auto"; t.style.height = Math.min(t.scroll
 /* ================= 오늘 ================= */
 function charCard(uid, extra = "", nameExtra = "", under = ""){
   const s = statsOf(uid);
-  return `<section class="card pcard" style="--pc:${colorOf(uid)}">
+  return `<section class="card pcard">
     <div class="char"><div class="stage">${fig(uid, 80, 60)}</div>
       <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>
         <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
@@ -2322,15 +2322,15 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
 ${dots}`, side).replace('<div class="stage">', `<div class="stage">${rkBest(uid, "div", true)}`);
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
-function mobProfCard(uid){ const s = statsOf(uid), c = colorOf(uid);
-  return `<section class="card wdp wdp-m" style="--pc:${c};background:color-mix(in srgb,${c} 11%,var(--card))"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""} style="background:linear-gradient(160deg,color-mix(in srgb,${c} 22%,var(--card)),color-mix(in srgb,${c} 55%,var(--card)))"><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
+function mobProfCard(uid){ const s = statsOf(uid);
+  return `<section class="card wdp wdp-m"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span></div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
     <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `${fmt(s.cur)}/${fmt(s.need)}`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div></section>`.replace(/(<div class="wdp-cv"[^>]*>)/, `$1${rkBest(uid, "div", true)}`); }
 function webProfCard(uid){
-  const s = statsOf(uid), p = prof(uid), c = colorOf(uid), posts = feedSorted().filter(x => x.author === uid).length;
+  const s = statsOf(uid), p = prof(uid), posts = feedSorted().filter(x => x.author === uid).length;
   const followers = Object.values(S.follows).filter(f => f.to === uid).length, following = Object.values(S.follows).filter(f => f.from === uid).length;
-  return `<section class="card wdp" style="--pc:${c};background:color-mix(in srgb,${c} 11%,var(--card))"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""} style="background:linear-gradient(160deg,color-mix(in srgb,${c} 22%,var(--card)),color-mix(in srgb,${c} 55%,var(--card)))"><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
+  return `<section class="card wdp"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span>${uid === S.me && S.canWrite ? `<button class="editp" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
     <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>

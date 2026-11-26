@@ -79,7 +79,7 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 .chibi .cface img{width:100%;height:100%;object-fit:cover;display:block}
 .av .chibi{margin-top:6%}
 /* 커뮤니티(목록·스레드·답글·스토리 쓰기)의 캐릭터: 프로필 카드처럼 내 색 그라데이션 둥근 네모. 크기는 그대로 */
-#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av{border-radius:32%;background:linear-gradient(160deg,color-mix(in srgb,var(--pc,#3DBE8B) 22%,var(--card)),color-mix(in srgb,var(--pc,#3DBE8B) 50%,var(--card)))}
+#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av{border-radius:32%;background:var(--stage)}
 .obstage{display:grid;place-items:center;margin:0 auto 14px;width:168px;height:168px;border-radius:32px;background:var(--fill);position:relative;overflow:hidden}
 .obstage .chibi{animation:bob 2.4s ease-in-out infinite}
 .avatar-photo{display:inline-block;flex:none;max-width:100%;border-radius:50%;overflow:hidden;background:var(--fill)}
@@ -118,7 +118,7 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 
 .av{display:grid;place-items:center;border-radius:50%;background:var(--fill);overflow:hidden;flex:none;border:0;padding:0;position:relative}
 /* 커뮤니티 캐릭터: 프로필처럼 내 색 그라데이션 배경의 둥근 사각형(크기는 그대로) */
-#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av,#overlay .ctx .av{border-radius:30%;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 22%,var(--card)),color-mix(in srgb,var(--pc) 50%,var(--card)))}
+#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av,#overlay .ctx .av{border-radius:30%;background:var(--stage)}
 #app[data-v="feed"] .av .sprite,#app[data-v="post"] .av .sprite,#app[data-v="write"] .av .sprite,#replybar .av .sprite{width:74%;height:74%}
 .sprite{display:block}
 
@@ -1025,7 +1025,7 @@ body.reo-lock{touch-action:none;overscroll-behavior:none}
 .qrow{position:relative;cursor:pointer}
 .pcard{display:grid;grid-template-columns:clamp(92px,36vw,140px) minmax(0,1fr);padding:0;overflow:hidden;column-gap:0}
 .pcard .char{display:contents}
-.pcard .char .stage{grid-column:1;grid-row:1 / span 4;width:auto;height:auto;min-height:150px;border-radius:0 var(--r) var(--r) 0;align-self:stretch;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 22%,var(--card)),color-mix(in srgb,var(--pc) 50%,var(--card)));display:grid;place-items:center}
+.pcard .char .stage{grid-column:1;grid-row:1 / span 4;width:auto;height:auto;min-height:150px;border-radius:0 var(--r) var(--r) 0;align-self:stretch;background:var(--stage);display:grid;place-items:center}
 .pcard .char .stage .sprite{width:min(84px,22vw);height:min(84px,22vw)}
 @media (max-width:370px){.pcard > *:not(.char),.pcard .char > div:not(.stage){padding-left:12px;padding-right:12px}.pcard .counts{margin-left:12px;margin-right:12px}.pcard .counts span{font-size:12px}}
 .pcard .char .stage .chibi{width:108px!important;height:108px!important}
@@ -2426,6 +2426,15 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll{position:absolute;inset:0;width:100%!important;height:100%!important;padding:8%;box-sizing:border-box}
 .av .avatar-doll img{object-fit:contain}
 .wdp-cv .wdp-fig:has(.avatar-doll){position:absolute;inset:0}
+/* 캐릭터 칸 배경(2026-11-26): 사람마다 고른 색 대신 하나로. 사진관처럼 가운데가 밝은 회색이라 어떤 피부·머리색·옷도 또렷하다 */
+:root{--stg1:#F6F8FA;--stg2:#D6DEE6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--stg1:#323A42;--stg2:#1C2126}}
+:root[data-theme="dark"]{--stg1:#323A42;--stg2:#1C2126}
+.av,.char .stage,.obstage,.wdp-cv{--stage:radial-gradient(120% 95% at 50% 32%,var(--stg1) 0%,var(--stg2) 100%);background:var(--stage)}
+/* 여백 14%(캐릭터 키가 칸 높이의 약 70%). 랭킹 칩이 있는 칸은 칩이 없어도 위를 칩 높이만큼 똑같이 비운다(PC 대시보드는 칩이 작아 제외) */
+.av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll{padding:14%}
+#app[data-v="feed"] .feedcard .rail > .av .avatar-doll,#app[data-v="post"] .feedcard .rail > .av .avatar-doll{padding-top:24px}
+.pcard .char .stage .avatar-doll,.wdp-m .wdp-cv .avatar-doll{padding-top:34px}
 </style>
 <script>
 (function(){"use strict";
@@ -3494,7 +3503,7 @@ function photoAv(image, size){ const src = image && (image.startsWith('data:') ?
 /* 꾸민 캐릭터: 어디서나 전신. 캐릭터 칸(.av·프로필·대시보드)에서는 칸에 맞춰 크게, 둘레에 여백을 조금 남긴다(shell.html) */
 function dollFig(cfg, size){ return `<span class="avatar-doll" style="width:${size}px;height:${size}px"><img src="${dollSrc(cfg)}" alt="" draggable="false"></span>`; }
 const fig = (uid, size, inner) => prof(uid).avatarStyle === 'doll' && prof(uid).doll ? dollFig(prof(uid).doll, size) : faceOf(uid) ? (prof(uid).avatarStyle === 'photo' ? photoAv(faceOf(uid), size) : prof(uid).avatarStyle === 'fullbody' ? fullbody(faceOf(uid), size) : chibi(colorOf(uid), statsOf(uid).L, faceOf(uid), size)) : spriteImg(colorOf(uid), statsOf(uid).L, inner || Math.round(size*.64));
-const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px;--pc:${colorOf(uid)}">${fig(uid, size)}</${act?"button":"span"}>`;
+const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px">${fig(uid, size)}</${act?"button":"span"}>`;
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
 const SETDEF = {notif:{like:true, reply:true, follow:true, join:true}, blocked:[], hidden:[], hidePosts:[]};
@@ -3706,7 +3715,7 @@ function growFit(t){ t.style.height = "auto"; t.style.height = Math.min(t.scroll
 /* ================= 오늘 ================= */
 function charCard(uid, extra = "", nameExtra = "", under = ""){
   const s = statsOf(uid);
-  return `<section class="card pcard" style="--pc:${colorOf(uid)}">
+  return `<section class="card pcard">
     <div class="char"><div class="stage">${fig(uid, 80, 60)}</div>
       <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>
         <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
@@ -5403,15 +5412,15 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
 ${dots}`, side).replace('<div class="stage">', `<div class="stage">${rkBest(uid, "div", true)}`);
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
-function mobProfCard(uid){ const s = statsOf(uid), c = colorOf(uid);
-  return `<section class="card wdp wdp-m" style="--pc:${c};background:color-mix(in srgb,${c} 11%,var(--card))"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""} style="background:linear-gradient(160deg,color-mix(in srgb,${c} 22%,var(--card)),color-mix(in srgb,${c} 55%,var(--card)))"><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
+function mobProfCard(uid){ const s = statsOf(uid);
+  return `<section class="card wdp wdp-m"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span></div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
     <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `${fmt(s.cur)}/${fmt(s.need)}`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div></section>`.replace(/(<div class="wdp-cv"[^>]*>)/, `$1${rkBest(uid, "div", true)}`); }
 function webProfCard(uid){
-  const s = statsOf(uid), p = prof(uid), c = colorOf(uid), posts = feedSorted().filter(x => x.author === uid).length;
+  const s = statsOf(uid), p = prof(uid), posts = feedSorted().filter(x => x.author === uid).length;
   const followers = Object.values(S.follows).filter(f => f.to === uid).length, following = Object.values(S.follows).filter(f => f.from === uid).length;
-  return `<section class="card wdp" style="--pc:${c};background:color-mix(in srgb,${c} 11%,var(--card))"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""} style="background:linear-gradient(160deg,color-mix(in srgb,${c} 22%,var(--card)),color-mix(in srgb,${c} 55%,var(--card)))"><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
+  return `<section class="card wdp"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span>${uid === S.me && S.canWrite ? `<button class="editp" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
     <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>

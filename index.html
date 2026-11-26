@@ -79,7 +79,7 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 .chibi .cface img{width:100%;height:100%;object-fit:cover;display:block}
 .av .chibi{margin-top:6%}
 /* 커뮤니티(목록·스레드·답글·스토리 쓰기)의 캐릭터: 프로필 카드처럼 내 색 그라데이션 둥근 네모. 크기는 그대로 */
-#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av{border-radius:32%;background:linear-gradient(160deg,color-mix(in srgb,var(--pc,#3DBE8B) 22%,var(--card)),color-mix(in srgb,var(--pc,#3DBE8B) 50%,var(--card)))}
+#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av{border-radius:32%;background:var(--stage)}
 .obstage{display:grid;place-items:center;margin:0 auto 14px;width:168px;height:168px;border-radius:32px;background:var(--fill);position:relative;overflow:hidden}
 .obstage .chibi{animation:bob 2.4s ease-in-out infinite}
 .avatar-photo{display:inline-block;flex:none;max-width:100%;border-radius:50%;overflow:hidden;background:var(--fill)}
@@ -118,7 +118,7 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 
 .av{display:grid;place-items:center;border-radius:50%;background:var(--fill);overflow:hidden;flex:none;border:0;padding:0;position:relative}
 /* 커뮤니티 캐릭터: 프로필처럼 내 색 그라데이션 배경의 둥근 사각형(크기는 그대로) */
-#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av,#overlay .ctx .av{border-radius:30%;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 22%,var(--card)),color-mix(in srgb,var(--pc) 50%,var(--card)))}
+#app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av,#overlay .ctx .av{border-radius:30%;background:var(--stage)}
 #app[data-v="feed"] .av .sprite,#app[data-v="post"] .av .sprite,#app[data-v="write"] .av .sprite,#replybar .av .sprite{width:74%;height:74%}
 .sprite{display:block}
 
@@ -1025,7 +1025,7 @@ body.reo-lock{touch-action:none;overscroll-behavior:none}
 .qrow{position:relative;cursor:pointer}
 .pcard{display:grid;grid-template-columns:clamp(92px,36vw,140px) minmax(0,1fr);padding:0;overflow:hidden;column-gap:0}
 .pcard .char{display:contents}
-.pcard .char .stage{grid-column:1;grid-row:1 / span 4;width:auto;height:auto;min-height:150px;border-radius:0 var(--r) var(--r) 0;align-self:stretch;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 22%,var(--card)),color-mix(in srgb,var(--pc) 50%,var(--card)));display:grid;place-items:center}
+.pcard .char .stage{grid-column:1;grid-row:1 / span 4;width:auto;height:auto;min-height:150px;border-radius:0 var(--r) var(--r) 0;align-self:stretch;background:var(--stage);display:grid;place-items:center}
 .pcard .char .stage .sprite{width:min(84px,22vw);height:min(84px,22vw)}
 @media (max-width:370px){.pcard > *:not(.char),.pcard .char > div:not(.stage){padding-left:12px;padding-right:12px}.pcard .counts{margin-left:12px;margin-right:12px}.pcard .counts span{font-size:12px}}
 .pcard .char .stage .chibi{width:108px!important;height:108px!important}
@@ -2426,6 +2426,15 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll{position:absolute;inset:0;width:100%!important;height:100%!important;padding:8%;box-sizing:border-box}
 .av .avatar-doll img{object-fit:contain}
 .wdp-cv .wdp-fig:has(.avatar-doll){position:absolute;inset:0}
+/* 캐릭터 칸 배경(2026-11-26): 사람마다 고른 색 대신 하나로. 사진관처럼 가운데가 밝은 회색이라 어떤 피부·머리색·옷도 또렷하다 */
+:root{--stg1:#F6F8FA;--stg2:#D6DEE6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--stg1:#323A42;--stg2:#1C2126}}
+:root[data-theme="dark"]{--stg1:#323A42;--stg2:#1C2126}
+.av,.char .stage,.obstage,.wdp-cv{--stage:radial-gradient(120% 95% at 50% 32%,var(--stg1) 0%,var(--stg2) 100%);background:var(--stage)}
+/* 여백 14%(캐릭터 키가 칸 높이의 약 70%). 랭킹 칩이 있는 칸은 칩이 없어도 위를 칩 높이만큼 똑같이 비운다(PC 대시보드는 칩이 작아 제외) */
+.av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll{padding:14%}
+#app[data-v="feed"] .feedcard .rail > .av .avatar-doll,#app[data-v="post"] .feedcard .rail > .av .avatar-doll{padding-top:24px}
+.pcard .char .stage .avatar-doll,.wdp-m .wdp-cv .avatar-doll{padding-top:34px}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
