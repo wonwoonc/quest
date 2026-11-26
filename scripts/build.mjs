@@ -40,6 +40,8 @@ export async function build() {
   for (const [file,key,screen] of [['login-preview','login','login'],['image-start','image-start','character']]) {
     await writeFile(path.join(root,'dist',file+'.html'),source.replaceAll('quest:foundation:empty:v2',`quest:preview:${key}:20261101`).replace('<html lang="ko"',`<html lang="ko" data-entry-screen="${screen}"`));
   }
+  // 아티팩트로 게시하는 테스트판: 내용은 quest.html과 같고, 아티팩트 목록에서 구분되게 이름만 '퀘스트 테스트판'
+  await writeFile(path.join(root,'dist/quest-artifact.html'),source.replace('<title>퀘스트</title>','<title>퀘스트 테스트판</title>'));
   // Public trial for ebook readers: same bundle, trial edition switched on (wording, onboarding, hidden social parts).
   await writeFile(path.join(root,'dist/quest-tester.html'),source.replace('<title>퀘스트</title>','<title>퀘스트 테스트판</title>').replace('<html lang="ko"','<html lang="ko" data-edition="trial"'));
   // Cloudflare Pages: 출시판(본판 1.0 + 로그인)을 index.html로 둔 배포 폴더. 대시보드에 폴더째 올리거나 Git 연결 시 출력 폴더로 지정.

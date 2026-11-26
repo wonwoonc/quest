@@ -10,7 +10,7 @@
 2. **여러 요청은 모아서 한 번에.** 고친 뒤 빌드·테스트는 한 번만 돌린다.
 3. **캡처는 PC 1장과 폰 1장, 모두 2장이 기본이다.** 작은 폰(320px)은 문제와 관련 있을 때만 더 찍는다.
 4. **커밋은 수정마다 한다. 푸시와 테스트판 갱신은 사용자가 "올려"라고 할 때만 한다.**
-   - 올릴 때: `npm run build` → `npm test` → 커밋 → `git push origin HEAD:main` → 테스트판 artifact(`dist/quest.html`) 다시 게시.
+   - 올릴 때: `npm run build` → `npm test` → 커밋 → `git push origin HEAD:main` → 테스트판 artifact(`dist/quest-artifact.html`, 이름 "퀘스트 테스트판") 다시 게시. 주소: https://claude.ai/artifact/VecMpSALhBcdGdRZqWgfVq (새로 만들지 말고 이 주소에 게시).
 5. 시안·검사용 스크립트는 저장소 밖(scratchpad)에 둔다. 저장소에 캡처 파일을 넣지 않는다.
 
 ## 화면 규칙
@@ -21,7 +21,7 @@
 - 앱: `src/legacy-app.js` (상태 `S`, `render`, `openSheet`/`closeSheet0`, `run()`)
 - CSS: `src/shell.html`. 새 CSS는 마지막 `</style>` 앞에 붙인다.
 - 보상·레벨: `src/economy.js` (경제 정책 3, `ECONOMY.md` 참고)
-- 빌드: `npm run build` → `dist/quest.html`(테스트판), `dist/quest-demo.html`(데모), `dist/cloudflare/`(출시판)
+- 빌드: `npm run build` → `dist/quest.html`(테스트판, 게시용은 `dist/quest-artifact.html`), `dist/quest-demo.html`(데모), `dist/cloudflare/`(출시판)
 - 테스트: `npm test`. 96번 "오픈채팅 주소 없음"은 예정된 실패(TODO)다.
 
 ## 보안·출시 전 규칙 (반드시 지킴)
