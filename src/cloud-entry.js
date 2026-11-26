@@ -7,12 +7,13 @@ import {createCommunity, mergeView, ownOnly} from './community.js';
 import {mountAuth} from './auth-screen.js';
 import {createRanking} from './ranking.js';
 import {createTelemetry} from './telemetry.js';
+import {createPush} from './push.js';
 
 const host = window, ls = host.localStorage, KEY = NAMESPACES.empty, PREF_KEY = KEY + ':preferences';
 const site = host.location.origin + host.location.pathname;
 const cloud = createCloud({fetch:host.fetch.bind(host), ls, site});
 const root = host.document.querySelector('#app');
-let auth = null, sync = null, app = null, comm = null, leaving = false, telemetry = null, entryEvent = '', found = null;
+let push = null, auth = null, sync = null, app = null, comm = null, leaving = false, telemetry = null, entryEvent = '', found = null;
 
 function download(label, snapshot){
   try {
@@ -83,7 +84,7 @@ function saveBar(){
 function start(notice, st, view){
   if (auth){ auth.unmount(); auth = null; }
   bar = saveBar();
-  sync = createSync({cloud, ls, key:KEY, initial:st.text, at:st.at, onMerged:adoptMerged, onState:s => { if ((s === 'error' || s === 'offline') && telemetry) telemetry.track('save_failed', {src:'record', state:s}); bar('rec', s); }, shape:ownOnly, onChange:text => { try { comm.change(JSON.parse(text)); } catch { /* 다음 저장 때 */ } }});
+  sync = createSync({cloud, ls, key:KEY, initial:st.text, at:st.at, onMerged:adoptMerged, onState:s => { if ((s === 'error' || s === 'offline') && telemetry) telemetry.track('save_failed', {src:'record', state:s}); bar('rec', s); }, shape:ownOnly, onChange:text => { try { const snap = JSON.parse(text); comm.change(snap); if (push) push.plan(snap); } catch { /* 다음 저장 때 */ } }});
   const leave = go => { leaving = true; go(); };
   const account = {
     email:cloud.user().email,
@@ -108,7 +109,10 @@ function start(notice, st, view){
   };
   const ranking = createRanking({rest:cloud.rest, me:() => cloud.user().id});
   telemetry = createTelemetry({rest:cloud.rest, me:() => cloud.user() && cloud.user().id, ls, route:() => host.location.hash, viewport:() => host.innerWidth});
-  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking, telemetry});
+  push = createPush({rest:cloud.rest, me:() => cloud.user().id, host});
+  app = bootstrap({host, driver:sync.driver, account, reload, community, ranking, telemetry, push});
+  /* 알림 목록: 앱을 열 때·화면으로 돌아올 때 다시 올린다(7일 앞까지라 날이 바뀌면 새로 채운다) */
+  push.plan(app.snapshot());
   telemetry.track('app_open', {entry:entryEvent ? 'login' : 'direct'}); if (entryEvent) telemetry.track(entryEvent, {method:'email'}); entryEvent = '';
   host.document.addEventListener('visibilitychange', () => { if (host.document.visibilityState === 'hidden') telemetry.flush(); });
   if (view) adoptView(view);
@@ -124,7 +128,7 @@ function start(notice, st, view){
   // 다른 기기에서 바뀐 기록 확인: 화면으로 돌아올 때 서버가 더 새로우면 다시 불러온다.
   host.document.addEventListener('visibilitychange', async () => {
     if (host.document.visibilityState === 'hidden'){ sync.flush(); comm.flush(); return; }
-    refreshCommunity();
+    refreshCommunity(); if (app) push.plan(app.snapshot());
     if (sync.pending() || !cloud.user()) return;
     try { const row = await cloud.pull(); if (row && row.updated_at !== sync.at() && !sync.pending()){
       host.sessionStorage.setItem('quest:cloud:notice', '다른 기기에서 바뀐 기록을 불러왔어요'); leave(() => host.location.reload()); } } catch { /* 다음에 다시 확인 */ }

@@ -3,8 +3,9 @@ import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, no
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
 import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, SKINS, HAIRS} from './avatar.js';
+import {qRepeat, occursOn} from './schedule.js';
 import {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} from './day-activities.js';
-export function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null}) {
+export function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null, push:pushCtl = null}) {
 const entryParams = new URLSearchParams(location.search || '');
 // UI routes only. These flags are not an authentication/session boundary.
 const requestedScreen = entryParams.get('screen') || document.documentElement.dataset.entryScreen;
@@ -331,31 +332,6 @@ const WDORD = [1,2,3,4,5,6,0];
 const dayNum = d => Math.round(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)) / 86400000);
 const dimOf = (y,m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const clampN = (x,lo,hi) => Math.min(hi, Math.max(lo, +x || lo));
-function qRepeat(q){
-  const r = q && q.repeat;
-  if (r && r.type) return r;
-  const days = ((q && q.days) || []).slice();
-  return {type: days.length >= 7 ? "daily" : "weekly", days: days.length ? days : [1,2,3,4,5,6,0]};
-}
-function occursOn(r, d){
-  const dn = dayNum(d), wd = new Date(dn * 86400000).getUTCDay();
-  const y = +d.slice(0,4), mo = +d.slice(5,7), da = +d.slice(8,10);
-  const anchor = r.anchor || d;
-  switch (r.type){
-    case "daily": return true;
-    case "weekly": return (r.days || []).includes(wd);
-    case "biweekly": { if (!(r.days || []).includes(wd)) return false; const w = clampN(r.weeks || 2, 2, 4);
-      const wk = Math.floor((dn + 3) / 7) - Math.floor((dayNum(anchor) + 3) / 7); return ((wk % w) + w) % w === 0; }
-    case "every": { const k = dn - dayNum(anchor), e = clampN(r.every || 3, 2, 30); return k >= 0 && k % e === 0; }
-    case "monthly": return da === Math.min(clampN(r.day || 1, 1, 31), dimOf(y, mo));
-    case "monthn": { const m = clampN(r.months || 3, 2, 6);
-      const diff = (y - +anchor.slice(0,4)) * 12 + (mo - +anchor.slice(5,7));
-      return diff >= 0 && diff % m === 0 && da === Math.min(clampN(r.day || 1, 1, 31), dimOf(y, mo)); }
-    case "runrest": { const on = clampN(r.on || 2, 1, 13), off = clampN(r.off || 1, 1, 13), n = on + off, k = dn - dayNum(anchor);
-      return k >= 0 && ((k % n) + n) % n < on; }
-  }
-  return false;
-}
 const isSched = (q, t) => occursOn(qRepeat(q), koreaDate(t));
 function repeatLabel(q){
   const r = qRepeat(q), dl = WDORD.filter(i => (r.days || []).includes(i)).map(i => WD[i]).join("·");
@@ -440,7 +416,7 @@ const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u=
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
 const SETDEF = {notif:{like:true, reply:true, follow:true, join:true}, blocked:[], hidden:[], hidePosts:[]};
-const getSet = () => { const d = S.mine.settings || {}; return {notif:{...SETDEF.notif, ...(d.notif||{})}, blocked:d.blocked || [], hidden:d.hidden || [], hidePosts:d.hidePosts || []}; };
+const getSet = () => { const d = S.mine.settings || {}; return {notif:{...SETDEF.notif, ...(d.notif||{})}, blocked:d.blocked || [], hidden:d.hidden || [], hidePosts:d.hidePosts || [], push:!!d.push, pushLead:[0,5,10,30,60].includes(d.pushLead) ? d.pushLead : 10}; };
 const isBlocked = u => getSet().blocked.includes(u);
 const canSee = p => p.author === S.me || (!isBlocked(p.author) && !getSet().hidePosts.includes(p.id) && (!prof(p.author).private || isFollowing(S.me, p.author)));
 const hiddenHit = t => { const ws = getSet().hidden; return ws.length && ws.some(w => w && String(t||"").includes(w)); };
@@ -1966,7 +1942,16 @@ const all0 = l => l.length;
 /* ================= settings ================= */
 const sw = (act, on0, extra = "") => `<button class="sw ${on0 ? "on" : ""}" data-act="${act}" ${extra} role="switch" aria-checked="${on0}"><i></i></button>`;
 /* 본판 설정: 계정 · 화면 · 알림 · 개인정보 보호 · 데이터 · 정보, 맨 아래 회원 탈퇴. */
-const notifSection = st => `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b><small>${d}</small></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
+/* 알림(출시판, 기기마다): 시간을 정한 일퀘·미션·일정을 미리 알림 시각에 휴대폰으로. 상태는 기기에서 비동기로 읽는다 */
+const PUSH_LEADS = [[0,"정시"],[5,"5분 전"],[10,"10분 전"],[30,"30분 전"],[60,"1시간 전"]];
+const pushRows = st => { if (!pushCtl) return "";
+  if (S.pushSt === undefined){ S.pushSt = "…"; pushCtl.state().then(v => { S.pushSt = v; schedule(); }, () => { S.pushSt = "off"; schedule(); }); }
+  const v = S.pushSt, on = v === "on", ios = /iPhone|iPad|iPod/.test(navigator.userAgent || "");
+  const sub = v === "unsupported" ? (ios ? "아이폰은 공유 → '홈 화면에 추가'로 연 앱에서 켤 수 있어요" : "이 기기에서는 알림을 받을 수 없어요") : v === "denied" ? "브라우저 설정에서 이 사이트의 알림을 허용해 주세요" : "시간을 정한 일퀘·미션·일정을 알려 줘요";
+  return `<div class="row"><span class="t"><b>알림</b><small>${sub}</small></span>${sw("pushtog", on, v === "unsupported" || v === "…" || S.pushBusy ? "disabled" : "")}</div>
+    ${on ? `<div class="row"><span class="t"><b>미리 알림</b><small>정한 시각보다 먼저 알려 줘요</small></span><select class="leadsel" id="set-lead" aria-label="미리 알림">${PUSH_LEADS.map(([m,l]) => `<option value="${m}"${m === st.pushLead ? " selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}
+    <div class="rowdiv"></div>`; };
+const notifSection = st => `<p class="sect3">알림</p><section class="card tight">${pushRows(st)}${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b><small>${d}</small></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
 /* Q-M24: 펼치면 0명일 때도 빈 상태를 보인다 */
 const blkRows = st => st.blocked.length ? st.blocked.map(u => `<div class="row nested">${av(u, 36, false)}<span class="t"><b>${esc(nameOf(u))}</b></span><button class="btn sec xs" data-act="unblock" data-u="${esc(u)}">차단 해제</button></div>`).join("") : `<p class="empty-row nested">차단한 계정이 없어요</p>`;
 const LOCK = `<svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -3349,6 +3334,11 @@ document.addEventListener("click", e => {
     case "day-schedule": if (activityDate(b.dataset.v) === b.dataset.v){ closeSheet(); S.cal = S.cal || {}; S.cal.date = b.dataset.v; S.cal.mode = 'day'; S.tlTop = S.wgTop = null; if (S.view.name === "calday"){ S.calKeep = true; go("cal"); return; } } break;
     case "dopen": S.openDiary = S.openDiary === id ? null : id; if (S.compose && S.compose.type === "logs") renderSheet(); break;
     case "theme": LS.set("theme", b.dataset.v); applyTheme(); break;
+    case "pushtog": { if (!pushCtl || S.pushBusy) return; const turnOn = S.pushSt !== "on"; S.pushBusy = true; schedule();
+      (turnOn ? pushCtl.enable() : pushCtl.disable()).then(v => { S.pushSt = v; S.pushBusy = false;
+        if (v === "denied") toast("브라우저 설정에서 이 사이트의 알림을 허용해 주세요"); else if (v === "unsupported") toast("이 기기에서는 알림을 받을 수 없어요");
+        if (v === "on" || (!turnOn && v === "off")){ const st = getSet(); run(() => api.putMine("settings", {kind:"settings", ...st, push:v === "on"})); } schedule(); },
+        () => { S.pushBusy = false; toast("알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요"); schedule(); }); return; }
     case "setn": { const st = getSet(); st.notif[b.dataset.k] = !st.notif[b.dataset.k]; run(() => api.putMine("settings", {kind:"settings", ...st})); return; }
     case "block": { if (S.armed !== "bl"+u){ arm("bl"+u); if (S.compose) renderSheet(); return; } S.armed = null; const st = getSet(); if (S.compose && (S.compose.type === "pmenu" || S.compose.type === "umenu" || S.compose.type === "rmenu")) closeSheet();
       run(async () => { await api.putMine("settings", {kind:"settings", ...st, blocked:[...new Set([...st.blocked, u])]}); if (isFollowing(S.me, u)) await api.follow(u, false); }, () => toast(`${esc(nameOf(u))}님을 차단했어요`)); return; }
@@ -3854,7 +3844,7 @@ document.addEventListener("input", e => {
   if (e.target.id === "pj-unit") document.querySelectorAll(".uval").forEach(x => x.textContent = e.target.value);
   if (e.target.id === "pl-cond"){ S.planner.cond = +e.target.value; e.target.style.setProperty("--p", e.target.value + "%"); const v = e.target.parentNode.querySelector("#pl-cond-v"); if (v) v.textContent = e.target.value + "%"; }
 });
-document.addEventListener("change", e => { if (e.target.id === "ml-share" && S.compose && S.compose.type === "mlog"){ const v = ($("#ml-val")||{}).value; if (v != null) S.drafts["ml-val"] = v; S.compose.share = e.target.checked; renderSheet(); return; } if (e.target.id === "pl-share") S.planner.share = e.target.checked;
+document.addEventListener("change", e => { if (e.target.id === "set-lead"){ const st = getSet(), v = +e.target.value; if ([0,5,10,30,60].includes(v) && v !== st.pushLead) run(() => api.putMine("settings", {kind:"settings", ...st, pushLead:v})); return; } if (e.target.id === "ml-share" && S.compose && S.compose.type === "mlog"){ const v = ($("#ml-val")||{}).value; if (v != null) S.drafts["ml-val"] = v; S.compose.share = e.target.checked; renderSheet(); return; } if (e.target.id === "pl-share") S.planner.share = e.target.checked;
  });
 document.addEventListener("submit", e => {
   e.preventDefault(); if (!S.canWrite) return; const f = e.target;
