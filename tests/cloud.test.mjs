@@ -247,3 +247,23 @@ test('broken server record: opening says it is broken (not a network error) and 
   assert.doesNotMatch(authView({view:'error', error:'x'}), /data-auth="restore"/);
   assert.match(authView({view:'restore', when:'11월 26일 11:00'}), /11월 26일 11:00[\s\S]*data-auth="restore-ok"/);
 });
+
+test('returning to the app: changes from another device are merged in without a reload; while typing they wait, and nothing typed is lost', async () => {
+  const sb = fakeSupabase({confirm:false}), A = make(sb), B = make(sb, memLS());
+  await A.cloud.signUp('a@b.co', 'password1'); await B.cloud.signIn('a@b.co', 'password1'); const uid = A.cloud.user().id;
+  const base = snap('나', {mine:{q1:{id:'q1', kind:'quest', name:'물'}}});
+  const sA = createSync({cloud:A.cloud, ls:A.ls, key:KEY, initial:JSON.stringify(base), at:null, setTimer:() => 1, clearTimer:() => {}});
+  sA.driver.setItem(KEY, JSON.stringify(base)); await sA.flush(); const t0 = sb.rows.get(uid).updated_at;
+  let typing = true, timer = null; const shown = [];
+  const sB = createSync({cloud:B.cloud, ls:B.ls, key:KEY, initial:JSON.stringify(base), at:t0, setTimer:fn => { timer = fn; return 1; }, clearTimer:() => {}, onMerged:m => { if (typing) return null; shown.push(m); return JSON.stringify(m); }});
+  assert.equal(await sB.refresh(), 'same', 'nothing new');
+  sA.driver.setItem(KEY, JSON.stringify({...base, mine:{...base.mine, m1:{id:'m1', kind:'mission', name:'휴대폰에서'}}})); await sA.flush();
+  assert.equal(await sB.refresh(), 'later', 'typing: wait'); assert.equal(shown.length, 0); assert.ok(timer, 'tries again soon');
+  typing = false; assert.equal(await sB.refresh(), 'merged'); assert.ok(JSON.parse(sB.driver.getItem(KEY)).mine.m1, 'phone mission now on PC'); assert.equal(sB.at(), sb.rows.get(uid).updated_at);
+  // B가 저장할 게 있으면 저장하면서 합친다(받아 둔 옛 기록으로 되돌리지 않는다)
+  sA.driver.setItem(KEY, JSON.stringify({...JSON.parse(sA.driver.getItem(KEY)), mine:{...JSON.parse(sA.driver.getItem(KEY)).mine, m2:{id:'m2', kind:'mission', name:'또'}}})); await sA.flush();
+  typing = true; assert.equal(await sB.refresh(), 'later');
+  sB.driver.setItem(KEY, JSON.stringify({...JSON.parse(sB.driver.getItem(KEY)), mine:{...JSON.parse(sB.driver.getItem(KEY)).mine, d1:{id:'d1', kind:'diary', text:'일기'}}}));
+  typing = false; await sB.refresh(); await sB.refresh();
+  const d = sb.rows.get(uid).data; assert.ok(d.mine.m1 && d.mine.m2 && d.mine.d1, '일기와 다른 기기 변경 모두 남는다');
+});

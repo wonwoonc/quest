@@ -179,7 +179,7 @@ export async function loadState({cloud, ls, key, backup = () => {}}) {
 export function createSync({cloud, ls, key, initial = null, at = null, delay = 1500, shape = d => d, onChange = () => {}, onMerged = () => null, setTimer = setTimeout, clearTimer = clearTimeout, onState = () => {}}) {
   const prefKey = key + ':preferences';
   const noPrefs = d => { if (!d || typeof d !== 'object') return d; const {prefs, ...rest} = d; return rest; };
-  let mem = initial, last = at, base = noPrefs(shape(parse(initial))) || null, timer = null, running = null, writes = 0, saved = 0, uid = cloud.user() && cloud.user().id, stashed = false;
+  let later = null, laterTimer = null, mem = initial, last = at, base = noPrefs(shape(parse(initial))) || null, timer = null, running = null, writes = 0, saved = 0, uid = cloud.user() && cloud.user().id, stashed = false;
   /* 저장하지 못한 기록은 이 기기에 보관한다(로그인이 풀렸거나 연결이 끊겼을 때, 창을 닫을 때). 다시 로그인하면 loadState가 서버 기록과 합쳐 올린다 */
   const stash = () => { if (writes === saved || !uid || mem == null) return false;
     try { ls.setItem(key, mem); } catch { try { const d = parse(mem); if (d) { d.media = {}; ls.setItem(key, JSON.stringify(d)); } } catch { return false; } }
@@ -214,14 +214,43 @@ export function createSync({cloud, ls, key, initial = null, at = null, delay = 1
             saved = seen; writes++; onState('dirty'); if (!opt.keepalive) schedule(2000); return; }
           mem = text;
         }
-        last = now; base = target; saved = seen; if (writes === saved) unstash(); onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule();
+        last = now; base = target; saved = seen; later = null; /* 저장하면서 서버 기록과 합쳤으니 받아 둔 옛 기록은 버린다 */ if (writes === saved) unstash(); onState(writes !== saved ? 'dirty' : 'saved'); if (writes !== saved) schedule();
       }
       catch (e) { stash(); onState(!cloud.user() ? 'auth' : e && e.code === 'network' ? 'offline' : 'error', e); }
       finally { running = null; }
     })();
     return running;
   }
+  /* 다른 기기에서 바뀐 기록 받아 오기(새로고침 없이): 서버가 내가 본 것보다 새로우면 합쳐서 화면에 넣는다.
+   * 입력 중이라 화면에 못 넣으면 받아 둔 기록으로 잠시 뒤 다시 넣어 본다(쓰던 내용은 그대로). 저장할 게 있으면 저장하면서 합친다 */
+  function apply(target, at){
+    const local = noPrefs(shape(parse(mem))) || {}, merged = mergeSnapshot(base, local, target);
+    if (JSON.stringify(merged) !== JSON.stringify(local)){
+      const text = onMerged(merged);
+      if (typeof text !== 'string'){ later = {target, at}; if (laterTimer) clearTimer(laterTimer); laterTimer = setTimer(() => { laterTimer = null; refresh(); }, 3000); return 'later'; }
+      mem = text;
+    }
+    later = null; last = at; base = merged; return 'merged';
+  }
+  async function refresh(){
+    while (running) await running;
+    if (writes !== saved) return flush().then(() => 'saved');
+    if (!cloud.user()) return 'auth';
+    running = (async () => {
+      try {
+        let done = 'same';
+        if (later){ done = apply(later.target, later.at); if (done === 'later') return done; }
+        const row = await cloud.pull();
+        if (!row || !row.data || row.updated_at === last) return done;
+        if (writes !== saved) return 'busy';
+        return apply(noPrefs(row.data) || {}, row.updated_at);
+      } catch { return 'error'; }
+      finally { running = null; }
+    })();
+    return running;
+  }
   return {
+    refresh,
     driver:{
       getItem:k => k === key ? mem : ls.getItem(k),
       setItem(k, v){ if (k === key){ mem = String(v); mark(); onChange(mem); return; } ls.setItem(k, v); if (k === prefKey && prefsChanged()) mark(); },

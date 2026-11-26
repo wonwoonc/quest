@@ -5024,7 +5024,7 @@ const sw = (act, on0, extra = "") => `<button class="sw ${on0 ? "on" : ""}" data
 /* 본판 설정: 계정 · 화면 · 알림 · 개인정보 보호 · 데이터 · 정보, 맨 아래 회원 탈퇴. */
 /* 알림: 시간을 정한 일퀘·미션·일정을 미리 알림 시각에 알린다. 지금은 설정만 저장하고(계정에), 앱스토어 앱이 나오면 그 설정대로 앱 알림이 간다 */
 const PUSH_LEADS = [[0,"정시"],[5,"5분 전"],[10,"10분 전"],[30,"30분 전"],[60,"1시간 전"]];
-const pushRows = st => `<div class="row"><span class="t"><b>알림</b><small>앱 출시 후 일퀘·미션·일정 시간에 알려 줘요</small></span>${sw("pushtog", st.push)}</div>
+const pushRows = st => `<div class="row"><span class="t"><b>푸시 알림</b><small>일퀘·미션·일정 시간에 알려 줘요</small></span>${sw("pushtog", st.push)}</div>
     ${st.push ? `<div class="row"><span class="t"><b>미리 알림</b><small>정한 시각보다 먼저 알려 줘요</small></span><select class="leadsel" id="set-lead" aria-label="미리 알림">${PUSH_LEADS.map(([m,l]) => `<option value="${m}"${m === st.pushLead ? " selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}
     <div class="rowdiv"></div>`;
 const notifSection = st => `<p class="sect3">알림</p><section class="card tight">${pushRows(st)}${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b><small>${d}</small></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
@@ -5740,7 +5740,7 @@ function planField(c, daily){
   const chip = (act, v, icon, label, val) => `<button class="chip pchip" data-act="${act}"${v ? ` data-v="${v}"` : ""} aria-pressed="${!!val}">${icon} <span>${val ? esc(val) : label}</span></button>`;
   const chips = [daily ? chip("tmset", "", "🕒", "시간", c.time ? (c.onDate ? `매일 ${tmLabel(c.time)}` : tmLabel(c.time)) : "") : "", chip("ppopen", "place", "📍", "장소", c.place || ""), daily ? chip("ppopen", "after", "↪", "앞 행동", after) : ""].join("");
   const sent = planSentence(planName(c), c.time, c.place || "", after).trim();
-  return `<div class="field plan"><span class="lab plh">${daily ? `실행 계획 · 시간 ${reqMark}` : (["taskadd","add"].includes(c.type) ? `언제 할까요? <span class="hint">날짜·시간 필수</span> ${reqMark}` : `언제 할까요? <span class="hint">날짜 필수 · 시간은 골라도 되고 안 골라도 돼요</span>`)}</span>
+  return `<div class="field plan"><span class="lab plh">${daily ? `실행 계획 · 시간 ${reqMark}` : `언제 할까요? <span class="hint">날짜·시간 필수</span> ${reqMark}`}</span>
     ${daily ? `<div class="chips pchips">${chips}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
     ${daily && c._tw && TK(c) !== "dayT" ? ppWrap(c.onDate ? "매일 시간" : "시간 선택", "tmdone", timeWheel(c, "time")) : ""}${c._pp ? planPop(c) : ""}
     ${fe(c, "time")}<p class="planprev" id="plprev"${sent ? "" : " hidden"}>${esc(sent)}</p></div>`;
@@ -6838,7 +6838,7 @@ document.addEventListener("click", e => {
       run(async () => await api.putProject(pidN, {cover:await saveCover(c), owner:S.me, title:name, ...(c.noteId ? {noteId:c.noteId} : {}), start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric, progress:{done:0,total:0}, createdAt:Date.now()}),
         r => { done0(); toast(gainTxt(r) ? `🎯 첫 메인 퀘스트를 만들었어요 · <b class="num">${gainTxt(r)}</b>` : "🎯 메인 퀘스트를 만들었어요"); openGoal(pidN); }); return; }
     case "tedit": { e.stopPropagation(); const m = S.mine[id]; if (!m || !S.canWrite) return; S.drafts["te-name"] = m.name; S.drafts["te-note"] = m.note || ""; openSheet({type:"tedit", id, area:areasOf(m).length ? areasOf(m) : (m.projectId ? areaUp(m.projectId).slice(0, 2) : []), place:m.place || "", time:m.time || "", etime:m.etime || "", lv:m.lv || "normal", due:m.period ? m.due : dueOf(m), period:m.period || "", projectId:m.projectId || null}); return; }
-    case "submit-tedit": { const m = S.mine[c.id], name = String(fval("te-name")).trim(); if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : {})})) return;
+    case "submit-tedit": { const m = S.mine[c.id], name = String(fval("te-name")).trim(); if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return;
       const old = m.projectId, nm = {...m, name, ...readPlan(c, false), note:($("#te-note").value||"").trim(), lv:c.lv, area:(c.area||[]).slice(0,2), projectId:c.projectId || null, due:c.due || "", time:c.due ? (c.time||"") : "", etime:c.due && c.time && c.etime > c.time ? c.etime : "", period:c.due ? (c.period||"") : "", today:false};
       run(() => api.putMine(c.id, nm), () => { closeSheet(); toast("저장했어요"); if (old) syncProgress(old); if (nm.projectId && nm.projectId !== old) syncProgress(nm.projectId); }); return; }
     case "tdel": { const tid = c.id; if (S.armed !== "td"+tid){ arm("td"+tid); renderSheet(); return; } S.armed = null; const pj = S.mine[tid].projectId, wasDone = !!S.mine[tid].done;

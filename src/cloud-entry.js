@@ -130,8 +130,8 @@ function start(notice, st, view){
     if (host.document.visibilityState === 'hidden'){ sync.flush(); comm.flush(); return; }
     refreshCommunity(); if (app) push.plan(app.snapshot());
     if (sync.pending() || !cloud.user()) return;
-    try { const row = await cloud.pull(); if (row && row.updated_at !== sync.at() && !sync.pending()){
-      host.sessionStorage.setItem('quest:cloud:notice', '다른 기기에서 바뀐 기록을 불러왔어요'); leave(() => host.location.reload()); } } catch { /* 다음에 다시 확인 */ }
+    /* 새로고침하지 않고 합쳐 넣는다: 쓰던 일기·입력은 그대로 남는다(입력 중이면 끝난 뒤에 넣는다) */
+    sync.refresh();
   });
 }
 
@@ -139,6 +139,8 @@ function start(notice, st, view){
  * 내 글은 공감 수를 지금 화면 것으로 유지한다. 입력 중이라 못 넣으면 null(조금 뒤 다시 합친다). 넣었으면 화면 기록 전체를 돌려준다. */
 function adoptMerged(own){
   if (!app) return null;
+  /* 글을 쓰는 중(입력 칸에 커서가 있거나 자료 편집 화면)이면 지금 넣지 않는다. 조금 뒤 다시 넣는다 */
+  { const ae = host.document.activeElement; if ((ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) || /^#(learn|lnpage)$/.test(host.location.hash || '')) return null; }
   const cur = app.snapshot(), mine = (o, k) => o && o.author === 'me', keepOthers = (all, ownMap, fix) => {
     const out = Object.fromEntries(Object.entries(all || {}).filter(([, x]) => !mine(x)));
     for (const [id, x] of Object.entries(ownMap || {})) out[id] = fix ? fix(x, (all || {})[id]) : x; return out; };
