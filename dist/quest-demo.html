@@ -3962,8 +3962,7 @@ function viewStats(gains = null){
 function statCard(gains = null){
   const sp = areaSplit(), xp = sp.applied, vals = AREAS.map(([k]) => Math.floor(xp[k]));
   const rows = AREAS.map(([k,n], i) => `<div class="strow"><span class="ste">${aIcon(k)}</span><button class="stn" data-act="areainfo" data-v="${k}" aria-label="${n} 정보 보기"><b>${n}</b></button><b class="stl num">${fmt(vals[i])}${gains && gains[k] > 0 ? `<em class="stup">+${fmt(gains[k])}</em>` : ""}</b></div>`).join("");
-  const top = Math.max(...vals), low = Math.min(...vals), best = AREAS[vals.indexOf(top)], weak = AREAS[vals.indexOf(low)];
-  return `<section class="statcard">${top > 0 ? `<p class="stsum">강점 <b>${best[1]}</b> · 보완 <b>${weak[1]}</b></p>` : ""}
+  return `<section class="statcard">
     <div class="stbody"><div class="strows">${rows}</div>${radarSvg(vals)}</div>
 </section>`;
 }
@@ -5932,7 +5931,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       <li><b>일일 퀘스트</b><span>주기적으로 반복하는 습관이에요.<br>예) 물 2리터 마시기</span></li>
     </ol>
     <div class="lvup-btns"><button class="btn primary" data-act="sheet-close">확인</button></div></div>`);
-  if (c.type === "levelup"){ const st = statsOf(S.me); return sheetWrap(`Lv ${c.L}이 됐어요!`, "", `<div class="lvup"><p class="lvup-msg">${st.need === 0 ? "가장 높은 레벨이에요" : `Lv ${c.L + 1}까지 <b class="num">${fmt(Math.max(0, st.need - st.cur))} XP</b> 남았어요`}</p>${viewStats(c.gains)}<div class="lvup-btns"><button class="btn primary" data-act="sheet-close">좋아요</button></div></div>`); }
+  if (c.type === "levelup"){ const st = statsOf(S.me); return sheetWrap(`Lv ${c.L}이 됐어요!`, "", `<div class="lvup"><p class="lvup-msg">${st.need === 0 ? "가장 높은 레벨이에요" : `Lv ${c.L + 1}까지 <b class="num">${fmt(Math.max(0, st.need - st.cur))} XP</b> 남았어요`}</p>${viewStats(c.gains)}</div>`); }
   if (c.type === "areainfo"){ const A = AREAS.find(a => a[0] === c.k); if (!A){ closeSheet(); return; } const [k, n, , l] = A;
     const gs = Object.values(S.projects).filter(p => !isCx(p) && p.owner === S.me && p.status !== "done" && areasOf(p).includes(k)), qs = mineOf("quest").filter(q => q.active !== false && areasOf(q).includes(k));
     const rows = [...gs.map(p => `<button class="row" data-act="project" data-p="${p.id}"><span class="ic sq ok">${p.parentId ? "🔗" : "🎯"}</span><span class="t"><b>${esc(p.title)}</b><small>${p.parentId ? "스테이지" : "메인 퀘스트"}</small></span>${I.chev}</button>`), ...qs.map(q => `<button class="row" data-act="hedit" data-id="${q.id}"><span class="ic sq"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="t"><b>${esc(q.name)}</b><small>일일 퀘스트</small></span>${I.chev}</button>`)].join("");

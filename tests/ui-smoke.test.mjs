@@ -1394,7 +1394,7 @@ test('level up opens the profile popup',async()=>{
   }
   assert.ok(hit, 'level-up popup should open');
   const html = h.nodes.get('overlay').innerHTML;
-  assert.match(html, /Lv \d+이 됐어요!/); assert.match(html, />좋아요</); assert.match(html, /class="card stprof"/); assert.match(html, /능력치/); assert.doesNotMatch(html, /class="card wdp"|꾸미기|lvshop/);
+  assert.match(html, /Lv \d+이 됐어요!/); assert.doesNotMatch(html, /lvup-btns|>좋아요</, '좋아요 버튼 없음(닫기는 위 X)'); assert.doesNotMatch(html, /강점|보완/); assert.match(html, /data-act="sheet-close" aria-label="닫기"/); assert.match(html, /class="card stprof"/); assert.match(html, /능력치/); assert.doesNotMatch(html, /class="card wdp"|꾸미기|lvshop/);
   h.click('sheet-close'); await h.settle();
   assert.equal(h.nodes.get('overlay').innerHTML, '');
 });
