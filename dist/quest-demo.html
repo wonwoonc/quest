@@ -2422,6 +2422,10 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .dswc.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--card) inset}
 .leadsel{flex:none;width:auto;border:0;background:var(--fill);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
 .rowdiv{border-top:1px solid var(--line)}
+/* 꾸민 캐릭터(2026-11-26): 어디서나 전신. 캐릭터 칸에 맞춰 크게 넣되 잘리지 않게 둘레 여백 8% */
+.av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll{position:absolute;inset:0;width:100%!important;height:100%!important;padding:8%;box-sizing:border-box}
+.av .avatar-doll img{object-fit:contain}
+.wdp-cv .wdp-fig:has(.avatar-doll){position:absolute;inset:0}
 </style>
 <script>
 (function(){"use strict";
@@ -3490,7 +3494,8 @@ function fullbody(image, size){ const src = image && (image.startsWith('data:') 
 function photoAv(image, size){ const src = image && (image.startsWith('data:') ? image : mediaSrc(image));
   return `<span class="avatar-photo" style="width:${size}px;height:${size}px"${src ? '' : ` data-k="${esc(image)}"`}>${src ? `<img src="${esc(src)}" alt="프로필 사진" draggable="false">` : ''}</span>`; }
 /* 꾸민 캐릭터(부품 겹치기). 작은 자리(64px 이하)는 머리·어깨만 */
-function dollFig(cfg, size){ return `<span class="avatar-doll" style="width:${size}px;height:${size}px"><img src="${dollSrc(cfg, {crop:size <= 64})}" alt="" draggable="false"></span>`; }
+/* 꾸민 캐릭터: 어디서나 전신. 캐릭터 칸(.av·프로필·대시보드)에서는 칸에 맞춰 크게, 둘레에 여백을 조금 남긴다(shell.html) */
+function dollFig(cfg, size){ return `<span class="avatar-doll" style="width:${size}px;height:${size}px"><img src="${dollSrc(cfg)}" alt="" draggable="false"></span>`; }
 const fig = (uid, size, inner) => prof(uid).avatarStyle === 'doll' && prof(uid).doll ? dollFig(prof(uid).doll, size) : faceOf(uid) ? (prof(uid).avatarStyle === 'photo' ? photoAv(faceOf(uid), size) : prof(uid).avatarStyle === 'fullbody' ? fullbody(faceOf(uid), size) : chibi(colorOf(uid), statsOf(uid).L, faceOf(uid), size)) : spriteImg(colorOf(uid), statsOf(uid).L, inner || Math.round(size*.64));
 const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px;--pc:${colorOf(uid)}">${fig(uid, size)}</${act?"button":"span"}>`;
 const liked = p => on((p.reactions||{})[S.me]);
@@ -7157,13 +7162,15 @@ const BODY = [
   {skin:`<rect x="45.5" y="70" width="9" height="12" rx="3"/><rect x="28" y="81" width="8" height="22" rx="4"/><rect x="64" y="81" width="8" height="22" rx="4"/><rect x="38.5" y="102" width="10" height="20" rx="4"/><rect x="51.5" y="102" width="10" height="20" rx="4"/><path d="M36 80Q50 77 64 80L62.5 104H37.5Z"/>`,
    top:`M37.5 80H41.5Q50 86 58.5 80H62.5L63 99H37Z`, shorts:`M37 97H63L64 111H51.5L50 105L48.5 111H36Z`, shoes:[43.5, 56.5]}];
 
-/* opts.outline: 굵은 외곽선 화풍(기본), false면 외곽선 없는 부드러운 화풍. opts.crop: 머리와 어깨만(작은 동그라미 자리용) */
+/* opts.outline: 굵은 외곽선 화풍(기본), false면 외곽선 없는 부드러운 화풍. opts.crop: 머리와 어깨만(꾸미기 화면의 부품 고르기 단추용).
+ * 화면에 보일 때는 그림 둘레의 빈 곳을 덜어 낸 전신(BODY_VIEW)을 쓴다. 가장 넓은 머리(포니테일·긴 머리)와 발밑 그림자까지 잘리지 않는 범위다. */
+const BODY_VIEW = '9 10 82 118';
 function dollSvg(d, opts = {}){
   const c = cleanDoll(d) || cleanDoll({}), ol = opts.outline !== false, skin = SKINS[c.skin], hair = HAIRS[c.hairColor], B = BODY[c.body];
   const st = ol ? ` stroke="${INK}" stroke-width="2" stroke-linejoin="round"` : '';
   const shade = ol ? '' : `<path d="M26 46Q50 30 74 46" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="7"/>`;
   const [hb, hf] = HAIR[c.hair];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opts.crop ? '10 12 80 80' : '0 0 100 130'}"><ellipse cx="50" cy="126" rx="22" ry="3" fill="#000" opacity=".12"/>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opts.crop ? '10 12 80 80' : BODY_VIEW}"><ellipse cx="50" cy="126" rx="22" ry="3" fill="#000" opacity=".12"/>`
     + (hb ? `<path d="${hb}" fill="${hair}"${st}/>` : '')
     + `<g fill="${skin}"${st}>${B.skin}</g>`
     + `<path d="${B.top}" fill="#FFFFFF"${st}/><path d="${B.shorts}" fill="#3B5BA5"${st}/>`
@@ -7179,7 +7186,7 @@ const CACHE = new Map();
 function dollSrc(d, opts = {}){ const c = cleanDoll(d); if (!c) return ''; const k = dollKey(c) + (opts.outline === false ? 'n' : 'o') + (opts.crop ? 'c' : ''); let u = CACHE.get(k);
   if (!u){ u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dollSvg(c, opts)); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); } return u; }
 
-Object.assign(__exports,{DOLL_V,SKINS,HAIRS,PART_N,PART_NAMES,cleanDoll,randomDoll,dollKey,dollSvg,dollSrc});
+Object.assign(__exports,{DOLL_V,SKINS,HAIRS,PART_N,PART_NAMES,cleanDoll,randomDoll,dollKey,BODY_VIEW,dollSvg,dollSrc});
 },
 "schedule.js":function(__require,__exports){
 "use strict";

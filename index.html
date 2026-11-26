@@ -2422,6 +2422,10 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .dswc.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--card) inset}
 .leadsel{flex:none;width:auto;border:0;background:var(--fill);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
 .rowdiv{border-top:1px solid var(--line)}
+/* 꾸민 캐릭터(2026-11-26): 어디서나 전신. 캐릭터 칸에 맞춰 크게 넣되 잘리지 않게 둘레 여백 8% */
+.av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll{position:absolute;inset:0;width:100%!important;height:100%!important;padding:8%;box-sizing:border-box}
+.av .avatar-doll img{object-fit:contain}
+.wdp-cv .wdp-fig:has(.avatar-doll){position:absolute;inset:0}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

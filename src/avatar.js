@@ -59,13 +59,15 @@ const BODY = [
   {skin:`<rect x="45.5" y="70" width="9" height="12" rx="3"/><rect x="28" y="81" width="8" height="22" rx="4"/><rect x="64" y="81" width="8" height="22" rx="4"/><rect x="38.5" y="102" width="10" height="20" rx="4"/><rect x="51.5" y="102" width="10" height="20" rx="4"/><path d="M36 80Q50 77 64 80L62.5 104H37.5Z"/>`,
    top:`M37.5 80H41.5Q50 86 58.5 80H62.5L63 99H37Z`, shorts:`M37 97H63L64 111H51.5L50 105L48.5 111H36Z`, shoes:[43.5, 56.5]}];
 
-/* opts.outline: 굵은 외곽선 화풍(기본), false면 외곽선 없는 부드러운 화풍. opts.crop: 머리와 어깨만(작은 동그라미 자리용) */
+/* opts.outline: 굵은 외곽선 화풍(기본), false면 외곽선 없는 부드러운 화풍. opts.crop: 머리와 어깨만(꾸미기 화면의 부품 고르기 단추용).
+ * 화면에 보일 때는 그림 둘레의 빈 곳을 덜어 낸 전신(BODY_VIEW)을 쓴다. 가장 넓은 머리(포니테일·긴 머리)와 발밑 그림자까지 잘리지 않는 범위다. */
+export const BODY_VIEW = '9 10 82 118';
 export function dollSvg(d, opts = {}){
   const c = cleanDoll(d) || cleanDoll({}), ol = opts.outline !== false, skin = SKINS[c.skin], hair = HAIRS[c.hairColor], B = BODY[c.body];
   const st = ol ? ` stroke="${INK}" stroke-width="2" stroke-linejoin="round"` : '';
   const shade = ol ? '' : `<path d="M26 46Q50 30 74 46" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="7"/>`;
   const [hb, hf] = HAIR[c.hair];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opts.crop ? '10 12 80 80' : '0 0 100 130'}"><ellipse cx="50" cy="126" rx="22" ry="3" fill="#000" opacity=".12"/>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opts.crop ? '10 12 80 80' : BODY_VIEW}"><ellipse cx="50" cy="126" rx="22" ry="3" fill="#000" opacity=".12"/>`
     + (hb ? `<path d="${hb}" fill="${hair}"${st}/>` : '')
     + `<g fill="${skin}"${st}>${B.skin}</g>`
     + `<path d="${B.top}" fill="#FFFFFF"${st}/><path d="${B.shorts}" fill="#3B5BA5"${st}/>`
