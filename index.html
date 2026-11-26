@@ -2444,11 +2444,11 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* 커뮤니티 퀘스트 카드(진행 막대 있는 것)는 아래 선을 캐릭터 칸(125px)에 맞춘다: 이름 줄 아래 36px부터 89px */
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm{height:89px;box-sizing:border-box;padding-top:4px;padding-bottom:4px;align-content:center}
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm > .msim,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm > .msim{margin:3px 0 1px}
-/* 랭킹 칩은 캐릭터 칸 폭에 비례(글자 = 칸 폭의 10%, 커뮤니티 칸 100px에서 10px) */
+/* 랭킹 칩은 캐릭터 칸 폭에 비례. 기준은 PC 대시보드 칩(칸 236px에 글자 11px·위치 8px): 글자 = 칸 폭의 4.66% */
 #app[data-v="feed"] > .feedcard > .tp > .rail,#app[data-v="post"] > .feedcard > .tp > .rail,.pcard .char .stage,.wdp-cv{container-type:inline-size}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov,.pcard .char .stage > .pfrk.rkov,.wdp-cv > .pfrk.rkov{top:4cqw;left:4cqw}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,.pcard .char .stage > .pfrk.rkov .rkc,.wdp-cv > .pfrk.rkov .rkc{font-size:10cqw;padding:1cqw 5cqw 1cqw 4cqw;gap:2cqw}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,.pcard .char .stage > .pfrk.rkov .rkc svg,.wdp-cv > .pfrk.rkov .rkc svg{width:10cqw;height:10cqw}
+#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov,.pcard .char .stage > .pfrk.rkov,.wdp-cv > .pfrk.rkov{top:3.39cqw;left:3.39cqw}
+#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc,.pcard .char .stage > .pfrk.rkov .rkc,.wdp-cv > .pfrk.rkov .rkc{font-size:4.66cqw;padding:.85cqw 2.97cqw .85cqw 2.54cqw;gap:1.27cqw}
+#app[data-v="feed"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,#app[data-v="post"] > .feedcard > .tp > .rail > .pfrk.rkov .rkc svg,.pcard .char .stage > .pfrk.rkov .rkc svg,.wdp-cv > .pfrk.rkov .rkc svg{width:4.66cqw;height:4.66cqw}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
