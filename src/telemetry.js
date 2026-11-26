@@ -25,7 +25,9 @@ export function createTelemetry({rest, me, ls, now = Date.now, version = '1.0', 
   async function flush() {
     if (sending || !queue.length || !me()) return; sending = true;
     const batch = queue.slice(0, 50);
-    try { await rest('/rest/v1/events?on_conflict=event_id', {method:'POST', body:batch.map(e => ({...e, user_id:me()})), prefer:'resolution=ignore-duplicates,return=minimal'});
+    /* 서버 전용 기능(log_events)으로 보낸다: 계정은 서버가 로그인 정보로 채우고, 같은 event_id는 서버가 건너뛴다.
+       (표에 직접 넣으며 '중복 무시'를 쓰면 읽기 권한이 없어 매번 거절됐다) */
+    try { await rest('/rest/v1/rpc/log_events', {method:'POST', body:{rows:batch}});
       const ids = new Set(batch.map(e => e.event_id)); queue = queue.filter(e => !ids.has(e.event_id)); save(); }
     catch { /* 다음에 다시: 같은 event_id라 두 번 들어가지 않는다 */ }
     finally { sending = false; }

@@ -80,7 +80,7 @@ test('community sync: waits for the first server view, uploads in order, keeps u
   const base = {...emptySnapshot(), profiles:{me:{uid:'me', nick:'나', private:false}}};
   c.change({...base, feed:{p:{id:'p', author:ME, text:'x', reactions:{}, createdAt:1}}});
   assert.equal(c.pending(), false, 'nothing is sent before the server view is known');
-  const view = await c.fetchView(); assert.equal(calls.length, 9); calls.length = 0;
+  const view = await c.fetchView(); assert.equal(calls.length, 5, 'no posts → no reply/like requests'); calls.length = 0;
   const snap = mergeView(base, view); c.ready(view, snap); fire(); await c.flush();
   assert.deepEqual(calls, ['POST /rest/v1/profiles_pub']); calls.length = 0;
   const s2 = structuredClone(snap); s2.feed.p1 = {id:'p1', author:ME, text:'새 글', imgs:0, reactions:{}, joiners:{}, createdAt:9};
@@ -89,6 +89,36 @@ test('community sync: waits for the first server view, uploads in order, keeps u
   assert.deepEqual(calls, ['POST /rest/v1/posts', 'POST /rest/v1/replies']); assert.equal(c.pending(), false, 'rejected request does not block later saves');
   calls.length = 0; await c.report('post', 'p1'); await c.accept(C); await c.reject(C);
   assert.deepEqual(calls, ['POST /rest/v1/reports', 'PATCH /rest/v1/follows', 'DELETE /rest/v1/follows']);
+});
+
+test('community fetch: only recent posts and their replies/likes, profiles once then only changes, long lists paged, more and focus', async () => {
+  const U = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const allPosts = Array.from({length:130}, (_, i) => ({id:'p' + i, author:U(2), data:{text:'t' + i}, at:1000 - i, created_at:new Date(2026, 0, 1, 0, 0, 1000 - i).toISOString()}));
+  const profRows = Array.from({length:1500}, (_, i) => ({user_id:U(i + 10), private:false, data:{nick:'n' + i}, updated_at:'2026-01-01T00:00:00Z'}));
+  const likes = Array.from({length:1200}, (_, i) => ({post_id:'p0', user_id:U(i + 10), at:i}));
+  const paths = [];
+  const rest = async path => { paths.push(decodeURIComponent(path)); const u = new URL('http://x' + path), g = k => u.searchParams.get(k), lim = +(g('limit') || 1e9), off = +(g('offset') || 0);
+    const page = a => a.slice(off, off + lim), inl = k => (g(k) || '').replace(/^in\.\(|\)$/g, '').split(',').filter(Boolean);
+    if (u.pathname.endsWith('profiles_pub')) return g('updated_at') ? [{...profRows[0], data:{nick:'바뀜'}, updated_at:'2026-01-02T00:00:00Z'}] : page(profRows);
+    if (u.pathname.endsWith('/posts')){ if (g('author') === 'eq.' + U(1)) return []; if (g('author') === 'eq.' + U(3)) return [{id:'old3', author:U(3), data:{text:'옛 글'}, at:1, created_at:'2025-01-01T00:00:00Z'}]; if (g('id')) return allPosts.filter(p => 'eq.' + p.id === g('id')); return page(allPosts); }
+    if (u.pathname.endsWith('post_likes')){ const ids = inl('post_id'); return page(likes.filter(l => ids.includes(l.post_id))); }
+    if (u.pathname.endsWith('/replies')){ const ids = inl('post_id'); return ids.includes('p1') ? [{id:'r1', post_id:'p1', author:U(2), text:'답', at:5, created_at:'2026-01-01T00:00:00Z'}] : []; }
+    return []; };
+  const c = createCommunity({rest, me:() => U(1)});
+  let v = await c.fetchView();
+  assert.equal(Object.keys(v.feed).length, 60, 'first 60 posts only'); assert.equal(c.hasMore(), true);
+  assert.equal(Object.keys(v.profiles).length, 1500, 'profiles past the 1,000-row cap are paged in');
+  assert.equal(Object.keys(v.feed.p0.reactions).length, 1200, 'likes past the 1,000-row cap are paged in');
+  assert.ok(v.replies.r1, 'replies of loaded posts');
+  assert.ok(!paths.some(p => /follows/.test(p) && !/or=\(follower\.eq\./.test(p)), 'follows: only mine (and the viewed profile)');
+  assert.ok(paths.filter(p => /post_likes/.test(p)).every(p => /post_id=in\./.test(p)), 'likes: only for loaded posts');
+  paths.length = 0; v = await c.fetchView();
+  assert.equal(paths.filter(p => /profiles_pub/.test(p)).length, 1, 'second time: one small profile request'); assert.ok(paths.some(p => /updated_at=gt\./.test(p)));
+  assert.equal(v.profiles[U(10)].nick, '바뀜'); assert.equal(Object.keys(v.profiles).length, 1500, 'unchanged profiles kept');
+  assert.equal(c.more(), true); v = await c.fetchView(); assert.equal(Object.keys(v.feed).length, 120);
+  assert.equal(c.more(), true); v = await c.fetchView(); assert.equal(Object.keys(v.feed).length, 130); assert.equal(c.hasMore(), false); assert.equal(c.more(), false);
+  assert.equal(c.focus({uid:U(3)}), true); assert.equal(c.focus({uid:U(3)}), false, 'same focus → no refetch');
+  paths.length = 0; v = await c.fetchView(); assert.ok(v.feed.old3, "viewed profile's older posts"); assert.ok(paths.some(p => p.includes(`follower.eq.${U(3)}`)));
 });
 
 test('community photos: my photos upload before the story; others\' photos and faces come as signed links (reused, not re-signed every minute); hidden stories are labelled for the author', async () => {
@@ -161,11 +191,11 @@ test('X-10: telemetry keeps P0 events, strips text/email, dedupes by event_id an
   assert.equal(P0_EVENTS.length, 19);
   const map = new Map(), ls = {getItem:k => map.get(k) ?? null, setItem:(k, v) => map.set(k, v)};
   let fail = true; const sent = [];
-  const t = createTelemetry({rest:async (path, o) => { if (fail) throw new Error('down'); sent.push(...o.body); }, me:() => 'u1', ls, setTimer:() => 1});
+  const t = createTelemetry({rest:async (path, o) => { if (fail) throw new Error('down'); assert.equal(path, '/rest/v1/rpc/log_events'); sent.push(...o.body.rows); }, me:() => 'u1', ls, setTimer:() => 1});
   t.track('story_posted', {len:12, imgs:1, text:'비밀 본문', email:'a@b.co', title:'목표'});
   await t.flush(); assert.equal(t.pending(), 1, 'kept for retry');
   fail = false; await t.flush(); assert.equal(t.pending(), 0);
-  assert.deepEqual(sent[0].props, {len:12, imgs:1}); assert.equal(sent[0].user_id, 'u1'); assert.match(sent[0].event_id, /^[0-9a-f-]{36}$/);
+  assert.deepEqual(sent[0].props, {len:12, imgs:1}); assert.ok(!('user_id' in sent[0]), 'the server fills the account'); assert.match(sent[0].event_id, /^[0-9a-f-]{36}$/);
   const ev = eventsFromLedger([{type:'issue', source:JSON.stringify(['task','m1']), xp:30, coins:30, seq:5}, {type:'reverse', source:JSON.stringify(['habit','q','2026-11-22']), xp:-10, coins:-10, seq:6}, {type:'spend', source:'x', xp:0, coins:-40, seq:7}], {L:3}, {L:4});
   assert.deepEqual(ev.map(x => x[0]), ['mission_completed', 'daily_quest_uncompleted', 'shop_purchase_completed', 'level_up']);
   assert.equal(ev[0][1].toast_xp_shown, ev[0][1].xp_delta);
@@ -176,4 +206,11 @@ test('cleanProfile keeps a drawn character only as safe settings (unknown keys d
   const p = cleanProfile('u1', false, {nick:'a', avatarStyle:'doll', doll:{hair:99, eyes:2, x:'<script>', skin:-1}});
   assert.equal(p.avatarStyle, 'doll'); assert.equal(p.doll.eyes, 2); assert.equal(p.doll.hair, 0); assert.equal(p.doll.skin, 0); assert.ok(!('x' in p.doll));
   const q = cleanProfile('u2', false, {nick:'b', avatarStyle:'doll'}); assert.equal(q.avatarStyle, null); assert.equal(q.doll, null);
+});
+
+test('profile is not re-sent just because the server filled in its own XP or reordered keys', () => {
+  const a = {posts:{}, replies:{}, likes:{}, rlikes:{}, follows:{}, blocks:[], profile:JSON.stringify({private:false, data:{xp:1900, color:'#3DBE8B', nick:'A', bio:'', gold:5}})};
+  const b = {...a, profile:JSON.stringify({private:false, data:{nick:'A', bio:'', color:'#3DBE8B', xp:2500, gold:5}})};
+  assert.deepEqual(diff(a, b, 'u'), []);
+  assert.equal(diff(a, {...b, profile:b.profile.replace('"A"', '"B"')}, 'u').length, 1);
 });

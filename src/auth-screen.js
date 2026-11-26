@@ -18,7 +18,9 @@ export function authView(st) {
   let body;
   switch (st.view) {
     case 'loading': body = `${head('불러오는 중…', esc(st.info || '계정 기록을 확인하고 있어요.'))}`; return `<section class="card login-card authcard" aria-busy="true">${body}</section>`;
-    case 'error': body = `${head('연결하지 못했어요', '')}<p class="autherr" role="alert">${esc(st.error)}</p><button type="button" class="btn big full" data-auth="retry">다시 시도</button><button type="button" class="link authlink" data-auth="logout">다른 계정으로 로그인</button>`; break;
+    case 'error': body = `${head('연결하지 못했어요', '')}<p class="autherr" role="alert">${esc(st.error)}</p>${st.restore ? '<button type="button" class="btn big full" data-auth="restore">이전 기록으로 되돌리기</button><button type="button" class="btn big full sec" data-auth="retry">다시 시도</button>' : '<button type="button" class="btn big full" data-auth="retry">다시 시도</button>'}<button type="button" class="link authlink" data-auth="logout">다른 계정으로 로그인</button>`; break;
+    /* 기록이 깨졌을 때: 서버에 보관된 가장 최근의 멀쩡한 기록으로 되돌리기 확인 */
+    case 'restore': body = `${head('이전 기록으로 되돌릴까요?', `<b>${esc(st.when)}</b>에 저장된 기록으로 돌아가요. 그 뒤에 쓴 내용은 빠져요. 지금 기록도 서버에 따로 보관해 둬요.`)}${msg}<button type="button" class="btn big full" data-auth="restore-ok"${busy}>${st.busy ? '되돌리는 중…' : '되돌리기'}</button><button type="button" class="btn big full sec" data-auth="retry">취소</button>`; break;
     case 'signup': body = `${head('이메일로 가입하기', '')}
       <form data-auth-form="signup" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', `비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}
       <div class="authagree"><div class="agrow"><label class="toggle"><input type="checkbox" id="auth-all"> <b>모두 동의</b></label></div><p class="aghint">필수 항목과 선택 항목을 모두 포함해요. 선택 항목은 하지 않아도 가입할 수 있어요.</p>
@@ -43,7 +45,7 @@ export function authView(st) {
   return `<section class="card login-card authcard" aria-labelledby="auth-title">${body}</section>`;
 }
 
-/* 화면 상태와 이벤트. actions: {signIn, signUp, resend, recover, updatePassword, retry, logout} — 모두 Promise. 실패 시 Error.message를 보여 준다. */
+/* 화면 상태와 이벤트. actions: {signIn, signUp, resend, recover, updatePassword, retry, logout, findRestore, restore} — 모두 Promise. 실패 시 Error.message를 보여 준다. */
 export function mountAuth({root, body, actions, initial = {view:'login'}}) {
   let st = {email:'', ...initial};
   let shown = null;
@@ -62,6 +64,8 @@ export function mountAuth({root, body, actions, initial = {view:'login'}}) {
     if (a === 'go') set({view:b.dataset.v, error:'', info:'', errs:{}});
     else if (a === 'resend') run(() => actions.resend(st.email), () => set({busy:false, info:'인증 메일을 다시 보냈어요.'}));
     else if (a === 'retry') actions.retry();
+    else if (a === 'restore') actions.findRestore();
+    else if (a === 'restore-ok') run(() => actions.restore(), () => {});
     else if (a === 'logout') actions.logout();
   }
   function onChange(e){

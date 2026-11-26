@@ -2,7 +2,7 @@
  * 기록은 서버에만 둔다(이 기기에는 메모리에만). 화면 모드·메뉴 순서도 계정에 함께 저장한다. */
 import {bootstrap} from './bootstrap.js';
 import {NAMESPACES} from './storage.js';
-import {createCloud, loadState, createSync, applyPrefs} from './cloud.js';
+import {createCloud, loadState, createSync, applyPrefs, findRestorable} from './cloud.js';
 import {createCommunity, mergeView, ownOnly} from './community.js';
 import {mountAuth} from './auth-screen.js';
 import {createRanking} from './ranking.js';
@@ -12,7 +12,7 @@ const host = window, ls = host.localStorage, KEY = NAMESPACES.empty, PREF_KEY = 
 const site = host.location.origin + host.location.pathname;
 const cloud = createCloud({fetch:host.fetch.bind(host), ls, site});
 const root = host.document.querySelector('#app');
-let auth = null, sync = null, app = null, comm = null, leaving = false, telemetry = null, entryEvent = '';
+let auth = null, sync = null, app = null, comm = null, leaving = false, telemetry = null, entryEvent = '', found = null;
 
 function download(label, snapshot){
   try {
@@ -29,6 +29,15 @@ const actions = {
   recover:email => cloud.recover(email),
   updatePassword:async pw => { await cloud.updatePassword(pw); await enter('비밀번호를 바꿨어요'); },
   retry:() => enter(),
+  async findRestore(){
+    auth.set({view:'loading', info:'이전 기록을 찾고 있어요.', error:''});
+    try { found = await findRestorable(cloud); }
+    catch (e) { return auth.set({view:'error', error:e.message || '이전 기록을 불러오지 못했어요.', restore:true, busy:false}); }
+    if (!found) return auth.set({view:'error', error:'되돌릴 수 있는 이전 기록이 없어요. 백업 파일이 있으면 앱의 설정에서 불러올 수 있어요.', restore:false, busy:false});
+    const d = new Date(found.at), p = n => String(n).padStart(2, '0');
+    auth.set({view:'restore', when:`${d.getMonth() + 1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`, busy:false, error:''});
+  },
+  async restore(){ if (!found) return; await cloud.restore(found.id, found.keepMedia); found = null; await enter('이전 기록으로 되돌렸어요'); },
   logout:async () => { await cloud.signOut(); showAuth({view:'login'}); }
 };
 function showAuth(initial){ if (auth) auth.unmount(); auth = mountAuth({root, body:host.document.body, actions, initial}); }
@@ -40,7 +49,8 @@ async function enter(notice){
   try { [st, view] = await Promise.all([loadState({cloud, ls, key:KEY, backup:download}), comm.fetchView().catch(() => null)]); } // 커뮤니티를 못 불러와도 앱은 시작한다
   catch (e) {
     if (!cloud.user()) return showAuth({view:'login', error:e.message});
-    return auth.set({view:'error', error:e.message, busy:false}); // 기록이 서버에만 있으니 연결돼야 시작할 수 있다
+    if (e && e.code === 'corrupt') return auth.set({view:'error', error:e.message, restore:true, busy:false}); // 깨진 기록: 서버에 보관된 이전 버전으로 되돌릴 수 있다
+    return auth.set({view:'error', error:e.message, restore:false, busy:false}); // 기록이 서버에만 있으니 연결돼야 시작할 수 있다
   }
   if (st.prefs) applyPrefs(ls, PREF_KEY, st.prefs);
   start(notice || st.notice, st, view);
@@ -90,7 +100,11 @@ function start(notice, st, view){
   const community = {
     report:(type, id, reason) => comm.report(type, id, reason),
     accept:uid => comm.accept(uid), reject:uid => comm.reject(uid),
-    refresh:() => refreshCommunity(true)
+    refresh:() => refreshCommunity(true),
+    // 보는 화면이 프로필·글이면 그 사람의 글·팔로우도 받는다. 피드를 끝까지 내리면 글을 더 받는다.
+    focus:f => { if (comm.focus(f)) refreshCommunity(true); },
+    more:() => comm.more() ? refreshCommunity(true) : Promise.resolve(),
+    hasMore:() => comm.hasMore()
   };
   const ranking = createRanking({rest:cloud.rest, me:() => cloud.user().id});
   telemetry = createTelemetry({rest:cloud.rest, me:() => cloud.user() && cloud.user().id, ls, route:() => host.location.hash, viewport:() => host.innerWidth});
@@ -105,7 +119,8 @@ function start(notice, st, view){
   host.document.addEventListener('visibilitychange', () => { if (host.document.visibilityState === 'hidden' && sync.pending()) sync.flush({keepalive:true}); });
   host.addEventListener('online', () => { sync.flush(); comm.flush(); });
   host.setInterval(() => { if (sync.pending()) sync.flush(); if (comm.pending()) comm.flush(); }, 30000);
-  host.setInterval(() => refreshCommunity(), 60000); // 새 스토리·공감·답글 받아오기
+  /* 새 스토리·공감·답글 받아오기: 커뮤니티 화면(피드·글·프로필·알림)을 보고 있으면 1분마다, 다른 화면이면 5분마다. 화면이 꺼져 있으면 받지 않는다 */
+  let tick = 0; host.setInterval(() => { tick++; if (/^#(feed|post|profile|me|activity)\b/.test(host.location.hash || '') || tick % 5 === 0) refreshCommunity(); }, 60000);
   // 다른 기기에서 바뀐 기록 확인: 화면으로 돌아올 때 서버가 더 새로우면 다시 불러온다.
   host.document.addEventListener('visibilitychange', async () => {
     if (host.document.visibilityState === 'hidden'){ sync.flush(); comm.flush(); return; }

@@ -126,6 +126,10 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
     sign:async paths => { const rows = await call('/storage/v1/object/sign/media', {method:'POST', body:{expiresIn:3600, paths}, auth:true});
       return (Array.isArray(rows) ? rows : []).filter(r => r && r.signedURL && !r.error).map(r => ({path:r.path, url:url + '/storage/v1' + (r.signedURL.startsWith('/') ? '' : '/') + r.signedURL})); },
     async deleteAccount(){ await call('/rest/v1/rpc/delete_my_account', {method:'POST', body:{}, auth:true}); keep(null); },
+    // 서버에 보관된 이전 버전(supabase/fix-2026-11.sql): 목록, 하나 받기, 되돌리기
+    versions:async () => { const r = await call('/rest/v1/rpc/my_state_versions', {method:'POST', body:{}, auth:true}); return Array.isArray(r) ? r : []; },
+    version:vid => call('/rest/v1/rpc/my_state_version', {method:'POST', body:{vid}, auth:true}),
+    restore:(vid, keepMedia = true) => call('/rest/v1/rpc/restore_my_state', {method:'POST', body:{vid, keep_media:keepMedia}, auth:true}),
     meta:() => read(META_KEY),
     setMeta:m => write(META_KEY, m)
   };
@@ -162,7 +166,9 @@ export async function loadState({cloud, ls, key, backup = () => {}}) {
   }
   ls.removeItem(key); cloud.setMeta(null);
   // 기록 없이 설정만 저장된 계정(캐릭터를 만들기 전)은 빈 기록으로 시작한다.
-  return {text:row && row.data && row.data.v ? JSON.stringify(validateSnapshot(row.data)) : null, prefs:row && row.data ? row.data.prefs || null : null, at:row ? row.updated_at : null, notice};
+  let text = null;
+  if (row && row.data && row.data.v){ try { text = JSON.stringify(validateSnapshot(row.data)); } catch { throw Object.assign(new Error('저장된 기록이 깨져서 열 수 없어요.'), {code:'corrupt'}); } }
+  return {text, prefs:row && row.data ? row.data.prefs || null : null, at:row ? row.updated_at : null, notice};
 }
 
 /* 기록은 메모리에만 두고, 바뀔 때마다 서버로 올린다(1.5초 모아서). 실패하면 다시 시도할 때까지 '저장 안 됨'으로 남는다.
@@ -223,4 +229,16 @@ export function createSync({cloud, ls, key, initial = null, at = null, delay = 1
     },
     flush, stash, pending:() => writes !== saved, at:() => last
   };
+}
+
+/* 기록이 깨졌을 때: 서버에 보관된 버전을 최근 것부터 열어 보고, 앱이 읽을 수 있는 첫 버전을 고른다.
+ * 사진 데이터만 깨졌으면 사진을 비운 채로 되돌린다(올린 스토리 사진은 사진 저장소에 따로 있다). */
+export async function findRestorable(cloud){
+  for (const v of (await cloud.versions()).slice(0, 12)){
+    let d; try { d = await cloud.version(v.id); } catch (e) { if (e && e.code === 'network') throw e; continue; }
+    if (!d || typeof d !== 'object') continue;
+    try { validateSnapshot(d); return {id:v.id, at:v.saved_at, keepMedia:true}; } catch { /* 다음 */ }
+    try { validateSnapshot({...d, media:{}}); return {id:v.id, at:v.saved_at, keepMedia:false}; } catch { /* 더 이전 버전으로 */ }
+  }
+  return null;
 }

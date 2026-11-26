@@ -142,11 +142,16 @@ export function extract(snap){
   };
 }
 
+/* 프로필 비교용: 키 순서와 경험치는 빼고 본다. 경험치(다른 사람에게 보이는 레벨)는 서버가 랭킹 기록으로 채우므로,
+ * 이 기기 값과 달라도 프로필을 다시 올리지 않는다(fix-2026-11.sql) */
+const sortKeys = v => Array.isArray(v) ? v.map(sortKeys) : plain(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortKeys(v[k])])) : v;
+const profKey = t => { if (!t) return t; try { const o = JSON.parse(t); if (plain(o.data)) delete o.data.xp; return JSON.stringify(sortKeys(o)); } catch { return t; } };
+
 /* 두 시점의 내 몫을 비교해 서버 요청 목록을 만든다(순서대로 실행). */
 export function diff(a, b, me){
   const ops = [], add = (x, y) => Object.keys(y).filter(k => x[k] !== y[k]), gone = (x, y) => Object.keys(x).filter(k => !(k in y));
   const inList = ids => 'in.(' + ids.map(encodeURIComponent).join(',') + ')';
-  if (b.profile && a.profile !== b.profile){ const p = JSON.parse(b.profile); ops.push({method:'POST', path:'/rest/v1/profiles_pub?on_conflict=user_id', prefer:'resolution=merge-duplicates,return=minimal', body:{user_id:me, ...p}}); }
+  if (b.profile && profKey(a.profile) !== profKey(b.profile)){ const p = JSON.parse(b.profile); ops.push({method:'POST', path:'/rest/v1/profiles_pub?on_conflict=user_id', prefer:'resolution=merge-duplicates,return=minimal', body:{user_id:me, ...p}}); }
   const posts = add(a.posts, b.posts); if (posts.length) ops.push({method:'POST', path:'/rest/v1/posts?on_conflict=id', prefer:'resolution=merge-duplicates,return=minimal', body:posts.map(id => ({id, author:me, ...JSON.parse(b.posts[id])}))});
   const replies = add(a.replies, b.replies); for (const id of replies) ops.push({method:'POST', path:'/rest/v1/replies?on_conflict=id', prefer:'resolution=merge-duplicates,return=minimal', body:{id, author:me, ...JSON.parse(b.replies[id])}});
   const likes = Object.keys(b.likes).filter(k => !(k in a.likes)); if (likes.length) ops.push({method:'POST', path:'/rest/v1/post_likes?on_conflict=post_id,user_id', prefer:'resolution=ignore-duplicates,return=minimal', body:likes.map(id => ({post_id:id, user_id:me, at:b.likes[id]}))});
@@ -205,22 +210,59 @@ export function createCommunity({rest, me, sign = async () => [], upload = async
     if (op.method === 'POST' && op.path.startsWith('/rest/v1/profiles_pub?') && op.body.data && op.body.data.face) await put(facePath(me(), op.body.data.face), faceData(snap, (snap.profiles || {})[ME]));
   }
   const q = (path, o) => rest(path, o);
+  /* 커뮤니티 받기(1분마다): 전체를 통째로 받지 않는다.
+   * - 글: 최근 PAGE개(아래로 내리면 PAGE개씩 더) + 내 글 전부 + 지금 보는 프로필·글
+   * - 답글·공감: 받은 글에 달린 것만
+   * - 프로필: 처음 한 번 전부(1,000개씩 나눠서), 그다음은 바뀐 것만
+   * - 팔로우: 나와 지금 보는 프로필에 관한 것만
+   * 서버는 한 번에 최대 1,000줄만 주므로 넘을 수 있는 목록은 나눠 받는다. */
+  const PAGE = 60, CHUNK = 80;
+  let win = PAGE, more = false, profAt = '', focus = {uid:null, post:null};
+  const profs = new Map();
+  async function pages(path, order){
+    const out = [];
+    for (let off = 0, guard = 0; guard < 30; guard++, off += 1000){
+      const rows = await q(`${path}&order=${order}&limit=1000&offset=${off}`); const list = Array.isArray(rows) ? rows : [];
+      out.push(...list); if (list.length < 1000) break;
+    }
+    return out;
+  }
+  const inList = ids => 'in.(' + ids.map(encodeURIComponent).join(',') + ')';
+  async function byIds(path, col, ids, order){
+    const out = [];
+    for (let i = 0; i < ids.length; i += CHUNK) out.push(...await pages(`${path}&${col}=${inList(ids.slice(i, i + CHUNK))}`, order));
+    return out;
+  }
+  async function profilesNow(){
+    const sel = '/rest/v1/profiles_pub?select=user_id,private,data,updated_at';
+    const rows = profAt ? await pages(`${sel}&updated_at=gt.${encodeURIComponent(profAt)}`, 'updated_at') : await pages(sel, 'user_id');
+    for (const r of rows){ if (r && r.user_id) profs.set(r.user_id, r); if (r && r.updated_at && r.updated_at > profAt) profAt = r.updated_at; }
+    return [...profs.values()];
+  }
   async function fetchView(){
-    const id = encodeURIComponent(me());
-    const [profiles, posts, myPosts, replies, myReplies, likes, rlikes, follows, blocks] = await Promise.all([
-      q('/rest/v1/profiles_pub?select=user_id,private,data&limit=1000'),
-      q('/rest/v1/posts?select=id,author,data,at,created_at&order=created_at.desc&limit=300'),
-      q(`/rest/v1/posts?select=id,author,data,at,created_at,hidden&author=eq.${id}`),
-      q('/rest/v1/replies?select=id,post_id,author,parent_id,text,at,created_at,edited_at&order=created_at.desc&limit=3000'),
-      q(`/rest/v1/replies?select=id,post_id,author,parent_id,text,at,created_at,edited_at,hidden&author=eq.${id}`),
-      q('/rest/v1/post_likes?select=post_id,user_id,at&limit=10000'),
-      q('/rest/v1/reply_likes?select=reply_id,user_id,at&limit=10000'),
-      q('/rest/v1/follows?select=follower,followee,accepted,at&limit=10000'),
+    const mid = me(), id = encodeURIComponent(mid);
+    const fu = focus.uid && UUID.test(focus.uid) && focus.uid !== mid ? focus.uid : null, fp = focus.post && ID.test(focus.post) ? focus.post : null;
+    const PS = 'select=id,author,data,at,created_at';
+    const who = [`follower.eq.${id}`, `followee.eq.${id}`, ...(fu ? [`follower.eq.${fu}`, `followee.eq.${fu}`] : [])].join(',');
+    const [profiles, recent, myPosts, extra, follows, blocks] = await Promise.all([
+      profilesNow(),
+      q(`/rest/v1/posts?${PS}&order=created_at.desc&limit=${win + 1}`),
+      pages(`/rest/v1/posts?${PS},hidden&author=eq.${id}`, 'created_at.desc'),
+      Promise.all([fu ? q(`/rest/v1/posts?${PS}&author=eq.${fu}&order=created_at.desc&limit=200`) : [], fp ? q(`/rest/v1/posts?${PS}&id=eq.${encodeURIComponent(fp)}`) : []]),
+      pages(`/rest/v1/follows?select=follower,followee,accepted,at&or=(${who})`, 'follower,followee'),
       q(`/rest/v1/blocks?select=blocked&blocker=eq.${id}`)
     ]);
-    const meRow = (profiles || []).find(r => r.user_id === me());
-    const view = toView(me(), {profiles, posts, myPosts, replies, myReplies, likes, rlikes, follows, blocks, me:meRow});
-    view.remote = await remoteFor(mediaPaths(me(), view, posts)); return view;
+    const rl = Array.isArray(recent) ? recent : []; more = rl.length > win;
+    const posts = [...rl.slice(0, win), ...extra.flat().filter(Boolean)];
+    const ids = [...new Set([...posts, ...myPosts].map(r => r && r.id).filter(x => ID.test(String(x))))];
+    const RS = '/rest/v1/replies?select=id,post_id,author,parent_id,text,at,created_at,edited_at,hidden';
+    const [allReplies, likes] = await Promise.all([byIds(RS, 'post_id', ids, 'created_at'), byIds('/rest/v1/post_likes?select=post_id,user_id,at', 'post_id', ids, 'post_id,user_id')]);
+    const rids = allReplies.map(r => r && r.id).filter(x => ID.test(String(x)));
+    const rlikes = await byIds('/rest/v1/reply_likes?select=reply_id,user_id,at', 'reply_id', rids, 'reply_id,user_id');
+    const replies = allReplies.filter(r => r.author !== mid), myReplies = allReplies.filter(r => r.author === mid);
+    const meRow = profiles.find(r => r.user_id === mid);
+    const view = toView(mid, {profiles, posts, myPosts, replies, myReplies, likes, rlikes, follows, blocks, me:meRow});
+    view.remote = await remoteFor(mediaPaths(mid, view, [...posts, ...myPosts])); return view;
   }
   async function run(){
     while (want && base){
@@ -249,6 +291,10 @@ export function createCommunity({rest, me, sign = async () => [], upload = async
   const flush = async () => { if (timer){ clearTimer(timer); timer = null; } while (running) await running; if (!want || !base) return; running = run().finally(() => { running = null; }); return running; };
   return {
     fetchView,
+    // 지금 보는 프로필·글(그 사람의 글·팔로우, 오래된 글도 받기). 바뀌었으면 true
+    focus(f){ const n = {uid:(f && f.uid) || null, post:(f && f.post) || null}; if (n.uid === focus.uid && n.post === focus.post) return false; focus = n; return !!(n.uid || n.post); },
+    // 아래로 내렸을 때 글 더 받기
+    more(){ if (!more) return false; win += PAGE; return true; }, hasMore:() => more,
     // 서버 보기를 화면에 넣은 뒤 호출: 그때부터 서버와 내 기록의 차이를 올린다(처음에는 서버에 없던 내 글을 올림).
     ready(view, snap){ base = view.mine; want = extract(snap); wantSnap = snap; if (timer) clearTimer(timer); timer = setTimer(() => { timer = null; flush(); }, 0); },
     // 내 기록이 바뀔 때마다 호출: 바뀐 몫을 모아서 올린다.

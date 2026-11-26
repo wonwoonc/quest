@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCloud, loadState, createSync, applyPrefs, pickPrefs, hasContent, SESSION_KEY, META_KEY} from '../src/cloud.js';
+import {createCloud, loadState, createSync, applyPrefs, pickPrefs, hasContent, SESSION_KEY, META_KEY, findRestorable} from '../src/cloud.js';
 import {authView} from '../src/auth-screen.js';
 import {emptySnapshot} from '../src/storage.js';
 
@@ -230,4 +230,20 @@ test('login lost mid-session: unsaved records are kept on this device and merged
   const st = await loadState({cloud:again, ls, key:KEY});
   const mine = JSON.parse(st.text).mine; assert.ok(mine.m0 && mine.m1 && mine.m2, '보관한 기록과 다른 기기 기록이 모두 남는다');
   assert.ok(sb.rows.get(uid).data.mine.m1, '서버에도 올라갔다'); assert.equal(ls.getItem(KEY), null, '보관본은 정리');
+});
+
+test('broken server record: opening says it is broken (not a network error) and offers the newest readable saved version', async () => {
+  const ls = new Map(), store = {getItem:k => ls.get(k) ?? null, setItem:(k, v) => ls.set(k, v), removeItem:k => ls.delete(k)};
+  const bad = {...emptySnapshot(), projects:{x:'not an object'}};
+  const cloud = {user:() => ({id:'u1'}), meta:() => null, setMeta:() => {}, pull:async () => ({data:bad, updated_at:'t1'})};
+  await assert.rejects(loadState({cloud, ls:store, key:'k'}), e => e.code === 'corrupt');
+  const good = emptySnapshot(), photoBad = {...emptySnapshot(), media:{a:'javascript:x'}};
+  const vs = {3:bad, 2:photoBad, 1:good};
+  const c2 = {versions:async () => [{id:3, saved_at:'2026-11-26T03:00:00Z'}, {id:2, saved_at:'2026-11-26T02:00:00Z'}, {id:1, saved_at:'2026-11-25T02:00:00Z'}], version:async id => vs[id]};
+  assert.deepEqual(await findRestorable(c2), {id:2, at:'2026-11-26T02:00:00Z', keepMedia:false}, 'only the photos are broken → restore without photo data');
+  vs[2] = bad; assert.equal((await findRestorable(c2)).id, 1);
+  assert.equal(await findRestorable({versions:async () => [], version:async () => null}), null);
+  assert.match(authView({view:'error', error:'x', restore:true}), /data-auth="restore"[\s\S]*data-auth="retry"/);
+  assert.doesNotMatch(authView({view:'error', error:'x'}), /data-auth="restore"/);
+  assert.match(authView({view:'restore', when:'11월 26일 11:00'}), /11월 26일 11:00[\s\S]*data-auth="restore-ok"/);
 });

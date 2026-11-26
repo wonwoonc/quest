@@ -486,6 +486,8 @@ document.addEventListener("compositionstart", () => { imeOn = true; });
 document.addEventListener("compositionend", () => { imeOn = false; if (imePend){ imePend = false; setTimeout(render, 0); } });
 function render(){ { const a = document.activeElement; if (imeOn && a && a.closest && a.closest("#app")){ imePend = true; return; } } requestAnimationFrame(fitTitles); { const a = document.activeElement; if (S.view.name === "learn" && a && a.closest && a.closest("#nted")){ S.lpPending = true; return; } } IXC = null;
   MY = S.me ? computeMine() : null;
+  /* 지금 보는 다른 회원 프로필·스토리를 커뮤니티 받기에 알린다(그 사람의 오래된 글·팔로우까지 받게) */
+  if (community && community.focus) community.focus({uid:S.view.name === "profile" && S.view.uid !== S.me ? S.view.uid : null, post:S.view.name === "post" ? S.view.pid : null});
   const setup = !!entryScreen || !hasProfile();
   document.body.classList.toggle('onboarding', setup);
   if (setup && S.mode !== 'loading'){
@@ -512,7 +514,10 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   loadMedia(document);
   { const fm = document.getElementById("feedmore"); if (fm){ if (S._feedIO) S._feedIO.disconnect();
       S._feedIO = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; S._feedIO.disconnect(); const shown = S.feedN || 20, total = feedSorted().length;
-        if (shown < total) S.feedN = shown + 20; schedule(); }, {rootMargin:"600px 0px"});
+        if (shown < total){ S.feedN = shown + 20; schedule(); return; }
+        /* 받아 둔 글을 다 봤으면 서버에서 더 받는다(2초에 한 번까지) */
+        if (community && community.more && !S.loadingMore && Date.now() - (S.moreAt || 0) > 2000){ S.moreAt = Date.now(); S.loadingMore = true; schedule();
+          Promise.resolve(community.more()).catch(() => {}).finally(() => { S.loadingMore = false; S.feedN = shown + 20; schedule(); }); } }, {rootMargin:"600px 0px"});
       S._feedIO.observe(fm); } }
   { const pm = document.getElementById("profmore"); if (pm){ if (S._profIO) S._profIO.disconnect();
       S._profIO = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; S._profIO.disconnect(); S.profN = (S.profN || 20) + 20; schedule(); }, {rootMargin:"600px 0px"}); S._profIO.observe(pm); } }
@@ -2151,7 +2156,7 @@ function viewFeed(){
   let count = 0; const emit = p => { h += `<article class="card feedcard">${postRow(p)}</article>`; if (++count === 3) h += suggestCard(); };
   shown.forEach((p, i) => { if (i === cut && i > 0) h += `<div class="caught"><b><span>${I.check}</span>여기까지 봤어요</b>새 스토리 ${fresh}개를 모두 봤어요</div>`; emit(p); });
   if (count < 3) h += suggestCard();
-  const more = rest.length > n;
+  const more = rest.length > n || !!(community && community.hasMore && community.hasMore());
   if (more) h += `<div class="feedmore" id="feedmore">${S.loadingMore ? "불러오는 중…" : "스토리를 더 불러오고 있어요"}</div>`;
   else if (rest.length > 20) h += `<p class="feedend">모든 스토리를 다 봤어요</p>`;
   return h;
