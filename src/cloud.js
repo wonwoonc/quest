@@ -88,9 +88,9 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
     async signIn(email, password){
       /* '@'가 없으면 ID 로그인: 우리 서버가 ID로 계정을 찾아 대신 로그인한다(이메일은 밖으로 나오지 않는다) */
       if (!String(email).includes('@')){
-        let res; try { res = await fetch(site + '/api/auth/id-login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:email, password})}); } catch { throw fail('network'); }
+        let res; try { res = await fetch((site ? new URL(site).origin : '') + '/api/auth/id-login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:email, password})}); } catch { throw fail('network'); }
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data || !data.access_token) throw Object.assign(new Error((data && data.error) || 'ID 또는 비밀번호가 맞지 않아요.'), {code:'id_login'});
+        if (!res.ok || !data || !data.access_token) throw Object.assign(new Error((data && data.error) || `ID 로그인 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요. (${res.status})`), {code:'id_login'});
         keep(fromToken(data)); return session.user;
       }
       keep(fromToken(await call('/auth/v1/token?grant_type=password', {method:'POST', body:{email, password}}))); return session.user; },

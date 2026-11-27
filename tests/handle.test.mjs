@@ -19,10 +19,12 @@ test('로그인: @ 없으면 ID 로그인(우리 서버), 있으면 이메일 �
   const calls = []; const store = new Map(), ls = {getItem:k => store.get(k) ?? null, setItem:(k, v) => store.set(k, v), removeItem:k => store.delete(k)};
   const tok = {access_token:'a.' + Buffer.from(JSON.stringify({sub:'u1', exp:9e9})).toString('base64url') + '.s', refresh_token:'r', expires_in:3600, user:{id:'u1', email:'x@y.z'}};
   const fetch = async (url, o) => { calls.push([url, JSON.parse(o.body)]); return {ok:true, status:200, json:async () => tok, text:async () => JSON.stringify(tok)}; };
-  const cloud = createCloud({fetch, ls, site:'https://app.example'});
+  const cloud = createCloud({fetch, ls, site:'https://app.example/'}); /* 실제 앱은 site = origin + pathname('/'로 끝남) */
   await cloud.signIn('Quest.Runner', 'pw123456'); assert.equal(calls[0][0], 'https://app.example/api/auth/id-login'); assert.deepEqual(calls[0][1], {id:'Quest.Runner', password:'pw123456'}); assert.equal(cloud.user().id, 'u1');
   await cloud.signIn('x@y.z', 'pw123456'); assert.match(calls[1][0], /\/auth\/v1\/token\?grant_type=password$/);
   const bad = createCloud({fetch:async () => ({ok:false, status:400, json:async () => ({error:'ID 또는 비밀번호가 맞지 않아요.'})}), ls});
+  const gone = createCloud({fetch:async () => ({ok:false, status:405, json:async () => { throw new Error('html'); }}), ls});
+  await assert.rejects(gone.signIn('nobody', 'x'), /서버에 연결하지 못했어요.*405/, '서버 기능을 못 찾으면 비밀번호 탓으로 보이지 않게');
   await assert.rejects(bad.signIn('nobody', 'x'), /ID 또는 비밀번호가 맞지 않아요/);
   const h = authView({view:'login'}); assert.match(h, /이메일 또는 ID<\/span><input type="text" autocapitalize="off" spellcheck="false" id="auth-email" autocomplete="username"/);
 });
