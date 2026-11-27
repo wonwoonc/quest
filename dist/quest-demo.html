@@ -2471,6 +2471,7 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .pcard .char .bar{max-width:240px}
 .pcard{background:var(--bg)} /* 프로필 박스: 캐릭터 칸만 남기고 바탕은 화면 배경과 같게 */
 .pcard .char .stage{border-radius:var(--r)}.pcard .editp:not(.fbtn.on){background:var(--seg)} /* 바탕이 같아져서: 캐릭터 칸 네 모서리 둥글게, 프로필 편집 버튼은 한 단계 진하게 */
+.stpi .bar{max-width:240px} /* 능력치 화면 경험치 막대: 프로필과 같은 길이 */
 </style>
 <script>
 (function(){"use strict";
@@ -3994,7 +3995,7 @@ function viewStats(gains = null){
   if (!hasProfile()) return viewToday();
   const s = statsOf(S.me), p = prof(S.me);
   const tiles = [["레벨", `Lv${s.L}`], ["총 경험치", `${fmt(s.xp)} XP`], ["보유 코인", `🪙 ${fmt(s.gold)}`]];
-  return `<section class="card stprof"><div class="stpf">${av(S.me, 120, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
+  return `<section class="card stprof"><div class="stpf">${av(S.me, 140, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
       <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
       <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
