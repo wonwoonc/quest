@@ -635,9 +635,9 @@ const HANDLE_MSG = {ok:"사용할 수 있는 ID예요", mine:"지금 쓰는 ID�
 const handleCan = () => !!(account && account.handle);
 const nextChange = () => S.handle && S.handle.handle && S.handle.next_change && Date.parse(S.handle.next_change) > Date.now() ? S.handle.next_change : "";
 function idField(c, required){ const cur = (S.handle && S.handle.handle) || "", v = S.drafts["ep-id"] ?? c.idInit ?? cur, lock = !required && nextChange(), d = lock ? new Date(nextChange()) : null;
-  return `<div class="field"><label class="lab" for="ep-id">ID ${reqMark}</label><div class="idrow${lock ? " lock" : ""}"><b aria-hidden="true">@</b><input type="text" id="ep-id" maxlength="${HANDLE_MAX}" autocapitalize="off" autocomplete="username" spellcheck="false" value="${esc(v)}"${lock ? " disabled" : ""}${ia(c, "id")}></div>${fe(c, "id")}
+  return `<div class="field"><label class="lab" for="ep-id">ID ${reqMark}</label><div class="idrow${lock ? " lock" : ""}"><input type="text" id="ep-id" maxlength="${HANDLE_MAX}" autocapitalize="off" autocomplete="username" spellcheck="false" value="${esc(v)}"${lock ? " disabled" : ""}${ia(c, "id")}></div>${fe(c, "id")}
     <p class="idst ${c.idSt || ""}" id="idst" aria-live="polite">${c.idSt ? esc(c.idMsg || "") : ""}</p>
-    <p class="idrule">${lock ? `${d.getMonth() + 1}월 ${d.getDate()}일부터 바꿀 수 있어요` : "영문 소문자·숫자·밑줄(_)·마침표(.) 3~20자 · 로그인할 때도 쓸 수 있어요 · 14일에 한 번 바꿀 수 있어요"}</p></div>`; }
+    <p class="idrule">${lock ? `${d.getMonth() + 1}월 ${d.getDate()}일부터 바꿀 수 있어요` : "14일에 한 번 바꿀 수 있어요"}</p></div>`; }
 async function idSave(v){ const h = normHandle(v); if (S.handle && S.handle.handle === h) return "";
   const r = await account.handle.set(h);
   if (r === "saved" || r === "same"){ S.handle = {handle:h, next_change:new Date(Date.now() + 14 * DAY).toISOString()}; return ""; }
@@ -2416,7 +2416,6 @@ function viewProfile(){
 function faceBlock(face, making, color, state = {}){
   const doll = state.avatarStyle === 'doll' && state.doll;
   return `<div class="obstage" aria-label="캐릭터 미리보기">${doll ? dollFig(state.doll, 150) : face ? (state.avatarStyle === 'photo' ? photoAv(face, 150) : state.avatarStyle === 'fullbody' ? fullbody(face, 150) : chibi(color, 1, face, 150)) : sprite(color, 1, 96)}</div>
-    <p class="facehint">캐릭터를 내 모습처럼 꾸며 보세요.</p>
     <div class="facebtns"><button type="button" class="btn sm" data-act="doll-open">캐릭터 꾸미기</button></div>`;
 }
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
