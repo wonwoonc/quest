@@ -2472,6 +2472,9 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .pcard{background:var(--bg)} /* 프로필 박스: 캐릭터 칸만 남기고 바탕은 화면 배경과 같게 */
 .pcard .char .stage{border-radius:var(--r)}.pcard .editp:not(.fbtn.on){background:var(--seg)} /* 바탕이 같아져서: 캐릭터 칸 네 모서리 둥글게, 프로필 편집 버튼은 한 단계 진하게 */
 .stpi .bar{max-width:240px} /* 능력치 화면 경험치 막대: 프로필과 같은 길이 */
+/* 커뮤니티 퀘스트 카드: 바탕을 화면 배경과 같게, 수치 기록 막대는 프로필 경험치 막대와 같은 크기(두께 8px, 최대 240px) */
+#app[data-v="feed"] > .feedcard .ref,#app[data-v="post"] > .feedcard .ref,#app[data-v="profile"] > .feedcard .ref{background:var(--bg)}
+#app[data-v="feed"] > .feedcard .ref .msim .bar,#app[data-v="post"] > .feedcard .ref .msim .bar,#app[data-v="profile"] > .feedcard .ref .msim .bar{height:8px;max-width:240px;border-radius:4px}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
