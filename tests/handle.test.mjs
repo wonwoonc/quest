@@ -45,6 +45,9 @@ test('ID 로그인 서버: 이메일은 돌려주지 않고, 실제 사용자 �
     const b = await (await onRequestPost({request:req({id:'nobody1', password:'wrong'}), env})).json();
     assert.deepEqual(a, b, '없는 ID와 틀린 비밀번호가 같은 답'); assert.doesNotMatch(JSON.stringify(a), /secret@mail/);
     assert.equal((await onRequestPost({request:req({id:'kim.minji', password:'right-pw'}), env:{}})).status, 503, '비밀 키가 없으면 안내');
+    globalThis.fetch = async url => url.endsWith('/rpc/user_for_handle') ? {ok:false, status:401, text:async () => '{"message":"Invalid API key"}'} : {ok:false, json:async () => ({})};
+    const c1 = await onRequestPost({request:req({id:'kim.minji', password:'x'}), env}); assert.equal(c1.status, 503);
+    assert.match((await c1.json()).error, /단계 1 · 401 · Invalid API key/, '설정 문제는 단계와 이유를 보여 준다');
   } finally { globalThis.fetch = real; }
 });
 
