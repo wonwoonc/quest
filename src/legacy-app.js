@@ -204,22 +204,7 @@ const subsOf = gid => Object.values(S.projects).filter(p => p.parentId === gid &
 const famIds = p => p.parentId ? [p.id] : [p.id, ...subsOf(p.id).map(x => x.id)];
 const goalLabel = p => p ? (p.parentId ? `🔗 ${p.title}` : `🎯 ${p.title}`) : "";
 
-/* ================= sprite & icons ================= */
-const SPR = ["...c.cc.c...","...cccccc...","...bbbbbb...","..bbbbbbbb..","..brrrrrrb..","..bdbbbbdb..",".kbbbbbbbbk.",".kbbbddbbbk.",".kkbbbbbbkk.","..kbbbbbbk..","...b....b...","...d....d..."];
-function sprite(color, L, size){
-  let r = "";
-  SPR.forEach((row,y) => { if (y < 2 && L < 20) return;
-    [...row].forEach((ch,x) => { let f = null;
-      if (ch==="b") f = color; else if (ch==="d") f = "#1B2420"; else if (ch==="r") f = L >= 5 ? "#E5404F" : color;
-      else if (ch==="c") f = "#F5B53A"; else if (ch==="k" && L >= 10) f = "#3A63B8";
-      if (f) r += `<rect x="${x}" y="${y}" width="1.04" height="1.04" style="fill:${f}"/>`; }); });
-  return `<svg class="sprite" viewBox="${L >= 20 ? "0 0 12 12" : "0 1 12 11"}" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
-}
-/* sprites as cached <img> data URIs: one DOM node instead of ~70 <rect>s per avatar */
-const SPRC = new Map();
-function spriteImg(color, L, size){ const k = color + "|" + (L >= 20 ? 20 : L >= 10 ? 10 : L >= 5 ? 5 : 1); let u = SPRC.get(k);
-  if (!u){ u = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(sprite(color, L, 12).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/ class="sprite"| aria-hidden="true"/g, "")); SPRC.set(k, u); }
-  return `<img class="sprite" src="${u}" width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false" style="image-rendering:pixelated">`; }
+/* ================= icons ================= */
 const I = {
   dash:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/></svg>',
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
@@ -396,24 +381,14 @@ const isFollowing = (a, b) => !!S.follows[keyOf(a)+"~"+keyOf(b)] && !(a === S.me
 const folLabel = u => isFollowing(S.me, u) ? "팔로잉 ✓" : pendingTo(u) ? "요청됨" : "팔로우";
 /* 사진 주소: 이 기기 기록(S.media) 또는 배포판 커뮤니티에서 받은 다른 사람 사진의 임시 주소(S.remote) */
 const mediaSrc = k => (k && (S.media[k] || (S.remote && S.remote[k]))) || "";
-function chibi(color, L, face, size){ const src = face && (face.startsWith("data:") ? face : mediaSrc(face));
-  const fc = src ? `<span class="cface"><img src="${esc(src)}" alt="" draggable="false"></span>` : `<span class="cface" data-k="${esc(face)}"></span>`;
-  return `<span class="chibi" style="width:${size}px;height:${size}px" aria-hidden="true"><svg viewBox="0 0 100 100"><ellipse cx="50" cy="97" rx="20" ry="3" fill="#000" opacity=".12"/>
-    <rect x="39" y="78" width="9" height="16" rx="4" fill="#2B3440"/><rect x="52" y="78" width="9" height="16" rx="4" fill="#2B3440"/>
-    <ellipse cx="42.5" cy="94.5" rx="6.5" ry="3.2" fill="#1B2420"/><ellipse cx="57.5" cy="94.5" rx="6.5" ry="3.2" fill="#1B2420"/>
-    <g transform="rotate(16 32 62)"><rect x="27" y="58" width="10" height="22" rx="5" fill="${color}"/><circle cx="32" cy="80" r="4.6" fill="#F6D2B5"/></g>
-    <g transform="rotate(-16 68 62)"><rect x="63" y="58" width="10" height="22" rx="5" fill="${color}"/><circle cx="68" cy="80" r="4.6" fill="#F6D2B5"/></g>
-    <rect x="32" y="55" width="36" height="30" rx="11" fill="${color}"/><rect x="32" y="55" width="36" height="30" rx="11" fill="#fff" opacity=".12"/>
-    ${L >= 5 ? `<rect x="32" y="76" width="36" height="4.5" fill="#E5404F"/>` : ""}${L >= 20 ? `<path d="M40 5l5 5 5-7 5 7 5-5-2 9H42z" fill="#F5B53A"/>` : ""}</svg>${fc}</span>`; }
 const faceOf = uid => prof(uid).face || "";
-function fullbody(image, size){ const src = image && (image.startsWith('data:') ? image : mediaSrc(image));
-  return `<span class="avatar-fullbody" style="width:${size}px;height:${size}px"${src ? '' : ` data-k="${esc(image)}"`}>${src ? `<img src="${esc(src)}" alt="전신 캐릭터" draggable="false">` : ''}</span>`; }
-function photoAv(image, size){ const src = image && (image.startsWith('data:') ? image : mediaSrc(image));
-  return `<span class="avatar-photo" style="width:${size}px;height:${size}px"${src ? '' : ` data-k="${esc(image)}"`}>${src ? `<img src="${esc(src)}" alt="프로필 사진" draggable="false">` : ''}</span>`; }
 /* 꾸민 캐릭터(부품 겹치기). 작은 자리(64px 이하)는 머리·어깨만 */
 /* 꾸민 캐릭터: 어디서나 전신. 캐릭터 칸(.av·프로필·대시보드)에서는 칸에 맞춰 크게, 둘레에 여백을 조금 남긴다(shell.html) */
 function dollFig(cfg, size){ return `<span class="avatar-doll" style="width:${size}px;height:${size}px"><img src="${dollSrc(cfg)}" alt="" draggable="false"></span>`; }
-const fig = (uid, size, inner) => prof(uid).avatarStyle === 'doll' && prof(uid).doll ? dollFig(prof(uid).doll, size) : faceOf(uid) ? (prof(uid).avatarStyle === 'photo' ? photoAv(faceOf(uid), size) : prof(uid).avatarStyle === 'fullbody' ? fullbody(faceOf(uid), size) : chibi(colorOf(uid), statsOf(uid).L, faceOf(uid), size)) : spriteImg(colorOf(uid), statsOf(uid).L, inner || Math.round(size*.64));
+/* 캐릭터는 꾸민 캐릭터(부품 겹치기) 하나뿐. 아직 꾸미지 않은 사람은 계정마다 정해진 기본 캐릭터(어느 기기에서 봐도 같다) */
+const seedDoll = k => { let h = 2166136261; for (const ch of String(k || "quest")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return randomDoll(() => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) % 10000) / 10000); };
+const dollOf = uid => cleanDoll(prof(uid).doll) || seedDoll(uid);
+const fig = (uid, size) => dollFig(dollOf(uid), size);
 const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px">${fig(uid, size)}</${act?"button":"span"}>`;
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
@@ -2416,14 +2391,13 @@ function viewProfile(){
   return h;
 }
 function faceBlock(face, making, color, state = {}){
-  const doll = state.avatarStyle === 'doll' && state.doll;
-  return `<div class="obstage" aria-label="캐릭터 미리보기">${doll ? dollFig(state.doll, 150) : face ? (state.avatarStyle === 'photo' ? photoAv(face, 150) : state.avatarStyle === 'fullbody' ? fullbody(face, 150) : chibi(color, 1, face, 150)) : sprite(color, 1, 96)}</div>
+  return `<div class="obstage" aria-label="캐릭터 미리보기">${dollFig(cleanDoll(state.doll) || (S.me ? dollOf(S.me) : seedDoll("ob")), 150)}</div>
     <div class="facebtns"><button type="button" class="btn sm" data-act="doll-open">캐릭터 꾸미기</button></div>`;
 }
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
   return `<section class="card login-card" aria-labelledby="login-title">
-    <h1 id="login-title" class="login-brand only"><svg class="qmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.2"/><path d="M16.6 16.6L20.2 20.2"/><path d="M7.4 11.2l2.5 2.5 4.6-5" stroke-width="2.6"/></svg><span class="login-brand-t">퀘스트</span></h1><div class="login-avatar" aria-hidden="true">${sprite(COLORS[0], 1, 96)}</div>
+    <h1 id="login-title" class="login-brand only"><svg class="qmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.2"/><path d="M16.6 16.6L20.2 20.2"/><path d="M7.4 11.2l2.5 2.5 4.6-5" stroke-width="2.6"/></svg><span class="login-brand-t">퀘스트</span></h1><div class="login-avatar" aria-hidden="true">${dollFig(seedDoll("ob"), 96)}</div>
     ${TRIAL ? `<button type="button" class="btn big full" data-act="preview-login">바로 시작하기</button>
     <p class="facehint login-note">회원가입 없이 바로 쓸 수 있는 체험판이에요.<br>기록은 이 기기의 이 브라우저에만 저장돼요.</p>` : `<button type="button" class="btn big full" data-act="preview-login">로그인</button>
     <p class="login-divider">처음 오셨나요?</p><button type="button" class="btn big full kakao-signup" data-act="preview-kakao">카카오톡으로 가입하기</button>
@@ -3818,7 +3792,7 @@ document.addEventListener("click", e => {
       if (!inSheet){ const n = $("#nick"); if (n) S.drafts.nick = n.value; } else { ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); }
       choosePhotos(false, async list => { if (!list || !list[0]) return; tgt.face = await shrinkImg(list[0], 800, 160000); tgt.avatarStyle = "photo"; tgt.characterError = ""; if (inSheet){ if (S.compose === tgt) renderSheet(); } else schedule(); }); return; }
     case "doll-open": { const fromOb = !(c && c.type === "profile"), base = fromOb ? (S.ob && S.ob.doll) : (c.doll || prof(S.me).doll); if (c && c.type === "profile") ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); else { const n = $("#nick"); if (n) S.drafts.nick = n.value; }
-      openSheet({type:"doll", cfg:cleanDoll(base) || randomDoll(), tab:"face", fromOb, back:fromOb ? null : c}); return; }
+      openSheet({type:"doll", cfg:cleanDoll(base) || (fromOb ? seedDoll("ob") : dollOf(S.me)), tab:"face", fromOb, back:fromOb ? null : c}); return; }
     case "doll-tab": c.tab = b.dataset.v; renderSheet(); return;
     case "doll-set": { const k = b.dataset.k; if (!(k in PART_N)) return; c.cfg = cleanDoll({...c.cfg, [k]:+b.dataset.v}); renderSheet(); return; }
     case "doll-rand": c.cfg = randomDoll(); renderSheet(); return;

@@ -76,12 +76,12 @@ test('onboarding uses the actual profile/story CSS wrapper on dashboard and prof
   assert.doesNotMatch(html,/<input[^>]*id="character(Upload|Camera)In"|capture="user"/);
   assert.doesNotMatch(html,/cartoonFace|saturate\(1\.35\)|setTimeout\(r, 1800\)|원본 사진은 저장하지/);
 });
-test('legacy face media keeps old overlay without fullbody marker',async () => {
+test('old character styles (face photo overlay) are gone: everyone shows the doll character',async () => {
   const base = await profileUI(), snapshot = base.snapshot();
   snapshot.profiles.me.face = 'legacy-face'; snapshot.media['legacy-face'] = 'data:image/png;base64,aW1hZ2U=';
   const h = await profileUI(snapshot); h.route('me'); await h.settle();
-  assert.match(h.nodes.get('app').innerHTML,/class="chibi"/);
-  assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="avatar-fullbody"/);
+  assert.match(h.nodes.get('app').innerHTML,/class="avatar-doll"/);
+  assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="chibi"|class="avatar-fullbody"|class="avatar-photo"|class="sprite"/);
 });
 test('actual empty UI submit handler creates the local profile and opens the welcome guide',async () => {
   const h = harness();
@@ -1331,10 +1331,10 @@ test('main / sub quest page shows selected 속성 tags; sub without its own show
   h.click('project',{p:'s1'});html=h.nodes.get('app').innerHTML;assert.match(html,/class="tag atag inh"[\s\S]*?건강/);
   h.click('project',{p:'s2'});html=h.nodes.get('app').innerHTML;assert.match(html,/class="tag atag "[\s\S]*?재정/);assert.doesNotMatch(html.slice(0,html.indexOf('rw')),/건강/);
 });
-test('uploaded profile photo renders as the profile picture, not a chibi face overlay',async()=>{
+test('an old uploaded profile photo is no longer shown: the doll character replaces it',async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.profiles.me={...saved.profiles.me,face:'data:image/png;base64,AAAA',avatarStyle:'photo'};
   const h=await profileUI(saved);h.route('dash');const html=h.nodes.get('app').innerHTML;
-  assert.match(html,/class="avatar-photo"[^>]*><img src="data:image\/png;base64,AAAA" alt="프로필 사진"/);assert.doesNotMatch(html,/class="cface"/);
+  assert.match(html,/class="avatar-doll"/);assert.doesNotMatch(html,/class="avatar-photo"|base64,AAAA|class="cface"|class="sprite"/);
 });
 test('profile card opens the 능력치 page with level, XP, coins and stats; profile edit has no color picker',async()=>{
   const h=await profileUI();h.route('dash');h.click('sheet',{k:'profile'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-act="swatch"|옷 색/);h.click('sheet-close');
