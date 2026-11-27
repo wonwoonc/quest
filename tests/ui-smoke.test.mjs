@@ -1538,12 +1538,12 @@ test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the 
   const h=await profileUI();h.route('shop');let nav=h.nodes.get('nav').innerHTML;
   const order=()=>[...h.nodes.get('nav').innerHTML.matchAll(/<a href="#(\w+)"(?: class="(nm|nset)")? aria-label="[^"]*"/g)].map(m=>m[1]+(m[2]?'*':''));
   assert.deepEqual(order(),['qmanage*','dash','feed','shop','notes','settings*'],'PC sidebar: 퀘스트 first; bottom bar: dash/feed/shop/notes');
-  assert.doesNotMatch(nav,/navmore|더보기|href="#me"/);
+  assert.doesNotMatch(nav,/navmore|더보기/);assert.match(nav,/<a href="#me" class="nm nprof" aria-label="프로필"[^>]*>[\s\S]*?<span>프로필<\/span><\/a>\s*<a href="#settings" class="nset"/,'PC 사이드바: 설정 위에 프로필(휴대폰 하단 메뉴에는 숨김 nm)');
   assert.match(nav,/href="#feed"[^>]*>[\s\S]*?<\/a><a href="#write" class="nwr" aria-label="스토리 쓰기"[^>]*>[\s\S]*?<\/a><a href="#shop"/,'+ sits in the middle');
   const top=h.nodes.get('topbar').innerHTML;assert.match(top,/class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기"/);assert.match(top,/<h1 class="tmain">상점/);assert.doesNotMatch(top,/data-v="settings"/,'gear moved to the menu');
   assert.match(top,/<a class="iconbtn" href="#me" aria-label="프로필">/);
   const drw=h.nodes.get('drawer').innerHTML;
-  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['qmanage','dash','feed','shop','notes','settings']);
+  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['qmanage','dash','feed','shop','notes','me','settings'],'서랍: 설정 위에 프로필');
   assert.match(drw,/data-v="shop" aria-current="page"/);
   h.route('me');assert.match(h.nodes.get('topbar').innerHTML,/<h1 class="tmain">프로필/);assert.match(h.nodes.get('topbar').innerHTML,/aria-label="프로필" aria-current="page"/,'profile button stays on the profile page, marked current');assert.match(h.nodes.get('topbar').innerHTML,/aria-label="알림"/);
   h.route('settings');assert.match(h.nodes.get('topbar').innerHTML,/data-act="back"[\s\S]*<h1>설정/,'sub pages keep back + title');assert.doesNotMatch(h.nodes.get('topbar').innerHTML,/menubtn/);
@@ -2140,7 +2140,7 @@ test('Q-M14/M15: reward cards never leave an empty image box, repeat rewards say
 test('Q-M22/M23/M24/X-16: going public asks first and the lock chip shows, blocked list has an empty state, policy sheet and public page exist',async()=>{
   const h=await profileUI(),ov=()=>h.nodes.get('overlay').innerHTML;
   h.route('settings');h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,true,'비공개로는 바로');
-  h.route('me');assert.match(h.nodes.get('app').innerHTML,/<p class="privchip"><svg class="lockic"[\s\S]*?<\/svg>비공개 계정<\/p>/);
+  h.route('me');assert.match(h.nodes.get('app').innerHTML,/<h2 class="cname">[\s\S]*?<span class="plock" role="img" aria-label="비공개 계정"[^>]*><svg class="lockic"/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="privchip"|class="counts ccl"/);assert.match(h.nodes.get('app').innerHTML,/<div class="pcnt"><button data-act="dstory"[^>]*><span>스토리<\/span><b class="num">\d+<\/b>[\s\S]*?<span>팔로우<\/span>/);
   h.route('settings');h.click('setpriv');assert.match(ov(),/계정을 공개로 바꿀까요\?[\s\S]*?이름, 캐릭터, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.[\s\S]*?공개로 바꾸기/);
   assert.equal(h.snapshot().profiles.me.private,true,'묻기 전에는 그대로');h.click('cfok');await h.settle();assert.equal(h.snapshot().profiles.me.private,false);
   h.route('settings');h.click('toggle',{k:'blk'});assert.match(h.nodes.get('app').innerHTML,/차단한 계정이 없어요/);

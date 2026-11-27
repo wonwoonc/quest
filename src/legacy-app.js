@@ -565,7 +565,7 @@ const NAV = {
 }; /* 캘린더 메뉴는 없앴다: 대시보드 맨 아래 캘린더로 옮김(#cal 주소는 그 자리로 보낸다) */
 const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage", "#rank"].filter(k => NAV[k]), NAV_BAR = 4;
 const PLUS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>`;
-/* 프로필(내 스토리·캐릭터)은 메뉴가 아니라 상단 알림 옆 버튼으로 연다 */
+/* 프로필(내 스토리·캐릭터): 상단 알림 옆 버튼, PC 사이드바·휴대폰 왼쪽 메뉴(서랍)의 설정 위 */
 const PROFILE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20.2c.9-3.7 3.9-5.9 7.5-5.9s6.6 2.2 7.5 5.9"/></svg>`;
 const navOrder = () => { const saved = LS.get("navOrder", []), list = (Array.isArray(saved) ? saved : []).filter((h, i, a) => Object.hasOwn(NAV, h) && a.indexOf(h) === i);
   return [...list, ...NAV_DEFAULT.filter(h => !list.includes(h))]; };
@@ -579,12 +579,13 @@ function renderNav(){
   // PC 사이드바 맨 위: 쓰기 버튼(스토리 · 브레인 덤프). 휴대폰에서는 하단 + 버튼을 쓰므로 숨긴다.
   const pcw = hasProfile() && S.canWrite ? `<a href="#write" class="pcwr" aria-label="남기기" ${cur(v === "write")}>${PLUS_SVG}<span>남기기</span></a>` : "";
   setHtml($("#nav"), `${pcw}${list.map(h => { const [l, svg, on] = NAV[h], bi = bar.indexOf(h); return (bi === 2 ? write : "") + `<a href="${h}"${bi < 0 ? ' class="nm"' : ""} aria-label="${l}" ${cur(on(v))}>${svg}<span>${l}</span></a>`; }).join("")}
+    ${hasProfile() ? `<a href="#me" class="nm nprof" aria-label="프로필" ${cur(isMine())}>${PROFILE_SVG}<span>프로필</span></a>` : ""}
     <a href="#settings" class="nset" aria-label="설정" ${cur(v === "settings")}>${I.gear}<span>설정</span></a>
     <button class="navtog" data-act="navtog" aria-label="${S.navMini ? "사이드바 펼치기" : "사이드바 접기"}" title="${S.navMini ? "펼치기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="${S.navMini ? "M13.5 10l2 2-2 2" : "M16 10l-2 2 2 2"}" stroke-linecap="round"/></svg></button>`);
   document.body.classList.toggle("navmini", !!S.navMini);
   const item = (h, l, svg, on) => `<button type="button" data-act="navgo" data-v="${h.slice(1)}" ${cur(on)}>${svg}<span>${l}</span></button>`;
   setHtml($("#drawer"), `<div class="drw-bg" data-act="drawer-x"></div><nav class="drw" aria-label="전체 메뉴"><p class="drw-brand">퀘스트</p>
-    ${list.map(h => item(h, NAV[h][0], NAV[h][1], NAV[h][2](v))).join("")}<div class="drw-foot">${item("#settings", "설정", I.gear, v === "settings")}</div></nav>`);
+    ${list.map(h => item(h, NAV[h][0], NAV[h][1], NAV[h][2](v))).join("")}${hasProfile() ? item("#me", "프로필", PROFILE_SVG, isMine()) : ""}<div class="drw-foot">${item("#settings", "설정", I.gear, v === "settings")}</div></nav>`);
 }
 function drawer(open){
   document.body.classList.toggle("drawer", open);
@@ -2335,9 +2336,10 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
   const side = mine ? (S.canWrite ? `<button class="editp" data-act="sheet" data-k="profile">프로필 편집</button>` : "") : (can && !bl ? `<button class="editp fbtn ${f || pendingTo(uid) ? "" : "on"}" data-act="follow" data-u="${esc(uid)}">${folLabel(uid)}</button>` : can && bl ? `<button class="editp" data-act="unblock" data-u="${esc(uid)}">차단 해제</button>` : "");
   const dots = can ? `<button class="pdots" data-act="umenu" data-u="${esc(uid)}" aria-label="더보기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>` : "";
   /* Q-M23: 비공개 계정은 내 프로필·남의 프로필 모두에 잠금 표시 */
-  return charCard(uid, `${p.private ? `<p class="privchip">${LOCK}비공개 계정</p>` : ""}${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
-    <div class="counts ccl"><button data-act="dstory" data-u="${esc(uid)}"><b class="num">${posts.length}</b><span>스토리</span></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><b class="num">${followers}</b><span>팔로워</span></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><b class="num">${following}</b><span>팔로잉</span></button></div>
-${dots}`, side).replace('<div class="stage">', `<div class="stage">${rkBest(uid, "div", true)}`);
+  /* 비공개는 이름 줄의 자물쇠(줄이 늘지 않게), 숫자는 오른쪽 칸에 '스토리 1 팔로워 3 팔로우 0', 소개는 박스 맨 아래 */
+  const lock = p.private ? `<span class="plock" role="img" aria-label="비공개 계정" title="비공개 계정">${LOCK}</span>` : "";
+  const cnt = `<div class="pcnt"><button data-act="dstory" data-u="${esc(uid)}"><span>스토리</span><b class="num">${posts.length}</b></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><span>팔로워</span><b class="num">${followers}</b></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><span>팔로우</span><b class="num">${following}</b></button></div>`;
+  return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace('<div class="stage">', `<div class="stage">${rkBest(uid, "div", true)}`);
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
 function mobProfCard(uid){ const s = statsOf(uid);
