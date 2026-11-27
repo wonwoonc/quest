@@ -14,7 +14,8 @@ export async function onRequestPost({request, env}) {
   let body; try { body = await request.json(); } catch { return out(400, FAIL); }
   const id = normHandle(body && body.id), password = String((body && body.password) || '');
   if (handleError(id) || !password || password.length > 200) return out(400, FAIL);
-  const H = {apikey:key, Authorization:'Bearer ' + key, 'Content-Type':'application/json'};
+  /* 새 비밀 키(sb_secret_)는 JWT가 아니라서 Authorization: Bearer 로 보내면 'Invalid JWT'로 거절된다. apikey 헤더에만 싣는다 */
+  const H = {apikey:key, 'Content-Type':'application/json'};
   try {
     const r1 = await fetch(SUPABASE_URL + '/rest/v1/rpc/user_for_handle', {method:'POST', headers:H, body:JSON.stringify({h:id})});
     const uid = r1.ok ? await r1.json() : null;

@@ -39,6 +39,7 @@ test('ID 로그인 서버: 이메일은 돌려주지 않고, 실제 사용자 �
     const env = {SUPABASE_SECRET_KEY:'sb_secret_x'};
     let r = await onRequestPost({request:req({id:'Kim.Minji', password:'right-pw'}), env}); assert.equal(r.status, 200);
     const j = await r.json(); assert.equal(j.access_token, 'T'); assert.doesNotMatch(JSON.stringify(j), /secret@mail\.com/);
+    assert.ok(seen.every(([, o]) => !(o.headers || {}).Authorization), '비밀 키는 apikey 헤더에만(Bearer로 보내면 Invalid JWT)');
     const tk = seen.find(([u]) => u.includes('grant_type=password')); assert.equal(tk[1].headers['Sb-Forwarded-For'], '1.2.3.4'); assert.equal(tk[1].headers.apikey, 'sb_secret_x');
     const a = await (await onRequestPost({request:req({id:'kim.minji', password:'wrong'}), env})).json();
     const b = await (await onRequestPost({request:req({id:'nobody1', password:'wrong'}), env})).json();
