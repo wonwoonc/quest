@@ -2454,6 +2454,14 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 @media (prefers-reduced-transparency:reduce){.scrim.lvscrim{-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* 커뮤니티 글·답글 머리: 레벨을 닉네임과 같은 색으로 */
 .ph .pillLv{color:var(--ink)}
+/* ID 칸과 프로필의 ID */
+.idrow{display:flex;align-items:center;background:var(--fill);border:2px solid transparent;border-radius:14px;padding:0 0 0 15px}
+.idrow:focus-within{border-color:var(--accent);background:var(--card)}.idrow.lock{opacity:.7}
+.idrow b{color:var(--muted);font-size:17px;font-weight:600;flex:none}
+.idrow input{background:none!important;border:0!important;padding-left:4px!important;min-width:0}
+.idst{margin:2px 2px 0;font-size:12.5px;font-weight:600;color:var(--muted);min-height:0}.idst:empty{display:none}.idst.good{color:var(--accent)}.idst.bad{color:var(--warn)}
+.idrule{margin:0 2px;font-size:12px;color:var(--muted);line-height:1.5}
+.hnd{margin:-2px 0 6px;font-size:13px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

@@ -4,6 +4,7 @@ import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} from '
 import {eventsFromLedger} from './telemetry.js';
 import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, SKINS, HAIRS} from './avatar.js';
 import {qRepeat, occursOn} from './schedule.js';
+import {handleError, normHandle, HANDLE_MAX} from './handle.js';
 import {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} from './day-activities.js';
 export function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null}) {
 const entryParams = new URLSearchParams(location.search || '');
@@ -463,6 +464,11 @@ document.addEventListener("compositionstart", () => { imeOn = true; });
 document.addEventListener("compositionend", () => { imeOn = false; if (imePend){ imePend = false; setTimeout(render, 0); } });
 function render(){ { const a = document.activeElement; if (imeOn && a && a.closest && a.closest("#app")){ imePend = true; return; } } requestAnimationFrame(fitTitles); { const a = document.activeElement; if (S.view.name === "learn" && a && a.closest && a.closest("#nted")){ S.lpPending = true; return; } } IXC = null;
   MY = S.me ? computeMine() : null;
+  /* ID가 없으면(새 회원·기존 회원 모두) 한 번 정하게 한다 */
+  if (handleCan() && S.me && !entryScreen){
+    if (S.handle === undefined){ S.handle = null; account.handle.mine().then(m => { S.handle = m || {handle:null}; schedule(); }, () => { S.handle = undefined; }); }
+    else if (S.handle && !S.handle.handle && !S.compose){ S.compose = {type:"handle", required:true}; account.handle.suggest().then(v => { const c = S.compose; if (c && c.type === "handle" && !S.drafts["ep-id"] && !c.idInit){ c.idInit = v || ""; renderSheet(); } }, () => {}); setTimeout(renderSheet); }
+  }
   /* 지금 보는 다른 회원 프로필·스토리를 커뮤니티 받기에 알린다(그 사람의 오래된 글·팔로우까지 받게) */
   if (community && community.focus) community.focus({uid:S.view.name === "profile" && S.view.uid !== S.me ? S.view.uid : null, post:S.view.name === "post" ? S.view.pid : null});
   const setup = !!entryScreen || !hasProfile();
@@ -623,11 +629,24 @@ document.addEventListener("input", e => { if (e.target && (e.target.id === "nf-b
 function growFit(t){ t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 480) + "px"; }
 
 /* ================= 오늘 ================= */
+/* ID(사용자 이름): 내 것은 서버에서 받아 둔 값, 다른 사람은 공개 프로필 값. @ 없이 보여 준다 */
+const handleOf = uid => { const h = uid === S.me ? (S.handle && S.handle.handle) : (prof(uid) || {}).handle; return h && !handleError(h) ? h : ""; };
+const HANDLE_MSG = {ok:"사용할 수 있는 ID예요", mine:"지금 쓰는 ID예요", taken:"이미 쓰는 ID예요", reserved:"쓸 수 없는 ID예요"};
+const handleCan = () => !!(account && account.handle);
+const nextChange = () => S.handle && S.handle.handle && S.handle.next_change && Date.parse(S.handle.next_change) > Date.now() ? S.handle.next_change : "";
+function idField(c, required){ const cur = (S.handle && S.handle.handle) || "", v = S.drafts["ep-id"] ?? c.idInit ?? cur, lock = !required && nextChange(), d = lock ? new Date(nextChange()) : null;
+  return `<div class="field"><label class="lab" for="ep-id">ID ${reqMark}</label><div class="idrow${lock ? " lock" : ""}"><b aria-hidden="true">@</b><input type="text" id="ep-id" maxlength="${HANDLE_MAX}" autocapitalize="off" autocomplete="username" spellcheck="false" value="${esc(v)}"${lock ? " disabled" : ""}${ia(c, "id")}></div>${fe(c, "id")}
+    <p class="idst ${c.idSt || ""}" id="idst" aria-live="polite">${c.idSt ? esc(c.idMsg || "") : ""}</p>
+    <p class="idrule">${lock ? `${d.getMonth() + 1}월 ${d.getDate()}일부터 바꿀 수 있어요` : "영문 소문자·숫자·밑줄(_)·마침표(.) 3~20자 · 로그인할 때도 쓸 수 있어요 · 14일에 한 번 바꿀 수 있어요"}</p></div>`; }
+async function idSave(v){ const h = normHandle(v); if (S.handle && S.handle.handle === h) return "";
+  const r = await account.handle.set(h);
+  if (r === "saved" || r === "same"){ S.handle = {handle:h, next_change:new Date(Date.now() + 14 * DAY).toISOString()}; return ""; }
+  if (r === "too_soon") return "ID는 14일에 한 번만 바꿀 수 있어요."; if (r === "taken") return "이미 쓰는 ID예요."; return handleError(h) || "쓸 수 없는 ID예요."; }
 function charCard(uid, extra = "", nameExtra = "", under = ""){
   const s = statsOf(uid);
   return `<section class="card pcard">
     <div class="char"><div class="stage">${fig(uid, 80, 60)}</div>
-      <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>
+      <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>${handleOf(uid) ? `<p class="hnd">${esc(handleOf(uid))}</p>` : ""}
         <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
         <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>${under}</div></div>
     ${extra}</section>`;
@@ -1694,7 +1713,7 @@ document.addEventListener("paste", e => { if (!LP) return; if (crossSel()) cross
   bkRedraw(nb[nb.length - 1].id); bkSave(); }, true);
 /* Q-M13: 한도보다 긴 글을 붙여 넣으면 잘렸다고 알린다 */
 document.addEventListener("paste", e => { const t = e.target; if (!t || !t.dataset || !t.dataset.cnt) return; const mx = +t.dataset.cnt, txt = (e.clipboardData && e.clipboardData.getData("text")) || "", cur = t.value || "", sel = (t.selectionEnd || 0) - (t.selectionStart || 0);
-  if ([...cur].length - sel + [...txt].length > mx) setTimeout(() => toast(`${t.id === "ep-bio" ? "소개" : "닉네임"}은 ${mx}자까지 쓸 수 있어요.`), 0); });
+  if ([...cur].length - sel + [...txt].length > mx) setTimeout(() => toast(`${t.id === "ep-bio" ? "소개" : "이름"}은 ${mx}자까지 쓸 수 있어요.`), 0); });
 document.addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey) || (e.key || "").toLowerCase() !== "s") return; const c = S.compose;
   if ((c && (c.type === "note" || c.type === "diary")) || (S.view && S.view.name === "learn")){ e.preventDefault(); toast(c ? "뒤로 가면 자동으로 저장돼요" : "자동으로 저장돼요"); } });
 /* 본문 맨 앞에서 백스페이스: 바로 위 템플릿 칸이 비었으면 지우고, 내용이 있으면 그 칸 끝으로 이동 */
@@ -1964,7 +1983,7 @@ function viewSettings(){
   const th = LS.get("theme", "system"), contact = safeUrl(LEGAL_META.contactUrl), st = getSet(), me = prof(S.me);
   let h = `<p class="sect3">계정</p><section class="card tight">
     ${account ? `<div class="row"><span class="t"><b>${esc(account.email || "로그인한 계정")}</b><small>이메일로 로그인 중 · 기록이 계정에 저장돼요</small></span></div>` : ""}
-    <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b><small>닉네임 · 소개 · 프로필 사진</small></span>${I.chev}</button>
+    <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b><small>${account && account.handle ? "이름 · ID · 소개 · 캐릭터" : "이름 · 소개 · 캐릭터"}</small></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b></span>${I.chev}</button>` : ""}</section>`;
   h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
     <button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
@@ -1987,7 +2006,7 @@ function viewSettingsTrial(){
   if (!hasProfile()) return viewToday();
   const st = getSet(), me = prof(S.me), th = LS.get("theme", "system");
   let h = `<p class="sect3">계정</p><section class="card tight">
-    <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b><small>닉네임 · 소개 · 프로필 사진</small></span>${I.chev}</button>
+    <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b><small>${account && account.handle ? "이름 · ID · 소개 · 캐릭터" : "이름 · 소개 · 캐릭터"}</small></span>${I.chev}</button>
     </section>`;
   if (!TRIAL) h += `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b><small>${d}</small></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
   h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
@@ -2397,8 +2416,8 @@ function viewProfile(){
 function faceBlock(face, making, color, state = {}){
   const doll = state.avatarStyle === 'doll' && state.doll;
   return `<div class="obstage" aria-label="캐릭터 미리보기">${doll ? dollFig(state.doll, 150) : face ? (state.avatarStyle === 'photo' ? photoAv(face, 150) : state.avatarStyle === 'fullbody' ? fullbody(face, 150) : chibi(color, 1, face, 150)) : sprite(color, 1, 96)}</div>
-    <p class="facehint">캐릭터를 꾸미거나 사진을 올릴 수 있어요.</p>
-    <div class="facebtns"><button type="button" class="btn sm" data-act="doll-open">캐릭터 꾸미기</button><button type="button" class="btn sec sm" data-act="faceupload">사진 업로드</button>${face || doll ? `<button type="button" class="btn sec sm" data-act="facedel">기본 캐릭터로</button>` : ''}</div>`;
+    <p class="facehint">캐릭터를 내 모습처럼 꾸며 보세요.</p>
+    <div class="facebtns"><button type="button" class="btn sm" data-act="doll-open">캐릭터 꾸미기</button></div>`;
 }
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
@@ -2413,7 +2432,7 @@ function onboarding(){
   return `<h1 class="hello">캐릭터 만들기</h1><p class="setup-copy">어떤 모험가로 시작할까요?</p>
     <section class="card" aria-label="캐릭터 만들기"><form data-form="profile">
       ${faceBlock(S.ob.face, S.ob.making, S.swatch, S.ob)}
-      <div class="field"><label class="lab" for="nick">닉네임</label><input type="text" id="nick" maxlength="20" data-cnt="20" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/20</p></div>
+      <div class="field"><label class="lab" for="nick">이름</label><input type="text" id="nick" maxlength="20" data-cnt="20" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/20</p></div>
       <button class="btn big full" type="submit" ${S.busy || S.ob.making ? "disabled":""}>모험 시작하기</button></form></section>`;
 }
 
@@ -2765,9 +2784,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "profile"){ const p = prof(S.me), fc = c.face === undefined ? p.face : c.face;
     return sheetWrap("프로필 편집", "", `
     ${faceBlock(fc || "", c.making, S.swatch, {...c, avatarStyle:c.avatarStyle ?? p.avatarStyle, doll:c.doll ?? p.doll})}
-    <div class="field"><label class="lab" for="ep-nick">닉네임 ${reqMark}</label><input type="text" id="ep-nick" maxlength="20" data-cnt="20" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/20</p></div>
+    <div class="field"><label class="lab" for="ep-nick">이름 ${reqMark}</label><input type="text" id="ep-nick" maxlength="20" data-cnt="20" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/20</p></div>
+    ${handleCan() && S.handle ? idField(c, false) : ""}
     <div class="field"><label class="lab" for="ep-bio">소개 <span class="hint">선택</span></label><textarea id="ep-bio" rows="2" maxlength="80" data-cnt="80" aria-describedby="cnt-ep-bio" placeholder="예: 매일 1% 성장하는 직장인">${esc(S.drafts["ep-bio"] ?? p.bio ?? "")}</textarea><p class="fcnt" id="cnt-ep-bio">${[...String(S.drafts["ep-bio"] ?? p.bio ?? "")].length}/80</p></div>
     <button class="btn big full" data-act="submit-profile" ${c.making ? 'disabled' : ''}>저장하기</button>`); }
+  if (c.type === "handle") return sheetWrap("ID 정하기", "다른 사람이 나를 찾을 때, 로그인할 때 쓸 수 있어요.", `${idField(c, true)}
+    <button class="btn big full" data-act="submit-handle"${S.busy ? " disabled" : ""}>정하기</button>`), (x => x && x.remove())($("#overlay [data-act=\"sheet-close\"]")); /* 꼭 정해야 해서 닫기 없음 */
   if (c.type === "reply") return replySheet();
   if (c.type === "tedit"){ const m = S.mine[c.id]; if (!m){ closeSheet(); return; }
     return sheetWrap("미션", "", `
@@ -3311,7 +3333,7 @@ document.addEventListener("click", e => {
     case "cpick": S.cal.date = b.dataset.v; S.cal.mm = null; if (b.dataset.m) S.cal.mode = b.dataset.m; S.tlTop = S.wgTop = null; break;
     case "setpriv": { const pr = !prof(S.me).private;
       if (!pr && b.dataset.ok !== "1"){ const fb = document.createElement("button"); fb.dataset.act = "setpriv"; fb.dataset.ok = "1"; fb.hidden = true;
-        ask({t:"계정을 공개로 바꿀까요?", d:"계정을 공개하면 닉네임, 프로필 사진, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.", ok:"공개로 바꾸기", safe:true}, () => { document.body.appendChild(fb); fb.click(); fb.remove(); }); return; }
+        ask({t:"계정을 공개로 바꿀까요?", d:"계정을 공개하면 이름, 캐릭터, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.", ok:"공개로 바꾸기", safe:true}, () => { document.body.appendChild(fb); fb.click(); fb.remove(); }); return; }
       run(() => api.saveProfile({private:pr}), () => toast(pr ? "계정을 비공개로 바꿨어요" : "계정을 공개로 바꿨어요")); return; }
     case "acct-logout": if (account) account.signOut().catch(e => toast(esc(e.message || "로그아웃하지 못했어요"))); return;
     case "acct-delete": if (account) ask({t:"정말 탈퇴할까요?", d:"계정과 서버에 저장된 모든 기록(캐릭터, 퀘스트, 미션, 저널, 자료실, 상점)이 지워지고 되돌릴 수 없어요. 필요하면 먼저 설정 → 기록 파일로 저장으로 내려받아 두세요. 이것은 ‘기록 전체 삭제’와 달라요. 탈퇴하면 같은 이메일로도 기존 기록을 되살릴 수 없어요.", ok:"탈퇴하기"}, () => { toast("탈퇴를 처리하고 있어요…", 20000); account.deleteAccount().catch(e => toast(esc(e.message || "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요."))); }); return;
@@ -3373,7 +3395,7 @@ document.addEventListener("click", e => {
       if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:false}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
        const base = {add:{kind:b.dataset.v || "once", more:b.dataset.v === "big" || b.dataset.v === "sub" || !!pid, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:b.dataset.d != null ? b.dataset.d : (!b.dataset.v || b.dataset.v === "once" ? today() : ""), period:b.dataset.per || "", projectId:pid || null, parentId:pid || null, unit:null}, mission:{today:true, projectId:null, lv:"normal"}, quest:{days:[0,1,2,3,4,5,6], lv:"easy"}, project:{unit:null}, sub:{parentId:pid || (S.view.name === "project" && S.projects[S.view.pid] && !S.projects[S.view.pid].parentId ? S.view.pid : null)}, reward:{cost:"", repeat:"repeat", rt:b.dataset.v === "get" ? "get" : "do"}, profile:{}}[k] || {};
       openSheet({type:k, ...base}); return; }
-    case "sheet-bg": if (e.target === b && !(c && (c._dp === "end" || c._rp || ["add","plan","taskadd","diary","note","drawers","ntsend","fview"].includes(c.type)))) closeSheet(); return;
+    case "sheet-bg": if (c && c.required) return; if (e.target === b && !(c && (c._dp === "end" || c._rp || ["add","plan","taskadd","diary","note","drawers","ntsend","fview"].includes(c.type)))) closeSheet(); return;
     case "sheet-close": closeSheet(); return;
     case "cset": { const f = b.dataset.f, toggle = f === "mood" || f === "projectId" || f === "parentId";
       if (f === "hlv" || f === "lv"){ preserveSheetDrafts(); c[f] = lvKey(b.dataset.v); renderSheet(); return; } c[f] = toggle && c[f] === b.dataset.v ? null : (b.dataset.v || null); if (f === "cost") c.cost = +b.dataset.v; renderSheet(); return; }
@@ -3803,19 +3825,32 @@ document.addEventListener("click", e => {
       if (c.fromOb){ S.ob = {...(S.ob || {}), doll:cfg, avatarStyle:"doll"}; closeSheet(); render(); return; }
       const back = c.back; run(() => api.saveProfile({doll:cfg, avatarStyle:"doll"}), () => { if (back){ back.doll = cfg; back.avatarStyle = "doll"; closeSheet0(); openSheet(back); } else closeSheet(); }); return; }
     case "facedel": { const inSheet = c && c.type === "profile", tgt = inSheet ? c : S.ob; if (tgt.making) return; tgt.avatarStyle = null; tgt.characterError = ''; if (inSheet){ ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); c.face = ""; renderSheet(); } else { const n = $("#nick"); if (n) S.drafts.nick = n.value; S.ob.face = ""; schedule(); } return; }
-    case "submit-profile": { if (c.making) return; const nick = String(fval("ep-nick")).trim(); if (formErr(!nick ? {name:"닉네임을 적어 주세요."} : {})) return;
-      run(async () => { const fk = await storeFace(c.face); await api.saveProfile({nick, bio:($("#ep-bio").value||"").trim(), color:S.swatch, ...(fk !== undefined ? {face:fk, avatarStyle:c.avatarStyle || null} : {})}); }, () => { delete S.drafts["ep-nick"]; delete S.drafts["ep-bio"]; closeSheet(); toast("프로필을 저장했어요"); }); return; }
+    case "submit-handle": { const v = String(fval("ep-id")); if (formErr(handleError(v) ? {id:handleError(v)} : {})) return;
+      S.busy = true; renderSheet(); idSave(v).then(m => { S.busy = false; if (m){ formErr({id:m}); return; } delete S.drafts["ep-id"]; closeSheet(); schedule(); }, () => { S.busy = false; formErr({id:"저장하지 못했어요. 잠시 후 다시 시도해 주세요."}); }); return; }
+    case "submit-profile": { if (c.making) return; const nick = String(fval("ep-nick")).trim(), idEl = $("#ep-id"), idv = idEl && !idEl.disabled ? idEl.value : "";
+      if (formErr({...(!nick ? {name:"이름을 적어 주세요."} : {}), ...(idEl && !idEl.disabled && handleError(idv) ? {id:handleError(idv)} : {})})) return;
+      const bio = ($("#ep-bio").value||"").trim();
+      const save = () => run(async () => { const fk = await storeFace(c.face); await api.saveProfile({nick, bio, color:S.swatch, ...(fk !== undefined ? {face:fk, avatarStyle:c.avatarStyle || null} : {})}); }, () => { delete S.drafts["ep-nick"]; delete S.drafts["ep-bio"]; closeSheet(); toast("프로필을 저장했어요"); });
+      if (idEl && !idEl.disabled && normHandle(idv) !== ((S.handle && S.handle.handle) || "")){ S.drafts["ep-nick"] = nick; S.drafts["ep-bio"] = bio; S.drafts["ep-id"] = idv; S.busy = true; renderSheet();
+        idSave(idv).catch(() => "저장하지 못했어요. 잠시 후 다시 시도해 주세요.").then(m => { S.busy = false; if (m){ formErr({id:m}); return; } delete S.drafts["ep-id"]; save(); }); return; }
+      save(); return; }
     default: return;
   }
   schedule();
 });
+/* ID 칸: 입력하면 규칙을 먼저 보고, 맞으면 잠시 뒤 서버에 쓸 수 있는지 물어본다 */
+let idTimer = 0;
+document.addEventListener("input", e => { if (!e.target || e.target.id !== "ep-id") return; const c = S.compose; if (!c) return; S.drafts["ep-id"] = e.target.value; clearTimeout(idTimer);
+  const show = (st, msg) => { c.idSt = st; c.idMsg = msg; const el = $("#idst"); if (el){ el.className = "idst " + st; el.textContent = msg; } };
+  const v = e.target.value, err = v.trim() ? handleError(v) : ""; if (!v.trim()){ show("", ""); return; } if (err){ show("bad", err); return; }
+  show("wait", "확인하는 중…"); idTimer = setTimeout(() => { if (!handleCan()) return; account.handle.check(normHandle(v)).then(r => { if ($("#ep-id") && $("#ep-id").value === v) show(r === "ok" || r === "mine" ? "good" : "bad", HANDLE_MSG[r] || handleError(v) || "쓸 수 없는 ID예요"); }, () => show("", "")); }, 400); });
 document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.id === "bd-in" && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); bdAdd(e.target.value); return; }
   if (e.key === "Enter" && e.target.id === "ta-name" && !e.isComposing){ e.preventDefault(); const bt = document.querySelector('[data-act="submit-taskadd"]'); bt && bt.click(); return; }
   if (e.key === "Enter" && e.target.id === "pp-in" && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); const bt = document.querySelector('[data-act="ppok"]'); bt && bt.click(); return; }
   if (e.key === "Escape" && S.compose && (S.compose._pp || S.compose._tw)){ S.compose._pp = null; S.compose._tw = false; renderSheet(); return; }
   if (e.key === "Escape" && document.body.classList.contains("drawer")){ drawer(false); return; }
-  if (e.key === "Escape" && S.compose && !e.defaultPrevented) closeSheet(); /* 슬래시 메뉴 닫기 같은 Esc는 화면을 닫지 않는다 */
+  if (e.key === "Escape" && S.compose && !S.compose.required && !e.defaultPrevented) closeSheet(); /* 슬래시 메뉴 닫기 같은 Esc는 화면을 닫지 않는다 */
   if ((e.key === "Enter" || e.key === " ") && e.target.getAttribute && e.target.getAttribute("role") === "button"){ e.preventDefault(); e.target.click(); }
 });
 document.addEventListener("paste", e => { if (e.target.id !== "bd-in") return; const t = (e.clipboardData || window.clipboardData)?.getData("text") || ""; if (/\n/.test(t.trim())){ e.preventDefault(); bdAdd(t); } });

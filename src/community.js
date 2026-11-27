@@ -1,3 +1,4 @@
+import {handleError} from './handle.js';
 /* 배포판 커뮤니티: 스토리·답글·공감·팔로우·차단을 모든 사용자와 서버(supabase/community.sql)에서 공유한다.
  * - 앱 화면은 그대로 S.feed / S.replies / S.follows / S.profiles를 읽는다. 서버에서 받은 것을 이 형태로 바꿔 넣는다(mergeView).
  * - 내 활동은 앱이 평소처럼 내 기록에 쓰고, 이 모듈이 바뀐 부분만 골라 서버에 올린다(extract → diff → 요청).
@@ -47,7 +48,7 @@ const FACEV = /^[a-z0-9]{1,16}$/, STYLES = new Set(['photo', 'fullbody']);
 // 다른 사람의 프로필 사진은 'rf~<계정 id>' 키로 가리키고, 실제 주소는 서명된 임시 주소(remote)로 받는다.
 export const cleanProfile = (uid, priv, d) => { const p = plain(d) ? d : {}, face = FACEV.test(p.face || '') ? p.face : '';
   return {uid, nick:str(p.nick, 40) || '모험가', bio:str(p.bio, 300), color:COLOR.test(p.color || '') ? p.color : '#3DBE8B', private:!!priv, stats:{xp:time(p.xp), gold:time(p.gold)},
-    face:face ? 'rf~' + uid : null, faceV:face || null, avatarStyle:face && STYLES.has(p.avatarStyle) ? p.avatarStyle : p.avatarStyle === 'doll' && cleanDoll(p.doll) ? 'doll' : null, doll:cleanDoll(p.doll)}; }; /* doll: 꾸민 캐릭터 설정값(그림 아님) */
+    face:face ? 'rf~' + uid : null, faceV:face || null, avatarStyle:face && STYLES.has(p.avatarStyle) ? p.avatarStyle : p.avatarStyle === 'doll' && cleanDoll(p.doll) ? 'doll' : null, doll:cleanDoll(p.doll), handle:typeof p.handle === 'string' && !handleError(p.handle) ? p.handle : ''}; }; /* handle: ID(서버가 채운다) · doll: 꾸민 캐릭터 설정값(그림 아님) */
 export const facePath = (uid, v) => `${uid}/p/face-${v}`;
 export const photoPath = (uid, postId, i) => `${uid}/s/${postId}~${i}`;
 // 볼 사진 목록: 남의 스토리 사진과 프로필 사진(내 것은 이 기기 기록에 있다)
@@ -145,7 +146,7 @@ export function extract(snap){
 /* 프로필 비교용: 키 순서와 경험치는 빼고 본다. 경험치(다른 사람에게 보이는 레벨)는 서버가 랭킹 기록으로 채우므로,
  * 이 기기 값과 달라도 프로필을 다시 올리지 않는다(fix-2026-11.sql) */
 const sortKeys = v => Array.isArray(v) ? v.map(sortKeys) : plain(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortKeys(v[k])])) : v;
-const profKey = t => { if (!t) return t; try { const o = JSON.parse(t); if (plain(o.data)) delete o.data.xp; return JSON.stringify(sortKeys(o)); } catch { return t; } };
+const profKey = t => { if (!t) return t; try { const o = JSON.parse(t); if (plain(o.data)){ delete o.data.xp; delete o.data.handle; } return JSON.stringify(sortKeys(o)); } catch { return t; } };
 
 /* 두 시점의 내 몫을 비교해 서버 요청 목록을 만든다(순서대로 실행). */
 export function diff(a, b, me){

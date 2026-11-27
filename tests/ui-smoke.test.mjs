@@ -128,7 +128,7 @@ for (const action of ['preview-login','preview-kakao']) {
     assert.match(creation,/<h1 class="hello">캐릭터 만들기<\/h1>/);
     assert.match(creation,/id="nick"/); assert.match(creation,/모험 시작하기/);
     assert.doesNotMatch(creation,/개발용 코드|character-consent|크레딧|서버 시작/);
-    assert.match(creation,/data-act="faceupload">사진 업로드/);assert.doesNotMatch(creation,/data-act="faceshot"|사진 촬영/);assert.doesNotMatch(creation,/옷 색|data-act="swatch"/);
+    assert.doesNotMatch(creation,/data-act="faceupload"|사진 업로드|data-act="facedel"|기본 캐릭터로/,'캐릭터 하나로만');assert.match(creation,/data-act="doll-open">캐릭터 꾸미기/);assert.match(creation,/<label class="lab" for="nick">이름<\/label>/);assert.doesNotMatch(creation,/data-act="faceshot"|사진 촬영/);assert.doesNotMatch(creation,/옷 색|data-act="swatch"/);
     assert.equal(calls,0); assert.deepEqual(h.snapshot(),before);
     h.nodes.set('nick',{value:'일반 모험가'});
     for (const fn of h.events.submit) fn({preventDefault(){},target:{dataset:{form:'profile'}}});
@@ -2141,7 +2141,7 @@ test('Q-M22/M23/M24/X-16: going public asks first and the lock chip shows, block
   const h=await profileUI(),ov=()=>h.nodes.get('overlay').innerHTML;
   h.route('settings');h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,true,'비공개로는 바로');
   h.route('me');assert.match(h.nodes.get('app').innerHTML,/<p class="privchip"><svg class="lockic"[\s\S]*?<\/svg>비공개 계정<\/p>/);
-  h.route('settings');h.click('setpriv');assert.match(ov(),/계정을 공개로 바꿀까요\?[\s\S]*?닉네임, 프로필 사진, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.[\s\S]*?공개로 바꾸기/);
+  h.route('settings');h.click('setpriv');assert.match(ov(),/계정을 공개로 바꿀까요\?[\s\S]*?이름, 캐릭터, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.[\s\S]*?공개로 바꾸기/);
   assert.equal(h.snapshot().profiles.me.private,true,'묻기 전에는 그대로');h.click('cfok');await h.settle();assert.equal(h.snapshot().profiles.me.private,false);
   h.route('settings');h.click('toggle',{k:'blk'});assert.match(h.nodes.get('app').innerHTML,/차단한 계정이 없어요/);
   assert.match(h.nodes.get('app').innerHTML,/data-k="policy"><span class="t"><b>커뮤니티 운영정책<\/b>/);h.click('sheet',{k:'policy'});assert.match(ov(),/커뮤니티 운영정책[\s\S]*?올리면 안 되는 내용[\s\S]*?문의하기로 이의를 제기할 수 있어요/);

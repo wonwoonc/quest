@@ -1,0 +1,32 @@
+// POST /api/auth/id-login {id, password} — ID로 로그인. 서버가 ID로 계정의 이메일을 찾아 Supabase에 대신 로그인하고, 받은 로그인 정보만 돌려준다.
+// 이메일은 밖으로 나가지 않는다. 어떤 이유로 실패해도 같은 문구로 답한다(어떤 ID가 있는지 알 수 없게).
+// 필요한 Cloudflare 환경 변수: SUPABASE_SECRET_KEY(Supabase 'secret API key', sb_secret_…).
+// Supabase Authentication → Rate Limits 에서 'Sb-Forwarded-For' 사용을 켜야 로그인 횟수 제한이 사용자마다 따로 걸린다.
+import {SUPABASE_URL} from '../../../server/app-lib.js';
+import {normHandle, handleError} from '../../../src/handle.js';
+
+const FAIL = {error:'ID 또는 비밀번호가 맞지 않아요.'};
+const out = (status, body) => new Response(JSON.stringify(body), {status, headers:{'Content-Type':'application/json', 'Cache-Control':'no-store'}});
+
+export async function onRequestPost({request, env}) {
+  const key = env.SUPABASE_SECRET_KEY;
+  if (!key) return out(503, {error:'지금은 ID로 로그인할 수 없어요. 이메일로 로그인해 주세요.'});
+  let body; try { body = await request.json(); } catch { return out(400, FAIL); }
+  const id = normHandle(body && body.id), password = String((body && body.password) || '');
+  if (handleError(id) || !password || password.length > 200) return out(400, FAIL);
+  const H = {apikey:key, Authorization:'Bearer ' + key, 'Content-Type':'application/json'};
+  try {
+    const r1 = await fetch(SUPABASE_URL + '/rest/v1/rpc/user_for_handle', {method:'POST', headers:H, body:JSON.stringify({h:id})});
+    const uid = r1.ok ? await r1.json() : null;
+    if (!uid) return out(400, FAIL);
+    const r2 = await fetch(SUPABASE_URL + '/auth/v1/admin/users/' + encodeURIComponent(uid), {headers:H});
+    const email = r2.ok ? (await r2.json()).email : '';
+    if (!email) return out(400, FAIL);
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    const r3 = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {method:'POST', headers:{apikey:key, 'Content-Type':'application/json', ...(ip ? {'Sb-Forwarded-For':ip} : {})}, body:JSON.stringify({email, password})});
+    const j = await r3.json().catch(() => ({}));
+    if (r3.status === 429) return out(429, {error:'로그인 시도가 너무 많아요. 잠시 뒤에 다시 해 주세요.'});
+    if (!r3.ok || !j.access_token) return out(400, (j && /confirm/i.test(j.error_code || j.msg || '')) ? {error:'이메일 인증을 먼저 마쳐 주세요.'} : FAIL);
+    return out(200, j);
+  } catch { return out(502, {error:'로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.'}); }
+}

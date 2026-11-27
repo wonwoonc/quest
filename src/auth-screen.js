@@ -1,3 +1,4 @@
+import {handleError} from './handle.js';
 /* 로그인·가입 화면(배포판 전용). 앱이 시작되기 전에 #app에 그린다. 앱과 같은 카드·버튼 스타일(body.onboarding)을 쓴다.
  * view: login | signup | sent | forgot | forgot-sent | reset | loading | error */
 
@@ -37,7 +38,7 @@ export function authView(st) {
     case 'forgot-sent': body = `${head('메일을 보냈어요', `<b>${esc(st.email)}</b>로 보낸 메일의 링크를 눌러 새 비밀번호를 정해 주세요.`)}<button type="button" class="btn big full" data-auth="go" data-v="login">로그인 화면으로</button>`; break;
     case 'reset': body = `${head('새 비밀번호 정하기', '')}<form data-auth-form="reset" novalidate>${field('auth-pw', `새 비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '새 비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '바꾸는 중…' : '비밀번호 바꾸기'}</button></form>`; break;
     default: body = `<h1 id="auth-title" class="login-brand only">${BRAND}</h1>
-      <form data-auth-form="login" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', '비밀번호', 'password', 'current-password', '', E(st)['auth-pw'])}${msg}
+      <form data-auth-form="login" novalidate>${field('auth-email', '이메일 또는 ID', 'text', 'username', st.email, E(st)['auth-email']).replace('<input type="text"', '<input type="text" autocapitalize="off" spellcheck="false"')}${field('auth-pw', '비밀번호', 'password', 'current-password', '', E(st)['auth-pw'])}${msg}
       <button type="submit" class="btn big full"${busy}>${st.busy ? '로그인하는 중…' : '로그인'}</button></form>
       <button type="button" class="link authlink" data-auth="go" data-v="forgot">비밀번호를 잊으셨나요?</button>
       <p class="login-divider">처음 오셨나요?</p><button type="button" class="btn big full sec" data-auth="go" data-v="signup">이메일로 가입하기</button>${FOOT}`;
@@ -77,7 +78,8 @@ export function mountAuth({root, body, actions, initial = {view:'login'}}) {
     const kind = f.dataset.authForm, email = val('auth-email').trim(), pw = val('auth-pw'), pw2 = val('auth-pw2');
     // 폼 오류: 틀린 칸마다 칸 아래 문구를 한꺼번에 보여 주고 첫 오류 칸으로 포커스(X-06·Q-M01).
     const errs = {};
-    if (kind !== 'reset'){ if (!email) errs['auth-email'] = '이메일을 입력해 주세요.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs['auth-email'] = '이메일 형식이 맞지 않아요. 예: name@example.com'; }
+    if (kind === 'login' && !email.includes('@')){ if (!email) errs['auth-email'] = '이메일 또는 ID를 입력해 주세요.'; else if (handleError(email)) errs['auth-email'] = 'ID 또는 이메일 형식이 맞지 않아요.'; } /* '@' 없으면 ID로 로그인 */
+    else if (kind !== 'reset'){ if (!email) errs['auth-email'] = '이메일을 입력해 주세요.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs['auth-email'] = '이메일 형식이 맞지 않아요. 예: name@example.com'; }
     if (kind === 'login' && !pw) errs['auth-pw'] = '비밀번호를 입력해 주세요.';
     if (kind === 'signup' || kind === 'reset'){ if (!pw) errs['auth-pw'] = '비밀번호를 입력해 주세요.'; else if (pw.length < MIN_PW) errs['auth-pw'] = `비밀번호는 ${MIN_PW}자 이상으로 정해 주세요.`; if (pw && pw2 !== pw) errs['auth-pw2'] = '비밀번호가 서로 달라요.'; }
     if (kind === 'signup') root.querySelectorAll('.auth-req').forEach(x => { if (!x.checked) errs[x.id] = '필수 항목에 동의해 주세요.'; });

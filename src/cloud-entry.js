@@ -88,6 +88,7 @@ function start(notice, st, view){
   const leave = go => { leaving = true; go(); };
   const account = {
     email:cloud.user().email,
+    handle:cloud.handle, /* ID 정하기·확인(supabase/handles.sql) */
     async signOut(){ await Promise.all([sync.flush(), comm.flush()]); if ((sync.pending() || comm.pending()) && !(await app.confirm('아직 저장하지 못한 기록이 있어요. 지금 로그아웃하면 저장하지 못한 내용은 사라져요. 그래도 로그아웃할까요?'))) return;
       await cloud.signOut(); leave(() => host.location.replace(site)); },
     async deleteAccount(){ await comm.purgeMedia(); await cloud.deleteAccount(); leave(() => host.location.replace(site)); }

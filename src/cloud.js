@@ -85,7 +85,22 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
       if (data && data.access_token){ keep(fromToken(data)); return {confirm:false}; }
       return {confirm:true};
     },
-    async signIn(email, password){ keep(fromToken(await call('/auth/v1/token?grant_type=password', {method:'POST', body:{email, password}}))); return session.user; },
+    async signIn(email, password){
+      /* '@'가 없으면 ID 로그인: 우리 서버가 ID로 계정을 찾아 대신 로그인한다(이메일은 밖으로 나오지 않는다) */
+      if (!String(email).includes('@')){
+        let res; try { res = await fetch(site + '/api/auth/id-login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:email, password})}); } catch { throw fail('network'); }
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.access_token) throw Object.assign(new Error((data && data.error) || 'ID 또는 비밀번호가 맞지 않아요.'), {code:'id_login'});
+        keep(fromToken(data)); return session.user;
+      }
+      keep(fromToken(await call('/auth/v1/token?grant_type=password', {method:'POST', body:{email, password}}))); return session.user; },
+    /* ID(supabase/handles.sql) */
+    handle:{
+      mine:async () => { const r = await call('/rest/v1/rpc/my_handle', {method:'POST', body:{}, auth:true}); return Array.isArray(r) && r[0] ? r[0] : null; },
+      check:h => call('/rest/v1/rpc/handle_check', {method:'POST', body:{h}, auth:!!session}),
+      suggest:() => call('/rest/v1/rpc/suggest_handle', {method:'POST', body:{}, auth:true}),
+      set:h => call('/rest/v1/rpc/set_handle', {method:'POST', body:{h}, auth:true})
+    },
     resend:email => call('/auth/v1/resend' + redirect, {method:'POST', body:{type:'signup', email}}),
     recover:email => call('/auth/v1/recover' + redirect, {method:'POST', body:{email}}),
     async updatePassword(password){ await call('/auth/v1/user', {method:'PUT', body:{password}, auth:true}); },
