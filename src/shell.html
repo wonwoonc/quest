@@ -2511,6 +2511,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .dgen:hover,.dgen:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
 .dgen-fig{display:grid;place-items:center;width:100%;max-width:170px;aspect-ratio:1;border-radius:22px;background:var(--fill)}
 .dgen b{font-size:15px}
+/* 열린 팝업을 다시 그릴 때는 열리는 애니메이션을 빼서 깜빡이지 않게 */
+.scrim.still,.scrim.still .sheet{animation:none}
 </style>
 <!--APP_ENTRY-->
 </body></html>
