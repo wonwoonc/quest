@@ -41,7 +41,9 @@ export async function build() {
     await writeFile(path.join(root,'dist',file+'.html'),source.replaceAll('quest:foundation:empty:v2',`quest:preview:${key}:20261101`).replace('<html lang="ko"',`<html lang="ko" data-entry-screen="${screen}"`));
   }
   // 아티팩트로 게시하는 테스트판: 내용은 quest.html과 같고, 아티팩트 목록에서 구분되게 이름만 '퀘스트 테스트판'
-  await writeFile(path.join(root,'dist/quest-artifact.html'),source.replace('<title>퀘스트</title>','<title>퀘스트 테스트판</title>'));
+  // 새 캐릭터(v2) 그림은 테스트판에만 넣는다(출시판·데모는 지금 캐릭터 그대로). src/doll2.js가 window.__DOLL2를 읽는다
+  const doll2 = (await readFile(path.join(root,'assets/doll2-m.json'),'utf8')).trim();
+  await writeFile(path.join(root,'dist/quest-artifact.html'),source.replace('<title>퀘스트</title>',() => '<title>퀘스트 테스트판</title><script>window.__DOLL2='+doll2.replace(/<\//g,'<\\/')+';</script>'));
   // Public trial for ebook readers: same bundle, trial edition switched on (wording, onboarding, hidden social parts).
   await writeFile(path.join(root,'dist/quest-tester.html'),source.replace('<title>퀘스트</title>','<title>퀘스트 테스트판</title>').replace('<html lang="ko"','<html lang="ko" data-edition="trial"'));
   // Cloudflare Pages: 출시판(본판 1.0 + 로그인)을 index.html로 둔 배포 폴더. 대시보드에 폴더째 올리거나 Git 연결 시 출력 폴더로 지정.

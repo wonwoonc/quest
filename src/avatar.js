@@ -3,21 +3,38 @@
  * 뒷머리 → 몸(피부) → 상의 → 하의 → 신발 → 귀 → 얼굴형 → 볼 → 눈 → 눈썹 → 코 → 입 → 앞머리
  * 지금 그림은 임시(직접 그린 단순 도형)다. 일러스트레이터·AI·구매 소스로 바꿀 때도 같은 캔버스·기준점·순서를 지킨다. */
 
+import {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2} from './doll2.js';
+
 export const DOLL_V = 1;
 export const SKINS = ['#FFE6D2', '#F7D0B0', '#E6B088', '#C68C62', '#8E5B3C'];
 export const HAIRS = ['#2B2321', '#5B3A28', '#8C5A2E', '#E1B24C', '#C4553E', '#8A909A', '#7B63D6', '#3E86E8'];
-export const PART_N = {body:2, face:3, eyes:6, brows:4, nose:3, mouth:5, hair:6, skin:SKINS.length, hairColor:HAIRS.length};
-export const PART_NAMES = {body:['몸형 A', '몸형 B'], face:['둥근형', '갸름형', '각진형'], eyes:['점 눈', '맑은 눈', '웃는 눈', '졸린 눈', '반짝 눈', '아몬드 눈'],
+const PART_N1 = {body:2, face:3, eyes:6, brows:4, nose:3, mouth:5, hair:6, skin:SKINS.length, hairColor:HAIRS.length};
+const PART_NAMES1 = {body:['몸형 A', '몸형 B'], face:['둥근형', '갸름형', '각진형'], eyes:['점 눈', '맑은 눈', '웃는 눈', '졸린 눈', '반짝 눈', '아몬드 눈'],
   brows:['일자', '둥근', '진한', '또렷한'], nose:['점', '곡선', '없음'], mouth:['미소', '활짝', '오', '무표정', '고양이'], hair:['짧은 머리', '가르마', '삐죽 머리', '단발', '긴 머리', '포니테일']};
+/* 테스트판에 새 캐릭터(v2) 그림이 들어 있으면 그쪽을 쓴다. 없으면(출시판·테스트) 지금 캐릭터(v1) 그대로 */
+export const DOLL2 = !!D2;
+export const PART_N = D2 ? N2 : PART_N1;
+export const PART_NAMES = D2 ? NAMES2 : PART_NAMES1;
+/* 꾸미기 화면 탭: [키, 이름, [[묶음 제목, 'many'|'sw', 부품 키, 색 목록(sw만, null = 원래 색)]]] */
+export const DOLL_TABS = D2 ? TABS2 : [
+  ['body', '몸', [['몸형', 'many', 'body', null, false], ['피부색', 'sw', 'skin', SKINS]]],
+  ['face', '얼굴', [['얼굴형', 'many', 'face']]],
+  ['eyes', '눈', [['눈', 'many', 'eyes'], ['눈썹', 'many', 'brows']]],
+  ['mouth', '코·입', [['코', 'many', 'nose'], ['입', 'many', 'mouth']]],
+  ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS]]]];
+/* 새 캐릭터 그림을 다 불러오면 한 번 부른다(화면 다시 그리기용). v1은 부르지 않는다 */
+export function onDollReady(cb){ if (D2) onReady2(cb); }
 
 const INK = '#2A2A2A';
 const clampI = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
 /* 저장·서버에서 받은 값을 안전한 설정으로(모르는 값은 0, 모르는 키는 버린다) */
 export function cleanDoll(d){
+  if (D2) return clean2(d);
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
   const o = {v:DOLL_V}; for (const k of Object.keys(PART_N)) o[k] = clampI(d[k], PART_N[k]); return o;
 }
-export function randomDoll(rnd = Math.random){ const o = {v:DOLL_V}; for (const k of Object.keys(PART_N)) o[k] = Math.floor(rnd() * PART_N[k]); return o; }
+function clean1(d){ if (!d || typeof d !== 'object' || Array.isArray(d)) return null; const o = {v:DOLL_V}; for (const k of Object.keys(PART_N1)) o[k] = clampI(d[k], PART_N1[k]); return o; }
+export function randomDoll(rnd = Math.random){ if (D2) return random2(rnd); const o = {v:DOLL_V}; for (const k of Object.keys(PART_N)) o[k] = Math.floor(rnd() * PART_N[k]); return o; }
 export const dollKey = d => Object.keys(PART_N).map(k => d[k]).join('.');
 
 /* 부품 그림. s: 외곽선 속성(외곽선 없는 화풍이면 빈 문자열) */
@@ -63,7 +80,7 @@ const BODY = [
  * 화면에 보일 때는 그림 둘레의 빈 곳을 덜어 낸 전신(BODY_VIEW)을 쓴다. 가장 넓은 머리(포니테일·긴 머리)와 발밑 그림자까지 잘리지 않는 범위다. */
 export const BODY_VIEW = '9 10 82 118';
 export function dollSvg(d, opts = {}){
-  const c = cleanDoll(d) || cleanDoll({}), ol = opts.outline !== false, skin = SKINS[c.skin], hair = HAIRS[c.hairColor], B = BODY[c.body];
+  const c = clean1(d) || clean1({}), ol = opts.outline !== false, skin = SKINS[c.skin], hair = HAIRS[c.hairColor], B = BODY[c.body];
   const st = ol ? ` stroke="${INK}" stroke-width="2" stroke-linejoin="round"` : '';
   const shade = ol ? '' : `<path d="M26 46Q50 30 74 46" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="7"/>`;
   const [hb, hf] = HAIR[c.hair];
@@ -80,5 +97,5 @@ export function dollSvg(d, opts = {}){
     + `</svg>`;
 }
 const CACHE = new Map();
-export function dollSrc(d, opts = {}){ const c = cleanDoll(d); if (!c) return ''; const k = dollKey(c) + (opts.outline === false ? 'n' : 'o') + (opts.crop ? 'c' : ''); let u = CACHE.get(k);
+export function dollSrc(d, opts = {}){ if (D2) return src2(d, opts); const c = cleanDoll(d); if (!c) return ''; const k = dollKey(c) + (opts.outline === false ? 'n' : 'o') + (opts.crop ? 'c' : ''); let u = CACHE.get(k);
   if (!u){ u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dollSvg(c, opts)); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); } return u; }
