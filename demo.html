@@ -2494,6 +2494,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm > .msim,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm > .msim,#app[data-v="profile"] > .feedcard > .tp > .body > .ref.hasm > .msim{margin-top:1px}
 /* 커뮤니티 수치 기록: 숫자 줄도 막대와 같은 폭(최대 240px, 왼쪽 붙임)으로, 퍼센트가 막대 오른쪽 끝에 맞게 */
 #app[data-v="feed"] > .feedcard .ref.hasm > .msim > .msim-t,#app[data-v="post"] > .feedcard .ref.hasm > .msim > .msim-t,#app[data-v="profile"] > .feedcard .ref.hasm > .msim > .msim-t{max-width:240px}
+/* 퀘스트 카드 오른쪽 화살표를 퍼센트·막대 오른쪽 끝과 같은 줄에: 카드 내용 폭을 막대 폭(240px)에 맞춘다 */
+#app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm,#app[data-v="profile"] > .feedcard > .tp > .body > .ref.hasm{max-width:240px;padding-right:0}
+/* 화살표 그림 안쪽 여백만큼 오른쪽으로(보이는 끝이 퍼센트 끝과 맞게) */
+#app[data-v="feed"] > .feedcard > .tp > .body > .ref.hasm > svg,#app[data-v="post"] > .feedcard > .tp > .body > .ref.hasm > svg,#app[data-v="profile"] > .feedcard > .tp > .body > .ref.hasm > svg{margin-right:-5px}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
