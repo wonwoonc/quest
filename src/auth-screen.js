@@ -18,7 +18,7 @@ export function authView(st) {
   const busy = st.busy ? ' disabled' : '';
   let body;
   switch (st.view) {
-    case 'loading': body = `${head('불러오는 중…', esc(st.info || '계정 기록을 확인하고 있어요.'))}`; return `<section class="card login-card authcard" aria-busy="true">${body}</section>`;
+    case 'loading': body = `${head('불러오는 중…', esc(st.info || ''))}`; return `<section class="card login-card authcard" aria-busy="true">${body}</section>`;
     case 'error': body = `${head('연결하지 못했어요', '')}<p class="autherr" role="alert">${esc(st.error)}</p>${st.restore ? '<button type="button" class="btn big full" data-auth="restore">이전 기록으로 되돌리기</button><button type="button" class="btn big full sec" data-auth="retry">다시 시도</button>' : '<button type="button" class="btn big full" data-auth="retry">다시 시도</button>'}<button type="button" class="link authlink" data-auth="logout">다른 계정으로 로그인</button>`; break;
     /* 기록이 깨졌을 때: 서버에 보관된 가장 최근의 멀쩡한 기록으로 되돌리기 확인 */
     case 'restore': body = `${head('이전 기록으로 되돌릴까요?', `<b>${esc(st.when)}</b>에 저장된 기록으로 돌아가요. 그 뒤에 쓴 내용은 빠져요. 지금 기록도 서버에 따로 보관해 둬요.`)}${msg}<button type="button" class="btn big full" data-auth="restore-ok"${busy}>${st.busy ? '되돌리는 중…' : '되돌리기'}</button><button type="button" class="btn big full sec" data-auth="retry">취소</button>`; break;

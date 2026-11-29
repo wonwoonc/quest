@@ -2475,6 +2475,8 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 /* 커뮤니티 퀘스트 카드: 바탕을 화면 배경과 같게, 수치 기록 막대는 프로필 경험치 막대와 같은 크기(두께 8px, 최대 240px) */
 #app[data-v="feed"] > .feedcard .ref,#app[data-v="post"] > .feedcard .ref,#app[data-v="profile"] > .feedcard .ref{background:var(--bg)}
 #app[data-v="feed"] > .feedcard .ref .msim .bar,#app[data-v="post"] > .feedcard .ref .msim .bar,#app[data-v="profile"] > .feedcard .ref .msim .bar{height:8px;max-width:240px;border-radius:4px}
+/* 로그인 화면의 카드는 넓은 화면에서도 가운데 칸을 꽉 채운다(불러오는 중 카드가 왼쪽으로 쏠리지 않게) */
+body.onboarding #app[data-v="login"] > .authcard{align-self:stretch}
 </style>
 <!--APP_ENTRY-->
 </body></html>
