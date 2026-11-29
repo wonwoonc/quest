@@ -3799,7 +3799,7 @@ document.addEventListener("click", e => {
     case "doll-gender": c.cfg = cleanDoll({...c.cfg, gender:+b.dataset.v}); c.step = null; c.tab = "hair"; renderSheet(); return;
     case "doll-tab": c.tab = b.dataset.v; renderSheet(); return;
     case "doll-set": { const k = b.dataset.k; if (!(k in PART_N)) return; c.cfg = cleanDoll({...c.cfg, [k]:+b.dataset.v}); renderSheet(); return; }
-    case "doll-rand": c.cfg = randomDoll(); renderSheet(); return;
+    case "doll-rand": { const g = c.cfg && c.cfg.gender; c.cfg = randomDoll(); if (Number.isInteger(g)) c.cfg = cleanDoll({...c.cfg, gender:g}); renderSheet(); return; } // 무작위여도 고른 성별은 그대로
     case "doll-save": { const cfg = cleanDoll(c.cfg); if (!cfg) return;
       if (c.fromOb){ S.ob = {...(S.ob || {}), doll:cfg, avatarStyle:"doll"}; closeSheet(); render(); return; }
       const back = c.back; run(() => api.saveProfile({doll:cfg, avatarStyle:"doll"}), () => { if (back){ back.doll = cfg; back.avatarStyle = "doll"; closeSheet0(); openSheet(back); } else closeSheet(); }); return; }
