@@ -2477,6 +2477,14 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 #app[data-v="feed"] > .feedcard .ref .msim .bar,#app[data-v="post"] > .feedcard .ref .msim .bar,#app[data-v="profile"] > .feedcard .ref .msim .bar{height:8px;max-width:240px;border-radius:4px}
 /* 로그인 화면의 카드는 넓은 화면에서도 가운데 칸을 꽉 채운다(불러오는 중 카드가 왼쪽으로 쏠리지 않게) */
 body.onboarding #app[data-v="login"] > .authcard{align-self:stretch}
+/* 주간 랭킹 1~3위: 시상대(A안). 큰 캐릭터가 단상 위에 서고, 1위 단상이 가장 높다. 단상 윗줄은 금·은·동 색 */
+.rkpod{gap:6px;margin-bottom:12px}
+.rkpd,.rkpd.p1{background:none;padding:0;gap:0;border-radius:0}
+.rkpd .rkfig{display:flex;justify-content:center;margin-bottom:6px}
+.rkblk{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px 12px;border-radius:14px 14px 6px 6px;background:var(--card);box-shadow:inset 0 3px 0 #9AA4A0;min-height:78px;min-width:0}
+.rkpd.p1 .rkblk{min-height:96px;padding-top:14px;box-shadow:inset 0 3px 0 #E2A400}
+.rkpd.p3 .rkblk{min-height:66px;box-shadow:inset 0 3px 0 #C98A55}
+.rkpd b{font-size:14px}
 </style>
 <script>
 (function(){"use strict";
@@ -4411,7 +4419,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   let h = seg + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
   else { const top = all ? [] : rows.slice(0, 3);
-    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkrk num">${rk[i]}</span>${av(r.uid, 44, false)}<b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></button>`; }).join("")}</div>`;
+    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig">${fig(r.uid, i ? 84 : 108)}</span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
 /* 공개한 달성 퀘스트(프로필) */

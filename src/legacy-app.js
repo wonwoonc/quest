@@ -1276,7 +1276,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   let h = seg + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
   else { const top = all ? [] : rows.slice(0, 3);
-    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkrk num">${rk[i]}</span>${av(r.uid, 44, false)}<b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></button>`; }).join("")}</div>`;
+    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig">${fig(r.uid, i ? 84 : 108)}</span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
 /* 공개한 달성 퀘스트(프로필) */
