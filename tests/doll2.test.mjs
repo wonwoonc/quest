@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('새 캐릭터(v2): 테스트판에만 그림이 들어가고, 설정값은 범위 안으로 정리된다', async () => {
+test('새 캐릭터(v2): 테스트판·출시판에 그림이 들어가고, 설정값은 범위 안으로 정리된다', async () => {
   const art = await readFile(new URL('../dist/quest-artifact.html', import.meta.url), 'utf8');
   const rel = await readFile(new URL('../dist/cloudflare/index.html', import.meta.url), 'utf8');
   const demo = await readFile(new URL('../dist/quest-demo.html', import.meta.url), 'utf8');
   assert.match(art, /window\.__DOLL2=\{/, '테스트판에는 그림 묶음');
-  assert.doesNotMatch(rel, /window\.__DOLL2=/, '출시판에는 없음');
+  assert.match(rel, /window\.__DOLL2=\{/, '출시판에도 그림 묶음(앱 코드보다 먼저)');
+  assert.ok(rel.indexOf('window.__DOLL2=') < rel.indexOf('"use strict"'), '그림이 앱 코드보다 먼저');
   assert.doesNotMatch(demo, /window\.__DOLL2=/, '데모에는 없음');
   globalThis.__DOLL2 = JSON.parse(await readFile(new URL('../assets/doll2.json', import.meta.url), 'utf8'));
   const m = await import('../src/doll2.js?v2test');

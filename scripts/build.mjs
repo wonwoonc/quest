@@ -41,7 +41,7 @@ export async function build() {
     await writeFile(path.join(root,'dist',file+'.html'),source.replaceAll('quest:foundation:empty:v2',`quest:preview:${key}:20261101`).replace('<html lang="ko"',`<html lang="ko" data-entry-screen="${screen}"`));
   }
   // 아티팩트로 게시하는 테스트판: 내용은 quest.html과 같고, 아티팩트 목록에서 구분되게 이름만 '퀘스트 테스트판'
-  // 새 캐릭터(v2) 그림은 테스트판에만 넣는다(출시판·데모는 지금 캐릭터 그대로). src/doll2.js가 window.__DOLL2를 읽는다
+  // 새 캐릭터(v2) 그림은 테스트판과 출시판에 넣는다(데모는 지금 캐릭터 그대로). src/doll2.js가 window.__DOLL2를 읽는다
   const doll2 = (await readFile(path.join(root,'assets/doll2.json'),'utf8')).trim();
   await writeFile(path.join(root,'dist/quest-artifact.html'),source.replace('<title>퀘스트</title>',() => '<title>퀘스트 테스트판</title><script>window.__DOLL2='+doll2.replace(/<\//g,'<\\/')+';</script>'));
   // Public trial for ebook readers: same bundle, trial edition switched on (wording, onboarding, hidden social parts).
@@ -59,7 +59,8 @@ export async function build() {
   // 홈 화면 추가(출시판만): 설치 정보·아이콘을 루트에 둔다
   cfShell = cfShell.replace('<title>퀘스트</title>', '<title>퀘스트</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="퀘스트">');
   for (const f of ['manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']) await writeFile(path.join(cf,f), await readFile(path.join(root,'pwa',f)));
-  await writeFile(path.join(cf,'index.html'),cfShell.replace('<!--APP_ENTRY-->', () => '<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
+  // 새 캐릭터(v2) 그림은 출시판에도 넣는다(2026-11-29 결정). 앱 코드보다 먼저 window.__DOLL2 를 둔다
+  await writeFile(path.join(cf,'index.html'),cfShell.replace('<!--APP_ENTRY-->', () => '<script>window.__DOLL2='+doll2.replace(/<\//g,'<\\/')+';</script>\n<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
   // 앱 없이 열리는 공개 페이지(앱스토어 등록용): /privacy, /delete-account
   const {publicPages} = await import('./public-pages.mjs');
   for (const [file, html] of Object.entries(await publicPages(root))) await writeFile(path.join(cf, file), html);

@@ -26,8 +26,10 @@ test('provider capabilities, archive scheduling, artificial reactions and prior 
 test('both build products contain one self-contained syntactically valid script, no split JS/CSS', async () => {
   for (const name of ['quest.html','quest-demo.html','login-preview.html','image-start.html','cloudflare/index.html']) {
     const html = await readFile(root+'/dist/'+name,'utf8');
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-    assert.equal(scripts.length,1); new Script(scripts[0][1]);
+    // 새 캐릭터 그림 묶음(window.__DOLL2=…) 스크립트는 데이터라 따로 센다
+    const all = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)], scripts = all.filter(m => !m[1].startsWith('window.__DOLL2='));
+    assert.equal(scripts.length,1); new Script(scripts[0][1]); for (const m of all) new Script(m[1]);
+    assert.ok(all.length - scripts.length <= 1);
     assert.doesNotMatch(html,/<script[^>]+src=/); assert.doesNotMatch(html,/<link[^>]+href="\.\//);
   }
 });
