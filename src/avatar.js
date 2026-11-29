@@ -3,7 +3,7 @@
  * 뒷머리 → 몸(피부) → 상의 → 하의 → 신발 → 귀 → 얼굴형 → 볼 → 눈 → 눈썹 → 코 → 입 → 앞머리
  * 지금 그림은 임시(직접 그린 단순 도형)다. 일러스트레이터·AI·구매 소스로 바꿀 때도 같은 캔버스·기준점·순서를 지킨다. */
 
-import {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2} from './doll2.js';
+import {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2} from './doll2.js';
 
 export const DOLL_V = 1;
 export const SKINS = ['#FFE6D2', '#F7D0B0', '#E6B088', '#C68C62', '#8E5B3C'];
@@ -22,6 +22,8 @@ export const DOLL_TABS = D2 ? TABS2 : [
   ['eyes', '눈', [['눈', 'many', 'eyes'], ['눈썹', 'many', 'brows']]],
   ['mouth', '코·입', [['코', 'many', 'nose'], ['입', 'many', 'mouth']]],
   ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS]]]];
+/* 고르기 단추에 쓰는 부위 이름(새 캐릭터는 성별마다 다르다) */
+export const partName = (cfg, k, v) => D2 ? name2(cfg, k, v) : PART_NAMES[k][v];
 /* 새 캐릭터 그림을 다 불러오면 한 번 부른다(화면 다시 그리기용). v1은 부르지 않는다 */
 export function onDollReady(cb){ if (D2) onReady2(cb); }
 

@@ -2502,6 +2502,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref > .ri,#app[data-v="post"] > .feedcard > .tp > .body > .ref > .ri,#app[data-v="profile"] > .feedcard > .tp > .body > .ref > .ri{display:none}
 /* 꾸미기 화면 색 고르기: 원래 색(그림 그대로)·머리색과 같게 단추 */
 .dswc.orig{background:var(--fill);font:inherit;font-size:10.5px;font-weight:700;color:var(--sub);line-height:1}
+.dpick{font:inherit;font-size:13.5px;font-weight:700;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--sub);cursor:pointer}
+.dpick.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 </style>
 <script>
 (function(){"use strict";
@@ -3342,7 +3344,7 @@ const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, econom
 const {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} = __require("notes.js");
 const {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} = __require("legal.js");
 const {eventsFromLedger} = __require("telemetry.js");
-const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady} = __require("avatar.js");
+const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName} = __require("avatar.js");
 const {qRepeat, occursOn} = __require("schedule.js");
 const {handleError, normHandle, HANDLE_MAX} = __require("handle.js");
 const {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} = __require("day-activities.js");
@@ -6127,11 +6129,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       ? item("editpost", "수정", "글과 수치 기록을 고쳐요") + item("ptoggle-reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기", p.noReply ? "지금은 답글을 받을 수 없어요" : "") + item("ptoggle-likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기", p.hideLikes ? "다른 사람에게 공감 수가 안 보여요" : "") + item("delpost", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)
       : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "커뮤니티에서 다시 보이지 않아요") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "이 사람의 스토리와 답글이 모두 안 보여요", true) + (TRIAL ? "" : item("preport", "신고", "부적절한 스토리를 운영자에게 알려요", true))}</div>`); }
   if (c.type === "doll"){ const cfg = c.cfg, T = DOLL_TABS.some(t => t[0] === c.tab) ? c.tab : DOLL_TABS.find(t => t[0] === "face") ? "face" : DOLL_TABS[0][0];
-    const opt = (k, v, crop = true) => `<button class="dopt${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}"><img src="${dollSrc({...cfg, [k]:v}, {crop})}" alt=""><small>${PART_NAMES[k][v]}</small></button>`;
+    const opt = (k, v, crop = true) => `<button class="dopt${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}"><img src="${dollSrc({...cfg, [k]:v}, {crop})}" alt=""><small>${partName(cfg, k, v)}</small></button>`;
+    const pick = k => `<div class="dsw">${PART_NAMES[k].map((n, v) => `<button class="dpick${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}">${n}</button>`).join("")}</div>`;
     const sw = (k, list, lab) => `<div class="dsw">${list.map((col, v) => `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}" aria-pressed="${cfg[k] === v}">${col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`).join("")}</div>`;
     const grp = (lab, inner) => `<p class="dlab">${lab}</p>${inner}`;
     const many = (k, crop = true) => `<div class="dopts">${Array.from({length:PART_N[k]}, (_, v) => opt(k, v, crop)).join("")}</div>`;
-    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab) : many(k, crop !== false))).join("");
+    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
     return sheetWrap("캐릭터 꾸미기", "", `<div class="dollpv">${dollFig(cfg, 168)}</div>
       <div class="seg dtabs" role="group" aria-label="꾸밀 부분">${DOLL_TABS.map(([k, l]) => `<button data-act="doll-tab" data-v="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
       <div class="dbody">${body}</div>
@@ -7368,7 +7371,7 @@ Object.assign(__exports,{P0_EVENTS,createTelemetry,eventsFromLedger});
  * 뒷머리 → 몸(피부) → 상의 → 하의 → 신발 → 귀 → 얼굴형 → 볼 → 눈 → 눈썹 → 코 → 입 → 앞머리
  * 지금 그림은 임시(직접 그린 단순 도형)다. 일러스트레이터·AI·구매 소스로 바꿀 때도 같은 캔버스·기준점·순서를 지킨다. */
 
-const {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2} = __require("doll2.js");
+const {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2} = __require("doll2.js");
 
 const DOLL_V = 1;
 const SKINS = ['#FFE6D2', '#F7D0B0', '#E6B088', '#C68C62', '#8E5B3C'];
@@ -7387,6 +7390,8 @@ const DOLL_TABS = D2 ? TABS2 : [
   ['eyes', '눈', [['눈', 'many', 'eyes'], ['눈썹', 'many', 'brows']]],
   ['mouth', '코·입', [['코', 'many', 'nose'], ['입', 'many', 'mouth']]],
   ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS]]]];
+/* 고르기 단추에 쓰는 부위 이름(새 캐릭터는 성별마다 다르다) */
+const partName = (cfg, k, v) => D2 ? name2(cfg, k, v) : PART_NAMES[k][v];
 /* 새 캐릭터 그림을 다 불러오면 한 번 부른다(화면 다시 그리기용). v1은 부르지 않는다 */
 function onDollReady(cb){ if (D2) onReady2(cb); }
 
@@ -7465,14 +7470,14 @@ const CACHE = new Map();
 function dollSrc(d, opts = {}){ if (D2) return src2(d, opts); const c = cleanDoll(d); if (!c) return ''; const k = dollKey(c) + (opts.outline === false ? 'n' : 'o') + (opts.crop ? 'c' : ''); let u = CACHE.get(k);
   if (!u){ u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dollSvg(c, opts)); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); } return u; }
 
-Object.assign(__exports,{DOLL_V,SKINS,HAIRS,DOLL2,PART_N,PART_NAMES,DOLL_TABS,onDollReady,cleanDoll,randomDoll,dollKey,BODY_VIEW,dollSvg,dollSrc});
+Object.assign(__exports,{DOLL_V,SKINS,HAIRS,DOLL2,PART_N,PART_NAMES,DOLL_TABS,partName,onDollReady,cleanDoll,randomDoll,dollKey,BODY_VIEW,dollSvg,dollSrc});
 },
 "doll2.js":function(__require,__exports){
 "use strict";
 /* 새 캐릭터(v2, 테스트판 전용). AI로 그린 부위 그림(투명 PNG→WebP)을 겹쳐 그린다.
  * 그림 데이터는 빌드가 테스트판(quest-artifact.html)에만 window.__DOLL2 로 넣는다. 없으면 이 모듈은 아무것도 하지 않는다(출시판·테스트).
  * 겹치는 순서: 얼굴형(빈 몸) → 입 → 눈 → 눈썹 → 머리(맨 앞). 피부·머리·눈썹 색은 그림의 음영을 살려 색만 바꾼다.
- * 원본 그림: assets/doll2/m/*.png, 앱용 묶음: assets/doll2-m.json (scripts/build.mjs가 넣음) */
+ * 원본 그림: assets/doll2/m·f/*.png, 앱용 묶음: assets/doll2.json (scripts/build.mjs가 넣음) */
 
 const RAW = typeof globalThis !== 'undefined' ? globalThis.__DOLL2 : null;
 const D2 = RAW && RAW.sets && RAW.sets.m ? RAW : null;
@@ -7482,16 +7487,19 @@ const HAIRS = [null, '#2B2321', '#5B3A28', '#8C5A2E', '#E1B24C', '#C4553E', '#8A
 const BROWS = [null, '#2B2321', '#5B3A28', '#6E5040'];
 const HAIR_NAMES = ['원래', '검정', '갈색', '밝은 갈색', '금발', '빨강', '회색', '보라', '파랑'];
 const LAYERS = ['face', 'mouth', 'eyes', 'brows', 'hair'];
+/* 성별(gender): 0 남자, 1 여자. 여자 그림이 없으면 남자만 */
+const GS = D2 ? ['m', 'f'].filter(g => D2.sets[g]) : [];
 const P = D2 ? D2.sets.m : null;
+const PS = D2 ? GS.map(g => D2.sets[g]) : [];
 
-const N2 = P ? {face:P.face.length, hair:P.hair.length, eyes:P.eyes.length, brows:P.brows.length, mouth:P.mouth.length,
+const N2 = P ? {gender:GS.length, face:P.face.length, hair:P.hair.length, eyes:P.eyes.length, brows:P.brows.length, mouth:P.mouth.length,
   skin:SKINS.length, hairColor:HAIRS.length, browColor:BROWS.length} : null;
-const NAMES2 = P ? {...Object.fromEntries(LAYERS.map(k => [k, P[k].map(x => x.name)])),
+const NAMES2 = P ? {gender:['남자', '여자'].slice(0, GS.length), ...Object.fromEntries(LAYERS.map(k => [k, P[k].map(x => x.name)])),
   skin:['원래', '아주 밝음', '밝음', '중간', '어두움', '아주 어두움'], hairColor:HAIR_NAMES, browColor:['머리색과 같게', '검정', '갈색', '밝은 갈색']} : null;
 /* 꾸미기 화면: 탭마다 [제목, 'many'(그림 고르기)|'sw'(색 고르기), 키, 색 목록]. 색 목록의 null = 원래 색 */
 const TABS2 = [
   ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS]]],
-  ['face', '얼굴형', [['얼굴형', 'many', 'face'], ['피부색', 'sw', 'skin', SKINS]]],
+  ['face', '얼굴형', [...(GS.length > 1 ? [['성별', 'pick', 'gender']] : []), ['얼굴형', 'many', 'face'], ['피부색', 'sw', 'skin', SKINS]]],
   ['eyes', '눈', [['눈', 'many', 'eyes']]],
   ['brows', '눈썹', [['눈썹', 'many', 'brows'], ['눈썹 색', 'sw', 'browColor', BROWS]]],
   ['mouth', '입', [['입', 'many', 'mouth']]]];
@@ -7505,6 +7513,8 @@ function random2(rnd = Math.random){
   // 기본·무작위 캐릭터는 자연스러운 머리색(원래·검정·갈색·밝은 갈색)만. 화려한 색은 사용자가 직접 고른다
   const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = Math.floor(rnd() * 4); o.browColor = 0; return o;
 }
+/* 부위 이름은 성별마다 다르다 */
+function name2(c, k, v){ const set = PS[(c && c.gender) || 0] || P; return set && set[k] ? set[k][v].name : NAMES2[k][v]; }
 const key2 = d => Object.keys(N2).map(k => d[k]).join('.');
 
 /* ---------- 그리기(브라우저에서만) ---------- */
@@ -7513,9 +7523,9 @@ const waiters = [];
 function onReady2(cb){ if (ready) cb(); else waiters.push(cb); }
 function boot(){
   if (!P || typeof Image === 'undefined' || typeof document === 'undefined') return;
-  imgs = {}; let left = 0;
+  let left = 0;
   const done = () => { if (--left) return; ready = true; while (waiters.length) { try { waiters.shift()(); } catch (e) { /* 다시 그리기 실패는 무시 */ } } };
-  for (const k of LAYERS) imgs[k] = P[k].map(p => { if (!p.src) return null; left++; const im = new Image(); im.onload = im.onerror = done; im.src = p.src; return im; });
+  imgs = PS.map(set => { const o = {}; for (const k of LAYERS) o[k] = set[k].map(p => { if (!p.src) return null; left++; const im = new Image(); im.onload = im.onerror = done; im.src = p.src; return im; }); return o; });
   if (!left) { ready = true; }
 }
 boot();
@@ -7551,7 +7561,7 @@ function tintSkin(im, col){
   x.putImageData(id, 0, 0); tints.set(key, c); return c;
 }
 function layer(k, c){
-  const im = imgs[k][c[k]]; if (!im) return null;
+  const im = (imgs[c.gender] || imgs[0])[k][c[k]]; if (!im) return null;
   if (k === 'face' && c.skin) return tintSkin(im, SKINS[c.skin]);
   if (k === 'hair' && c.hairColor) return tintHair(im, HAIRS[c.hairColor]);
   if (k === 'brows') { const col = c.browColor ? BROWS[c.browColor] : c.hairColor ? HAIRS[c.hairColor] : null; if (col) return tintHair(im, col); }
@@ -7570,7 +7580,7 @@ function src2(d, opts = {}){
   u = cv.toDataURL('image/png'); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); return u;
 }
 
-Object.assign(__exports,{D2,N2,NAMES2,TABS2,clean2,random2,key2,onReady2,src2});
+Object.assign(__exports,{D2,N2,NAMES2,TABS2,clean2,random2,name2,key2,onReady2,src2});
 },
 "schedule.js":function(__require,__exports){
 "use strict";

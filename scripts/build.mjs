@@ -42,7 +42,7 @@ export async function build() {
   }
   // 아티팩트로 게시하는 테스트판: 내용은 quest.html과 같고, 아티팩트 목록에서 구분되게 이름만 '퀘스트 테스트판'
   // 새 캐릭터(v2) 그림은 테스트판에만 넣는다(출시판·데모는 지금 캐릭터 그대로). src/doll2.js가 window.__DOLL2를 읽는다
-  const doll2 = (await readFile(path.join(root,'assets/doll2-m.json'),'utf8')).trim();
+  const doll2 = (await readFile(path.join(root,'assets/doll2.json'),'utf8')).trim();
   await writeFile(path.join(root,'dist/quest-artifact.html'),source.replace('<title>퀘스트</title>',() => '<title>퀘스트 테스트판</title><script>window.__DOLL2='+doll2.replace(/<\//g,'<\\/')+';</script>'));
   // Public trial for ebook readers: same bundle, trial edition switched on (wording, onboarding, hidden social parts).
   await writeFile(path.join(root,'dist/quest-tester.html'),source.replace('<title>퀘스트</title>','<title>퀘스트 테스트판</title>').replace('<html lang="ko"','<html lang="ko" data-edition="trial"'));

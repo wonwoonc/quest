@@ -2,7 +2,7 @@ import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, econo
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
-import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady} from './avatar.js';
+import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName} from './avatar.js';
 import {qRepeat, occursOn} from './schedule.js';
 import {handleError, normHandle, HANDLE_MAX} from './handle.js';
 import {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} from './day-activities.js';
@@ -2787,11 +2787,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       ? item("editpost", "수정", "글과 수치 기록을 고쳐요") + item("ptoggle-reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기", p.noReply ? "지금은 답글을 받을 수 없어요" : "") + item("ptoggle-likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기", p.hideLikes ? "다른 사람에게 공감 수가 안 보여요" : "") + item("delpost", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)
       : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "커뮤니티에서 다시 보이지 않아요") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "이 사람의 스토리와 답글이 모두 안 보여요", true) + (TRIAL ? "" : item("preport", "신고", "부적절한 스토리를 운영자에게 알려요", true))}</div>`); }
   if (c.type === "doll"){ const cfg = c.cfg, T = DOLL_TABS.some(t => t[0] === c.tab) ? c.tab : DOLL_TABS.find(t => t[0] === "face") ? "face" : DOLL_TABS[0][0];
-    const opt = (k, v, crop = true) => `<button class="dopt${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}"><img src="${dollSrc({...cfg, [k]:v}, {crop})}" alt=""><small>${PART_NAMES[k][v]}</small></button>`;
+    const opt = (k, v, crop = true) => `<button class="dopt${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}"><img src="${dollSrc({...cfg, [k]:v}, {crop})}" alt=""><small>${partName(cfg, k, v)}</small></button>`;
+    const pick = k => `<div class="dsw">${PART_NAMES[k].map((n, v) => `<button class="dpick${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}">${n}</button>`).join("")}</div>`;
     const sw = (k, list, lab) => `<div class="dsw">${list.map((col, v) => `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}" aria-pressed="${cfg[k] === v}">${col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`).join("")}</div>`;
     const grp = (lab, inner) => `<p class="dlab">${lab}</p>${inner}`;
     const many = (k, crop = true) => `<div class="dopts">${Array.from({length:PART_N[k]}, (_, v) => opt(k, v, crop)).join("")}</div>`;
-    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab) : many(k, crop !== false))).join("");
+    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
     return sheetWrap("캐릭터 꾸미기", "", `<div class="dollpv">${dollFig(cfg, 168)}</div>
       <div class="seg dtabs" role="group" aria-label="꾸밀 부분">${DOLL_TABS.map(([k, l]) => `<button data-act="doll-tab" data-v="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
       <div class="dbody">${body}</div>

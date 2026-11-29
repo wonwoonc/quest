@@ -9,12 +9,12 @@ test('새 캐릭터(v2): 테스트판에만 그림이 들어가고, 설정값은
   assert.match(art, /window\.__DOLL2=\{/, '테스트판에는 그림 묶음');
   assert.doesNotMatch(rel, /window\.__DOLL2=/, '출시판에는 없음');
   assert.doesNotMatch(demo, /window\.__DOLL2=/, '데모에는 없음');
-  globalThis.__DOLL2 = JSON.parse(await readFile(new URL('../assets/doll2-m.json', import.meta.url), 'utf8'));
+  globalThis.__DOLL2 = JSON.parse(await readFile(new URL('../assets/doll2.json', import.meta.url), 'utf8'));
   const m = await import('../src/doll2.js?v2test');
   assert.ok(m.D2);
   const c = m.clean2({face: 99, hair: 2, eyes: -1, hairColor: 3, extra: 1});
-  assert.deepEqual(Object.keys(c).sort(), ['browColor', 'brows', 'eyes', 'face', 'hair', 'hairColor', 'mouth', 'skin', 'v'].sort());
-  assert.equal(c.face, 0); assert.equal(c.hair, 2); assert.equal(c.eyes, 0); assert.equal(c.hairColor, 3); assert.equal(c.v, 2);
+  assert.deepEqual(Object.keys(c).sort(), ['browColor', 'brows', 'eyes', 'face', 'gender', 'hair', 'hairColor', 'mouth', 'skin', 'v'].sort());
+  assert.equal(c.face, 0); assert.equal(c.hair, 2); assert.equal(c.gender, 0); assert.equal(m.clean2({gender: 1}).gender, 1, '여자'); assert.equal(c.eyes, 0); assert.equal(c.hairColor, 3); assert.equal(c.v, 2);
   for (let i = 0; i < 50; i++) { const r = m.random2(); assert.ok(r.hairColor < 4, '기본·무작위는 자연스러운 머리색'); assert.equal(r.browColor, 0); }
   assert.equal(m.src2(c), '', '브라우저 밖에서는 그리지 않는다');
   delete globalThis.__DOLL2;

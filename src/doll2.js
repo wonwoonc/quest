@@ -1,7 +1,7 @@
 /* 새 캐릭터(v2, 테스트판 전용). AI로 그린 부위 그림(투명 PNG→WebP)을 겹쳐 그린다.
  * 그림 데이터는 빌드가 테스트판(quest-artifact.html)에만 window.__DOLL2 로 넣는다. 없으면 이 모듈은 아무것도 하지 않는다(출시판·테스트).
  * 겹치는 순서: 얼굴형(빈 몸) → 입 → 눈 → 눈썹 → 머리(맨 앞). 피부·머리·눈썹 색은 그림의 음영을 살려 색만 바꾼다.
- * 원본 그림: assets/doll2/m/*.png, 앱용 묶음: assets/doll2-m.json (scripts/build.mjs가 넣음) */
+ * 원본 그림: assets/doll2/m·f/*.png, 앱용 묶음: assets/doll2.json (scripts/build.mjs가 넣음) */
 
 const RAW = typeof globalThis !== 'undefined' ? globalThis.__DOLL2 : null;
 export const D2 = RAW && RAW.sets && RAW.sets.m ? RAW : null;
@@ -11,16 +11,19 @@ const HAIRS = [null, '#2B2321', '#5B3A28', '#8C5A2E', '#E1B24C', '#C4553E', '#8A
 const BROWS = [null, '#2B2321', '#5B3A28', '#6E5040'];
 const HAIR_NAMES = ['원래', '검정', '갈색', '밝은 갈색', '금발', '빨강', '회색', '보라', '파랑'];
 const LAYERS = ['face', 'mouth', 'eyes', 'brows', 'hair'];
+/* 성별(gender): 0 남자, 1 여자. 여자 그림이 없으면 남자만 */
+const GS = D2 ? ['m', 'f'].filter(g => D2.sets[g]) : [];
 const P = D2 ? D2.sets.m : null;
+const PS = D2 ? GS.map(g => D2.sets[g]) : [];
 
-export const N2 = P ? {face:P.face.length, hair:P.hair.length, eyes:P.eyes.length, brows:P.brows.length, mouth:P.mouth.length,
+export const N2 = P ? {gender:GS.length, face:P.face.length, hair:P.hair.length, eyes:P.eyes.length, brows:P.brows.length, mouth:P.mouth.length,
   skin:SKINS.length, hairColor:HAIRS.length, browColor:BROWS.length} : null;
-export const NAMES2 = P ? {...Object.fromEntries(LAYERS.map(k => [k, P[k].map(x => x.name)])),
+export const NAMES2 = P ? {gender:['남자', '여자'].slice(0, GS.length), ...Object.fromEntries(LAYERS.map(k => [k, P[k].map(x => x.name)])),
   skin:['원래', '아주 밝음', '밝음', '중간', '어두움', '아주 어두움'], hairColor:HAIR_NAMES, browColor:['머리색과 같게', '검정', '갈색', '밝은 갈색']} : null;
 /* 꾸미기 화면: 탭마다 [제목, 'many'(그림 고르기)|'sw'(색 고르기), 키, 색 목록]. 색 목록의 null = 원래 색 */
 export const TABS2 = [
   ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS]]],
-  ['face', '얼굴형', [['얼굴형', 'many', 'face'], ['피부색', 'sw', 'skin', SKINS]]],
+  ['face', '얼굴형', [...(GS.length > 1 ? [['성별', 'pick', 'gender']] : []), ['얼굴형', 'many', 'face'], ['피부색', 'sw', 'skin', SKINS]]],
   ['eyes', '눈', [['눈', 'many', 'eyes']]],
   ['brows', '눈썹', [['눈썹', 'many', 'brows'], ['눈썹 색', 'sw', 'browColor', BROWS]]],
   ['mouth', '입', [['입', 'many', 'mouth']]]];
@@ -34,6 +37,8 @@ export function random2(rnd = Math.random){
   // 기본·무작위 캐릭터는 자연스러운 머리색(원래·검정·갈색·밝은 갈색)만. 화려한 색은 사용자가 직접 고른다
   const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = Math.floor(rnd() * 4); o.browColor = 0; return o;
 }
+/* 부위 이름은 성별마다 다르다 */
+export function name2(c, k, v){ const set = PS[(c && c.gender) || 0] || P; return set && set[k] ? set[k][v].name : NAMES2[k][v]; }
 export const key2 = d => Object.keys(N2).map(k => d[k]).join('.');
 
 /* ---------- 그리기(브라우저에서만) ---------- */
@@ -42,9 +47,9 @@ const waiters = [];
 export function onReady2(cb){ if (ready) cb(); else waiters.push(cb); }
 function boot(){
   if (!P || typeof Image === 'undefined' || typeof document === 'undefined') return;
-  imgs = {}; let left = 0;
+  let left = 0;
   const done = () => { if (--left) return; ready = true; while (waiters.length) { try { waiters.shift()(); } catch (e) { /* 다시 그리기 실패는 무시 */ } } };
-  for (const k of LAYERS) imgs[k] = P[k].map(p => { if (!p.src) return null; left++; const im = new Image(); im.onload = im.onerror = done; im.src = p.src; return im; });
+  imgs = PS.map(set => { const o = {}; for (const k of LAYERS) o[k] = set[k].map(p => { if (!p.src) return null; left++; const im = new Image(); im.onload = im.onerror = done; im.src = p.src; return im; }); return o; });
   if (!left) { ready = true; }
 }
 boot();
@@ -80,7 +85,7 @@ function tintSkin(im, col){
   x.putImageData(id, 0, 0); tints.set(key, c); return c;
 }
 function layer(k, c){
-  const im = imgs[k][c[k]]; if (!im) return null;
+  const im = (imgs[c.gender] || imgs[0])[k][c[k]]; if (!im) return null;
   if (k === 'face' && c.skin) return tintSkin(im, SKINS[c.skin]);
   if (k === 'hair' && c.hairColor) return tintHair(im, HAIRS[c.hairColor]);
   if (k === 'brows') { const col = c.browColor ? BROWS[c.browColor] : c.hairColor ? HAIRS[c.hairColor] : null; if (col) return tintHair(im, col); }
