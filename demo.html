@@ -2487,6 +2487,8 @@ body.onboarding #app[data-v="login"] > .authcard{align-self:stretch}
 .rkpd b{font-size:14px}
 /* 커뮤니티 퀘스트 카드: 바탕이 화면과 같아져서 생긴 빈 여백만큼 왼쪽 위로 당긴다(아이콘이 이름과 같은 줄에서 시작) */
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref,#app[data-v="post"] > .feedcard > .tp > .body > .ref{padding-left:0;margin-top:0}
+/* Lv 표시: 대시보드·커뮤니티·프로필 어디서나 같은 옅은 초록 칩(A안, 2026-11-29). 랭킹 칩과 같은 색 계열 */
+html body .pillLv,html body .wdp-name .pillLv,html body .cname .pillLv,html body .stpi h2 .pillLv,html body .ph .pillLv,html body .wd-ggrid.hs > .wdp-m .wdp-name .pillLv{display:inline-flex;align-items:center;font-family:inherit;font-size:12px;font-weight:800;line-height:16px;letter-spacing:0;padding:2px 8px;border-radius:999px;margin-left:4px;vertical-align:middle;background:var(--accent-soft);color:var(--accent)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
