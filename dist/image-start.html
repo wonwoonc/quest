@@ -2531,13 +2531,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .dswc.lock.tipon::after{opacity:1}
 @media (hover:hover){.dswc.lock:hover::after{opacity:1}}
 /* 능력치 화면 캐릭터를 더 크게 */
-.stprof .stpf .av{width:200px!important;height:270px!important}
-.stprof .stpf .av .avatar-doll{padding:4% 3% 3%!important}
-@media (max-width:520px){.stprof .stpf .av{width:150px!important;height:205px!important}}
-/* 프로필 편집 캐릭터: 다시 정사각형, 조금 작게. 캐릭터 배경은 프로필과 같은 회색 사진관 배경으로 통일 */
-.obstage{width:128px!important;height:128px!important;aspect-ratio:1!important;border-radius:28px}
-.obstage .avatar-doll{padding:7% 8% 5%!important}
+/* 캐릭터 배경은 프로필과 같은 회색 사진관 배경으로 통일 */
 .stpf .av,.dollpv,.dwrap .dollpv,.dgen-fig,.login-avatar{background:radial-gradient(120% 95% at 50% 32%,var(--stg1) 0%,var(--stg2) 100%)}
+.stprof .stpf .av .avatar-doll{padding:6% 6% 4%!important} /* 능력치 캐릭터: 정사각형 칸 안에서 크게 */
 </style>
 <script>
 (function(){"use strict";
@@ -4035,7 +4031,7 @@ function viewStats(gains = null){
   if (!hasProfile()) return viewToday();
   const s = statsOf(S.me), p = prof(S.me);
   const tiles = [["레벨", `Lv${s.L}`], ["총 경험치", `${fmt(s.xp)} XP`], ["보유 코인", `🪙 ${fmt(s.gold)}`]];
-  return `<section class="card stprof"><div class="stpf">${av(S.me, 200, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
+  return `<section class="card stprof"><div class="stpf">${av(S.me, 140, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
       <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
       <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
