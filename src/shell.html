@@ -1329,9 +1329,9 @@ body:has(.lvup) #toast,body:has(.welc) #toast{visibility:hidden}
   .nav .navtog:hover{background:var(--fill);color:var(--ink)}
   .nav .navtog svg{width:22px;height:22px}
   body.navmini{padding-left:124px}
-  /* 가운데 정렬 화면은 사이드바를 펼쳐도 접힌 때와 같은 자리(밀리지 않게). 화면이 좁아 사이드바와 겹칠 때만 오른쪽으로 비킨다 */
-  body:not(.navmini):has(#app[data-v="feed"]),body:not(.navmini):has(#app[data-v="profile"]),body:not(.navmini):has(#app[data-v="write"]),body:not(.navmini):has(#app[data-v="stats"]),body:not(.navmini):has(#app[data-v="activity"]){padding-left:clamp(124px,calc(1176px - 100vw),284px)}
-  body:not(.navmini):has(#app[data-v="post"]),body:not(.navmini):has(#app[data-v="project"]),body:not(.navmini):has(#app[data-v="settings"]),body:not(.navmini):has(#app[data-v="qmanage"]),body:not(.navmini):has(#app[data-v="daily"]),body:not(.navmini):has(#app[data-v="notes"]),body:not(.navmini):has(#app[data-v="learn"]),body:not(.navmini):has(#app[data-v="lnpage"]),body:not(.navmini):has(#app[data-v="calday"]),body:not(.navmini):has(#app[data-v="shop"]){padding-left:clamp(124px,calc(1436px - 100vw),284px)}
+  /* 가운데 정렬 화면은 사이드바를 펼쳐도 접힌 때와 같은 자리(밀리지 않게). 창이 좁아 본문이 사이드바에 겹칠 때만 겹치지 않을 만큼 비킨다 */
+  body:not(.navmini):has(#app[data-v="feed"]),body:not(.navmini):has(#app[data-v="profile"]),body:not(.navmini):has(#app[data-v="write"]),body:not(.navmini):has(#app[data-v="stats"]),body:not(.navmini):has(#app[data-v="activity"]){padding-left:clamp(124px,calc(1144px - 100vw),284px)}
+  body:not(.navmini):has(#app[data-v="post"]),body:not(.navmini):has(#app[data-v="project"]),body:not(.navmini):has(#app[data-v="settings"]),body:not(.navmini):has(#app[data-v="qmanage"]),body:not(.navmini):has(#app[data-v="daily"]),body:not(.navmini):has(#app[data-v="notes"]),body:not(.navmini):has(#app[data-v="learn"]),body:not(.navmini):has(#app[data-v="lnpage"]),body:not(.navmini):has(#app[data-v="calday"]),body:not(.navmini):has(#app[data-v="shop"]){padding-left:clamp(124px,calc(1404px - 100vw),284px)}
   body.navmini .nav{width:84px;padding:22px 12px}
   body.navmini .nav .col::before{display:none}
   body.navmini .nav a span{display:none}
