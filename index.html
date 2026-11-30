@@ -2545,6 +2545,14 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .stsheet .stcard2 > .ch{display:none}
 /* 캐릭터를 칸 안에서 더 크게(대시보드·프로필·커뮤니티) */
 #app[data-v="feed"] .feedcard .rail > .av .avatar-doll,#app[data-v="post"] .feedcard .rail > .av .avatar-doll,.char .stage .avatar-doll,.wdp-cv .avatar-doll{padding:4% 0 2%}
+/* 라이트 모드: 앱 바탕은 흰색, 카드는 얇은 테두리로 구분(시안 A) */
+:root{--cardline:var(--line)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#FFFFFF}}
+:root[data-theme="light"]{--bg:#FFFFFF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cardline:transparent}}
+:root[data-theme="dark"]{--cardline:transparent}
+.card:not(.pcard):not(.feedcard){border:1px solid var(--cardline)}
+#app[data-v="feed"] > .card,#app[data-v="post"] > .card{border-top:0!important;border-left:0!important;border-right:0!important}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
