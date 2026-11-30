@@ -466,7 +466,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   if (v === "profile" && !S.view.uid) S.view.uid = S.me;
   rollOver(); fixGoals();
    const dash = v === "dash" && hasProfile();
-  $("#app").innerHTML = (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
+  $("#app").innerHTML = (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, inv:viewInv, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
   { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; }
   $("#app").dataset.v = S.me && !hasProfile() && S.canWrite ? "profile" : dash ? "dash" : v; $("#app").dataset.pt = v === "profile" || v === "today" ? (S.profTab || "") : "";
   renderReplyBar(); renderPill(); alignTop(); { const w = document.querySelector(".gmwk"), th = w && w.querySelector(".wgc.head.is-today"); if (w && th && w.scrollWidth > w.clientWidth && w.dataset.s !== "1"){ w.dataset.s = "1"; w.scrollLeft = Math.max(0, th.offsetLeft - 8); } }
@@ -524,13 +524,15 @@ function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) 
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
   const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
-  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
+  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const n = activityItems().filter(x => x.at > actSeen).length + followReqs().filter(x => !(x.at <= actSeen)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
     ${S.me && !TRIAL && v !== "settings" ? `<button class="iconbtn" data-act="go" data-v="activity" aria-label="알림"${v === "activity" ? ' aria-current="page"' : ""}>${I.bell}${n ? `<span class="dot num">${n>99?"99+":n}</span>` : ""}</button>` : ""}
     ${hasProfile() && v !== "settings" ? `<a class="iconbtn" href="#me" aria-label="프로필"${isMine() ? ' aria-current="page"' : ""}>${PROFILE_SVG}</a>` : ""}`);
 }
 /* 메뉴: 사용자가 순서를 정한다(설정 › 메뉴 순서). 데스크탑은 사이드바에 전부 + 설정, 휴대폰은 하단에 앞의 5개 + 왼쪽 위 메뉴(서랍)에 전부 + 설정. */
+/* 인벤토리(산 캐릭터 아이템을 보고 갈아입는 곳) */
+const INV_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/><path d="M5.5 13.5h13"/></svg>`;
 const RANK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a2 2 0 0 0 2 4h1M16 6h3a2 2 0 0 1-2 4h-1M12 13v4M8 20h8M10 17h4"/></svg>`;
 const NAV = {
   "#qmanage": ["퀘스트", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h11.5l-2.2 3.75 2.2 3.75H5"/></svg>`, v => v === "qmanage"],
@@ -538,9 +540,10 @@ const NAV = {
   "#feed": ["커뮤니티", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 13 0v2M16 4.7a3 3 0 0 1 0 5.6M18 12a6 6 0 0 1 3.5 5.5V20"/></svg>`, v => v === "feed"],
   "#notes": ["자료실", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5h-7L10 5H5a1.5 1.5 0 0 0-1.5 1.5Z"/><path d="M8 12.5h8M8 15.5h5"/></svg>`, v => v === "notes" || v === "learn"],
   "#shop": ["상점", `${I.bag}`, v => v === "shop"],
+  "#inv": ["인벤토리", INV_SVG, v => v === "inv"],
   ...(ranking && !TRIAL ? {"#rank": ["랭킹", RANK_SVG, v => v === "rank"]} : {})
 }; /* 캘린더 메뉴는 없앴다: 대시보드 맨 아래 캘린더로 옮김(#cal 주소는 그 자리로 보낸다) */
-const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage", "#rank"].filter(k => NAV[k]), NAV_BAR = 4;
+const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage", "#inv", "#rank"].filter(k => NAV[k]), NAV_BAR = 4;
 const PLUS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>`;
 /* 프로필(내 스토리·캐릭터): 상단 알림 옆 버튼, PC 사이드바·휴대폰 왼쪽 메뉴(서랍)의 설정 위 */
 const PROFILE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20.2c.9-3.7 3.9-5.9 7.5-5.9s6.6 2.2 7.5 5.9"/></svg>`;
@@ -552,7 +555,9 @@ function renderNav(){
   // 휴대폰 하단: 앞의 두 메뉴 · 스토리 쓰기(+) · 다음 두 메뉴. PC 사이드바에서는 +를 숨긴다.
   const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="스토리 쓰기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
-  const bar = order.slice(0, NAV_BAR), list = bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
+  const bar = order.slice(0, NAV_BAR); let list = bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
+  /* 인벤토리는 하단 메뉴에 없으면 사이드바·서랍에서 상점 바로 아래 */
+  if (!bar.includes("#inv") && list.includes("#shop") && list.includes("#inv")){ list = list.filter(h => h !== "#inv"); list.splice(list.indexOf("#shop") + 1, 0, "#inv"); }
   // PC 사이드바 맨 위: 쓰기 버튼(스토리 · 브레인 덤프). 휴대폰에서는 하단 + 버튼을 쓰므로 숨긴다.
   const pcw = hasProfile() && S.canWrite ? `<a href="#write" class="pcwr" aria-label="남기기" ${cur(v === "write")}>${PLUS_SVG}<span>남기기</span></a>` : "";
   setHtml($("#nav"), `${pcw}${list.map(h => { const [l, svg, on] = NAV[h], bi = bar.indexOf(h); return (bi === 2 ? write : "") + `<a href="${h}"${bi < 0 ? ' class="nm"' : ""} aria-label="${l}" ${cur(on(v))}>${svg}<span>${l}</span></a>`; }).join("")}
@@ -2007,31 +2012,42 @@ function viewSettingsTrial(){
 }
 
 /* ================= shop ================= */
-/* 상점 분류: 경험(하고 싶은 것) · 아이템(갖고 싶은 것) · 획득 내역. 예전 보상(종류 없음)은 경험으로 본다. */
-const RTYPES = [["do","경험","하고 싶은 것"],["get","아이템","갖고 싶은 것"]], RTABS = [["do","경험"],["get","아이템"],["log","구매 내역"]];
+/* 상점 탭(2026-11-30): 보상(안에서 하고 싶은 것 · 갖고 싶은 것) · 아이템(캐릭터 옷·소품, 그림이 생기면 연다) · 구매 내역.
+   보상 종류 키는 그대로: do = 하고 싶은 것, get = 갖고 싶은 것. 예전 보상(종류 없음)은 하고 싶은 것으로 본다. */
+const RTYPES = [["do","하고 싶은 것","예: 영화 보기"],["get","갖고 싶은 것","예: 새 운동화"]], RTABS = [["rw","보상"],["item","아이템"],["log","구매 내역"]];
 const rType = r => r && r.rt === "get" ? "get" : "do";
 /* 구매 내역: 산 보상 목록(취소한 구매 제외) */
 function shopLog(){ const ps = Object.values((S.economy && S.economy.purchases) || {}).filter(p => p && p.state !== "cancelled" && (p.kind === "buy" || p.rewardId || p.legacy) && p.name).sort((a, b) => (b.at || 0) - (a.at || 0));
-  if (!ps.length) return `<div class="card empty"><strong>아직 구매한 보상이 없어요</strong>코인을 모아 경험이나 아이템을 받아 보세요.</div>`;
+  if (!ps.length) return `<div class="card empty"><strong>아직 구매한 보상이 없어요</strong>코인을 모아 나에게 보상을 주세요.</div>`;
   let h = "";
   const days = []; for (const p of ps){ const d = p.at ? koreaDate(p.at) : ""; const g = days[days.length - 1]; if (g && g.d === d) g.l.push(p); else days.push({d, l:[p]}); }
   for (const {d, l} of days){ const D0 = d ? pd(d) : null;
     h += `<p class="sect3 slday">${D0 ? `${D0.getMonth()+1}월 ${D0.getDate()}일 ${WD[D0.getDay()]}요일` : "날짜 없음"}</p><section class="card tight shoplog">`;
     for (const p of l){ const r = p.rewardId && S.mine[p.rewardId], img = p.img || (r && r.img), src = img && (img.startsWith("data:") ? img : mediaSrc(img)), tm = p.at ? new Date(p.at).toTimeString().slice(0, 5) : "";
-      h += `<div class="row slrow"><span class="slimg">${src ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</span><span class="t"><b>${esc(p.name)}</b><small>${r ? (rType(r) === "get" ? "아이템" : "경험") : "보상"}${tm ? ` · ${tmLabel(tm)}` : ""}</small></span><span class="slcost num">−${fmt(num(p.cost))}<small>코인</small></span></div>`; }
+      h += `<div class="row slrow"><span class="slimg">${src ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</span><span class="t"><b>${esc(p.name)}</b><small>${r ? (rType(r) === "get" ? "갖고 싶은 것" : "하고 싶은 것") : "보상"}${tm ? ` · ${tmLabel(tm)}` : ""}</small></span><span class="slcost num">−${fmt(num(p.cost))}<small>코인</small></span></div>`; }
     h += `</section>`; }
   return h; }
+/* 인벤토리: 산 캐릭터 아이템을 보고 입고 벗는 곳. 아이템 상점이 열리기 전에는 빈 안내만(그림이 아직 없음) */
+function viewInv(){
+  if(!hasProfile())return viewToday();
+  return `<div class="iroom"><div class="istage">${dollFig(dollOf(S.me), 300)}</div><div class="iside"><div class="ihead"><b>내 아이템 0개</b><button type="button" data-act="inv-shop">상점에서 더 보기${I.chev}</button></div>
+    <div class="card empty"><strong>아직 가진 아이템이 없어요</strong>상점의 아이템 탭에서 산 옷과 소품을 여기서 입고 벗을 수 있어요.<br>아이템 상점은 곧 열려요.</div></div></div>`;
+}
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
   /* 보상은 구매하는 순간 사용 완료로 기록된다(사용 예정·내역 없음). */
   /* Q-M32: 잔액은 휴대폰에서도 위에 붙어 보이게(sticky). X-14: 코인 고지는 잔액 아래 항상 */
   let h=`<section class="card shophero"><span>사용 가능 코인</span><b class="num">🪙 ${fmt(q.gold)}</b></section>`;
-  const tab=["do","get","log"].includes(S.shopTab)?S.shopTab:"do";
-  h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${RTABS.map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
-  if(tab==="log")return h+shopLog();
+  /* 예전 탭 값(do/get)은 보상 탭의 칸으로 */
+  if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;S.shopTab="rw";}
+  const top=["rw","item","log"].includes(S.shopTab)?S.shopTab:"rw", tab=S.rwSub==="get"?"get":"do";
+  h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${RTABS.map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;
+  if(top==="log")return h+shopLog();
+  if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터에게 입힐 옷과 소품을 코인으로 살 수 있게 준비하고 있어요.<br>산 아이템은 <a href="#inv">인벤토리</a>에서 입을 수 있어요.</p></div>`;
+  h+=`<div class="rwchips" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
-    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><small>${fmt(priceOf(r))}코인${once ? "" : ` <em class="rrep">여러 번</em>`}${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}${!once && bought.length ? ` · ${bought.length}번 샀어요` : ""}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ ${tab === "get" ? "아이템" : "경험"} 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
+    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><small>${fmt(priceOf(r))}코인${once ? "" : ` <em class="rrep">여러 번</em>`}${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}${!once && bought.length ? ` · ${bought.length}번 샀어요` : ""}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 보상 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
   return h;
 }
 
@@ -3100,6 +3116,7 @@ function route(){
 
   else if (h === "#today" || h === "#grow") S.view = {name:"today"};
   else if (h === "#shop") S.view = {name:"shop"};
+  else if (h === "#inv") S.view = {name:"inv"};
   else if (h === "#cal"){ S.calKeep = false; S.view = {name:"dash"}; S.toCal = true; try { history.replaceState(history.state, "", "#dash"); } catch (_) {} }
   else if (h === "#settings") S.view = {name:"settings"};
   else if (h === "#stats"){ S.view = {name:"stats"}; }
@@ -3785,6 +3802,8 @@ document.addEventListener("click", e => {
     case "gmday": S.gmDate = {p:pid, d:b.dataset.v}; S.gmV = null; schedule(); return;
     case "gmym": c.ym = b.dataset.v; renderSheet(); return;
     case "shoptab": S.shopTab = b.dataset.v; schedule(); return;
+    case "inv-shop": S.shopTab = "item"; go("shop"); return;
+    case "rwsub": S.rwSub = b.dataset.v === "get" ? "get" : "do"; schedule(); return;
     case "redit": { const r = S.mine[id]; if (!r) return; S.drafts["rw-name"] = r.name; openSheet({type:"reward", id, cost:priceOf(r), img:r.img || null, repeat:r.repeat === "once" ? "once" : "repeat", rt:rType(r)}); return; }
     case "rimg": choosePhotos(false, async list => { if (!S.compose || S.compose.type !== "reward") return; S.compose.img = await shrinkImg(list[0], 640, 90000); renderSheet(); }); return;
     case "rimgdel": c.img = null; renderSheet(); return;
