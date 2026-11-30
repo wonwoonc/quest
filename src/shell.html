@@ -2538,6 +2538,11 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .av,.char .stage,.obstage,.wdp-cv{--stage:var(--charbg)}
 .av,.char .stage,.obstage,.wdp-cv,.stpf .av,.dollpv,.dwrap .dollpv,.dgen-fig,.login-avatar{background:var(--charbg)}
 .stprof .stpf .av .avatar-doll{padding:6% 6% 4%!important} /* 능력치 캐릭터: 정사각형 칸 안에서 크게 */
+/* PC 능력치 팝업(좁게) */
+#overlay .sheet:has(> .stsheet){width:min(480px,100%);max-width:480px!important}
+.stsheet section.card{box-shadow:none;border:0;padding:0;margin:0;background:none}
+.stsheet section.stcard2{border-top:1px solid var(--line);border-radius:0;padding-top:16px;margin-top:18px}
+.stsheet .stcard2 > .ch{display:none}
 </style>
 <!--APP_ENTRY-->
 </body></html>

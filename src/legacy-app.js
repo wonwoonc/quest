@@ -2758,6 +2758,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     <div class="field rwrep"><span class="t"><b>반복</b><small>${c.repeat === "once" ? "한 번 사면 끝나는 보상이에요" : "코인이 있으면 몇 번이든 살 수 있어요"}</small></span>${sw("rw-rep", c.repeat !== "once", 'aria-label="반복"')}</div>
     <button class="btn big full" data-act="submit-reward">${c.id ? "저장" : "보상 등록"}</button>
     ${c.id ? `<button class="btn sec full" style="margin-top:10px;color:var(--warn)" data-act="rdel">${S.armed === "rd"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>` : ""}`); }
+  if (c.type === "stats") return sheetWrap("능력치", "", `<div class="stsheet">${viewStats()}</div>`);
   if (c.type === "profile"){ const p = prof(S.me), fc = c.face === undefined ? p.face : c.face;
     return sheetWrap("프로필 편집", "", `
     ${faceBlock(fc || "", c.making, S.swatch, {...c, avatarStyle:c.avatarStyle ?? p.avatarStyle, doll:c.doll ?? p.doll})}
@@ -3603,7 +3604,7 @@ document.addEventListener("click", e => {
       if (v === "drop") ask({t:"이 생각을 버릴게요", ok:"확인", safe:true}, () => bdDrop(id)); else { const c0 = L.charCodeAt(L.length - 1) - 0xAC00, jong = c0 >= 0 && c0 < 11172 ? c0 % 28 : 0; /* 받침 없거나 ㄹ이면 '로', 아니면 '으로' */
         ask({t:`${L}${jong && jong !== 8 ? "으로" : "로"} 분류할게요`, ok:"확인", safe:true}, () => bdSend(id, v)); } return; }
     case "aset": { preserveSheetDrafts(); const a = (c.area || []).slice(), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; renderSheet(); return; }
-    case "statsheet": go("stats"); return;
+    case "statsheet": if (WEB.matches && hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* PC는 좁은 팝업, 폰은 화면 전체 */
     case "areainfo": openSheet({type:"areainfo", k:b.dataset.v}); return;
     case "qm-tab": { const Q = QM(); if (Q.tab !== b.dataset.v){ Q.tab = b.dataset.v; Q.sel = []; } break; }
     case "qm-sel": { const Q = QM(), s0 = new Set(Q.sel); if (s0.has(id)) s0.delete(id); else s0.add(id); Q.sel = [...s0]; break; }
