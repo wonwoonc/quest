@@ -2531,10 +2531,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .dswc.lock.tipon::after{opacity:1}
 @media (hover:hover){.dswc.lock:hover::after{opacity:1}}
 /* 능력치 화면 캐릭터를 더 크게 */
-/* 캐릭터 배경은 모두 능력치 화면과 같은 단색으로 통일. 라이트 모드는 바탕과 구분되게 한 단계 진하게 */
+/* 캐릭터 배경은 모두 능력치 화면과 같은 단색으로 통일. 라이트 모드는 바탕과 구분되게 한 단계 진하게, 다크 모드는 위가 밝은 은은한 그러데이션 */
 :root{--charbg:#E7EBE9}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--charbg:var(--fill)}}
-:root[data-theme="dark"]{--charbg:var(--fill)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--charbg:radial-gradient(120% 95% at 50% 30%,#343D39 0%,#1E2421 100%)}}
+:root[data-theme="dark"]{--charbg:radial-gradient(120% 95% at 50% 30%,#343D39 0%,#1E2421 100%)}
 .av,.char .stage,.obstage,.wdp-cv{--stage:var(--charbg)}
 .av,.char .stage,.obstage,.wdp-cv,.stpf .av,.dollpv,.dwrap .dollpv,.dgen-fig,.login-avatar{background:var(--charbg)}
 .stprof .stpf .av .avatar-doll{padding:6% 6% 4%!important} /* 능력치 캐릭터: 정사각형 칸 안에서 크게 */
