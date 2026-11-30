@@ -2531,8 +2531,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .dswc.lock.tipon::after{opacity:1}
 @media (hover:hover){.dswc.lock:hover::after{opacity:1}}
 /* 능력치 화면 캐릭터를 더 크게 */
-/* 캐릭터 배경은 프로필과 같은 회색 사진관 배경으로 통일 */
-.stpf .av,.dollpv,.dwrap .dollpv,.dgen-fig,.login-avatar{background:radial-gradient(120% 95% at 50% 32%,var(--stg1) 0%,var(--stg2) 100%)}
+/* 캐릭터 배경은 모두 능력치 화면과 같은 단색(--fill)으로 통일 */
+.av,.char .stage,.obstage,.wdp-cv{--stage:var(--fill)}
+.av,.char .stage,.obstage,.wdp-cv,.stpf .av,.dollpv,.dwrap .dollpv,.dgen-fig,.login-avatar{background:var(--fill)}
 .stprof .stpf .av .avatar-doll{padding:6% 6% 4%!important} /* 능력치 캐릭터: 정사각형 칸 안에서 크게 */
 </style>
 <script type="module" src="./src/entry.js"></script>
