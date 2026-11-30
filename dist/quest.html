@@ -2513,6 +2513,27 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .dgen b{font-size:15px}
 /* 열린 팝업을 다시 그릴 때는 열리는 애니메이션을 빼서 깜빡이지 않게 */
 .scrim.still,.scrim.still .sheet{animation:none}
+/* 캐릭터 꾸미기(시안 B): 넓은 화면은 왼쪽 큰 캐릭터 + 오른쪽 고르기, 좁은 화면은 위아래 */
+.sheet:has(> .dwrap){width:min(900px,100%)}
+.dwrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.dwrap .dollpv{width:100%;height:470px;margin:0;border-radius:24px;display:flex;align-items:flex-end;justify-content:center;padding:14px 0 10px;box-sizing:border-box}
+.dwrap .dollpv .avatar-doll{height:100%!important;width:auto!important;aspect-ratio:447/644}
+.dright{min-width:0}
+.dwrap .dopts{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.dwrap .dopt img{width:100px;height:100px}.dwrap .dopt small{font-size:13px}
+.dwrap .dsw{gap:12px}.dwrap .dswc{width:40px;height:40px}
+@media (max-width:760px){.dwrap .dsw{gap:6px;flex-wrap:nowrap}.dwrap .dswc{width:32px;height:32px;flex:none}.dwrap{grid-template-columns:minmax(0,1fr);gap:14px}.dwrap .dollpv{height:300px}.dwrap .dopts{grid-template-columns:repeat(3,minmax(0,1fr))}.dwrap .dopt img{width:84px;height:84px}}
+/* 잠긴 머리색: 자물쇠 + 마우스를 올리거나(넓은 화면) 누르면 "Lv 2부터" 알림 */
+.dswc.lock{position:relative;cursor:not-allowed;display:grid;place-items:center;color:#fff}
+.dswc.lock::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgb(0 0 0 / .38)}
+.dswc.lock .lockic{position:relative;width:14px;height:14px;filter:drop-shadow(0 1px 1px rgb(0 0 0 / .5))}
+.dswc.lock::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);right:-4px;white-space:nowrap;background:var(--ink);color:var(--card);font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:10px;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s}
+.dswc.lock.tipon::after{opacity:1}
+@media (hover:hover){.dswc.lock:hover::after{opacity:1}}
+/* 능력치 화면 캐릭터를 더 크게 */
+.stprof .stpf .av{width:200px!important;height:270px!important}
+.stprof .stpf .av .avatar-doll{padding:4% 3% 3%!important}
+@media (max-width:520px){.stprof .stpf .av{width:150px!important;height:205px!important}}
 </style>
 <script>
 (function(){"use strict";
@@ -4010,7 +4031,7 @@ function viewStats(gains = null){
   if (!hasProfile()) return viewToday();
   const s = statsOf(S.me), p = prof(S.me);
   const tiles = [["레벨", `Lv${s.L}`], ["총 경험치", `${fmt(s.xp)} XP`], ["보유 코인", `🪙 ${fmt(s.gold)}`]];
-  return `<section class="card stprof"><div class="stpf">${av(S.me, 140, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
+  return `<section class="card stprof"><div class="stpf">${av(S.me, 200, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
       <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
       <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
@@ -5961,14 +5982,19 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "doll"){ const cfg = c.cfg, T = DOLL_TABS.some(t => t[0] === c.tab) ? c.tab : DOLL_TABS.find(t => t[0] === "face") ? "face" : DOLL_TABS[0][0];
     const opt = (k, v, crop = true) => `<button class="dopt${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}"><img src="${dollSrc({...cfg, [k]:v}, {crop})}" alt=""><small>${partName(cfg, k, v)}</small></button>`;
     const pick = k => `<div class="dsw">${PART_NAMES[k].map((n, v) => `<button class="dpick${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}">${n}</button>`).join("")}</div>`;
-    const sw = (k, list, lab) => `<div class="dsw">${list.map((col, v) => `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}" aria-pressed="${cfg[k] === v}">${col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`).join("")}</div>`;
+    // 색 고르기: '원래 색'은 보이지 않는다(새 캐릭터). lock = {lockFrom, lv}: 그 번호부터는 그 레벨이 되어야 고를 수 있다
+    const myL = statsOf(S.me).L || 1;
+    const sw = (k, list, lab, lock) => `<div class="dsw">${list.map((col, v) => { if (DOLL2 && !col && PART_NAMES[k][v] === "원래") return "";
+      const locked = lock && v >= lock.lockFrom && myL < lock.lv, tip = locked ? `Lv ${lock.lv}부터 쓸 수 있어요` : "";
+      return `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}${locked ? " lock" : ""}" data-act="${locked ? "doll-lock" : "doll-set"}" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""}${locked ? ` data-tip="${tip}" aria-disabled="true"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}${locked ? ` (${tip})` : ""}" aria-pressed="${cfg[k] === v}">${locked ? LOCK : col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`; }).join("")}</div>`;
     const grp = (lab, inner) => `<p class="dlab">${lab}</p>${inner}`;
     const many = (k, crop = true) => `<div class="dopts">${Array.from({length:PART_N[k]}, (_, v) => opt(k, v, crop)).join("")}</div>`;
-    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
-    return sheetWrap("캐릭터 꾸미기", "", `<div class="dollpv">${dollFig(cfg, 168)}</div>
+    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab, crop) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
+    // 넓은 화면: 왼쪽 큰 캐릭터, 오른쪽 고르기(시안 B). 좁은 화면은 위아래로 쌓인다
+    return sheetWrap("캐릭터 꾸미기", "", `<div class="dwrap"><div class="dollpv">${dollFig(cfg, 168)}</div><div class="dright">
       <div class="seg dtabs" role="group" aria-label="꾸밀 부분">${DOLL_TABS.map(([k, l]) => `<button data-act="doll-tab" data-v="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
       <div class="dbody">${body}</div>
-      <div class="btnrow"><button class="btn sec" data-act="doll-rand">무작위</button><button class="btn" data-act="doll-save" ${S.busy ? "disabled" : ""}>저장</button></div>`); }
+      <div class="btnrow"><button class="btn sec" data-act="doll-rand">무작위</button><button class="btn" data-act="doll-save" ${S.busy ? "disabled" : ""}>저장</button></div></div></div>`); }
   if (c.type === "rmenu"){ const r = S.replies[c.rid]; if (!r){ closeSheet(); return; } const a = r.author;
     if (a === S.me) return sheetWrap("내 답글", "", `<div class="sheetlist mlist"><button class="row mitem" data-act="reditreply" data-c="${esc(r.id)}"><span class="t"><b>수정</b><small>답글 내용을 고쳐요</small></span></button><button class="row mitem warn" data-act="rdelreply" data-c="${esc(r.id)}"><span class="t"><b>${S.armed === "rx"+r.id ? "한 번 더 누르면 삭제돼요" : "삭제"}</b><small>삭제한 답글은 되돌릴 수 없어요</small></span></button></div>`);
     return sheetWrap(esc(nameOf(a)) + "님의 답글", "", `<div class="sheetlist mlist"><button class="row mitem warn" data-act="rreport" data-c="${esc(r.id)}"><span class="t"><b>신고</b><small>부적절한 답글을 운영자에게 알려요</small></span></button>
@@ -6964,6 +6990,7 @@ document.addEventListener("click", e => {
     case "doll-open": { const fromOb = !(c && c.type === "profile"), base = fromOb ? (S.ob && S.ob.doll) : (c.doll || prof(S.me).doll); if (c && c.type === "profile") ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); else { const n = $("#nick"); if (n) S.drafts.nick = n.value; }
       openSheet({type:"doll", cfg:cleanDoll(base) || (fromOb ? seedDoll("ob") : dollOf(S.me)), tab:"face", fromOb, back:fromOb ? null : c,
         step:DOLL2 && PART_N.gender > 1 && !(base && base.v === 2 && Number.isInteger(base.gender)) ? "gender" : null}); return; }
+    case "doll-lock": { const t = b; t.classList.add("tipon"); clearTimeout(t._tip); t._tip = setTimeout(() => t.classList.remove("tipon"), 1800); return; } // 잠긴 색: 누르면 "Lv 2부터" 알림만
     case "doll-gender": c.cfg = cleanDoll({...c.cfg, gender:+b.dataset.v}); c.step = null; c.tab = "hair"; renderSheet(); return;
     case "doll-tab": c.tab = b.dataset.v; renderSheet(); return;
     case "doll-set": { const k = b.dataset.k; if (!(k in PART_N)) return; c.cfg = cleanDoll({...c.cfg, [k]:+b.dataset.v}); renderSheet(); return; }
@@ -7330,7 +7357,8 @@ const NAMES2 = P ? {gender:['남자', '여자'].slice(0, GS.length), ...Object.f
   skin:['원래', '아주 밝음', '밝음', '중간', '어두움', '아주 어두움'], hairColor:HAIR_NAMES, browColor:['머리색과 같게', '검정', '갈색', '밝은 갈색']} : null;
 /* 꾸미기 화면: 탭마다 [제목, 'many'(그림 고르기)|'sw'(색 고르기), 키, 색 목록]. 색 목록의 null = 원래 색 */
 const TABS2 = [
-  ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS]]],
+  // 머리색: 앞의 4색(검정·갈색·밝은 갈색·금발)만 바로 쓰고, 나머지는 Lv 2부터
+  ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS, {lockFrom:5, lv:2}]]],
   ['face', '얼굴형', [...(GS.length > 1 ? [['성별', 'pick', 'gender']] : []), ['얼굴형', 'many', 'face'], ['피부색', 'sw', 'skin', SKINS]]],
   ['eyes', '눈', [['눈', 'many', 'eyes']]],
   ['brows', '눈썹', [['눈썹', 'many', 'brows'], ['눈썹 색', 'sw', 'browColor', BROWS]]],
@@ -7339,11 +7367,13 @@ const TABS2 = [
 const clampI = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
 function clean2(d){
   if (!N2 || !d || typeof d !== 'object' || Array.isArray(d)) return null;
-  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = clampI(d[k], N2[k]); return o;
+  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = clampI(d[k], N2[k]);
+  // '원래 색'은 고를 수 없게 했다(2026-11-30). 예전 값 0은 기본색으로: 머리 갈색, 피부 밝음
+  if (!o.hairColor) o.hairColor = 2; if (!o.skin) o.skin = 2; return o;
 }
 function random2(rnd = Math.random){
-  // 기본·무작위 캐릭터는 자연스러운 머리색(원래·검정·갈색·밝은 갈색)만. 화려한 색은 사용자가 직접 고른다
-  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = Math.floor(rnd() * 4); o.browColor = 0; return o;
+  // 기본·무작위 캐릭터는 처음부터 쓸 수 있는 머리색(검정·갈색·밝은 갈색·금발)만. 화려한 색은 사용자가 직접 고른다
+  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; return o;
 }
 /* 부위 이름은 성별마다 다르다 */
 function name2(c, k, v){ const set = PS[(c && c.gender) || 0] || P; return set && set[k] ? set[k][v].name : NAMES2[k][v]; }

@@ -22,7 +22,8 @@ export const NAMES2 = P ? {gender:['남자', '여자'].slice(0, GS.length), ...O
   skin:['원래', '아주 밝음', '밝음', '중간', '어두움', '아주 어두움'], hairColor:HAIR_NAMES, browColor:['머리색과 같게', '검정', '갈색', '밝은 갈색']} : null;
 /* 꾸미기 화면: 탭마다 [제목, 'many'(그림 고르기)|'sw'(색 고르기), 키, 색 목록]. 색 목록의 null = 원래 색 */
 export const TABS2 = [
-  ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS]]],
+  // 머리색: 앞의 4색(검정·갈색·밝은 갈색·금발)만 바로 쓰고, 나머지는 Lv 2부터
+  ['hair', '머리', [['머리 모양', 'many', 'hair'], ['머리색', 'sw', 'hairColor', HAIRS, {lockFrom:5, lv:2}]]],
   ['face', '얼굴형', [...(GS.length > 1 ? [['성별', 'pick', 'gender']] : []), ['얼굴형', 'many', 'face'], ['피부색', 'sw', 'skin', SKINS]]],
   ['eyes', '눈', [['눈', 'many', 'eyes']]],
   ['brows', '눈썹', [['눈썹', 'many', 'brows'], ['눈썹 색', 'sw', 'browColor', BROWS]]],
@@ -31,11 +32,13 @@ export const TABS2 = [
 const clampI = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
 export function clean2(d){
   if (!N2 || !d || typeof d !== 'object' || Array.isArray(d)) return null;
-  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = clampI(d[k], N2[k]); return o;
+  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = clampI(d[k], N2[k]);
+  // '원래 색'은 고를 수 없게 했다(2026-11-30). 예전 값 0은 기본색으로: 머리 갈색, 피부 밝음
+  if (!o.hairColor) o.hairColor = 2; if (!o.skin) o.skin = 2; return o;
 }
 export function random2(rnd = Math.random){
-  // 기본·무작위 캐릭터는 자연스러운 머리색(원래·검정·갈색·밝은 갈색)만. 화려한 색은 사용자가 직접 고른다
-  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = Math.floor(rnd() * 4); o.browColor = 0; return o;
+  // 기본·무작위 캐릭터는 처음부터 쓸 수 있는 머리색(검정·갈색·밝은 갈색·금발)만. 화려한 색은 사용자가 직접 고른다
+  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; return o;
 }
 /* 부위 이름은 성별마다 다르다 */
 export function name2(c, k, v){ const set = PS[(c && c.gender) || 0] || P; return set && set[k] ? set[k][v].name : NAMES2[k][v]; }

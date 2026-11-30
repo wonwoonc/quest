@@ -842,7 +842,7 @@ function viewStats(gains = null){
   if (!hasProfile()) return viewToday();
   const s = statsOf(S.me), p = prof(S.me);
   const tiles = [["레벨", `Lv${s.L}`], ["총 경험치", `${fmt(s.xp)} XP`], ["보유 코인", `🪙 ${fmt(s.gold)}`]];
-  return `<section class="card stprof"><div class="stpf">${av(S.me, 140, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
+  return `<section class="card stprof"><div class="stpf">${av(S.me, 200, false)}</div><div class="stpi"><h2>${esc(nameOf(S.me))}<span class="pillLv num">Lv${s.L}</span></h2>
       <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
       <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
@@ -2793,14 +2793,19 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "doll"){ const cfg = c.cfg, T = DOLL_TABS.some(t => t[0] === c.tab) ? c.tab : DOLL_TABS.find(t => t[0] === "face") ? "face" : DOLL_TABS[0][0];
     const opt = (k, v, crop = true) => `<button class="dopt${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}"><img src="${dollSrc({...cfg, [k]:v}, {crop})}" alt=""><small>${partName(cfg, k, v)}</small></button>`;
     const pick = k => `<div class="dsw">${PART_NAMES[k].map((n, v) => `<button class="dpick${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}" aria-pressed="${cfg[k] === v}">${n}</button>`).join("")}</div>`;
-    const sw = (k, list, lab) => `<div class="dsw">${list.map((col, v) => `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}" data-act="doll-set" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}" aria-pressed="${cfg[k] === v}">${col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`).join("")}</div>`;
+    // 색 고르기: '원래 색'은 보이지 않는다(새 캐릭터). lock = {lockFrom, lv}: 그 번호부터는 그 레벨이 되어야 고를 수 있다
+    const myL = statsOf(S.me).L || 1;
+    const sw = (k, list, lab, lock) => `<div class="dsw">${list.map((col, v) => { if (DOLL2 && !col && PART_NAMES[k][v] === "원래") return "";
+      const locked = lock && v >= lock.lockFrom && myL < lock.lv, tip = locked ? `Lv ${lock.lv}부터 쓸 수 있어요` : "";
+      return `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}${locked ? " lock" : ""}" data-act="${locked ? "doll-lock" : "doll-set"}" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""}${locked ? ` data-tip="${tip}" aria-disabled="true"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}${locked ? ` (${tip})` : ""}" aria-pressed="${cfg[k] === v}">${locked ? LOCK : col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`; }).join("")}</div>`;
     const grp = (lab, inner) => `<p class="dlab">${lab}</p>${inner}`;
     const many = (k, crop = true) => `<div class="dopts">${Array.from({length:PART_N[k]}, (_, v) => opt(k, v, crop)).join("")}</div>`;
-    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
-    return sheetWrap("캐릭터 꾸미기", "", `<div class="dollpv">${dollFig(cfg, 168)}</div>
+    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab, crop) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
+    // 넓은 화면: 왼쪽 큰 캐릭터, 오른쪽 고르기(시안 B). 좁은 화면은 위아래로 쌓인다
+    return sheetWrap("캐릭터 꾸미기", "", `<div class="dwrap"><div class="dollpv">${dollFig(cfg, 168)}</div><div class="dright">
       <div class="seg dtabs" role="group" aria-label="꾸밀 부분">${DOLL_TABS.map(([k, l]) => `<button data-act="doll-tab" data-v="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
       <div class="dbody">${body}</div>
-      <div class="btnrow"><button class="btn sec" data-act="doll-rand">무작위</button><button class="btn" data-act="doll-save" ${S.busy ? "disabled" : ""}>저장</button></div>`); }
+      <div class="btnrow"><button class="btn sec" data-act="doll-rand">무작위</button><button class="btn" data-act="doll-save" ${S.busy ? "disabled" : ""}>저장</button></div></div></div>`); }
   if (c.type === "rmenu"){ const r = S.replies[c.rid]; if (!r){ closeSheet(); return; } const a = r.author;
     if (a === S.me) return sheetWrap("내 답글", "", `<div class="sheetlist mlist"><button class="row mitem" data-act="reditreply" data-c="${esc(r.id)}"><span class="t"><b>수정</b><small>답글 내용을 고쳐요</small></span></button><button class="row mitem warn" data-act="rdelreply" data-c="${esc(r.id)}"><span class="t"><b>${S.armed === "rx"+r.id ? "한 번 더 누르면 삭제돼요" : "삭제"}</b><small>삭제한 답글은 되돌릴 수 없어요</small></span></button></div>`);
     return sheetWrap(esc(nameOf(a)) + "님의 답글", "", `<div class="sheetlist mlist"><button class="row mitem warn" data-act="rreport" data-c="${esc(r.id)}"><span class="t"><b>신고</b><small>부적절한 답글을 운영자에게 알려요</small></span></button>
@@ -3796,6 +3801,7 @@ document.addEventListener("click", e => {
     case "doll-open": { const fromOb = !(c && c.type === "profile"), base = fromOb ? (S.ob && S.ob.doll) : (c.doll || prof(S.me).doll); if (c && c.type === "profile") ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); else { const n = $("#nick"); if (n) S.drafts.nick = n.value; }
       openSheet({type:"doll", cfg:cleanDoll(base) || (fromOb ? seedDoll("ob") : dollOf(S.me)), tab:"face", fromOb, back:fromOb ? null : c,
         step:DOLL2 && PART_N.gender > 1 && !(base && base.v === 2 && Number.isInteger(base.gender)) ? "gender" : null}); return; }
+    case "doll-lock": { const t = b; t.classList.add("tipon"); clearTimeout(t._tip); t._tip = setTimeout(() => t.classList.remove("tipon"), 1800); return; } // 잠긴 색: 누르면 "Lv 2부터" 알림만
     case "doll-gender": c.cfg = cleanDoll({...c.cfg, gender:+b.dataset.v}); c.step = null; c.tab = "hair"; renderSheet(); return;
     case "doll-tab": c.tab = b.dataset.v; renderSheet(); return;
     case "doll-set": { const k = b.dataset.k; if (!(k in PART_N)) return; c.cfg = cleanDoll({...c.cfg, [k]:+b.dataset.v}); renderSheet(); return; }

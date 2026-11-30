@@ -2513,6 +2513,27 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .dgen b{font-size:15px}
 /* 열린 팝업을 다시 그릴 때는 열리는 애니메이션을 빼서 깜빡이지 않게 */
 .scrim.still,.scrim.still .sheet{animation:none}
+/* 캐릭터 꾸미기(시안 B): 넓은 화면은 왼쪽 큰 캐릭터 + 오른쪽 고르기, 좁은 화면은 위아래 */
+.sheet:has(> .dwrap){width:min(900px,100%)}
+.dwrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.dwrap .dollpv{width:100%;height:470px;margin:0;border-radius:24px;display:flex;align-items:flex-end;justify-content:center;padding:14px 0 10px;box-sizing:border-box}
+.dwrap .dollpv .avatar-doll{height:100%!important;width:auto!important;aspect-ratio:447/644}
+.dright{min-width:0}
+.dwrap .dopts{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.dwrap .dopt img{width:100px;height:100px}.dwrap .dopt small{font-size:13px}
+.dwrap .dsw{gap:12px}.dwrap .dswc{width:40px;height:40px}
+@media (max-width:760px){.dwrap .dsw{gap:6px;flex-wrap:nowrap}.dwrap .dswc{width:32px;height:32px;flex:none}.dwrap{grid-template-columns:minmax(0,1fr);gap:14px}.dwrap .dollpv{height:300px}.dwrap .dopts{grid-template-columns:repeat(3,minmax(0,1fr))}.dwrap .dopt img{width:84px;height:84px}}
+/* 잠긴 머리색: 자물쇠 + 마우스를 올리거나(넓은 화면) 누르면 "Lv 2부터" 알림 */
+.dswc.lock{position:relative;cursor:not-allowed;display:grid;place-items:center;color:#fff}
+.dswc.lock::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgb(0 0 0 / .38)}
+.dswc.lock .lockic{position:relative;width:14px;height:14px;filter:drop-shadow(0 1px 1px rgb(0 0 0 / .5))}
+.dswc.lock::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);right:-4px;white-space:nowrap;background:var(--ink);color:var(--card);font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:10px;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s}
+.dswc.lock.tipon::after{opacity:1}
+@media (hover:hover){.dswc.lock:hover::after{opacity:1}}
+/* 능력치 화면 캐릭터를 더 크게 */
+.stprof .stpf .av{width:200px!important;height:270px!important}
+.stprof .stpf .av .avatar-doll{padding:4% 3% 3%!important}
+@media (max-width:520px){.stprof .stpf .av{width:150px!important;height:205px!important}}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
