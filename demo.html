@@ -1328,7 +1328,10 @@ body:has(.lvup) #toast,body:has(.welc) #toast{visibility:hidden}
   .nav .navtog{display:grid;position:absolute;top:26px;right:14px;width:36px;height:36px;padding:0;place-items:center;border-radius:10px;color:var(--muted)}
   .nav .navtog:hover{background:var(--fill);color:var(--ink)}
   .nav .navtog svg{width:22px;height:22px}
-  body.navmini{padding-left:284px} /* 사이드바를 접고 펼쳐도 본문은 제자리(밀리지 않게) */
+  body.navmini{padding-left:124px}
+  /* 가운데 정렬 화면은 사이드바를 펼쳐도 접힌 때와 같은 자리(밀리지 않게). 화면이 좁아 사이드바와 겹칠 때만 오른쪽으로 비킨다 */
+  body:not(.navmini):has(#app[data-v="feed"]),body:not(.navmini):has(#app[data-v="profile"]),body:not(.navmini):has(#app[data-v="write"]),body:not(.navmini):has(#app[data-v="stats"]),body:not(.navmini):has(#app[data-v="activity"]){padding-left:clamp(124px,calc(1176px - 100vw),284px)}
+  body:not(.navmini):has(#app[data-v="post"]),body:not(.navmini):has(#app[data-v="project"]),body:not(.navmini):has(#app[data-v="settings"]),body:not(.navmini):has(#app[data-v="qmanage"]),body:not(.navmini):has(#app[data-v="daily"]),body:not(.navmini):has(#app[data-v="notes"]),body:not(.navmini):has(#app[data-v="learn"]),body:not(.navmini):has(#app[data-v="lnpage"]),body:not(.navmini):has(#app[data-v="calday"]),body:not(.navmini):has(#app[data-v="shop"]){padding-left:clamp(124px,calc(1436px - 100vw),284px)}
   body.navmini .nav{width:84px;padding:22px 12px}
   body.navmini .nav .col::before{display:none}
   body.navmini .nav a span{display:none}
@@ -2403,7 +2406,7 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 #toast.mid{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);box-shadow:none}
 #toast.mid.show{transform:translate(-50%,0)}
 #toast{z-index:400}
-@media (min-width:1024px){#toast{bottom:32px!important;left:calc(50% + 122px)}body.navmini #toast{left:calc(50% + 122px)}}
+@media (min-width:1024px){#toast{bottom:32px!important;left:calc(50% + 122px)}body.navmini #toast{left:calc(50% + 42px)}}
 
 /* 꾸민 캐릭터 */
 .avatar-doll{display:block;flex:none}.avatar-doll img{width:100%;height:100%;object-fit:contain;display:block}

@@ -1046,7 +1046,7 @@ for(const wide of [true,false])for(const mini of [false,true]){
     assert.doesNotMatch(next.nodes.get('app').innerHTML,removedEconomySummary);
     assert.doesNotMatch(html,/eco-strip|wd-economy/);
     assert.match(html,/body\{padding:0 40px 48px 284px\}/,'expanded sidebar content inset retained');
-    assert.match(html,/body\.navmini\{padding-left:284px\}/,'본문은 사이드바를 접어도 제자리(밀리지 않음)');
+    assert.match(html,/body\.navmini\{padding-left:124px\}/,'collapsed sidebar content inset retained');
     assert.doesNotMatch(html,/\.nav,body,\.replybar\{transition:/,'body inset must not animate from onboarding/mobile padding beneath fixed sidebar');
     const before=next.snapshot();next.route('shop');assert.equal(layoutTree(next.nodes.get('app').innerHTML).children.some(n=>n.classes.includes('wd-top')),false);assert.deepEqual(next.snapshot(),before);
   });
