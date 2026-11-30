@@ -2553,6 +2553,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 :root[data-theme="dark"]{--cardline:transparent}
 .card:not(.pcard):not(.feedcard){border:1px solid var(--cardline)}
 #app[data-v="feed"] > .card,#app[data-v="post"] > .card{border-top:0!important;border-left:0!important;border-right:0!important}
+/* 프로필 화면 스토리의 동그란 캐릭터: 얼굴(머리 전체)만. 모든 머리 모양이 원 안에 들어가게 맞춘 값 */
+#app[data-v="profile"] > .feedcard > .tp > .rail > .av .avatar-doll{position:absolute;inset:0;padding:0!important;width:100%!important;height:100%!important}
+#app[data-v="profile"] > .feedcard > .tp > .rail > .av .avatar-doll img{position:absolute;left:50%;top:10%;width:118%;height:auto;max-width:none;transform:translateX(-50%);object-fit:contain}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
