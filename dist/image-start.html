@@ -4714,7 +4714,7 @@ function ntSendSheet(c){
 }
 const ntKeys = () => [...new Set(["nf-body", ...noteDrawers(S).flatMap(C => [...C.f, ...noteTplFields(C)].filter(x => !["choice","stars"].includes(x.t)).map(x => "nf-" + x.k))])];
 /* collects the open note sheet; resolves to the saved note id or null */
-function saveNote(c, after, quiet){
+function saveNote(c, after, quiet, opt = {}){
   const live = LP && LP.sheet && LP.c === c && $("#nfed"); if (live){ bkSync(); S.drafts["nf-body"] = bkPlain(LP.blocks); }
   const C = noteDrawer(S, c.cat), old = c.id && S.mine[c.id], prev = old && ntN(old).cat === C.k ? {...ntN(old).f} : {}, f = prev;
   const hid = []; /* 칸 끄기 기능은 없앴다: 예전에 꺼 둔 칸도 다시 모두 보인다 */
@@ -4728,8 +4728,19 @@ function saveNote(c, after, quiet){
   const bb = live ? (f.body && LP.blocks.some(b => b.t !== "p" || b.ind || /</.test(b.h || "")) ? bkStore(LP.blocks) : undefined) : old && old.bodyBlocks;
   /* 바뀐 게 없으면 저장하지 않는다(뒤로 가기 자동 저장 때 순서가 바뀌지 않게) */
   if (old && ntN(old).cat === C.k && JSON.stringify(ntN(old).f) === JSON.stringify(f) && JSON.stringify(old.files || []) === JSON.stringify(files) && JSON.stringify(ntAreas(old.area)) === JSON.stringify(ntAreas(c.area)) && (old.projectId || null) === (c.projectId && S.projects[c.projectId] ? c.projectId : null) && JSON.stringify(old.hideF || []) === JSON.stringify(hid) && !!old.unsorted === !!c.unsorted && JSON.stringify(old.bodyBlocks || null) === JSON.stringify(bb || null) && (!c.tpl || c.tpl === old.tpl)){ after(key, null, false); return true; }
-  return run(() => api.putMine(key, {...(old || {}), kind:"note", cat:C.k, unsorted:c.unsorted ? true : undefined, needSend:(old && old.needSend) || (C.k === "idea" && !was) ? true : undefined, f, bodyBlocks:bb, tpl:noteTpls(C) ? ((c.tpl || (old && old.tpl)) && (c.tpl || old.tpl) !== "none" ? (c.tpl || old.tpl) : undefined) : undefined, files, hideF:hid.length ? hid : undefined, area:ntAreas(c.area).length ? ntAreas(c.area) : null, projectId:c.projectId && S.projects[c.projectId] ? c.projectId : null, createdAt:old ? old.createdAt : now, updatedAt:now}), r => { ntKeys().forEach(k => delete S.drafts[k]); (c.rmFiles || []).forEach(FDB.del); c.newFiles = []; c.rmFiles = []; after(key, r, !was && noteComplete(S, S.mine[key])); });
+  return run(() => api.putMine(key, {...(old || {}), kind:"note", cat:C.k, unsorted:c.unsorted ? true : undefined, needSend:(old && old.needSend) || (C.k === "idea" && !was) ? true : undefined, f, bodyBlocks:bb, tpl:noteTpls(C) ? ((c.tpl || (old && old.tpl)) && (c.tpl || old.tpl) !== "none" ? (c.tpl || old.tpl) : undefined) : undefined, files, hideF:hid.length ? hid : undefined, area:ntAreas(c.area).length ? ntAreas(c.area) : null, projectId:c.projectId && S.projects[c.projectId] ? c.projectId : null, createdAt:old ? old.createdAt : now, updatedAt:now}), r => { if (!opt.keep) ntKeys().forEach(k => delete S.drafts[k]); (c.rmFiles || []).forEach(FDB.del); c.newFiles = []; c.rmFiles = []; after(key, r, !was && noteComplete(S, S.mine[key])); });
 }
+/* 자료 자동 저장(2026-12-01): 쓰다가 1초 멈추면 저장하고, 창을 닫거나 새로고침·다른 앱으로 갈 때도 바로 저장한다.
+   새 자료는 첫 저장 때 받은 키를 기억해 다음 저장부터 같은 자료를 고친다. 저장 뒤에도 입력 중인 칸은 그대로 둔다 */
+let ntAT = 0;
+function ntAutoNow(){ clearTimeout(ntAT); ntAT = 0; const c = S.compose; if (!c || c.type !== "note" || c.noSave || c.saving || !S.canWrite) return;
+  if (S.busy){ ntAuto(); return; } preserveSheetDrafts();
+  saveNote(c, (key, r, fresh) => { if (!c.id) c.id = key; if (r && fresh && r.xp > 0) toast("자료 완성!"); }, true, {keep:true}); }
+function ntAuto(){ clearTimeout(ntAT); ntAT = setTimeout(ntAutoNow, 1000); }
+document.addEventListener("input", e => { const c = S.compose; if (c && c.type === "note" && e.target && e.target.closest && e.target.closest("#overlay")) ntAuto(); });
+addEventListener("beforeunload", ntAutoNow);
+addEventListener("pagehide", ntAutoNow);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") ntAutoNow(); });
 /* drawer manager + editor */
 function drawerSheet(c){
   const DR = noteDrawers(S);
@@ -4836,7 +4847,7 @@ let bkT = 0;
 let jT = 0;
 function jAuto(){ clearTimeout(jT); const c0 = S.compose; const el = $("#jsave"); if (el && !S.planner.ro) el.textContent = "저장 중…";
   jT = setTimeout(() => { if (S.compose !== c0 || !c0 || c0.type !== "diary" || !LP || !LP.sheet || LP.c !== c0) return; const r = saveDiary(true, null, {keep:true}); if (r === false){ const e2 = $("#jsave"); if (e2) e2.textContent = S.planner.savedAt ? `저장됨 · ${tmLabel(new Date(S.planner.savedAt).toTimeString().slice(0,5))}` : ""; } }, 1200); }
-function bkSave(now){ clearTimeout(bkT); if (LP && LP.sheet){ bkSync(); if (S.compose && S.compose.type === "diary" && LP.c === S.compose) jAuto(); return; } /* 자료 작성 본문은 화면을 닫을 때 한꺼번에 저장 */ const go0 = () => { if (!LP) return; bkSync(); const n = S.mine[LP.id]; if (!n) return;   api.putMine(LP.id, {...n, blocks:bkStore(LP.blocks), updatedAt:Date.now()}).catch(e => toast(esc(e.message || "저장하지 못했어요"))); };
+function bkSave(now){ clearTimeout(bkT); if (LP && LP.sheet){ bkSync(); if (S.compose && S.compose.type === "diary" && LP.c === S.compose) jAuto(); if (S.compose && S.compose.type === "note" && LP.c === S.compose) ntAuto(); return; } /* 자료 작성 본문은 화면을 닫을 때 한꺼번에 저장 */ const go0 = () => { if (!LP) return; bkSync(); const n = S.mine[LP.id]; if (!n) return;   api.putMine(LP.id, {...n, blocks:bkStore(LP.blocks), updatedAt:Date.now()}).catch(e => toast(esc(e.message || "저장하지 못했어요"))); };
   if (now) go0(); else bkT = setTimeout(go0, 500); }
 function bkRedraw(focusId, off){ const ed = $(BKID().ed); if (!ed) return; ed.innerHTML = bkHtml(LP.blocks, bkRO(), LP.ph); if (focusId) setCaret(bxOf(focusId), off); }
 /* 되돌리기(Ctrl+Z)·다시 실행(Ctrl+Shift+Z, Ctrl+Y): 바뀌기 직전 모습을 쌓아 둔다 */
@@ -5983,7 +5994,7 @@ function sheetA11y(){ if (typeof document === "undefined") return; const on = !!
 document.addEventListener("keydown", e => { if (e.key !== "Tab" || !S.compose) return; const sh = $("#overlay .sheet"); if (!sh || !sh.querySelectorAll) return;
   const fs = [...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,[contenteditable=true],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null || x === document.activeElement); if (!fs.length) return;
   const first = fs[0], last = fs[fs.length - 1], ae = document.activeElement; if (!sh.contains(ae)){ e.preventDefault(); first.focus(); } else if (e.shiftKey && ae === first){ e.preventDefault(); last.focus(); } else if (!e.shiftKey && ae === last){ e.preventDefault(); first.focus(); } });
-function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync();
+function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
   const c = S.compose; if (!c){ $("#overlay").innerHTML = ""; sheetA11y(); return; }
   if (c.type === 'day') return calendarDaySheet(c.date);
   if (c.type === 'journal-detail'){
