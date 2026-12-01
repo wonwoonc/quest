@@ -1089,7 +1089,7 @@ function viewCal(){
 
 /* ================= 자료실 (nav › 자료실): references, ideas, reading notes, study notes ================= */
 /* line icons for 자료실 (no emoji) */
-const NIP = {play:'<path d="M8 5.5v13l10.5-6.5z"/>', layout:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h17M9 9v11.5"/>', 
+const NIP = {play:'<path d="M8 5.5v13l10.5-6.5z"/>', image:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.5-4.5-8.5 8.5"/>', layout:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h17M9 9v11.5"/>', 
   idea:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>',
   link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   book:'<path d="M2.5 4.5h6a3.5 3.5 0 0 1 3.5 3.5v12.5a2.5 2.5 0 0 0-2.5-2.5h-7Z"/><path d="M21.5 4.5h-6A3.5 3.5 0 0 0 12 8v12.5a2.5 2.5 0 0 1 2.5-2.5h7Z"/>',
@@ -1534,14 +1534,14 @@ function viewLearn(){
   return h;
 }
 /* ---------- 블록 에디터 ---------- */
-const BK_TYPES = [["p","텍스트","T"],["h1","제목 1","H1"],["h2","제목 2","H2"],["h3","제목 3","H3"],["ul","글머리 목록","•"],["ol","번호 목록","1."],["todo","체크박스","☐"],["toggle","토글","▸"],["quote","인용","│"],["callout-g","핵심 상자","!"],["callout-r","주의 상자","!"],["callout-y","팁 상자","!"],["callout-b","정보 상자","!"],["divider","구분선","—"]];
+const BK_TYPES = [["p","텍스트","T"],["h1","제목 1","H1"],["h2","제목 2","H2"],["h3","제목 3","H3"],["ul","글머리 목록","•"],["ol","번호 목록","1."],["todo","체크박스","☐"],["toggle","토글","▸"],["quote","인용","│"],["callout-g","핵심 상자","!"],["callout-r","주의 상자","!"],["callout-y","팁 상자","!"],["callout-b","정보 상자","!"],["divider","구분선","—"],["img","이미지","IMG"]];
 const BK_MD = [[/^###\s$/, "h3"], [/^##\s$/, "h2"], [/^#\s$/, "h1"], [/^[-*]\s$/, "ul"], [/^1[.)]\s$/, "ol"], [/^\[\s?\]\s$/, "todo"], [/^>\s$/, "toggle"], [/^["“”]\s$/, "quote"], [/^!\s$/, "callout-g"]];
 let LP = null; /* working copy of the open block editor: 학습 노트 {id, blocks} 또는 자료 작성 본문 {sheet:true, c, blocks} */
 const BKID = () => LP && LP.sheet ? {ed:"#nfed", menu:"#nfbkmenu", sel:"#nfbksel"} : {ed:"#nted", menu:"#bkmenu", sel:"#bksel"};
 const bkRO = () => !LP || (!LP.sheet && !!S.lnRead);
-const bkPlain = bl => bl.filter(b => b.t !== "divider").map(bkText).join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
+const bkPlain = bl => bl.filter(b => b.t !== "divider" && b.t !== "img").map(bkText).join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
 const textBlocks = t => { const ls = String(t || "").replace(/\r/g, "").split("\n"); return (ls.length ? ls : [""]).map(l => ({id:uid8() + Math.random().toString(36).slice(2, 5), t:"p", h:esc(l)})); };
-const bkStore = bl => bl.map(({id, t, h, ind, ck, c, fold}) => ({id, t, h, ...(ind ? {ind} : {}), ...(ck ? {ck} : {}), ...(c ? {c} : {}), ...(fold ? {fold} : {})}));
+const bkStore = bl => bl.map(({id, t, h, ind, ck, c, fold, src}) => ({id, t, h, ...(ind ? {ind} : {}), ...(ck ? {ck} : {}), ...(c ? {c} : {}), ...(fold ? {fold} : {}), ...(t === "img" && src ? {src} : {})}));
 function bkSan(html){ const t = document.createElement("template"); t.innerHTML = String(html || "");
   const ok = {B:"b", STRONG:"b", I:"i", EM:"i", U:"u", S:"s", STRIKE:"s", CODE:"code", A:"a", BR:"br", MARK:"mark", SPAN:"span"};
   const walk = node => [...node.childNodes].map(x => { if (x.nodeType === 3) return esc(x.nodeValue); if (x.nodeType !== 1) return ""; const tg = ok[x.tagName], inner = walk(x);
@@ -1551,13 +1551,14 @@ function bkSan(html){ const t = document.createElement("template"); t.innerHTML 
     if (tg === "a"){ const href = x.getAttribute("href") || ""; return /^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : inner; } return `<${tg}>${inner}</${tg}>`; }).join("");
   return walk(t.content).replace(/^<br>/, ""); }
 /* Stored blocks are re-checked when a page opens: type/colour from fixed lists, id attribute-safe, body through the same allowlist as typing. */
-const BK_OK = new Set(["p","h1","h2","h3","ul","ol","todo","toggle","callout","quote","divider"]); /* 코드 블록은 뺐다: 예전 코드 블록은 일반 글로 */
-function bkNorm(b){ const o = {...b, id:/^[\w.~:-]{1,64}$/.test(b.id || "") ? b.id : uid8(), t:BK_OK.has(b.t) ? b.t : "p", h:/</.test(b.h || "") ? bkSan(b.h) : String(b.h || "")}; if (!Object.hasOwn(CALLOUT, o.c || "g")) delete o.c; return o; }
+const BK_OK = new Set(["p","h1","h2","h3","ul","ol","todo","toggle","callout","quote","divider","img"]); /* img: 본문에 넣은 사진(src = 사진 저장 키) */ /* 코드 블록은 뺐다: 예전 코드 블록은 일반 글로 */
+function bkNorm(b){ const o = {...b, id:/^[\w.~:-]{1,64}$/.test(b.id || "") ? b.id : uid8(), t:BK_OK.has(b.t) ? b.t : "p", h:/</.test(b.h || "") ? bkSan(b.h) : String(b.h || "")}; if (!Object.hasOwn(CALLOUT, o.c || "g")) delete o.c; if (o.t === "img" && !/^[\w.-]{1,64}$/.test(o.src || "")) o.t = "p"; if (o.t !== "img") delete o.src; return o; }
 function bkHtml(blocks, ro, ph0){ let ol = {}, hide = 0, tg = -1;
   return blocks.map(b => { const lv = /^h[123]$/.test(b.t) ? +b.t[1] : 0, ind = Math.max(0, Math.min(3, b.ind || 0)); if (lv && hide && lv <= hide) hide = 0; if (tg >= 0 && ind <= tg) tg = -1;
     const hidden = (!!hide && !(lv && lv <= hide)) || tg >= 0; if (lv && b.fold && !hide) hide = lv; if (b.t === "toggle" && b.fold && tg < 0 && !hidden) tg = ind; /* 접힌 토글 아래 더 들여 쓴 줄은 숨긴다 */ if (b.t !== "ol") ol = Object.fromEntries(Object.entries(ol).filter(([k]) => +k < ind)); else { ol[ind] = (ol[ind] || 0) + 1; Object.keys(ol).forEach(k => { if (+k > ind) delete ol[k]; }); }
     const cls = `blk t-${b.t}${b.t === "callout" ? " c-" + (b.c || "g") : ""}${b.ck ? " ck" : ""}${hidden ? " fhide" : ""}`, ce = ro ? "" : `contenteditable="true"`;
     if (b.t === "divider") return `<div class="${cls}" data-b="${b.id}" style="--ind:${ind}"><hr contenteditable="false">${ro ? "" : `<span class="bx" ${ce} data-b="${b.id}"></span>`}</div>`;
+    if (b.t === "img"){ const src = mediaSrc(b.src); return `<div class="${cls}" data-b="${b.id}" id="bk-${b.id}" style="--ind:${ind}"><figure class="bkimg" contenteditable="false" data-k="${esc(b.src)}">${src ? `<img src="${esc(src)}" alt="" draggable="false">` : ""}</figure>${ro ? "" : `<span class="bx" ${ce} data-b="${b.id}"></span>`}</div>`; }
     const pre = lv || b.t === "toggle" ? `<button class="bkfold" contenteditable="false" data-act="bk-fold" data-v="${b.id}" aria-expanded="${!b.fold}" aria-label="${b.fold ? "펼치기" : "접기"}"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.5v11l8.5-5.5z"/></svg></button>`
       : b.t === "ul" ? `<span class="bkp" contenteditable="false">•</span>` : b.t === "ol" ? `<span class="bkp num" contenteditable="false">${ol[ind]}.</span>` : b.t === "todo" ? `<button class="bkp bkchk" contenteditable="false" data-act="bk-chk" data-v="${b.id}" aria-pressed="${!!b.ck}" aria-label="체크">${b.ck ? nic("check") : ""}</button>`
       : b.t === "callout" ? `<button class="bkp bkcc" contenteditable="false" data-act="bk-cc" data-v="${b.id}" title="${CALLOUT[b.c || "g"][0]} · 눌러서 색 바꾸기" aria-label="상자 색 바꾸기">${nic(CALLOUT[b.c || "g"][1])}</button>` : "";
@@ -1579,7 +1580,7 @@ function crossSel(){ const ed = $(BKID().ed); if (!ed || !LP) return null; const
   return {a:{id:a.dataset.b, off:A ? bkPtOff(A, r.startContainer, r.startOffset) : 0}, z:{id:z.dataset.b, off:Z ? bkPtOff(Z, r.endContainer, r.endOffset) : bkChars(z).length}}; }
 const crossDel = () => { const x = crossSel(); if (!x) return false; LP.msel = x; return mselDelete(); };
 const bkIdx = id => LP.blocks.findIndex(b => b.id === id);
-function bkSync(){ if (!LP) return; document.querySelectorAll(BKID().ed + " .bx").forEach(el => { const b = LP.blocks[bkIdx(el.dataset.b)]; if (b && b.t !== "divider") b.h = bkSan(el.innerHTML); }); }
+function bkSync(){ if (!LP) return; document.querySelectorAll(BKID().ed + " .bx").forEach(el => { const b = LP.blocks[bkIdx(el.dataset.b)]; if (b && b.t !== "divider" && b.t !== "img") b.h = bkSan(el.innerHTML); }); }
 let bkT = 0;
 let jT = 0;
 function jAuto(){ clearTimeout(jT); const c0 = S.compose; const el = $("#jsave"); if (el && !S.planner.ro) el.textContent = "저장 중…";
@@ -1594,11 +1595,16 @@ function bkUndo(redo){ if (!LP) return; bkSync(); const cur = JSON.stringify(LP.
   else { if (!f.length) return; h.push(cur); LP.blocks = JSON.parse(f.pop()); }
   clearTimeout(LP._ht); LP._ht = 0; const a = selBx(), fid = a ? a.dataset.b : null, tg = LP.blocks.find(x => x.id === fid) || LP.blocks[LP.blocks.length - 1];
   bkMenuClose(); bkRedraw(tg && tg.id, tg ? bkText(tg).length : 0); bkSave(); }
-function bkSetType(id, t){ bkHist(); const b = LP.blocks[bkIdx(id)]; if (!b) return; const off = caretOff(bxOf(id) || document.body);
+/* 본문에 사진 넣기: 사진을 골라 줄인 뒤(최대 1080px) 저장하고, 고른 줄 자리(빈 줄이면 그 줄, 아니면 바로 아래)에 사진 블록을 넣는다 */
+function bkAddImg(id, list){ const d = list && list[0]; if (!d || !LP) return; const k = "nimg-" + uid8(); S.media[k] = d;
+  bkHist(); const i = bkIdx(id), b = LP.blocks[i], ib = {id:uid8(), t:"img", src:k, h:""}, np = {id:uid8(), t:"p", h:""};
+  if (b && !bkText(b).trim() && b.t === "p"){ ib.ind = b.ind; LP.blocks.splice(i, 1, ib, np); } else LP.blocks.splice(i < 0 ? LP.blocks.length : i + 1, 0, ib, np);
+  bkRedraw(np.id, 0); bkSave(); api.putMedia(k, d).catch(() => toast("사진을 저장하지 못했어요. 인터넷 연결을 확인해 주세요")); }
+function bkSetType(id, t){ if (t === "img"){ bkSync(); choosePhotos(false, list => bkAddImg(id, list)); return; } bkHist(); const b = LP.blocks[bkIdx(id)]; if (!b) return; const off = caretOff(bxOf(id) || document.body);
   if (t === "divider"){ b.t = "divider"; b.h = ""; const nb = {id:uid8(), t:"p", h:""}; LP.blocks.splice(bkIdx(id) + 1, 0, nb); bkRedraw(nb.id, 0); }
   else { if (t.startsWith("callout")){ b.t = "callout"; b.c = t.split("-")[1] || "g"; } else { b.t = t; delete b.c; } if (b.t !== "todo") delete b.ck; if (!/^h/.test(b.t) && b.t !== "toggle") delete b.fold; bkRedraw(id, off); } bkSave(); }
 function bkMenu(id, q){ const m = $(BKID().menu), el = bxOf(id); if (!m || !el) return; const list = [...BK_TYPES, ...BK_ACTS].filter(([k, l]) => !q || l.includes(q) || k.startsWith(q.toLowerCase())); if (!list.length){ m.hidden = true; return; }
-  S.bkMenu = {id, sel:0, list:list.map(x => x[0])}; m.innerHTML = `<p class="bkmh">블록 선택</p>` + list.map(([k, l, g], i) => `<button data-act="bk-pick" data-v="${k}" class="${i ? "" : "on"}"><span class="${k.startsWith("callout") ? "cc c-" + k.split("-")[1] : ""}">${k.startsWith("callout") ? nic(CALLOUT[k.split("-")[1]][1]) : esc(g)}</span>${l}${BK_KEYS[k] ? `<kbd>${esc(BK_KEYS[k])}</kbd>` : ""}</button>`).join("");
+  S.bkMenu = {id, sel:0, list:list.map(x => x[0])}; m.innerHTML = `<p class="bkmh">블록 선택</p>` + list.map(([k, l, g], i) => `<button data-act="bk-pick" data-v="${k}" class="${i ? "" : "on"}"><span class="${k.startsWith("callout") ? "cc c-" + k.split("-")[1] : ""}">${k.startsWith("callout") ? nic(CALLOUT[k.split("-")[1]][1]) : k === "img" ? nic("image") : esc(g)}</span>${l}${BK_KEYS[k] ? `<kbd>${esc(BK_KEYS[k])}</kbd>` : ""}</button>`).join("");
   const r = el.getBoundingClientRect(), pr = $(BKID().ed).getBoundingClientRect(); m.style.top = (r.bottom - pr.top + 4) + "px"; m.hidden = false; }
 const BK_ACTS = [["indent","들여쓰기","⇥"],["outdent","내어쓰기","⇤"]];
 const BK_KEYS = {indent:"Tab", outdent:"Shift+Tab", h1:"#", h2:"##", h3:"###", ul:"-", ol:"1.", todo:"[]", toggle:">", quote:"\"", "callout-g":"!", divider:"---"};
@@ -1687,7 +1693,10 @@ document.addEventListener("input", e => { if (!LP) return; const bx = evBx(e); i
   if (tx.startsWith("/") && !tx.includes(" ") && tx.length <= 8) bkMenu(id, tx.slice(1)); else bkMenuClose();
   bkSave(); });
 document.addEventListener("compositionstart", e => { const bx = e.target.closest && e.target.closest(BKID().ed + " .bx"); if (bx && LP && !LP._ht) bkHist(); }); /* 한글 입력 시작 직전 모습 */
-document.addEventListener("paste", e => { if (!LP) return; if (crossSel()) crossDel(); const bx = evBx(e); if (!bx) return; e.preventDefault(); bkHist(); const t = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+document.addEventListener("paste", e => { if (!LP) return; if (crossSel()) crossDel(); const bx = evBx(e); if (!bx) return; e.preventDefault();
+  /* 사진을 붙여 넣으면 본문에 사진 블록으로 */
+  const pf = [...((e.clipboardData && e.clipboardData.files) || [])].find(f => /^image\//.test(f.type)); if (pf && !bkRO()){ bkSync(); compress(pf).then(d => bkAddImg(bx.dataset.b, [d]), err => toast(esc(err.message))); return; }
+  bkHist(); const t = (e.clipboardData || window.clipboardData)?.getData("text") || "";
   const lines = t.replace(/\r/g, "").split("\n"); if (lines.length < 2){ document.execCommand("insertText", false, t); return; }
   bkSync(); const id = bx.dataset.b, i = bkIdx(id), parse = l => { const m = l.match(/^(\s*)(#{1,3}\s|[-*]\s|\d+[.)]\s|\[\s?\]\s|\[x\]\s|>\s)?(.*)$/i), pre = (m[2] || "").trim(), ind = Math.min(3, Math.floor(m[1].length / 2));
     const t2 = !pre ? "p" : pre[0] === "#" ? "h" + pre.length : /[-*]/.test(pre) ? "ul" : /^\d/.test(pre) ? "ol" : pre[0] === ">" ? "p" : "todo"; return {id:uid8() + Math.random().toString(36).slice(2,5), t:t2, h:esc(m[3]), ind, ...(/\[x\]/i.test(pre) ? {ck:true} : {})}; };
@@ -1736,9 +1745,10 @@ document.addEventListener("keydown", e => { if (!LP || e.isComposing || e.keyCod
     if (b.fold){ b.fold = false; } LP.blocks.splice(i + 1, 0, nb); bkRedraw(nb.id, 0); bkSave(); return; }
   if (e.key === "Backspace" && collapsed && off === 0){ bkSync();
     if (b.ind){ e.preventDefault(); b.ind--; bkRedraw(id, 0); bkSave(); return; }
+    if (b.t === "img"){ e.preventDefault(); bkHist(); const nx = LP.blocks[i + 1] || LP.blocks[i - 1]; LP.blocks.splice(i, 1); if (!LP.blocks.length) LP.blocks.push({id:uid8(), t:"p", h:""}); const f = nx && LP.blocks.includes(nx) ? nx : LP.blocks[0]; bkRedraw(f.id, 0); bkSave(); return; }
     if (b.t !== "p"){ e.preventDefault(); b.t = "p"; delete b.ck; delete b.c; delete b.fold; bkRedraw(id, 0); bkSave(); return; }
     if (i === 0 && LP.sheet){ e.preventDefault(); ntBodyBack(); return; }
-    if (i > 0){ e.preventDefault(); const pv0 = LP.blocks[i - 1]; if (pv0.t === "divider"){ LP.blocks.splice(i - 1, 1); bkRedraw(id, 0); bkSave(); return; }
+    if (i > 0){ e.preventDefault(); const pv0 = LP.blocks[i - 1]; if (pv0.t === "divider" || pv0.t === "img"){ LP.blocks.splice(i - 1, 1); bkRedraw(id, 0); bkSave(); return; }
       const at = bkText(pv0).length; pv0.h = (pv0.h || "") + (b.h || ""); LP.blocks.splice(i, 1); bkRedraw(pv0.id, at); bkSave(); return; } }
   if (e.key === "Tab"){ e.preventDefault(); bkSync(); b.ind = Math.max(0, Math.min(3, (b.ind || 0) + (e.shiftKey ? -1 : 1))); bkRedraw(id, off); bkSave(); return; }
   const vis = k => { let j = i + k; while (LP.blocks[j] && document.querySelector(`#bk-${LP.blocks[j].id}.fhide`)) j += k; return LP.blocks[j]; };
