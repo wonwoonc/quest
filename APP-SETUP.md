@@ -11,7 +11,7 @@
 | `app/config.js` | 사업자 정보, 소셜 로그인 켜기 |
 | `functions/api/app/*.js` | 서버 기능 (Cloudflare Pages Functions, 푸시하면 자동 배포) |
 | `server/app-lib.js` | 서버 공통 함수 |
-| `supabase/app.sql` | DB 표 (기록, 구독, 결제 내역, AI 사용량(AI 기능은 없앴고 표만 남음), 이용 지표, 푸시 구독) |
+| `supabase/app.sql` | DB 표 (기록, 구독, 결제 내역, 이용 지표, 푸시 구독) |
 
 ## 1. Supabase (5분)
 1. 대시보드 → SQL Editor → `supabase/app.sql` 전체 붙여 넣고 Run.

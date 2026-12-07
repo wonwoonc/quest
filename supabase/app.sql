@@ -63,15 +63,8 @@ create policy "app_pay read own" on public.app_payments for select to authentica
 revoke all on public.app_payments from anon, authenticated;
 grant select on public.app_payments to authenticated;
 
--- 5) AI 퀘스트 마스터 사용량: 서버 전용(무료 한도·하루 한도 계산)
-create table if not exists public.app_ai_usage (
-  user_id  uuid not null references auth.users(id) on delete cascade,
-  day      date not null,
-  count    integer not null default 0,
-  primary key (user_id, day)
-);
-alter table public.app_ai_usage enable row level security;
-revoke all on public.app_ai_usage from anon, authenticated;
+-- 5) (없앰, 2026-12-07) AI 퀘스트 마스터 사용량 표 app_ai_usage: AI 기능을 없애며 표도 지웠다
+drop table if exists public.app_ai_usage;
 
 -- 6) 간단한 이용 지표(가입→첫 체크→결제 화면→결제). 내용은 이벤트 이름과 시각뿐.
 create table if not exists public.app_events (

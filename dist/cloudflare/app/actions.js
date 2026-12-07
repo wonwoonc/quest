@@ -71,15 +71,15 @@ export function addParsed(list, force){
 export const quickParse = (text, quests) => parseMany(text, T(), quests || live(S(), "quests").filter(q => q.status === "active"));
 
 /* 퀘스트 */
-export function createQuest({title, why, due, area, stages = [], missions = [], ai}){
+export function createQuest({title, why, due, area, stages = [], missions = []}){
   const now = Date.now(), id = uid();
   act(d => {
-    d.put("quests", {id, title, why, due:due || null, area:area || [], status:"active", createdAt:now, order:now, ai:!!ai});
+    d.put("quests", {id, title, why, due:due || null, area:area || [], status:"active", createdAt:now, order:now});
     stages.forEach((s, i) => { const sid = uid() + "s" + i; d.put("quests", {id:sid, parent:id, title:s.title, due:s.due || null, status:"active", createdAt:now + i, order:i});
       (s.missions || []).forEach((m, j) => d.put("missions", {id:uid() + "m" + i + j, title:m.title || m, quest:sid, due:m.due || null, lv:m.lv || "normal", area:area || [], createdAt:now, order:j})); });
     missions.forEach((m, j) => d.put("missions", {id:uid() + "x" + j, title:m.title || m, quest:id, due:m.due || null, lv:m.lv || "normal", area:area || [], createdAt:now, order:j}));
   });
-  event(ai ? "quest_ai" : "quest_new"); return id;
+  event("quest_new"); return id;
 }
 export function achieve(q){
   const p = qProg(S(), q); if (p.left > 0) return false;
