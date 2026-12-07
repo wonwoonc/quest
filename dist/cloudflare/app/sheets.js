@@ -127,9 +127,9 @@ export function YearDots({hid, year}){
 }
 
 /* ── 패스 안내 ── */
-export const PERKS = [`메인 퀘스트 제한 없이 (무료 ${FREE.quests}개)`, `일일 퀘스트 제한 없이 (무료 ${FREE.habits}개)`, "AI 퀘스트 설계 하루 20번 (무료 1번 체험)", "매달 휴식권 4장 (무료 1장)", "월간 리포트와 영역 밸런스"];
+export const PERKS = [`메인 퀘스트 제한 없이 (무료 ${FREE.quests}개)`, `일일 퀘스트 제한 없이 (무료 ${FREE.habits}개)`, "매달 휴식권 4장 (무료 1장)", "월간 리포트와 영역 밸런스"];
 export function Paywall({reason}){
-  const msg = reason === "quest" ? `무료 플랜은 진행 중인 메인 퀘스트 ${FREE.quests}개까지예요.` : reason === "habit" ? `무료 플랜은 일일 퀘스트 ${FREE.habits}개까지예요.` : reason === "ai" ? "AI 퀘스트 설계는 패스에서 넉넉하게 쓸 수 있어요." : reason === "report" ? "주간·월간 리포트 전체는 패스에서 볼 수 있어요." : "";
+  const msg = reason === "quest" ? `무료 플랜은 진행 중인 메인 퀘스트 ${FREE.quests}개까지예요.` : reason === "habit" ? `무료 플랜은 일일 퀘스트 ${FREE.habits}개까지예요.` : reason === "report" ? "주간·월간 리포트 전체는 패스에서 볼 수 있어요." : "";
   return html`<${SheetHead} title="퀘스트라인 패스"/>
     ${msg && html`<p class="lead">${msg}</p>`}
     <ul class="perks">${PERKS.map(p => html`<li><${I.ok}/>${p}</li>`)}</ul>

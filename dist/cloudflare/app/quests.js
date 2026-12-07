@@ -1,4 +1,4 @@
-/* 퀘스트라인 — 퀘스트 목록, 새 퀘스트(직접·AI), 퀘스트 상세 */
+/* 퀘스트라인 — 퀘스트 목록, 새 퀘스트(직접), 퀘스트 상세 */
 import {useState} from "./vendor/hooks.js";
 import {html, I, Row, Empty, openSheet, closeSheet, SheetHead, toast, Chip, Confirm} from "./ui.js";
 import {get, live, qProg, subsOf, ddayLabel, dayLabel, AREAS, AREA_KEYS, addD, addM, md, habitStreak, habitLog, ruleLabel, FREE} from "./logic.js";
@@ -30,11 +30,8 @@ export function Quests(){
 }
 
 /* ── 새 메인 퀘스트 ── */
-function NewQuest(){
-  const [mode, setMode] = useState("ai");
-  return html`<${SheetHead} title="새 메인 퀘스트"/>
-    <div class="seg2" role="tablist"><button role="tab" aria-selected=${mode === "ai"} onClick=${() => setMode("ai")}><${I.spark}/>AI와 설계</button><button role="tab" aria-selected=${mode === "self"} onClick=${() => setMode("self")}><${I.edit}/>직접 만들기</button></div>
-    ${mode === "ai" ? html`<${AiPlan}/>` : html`<${SelfPlan}/>`}`;
+function NewQuest(){ /* AI 설계는 없앴다(2026-12-07): 직접 만들기만 */
+  return html`<${SheetHead} title="새 메인 퀘스트"/><${SelfPlan}/>`;
 }
 function SelfPlan(){
   const [title, setTitle] = useState(""), [why, setWhy] = useState(""), [due, setDue] = useState(addM(T(), 3)), [area, setArea] = useState([]), [stages, setStages] = useState(["", "", ""]);
@@ -49,38 +46,6 @@ function SelfPlan(){
     <button class="btn" disabled=${!ok} onClick=${save}>퀘스트 시작</button>`;
 }
 const stageDue = (t, due, i, n) => { if (!due) return null; const span = Math.max(1, Math.round((new Date(due) - new Date(t)) / 864e5)); return addD(t, Math.round(span * (i + 1) / n)); };
-
-function AiPlan(){
-  const [goal, setGoal] = useState(""), [deadline, setDeadline] = useState(addM(T(), 3)), [now, setNow] = useState(""), [hours, setHours] = useState("30분");
-  const [st, setSt] = useState("form"), [plan, setPlan] = useState(null), [msg, setMsg] = useState("");
-  if (PREVIEW) return html`<div class="card note"><b>AI 설계는 정식 주소에서 쓸 수 있어요</b><p>미리보기에서는 서버에 연결하지 않아요. 직접 만들기로 퀘스트를 만들어 보세요.</p></div>`;
-  if (!auth.user) return html`<div class="card note"><b>AI 설계는 로그인하면 쓸 수 있어요</b><p>무료로 한 번 체험할 수 있어요. 둘러보기 기록은 로그인하면 그대로 옮겨져요.</p><a class="btn" href="#auth" onClick=${closeSheet}>로그인</a></div>`;
-  const ask = async () => {
-    setSt("think"); setMsg("");
-    try { const r = await api("ai-plan", {goal, deadline, now, hours, today:T()}); setPlan(r.plan); setSt("plan"); if (r.left != null) app.ai = {...(app.ai || {}), left:r.left}; event("ai_plan"); }
-    catch (e) { if (e.code === "need_pass"){ closeSheet(); openSheet(Paywall, {reason:"ai"}); return; } setMsg(e.message); setSt("form"); }
-  };
-  const accept = () => {
-    const p = plan, ms = p.missions.map(m => ({title:m.title, due:m.due})), first = p.stages[0];
-    const id = createQuest({title:p.title, due:deadline, area:p.area, ai:true, stages:p.stages.map((s, i) => ({title:s.title, due:s.due, missions:i === 0 ? ms : []})), missions:first ? [] : ms});
-    const now = Date.now(); act(d => p.habits.forEach((h, i) => { if (!canAdd("habit")) return; d.put("habits", {id:uid() + "h" + i, title:h.title, rule:{type:"week", days:h.days}, time:h.time, lv:"easy", area:p.area, quest:id, start:T(), createdAt:now}); }));
-    closeSheet(); location.hash = "#q/" + id; toast("AI가 짠 계획으로 시작해요");
-  };
-  if (st === "think") return html`<div class="think" role="status"><i></i><i></i><i></i>스테이지와 첫 주 미션을 짜는 중이에요</div>`;
-  if (st === "plan" && plan) return html`<div class="plan"><h4>${plan.title}</h4>
-      <div class="grp"><small>스테이지</small>${plan.stages.map((s, i) => html`<div class="it"><b class="num">${i + 1}</b>${s.title}<span class="num">${md(s.due)}</span></div>`)}</div>
-      <div class="grp"><small>이번 주 미션</small>${plan.missions.map(m => html`<div class="it"><${I.check}/>${m.title}<span class="num">${dayLabel(m.due, T())}</span></div>`)}</div>
-      ${plan.habits.length > 0 && html`<div class="grp"><small>일일 퀘스트</small>${plan.habits.map(h => html`<div class="it"><${I.repeat}/>${h.title}<span class="num">${ruleLabel({type:"week", days:h.days})}</span></div>`)}</div>`}</div>
-    <button class="btn" onClick=${accept}>이대로 시작</button><button class="btn sec" onClick=${() => setSt("form")}>다시 짜기</button>
-    <p class="hint">시작한 뒤에도 모든 항목을 고칠 수 있어요.</p>`;
-  return html`<div class="field"><label>이루고 싶은 목표</label><input autofocus value=${goal} onInput=${e => setGoal(e.target.value)} placeholder="예: 토익 850점, 5kg 감량, 첫 앱 출시" maxlength="120"/></div>
-    <div class="field"><label>지금 상태 <small>(선택)</small></label><input value=${now} onInput=${e => setNow(e.target.value)} placeholder="예: 지난달 모의고사 650점" maxlength="160"/></div>
-    <div class="field"><label>하루에 쓸 수 있는 시간</label><div class="chips">${["15분", "30분", "1시간", "2시간 이상"].map(h => html`<${Chip} on=${hours === h} onClick=${() => setHours(h)}>${h}</${Chip}>`)}</div></div>
-    <div class="field"><label>마감</label><div class="chips">${[[1,"1개월"],[3,"3개월"],[6,"6개월"]].map(([n, l]) => html`<${Chip} on=${deadline === addM(T(), n)} onClick=${() => setDeadline(addM(T(), n))}>${l}</${Chip}>`)}<input type="date" value=${deadline} min=${T()} onInput=${e => e.target.value && setDeadline(e.target.value)} aria-label="마감 날짜"/></div></div>
-    ${msg && html`<p class="err" role="alert">${msg}</p>`}
-    <button class="btn" disabled=${goal.trim().length < 2} onClick=${ask}><${I.spark}/>계획 짜기</button>
-    <p class="hint">${pass() ? `오늘 남은 횟수 ${app.ai && app.ai.left != null ? app.ai.left : 20}번` : app.ai && app.ai.left === 0 ? "무료 체험을 이미 썼어요" : "무료로 한 번 써 볼 수 있어요"}</p>`;
-}
 
 /* ── 퀘스트 상세(메인·스테이지 공용) ── */
 export function QuestView({id}){

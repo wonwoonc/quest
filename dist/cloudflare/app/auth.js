@@ -23,8 +23,8 @@ export function Auth({recovery}){
     <div class="hero-art"><${Avatar} L=${12} size=${132}/></div>
     <h1>할 일이 경험치가 되는<br/>나의 성장 RPG</h1>
     <p>큰 목표는 퀘스트로, 오늘 할 일은 미션으로. 체크할 때마다 캐릭터가 자라요.</p>
-    <ul class="perks">${["한 줄로 적으면 날짜·시간·반복까지 알아서 정리", "AI가 목표를 스테이지와 이번 주 미션으로 설계", "연속 기록, 휴식권, 보상 상점으로 끝까지"].map(p => html`<li><${I.ok}/>${p}</li>`)}</ul>
-    ${PREVIEW ? html`<button class="btn" onClick=${() => { startGuest(); }}>시작하기</button><p class="fine">미리보기예요. 기록은 이 브라우저에만 저장돼요. 로그인·결제·AI 설계·알림은 정식 주소(myquestline.pages.dev/app)에서 쓸 수 있어요.</p>` : html`
+    <ul class="perks">${["한 줄로 적으면 날짜·시간·반복까지 알아서 정리", "목표를 스테이지와 이번 주 미션으로 나눠 관리", "연속 기록, 휴식권, 보상 상점으로 끝까지"].map(p => html`<li><${I.ok}/>${p}</li>`)}</ul>
+    ${PREVIEW ? html`<button class="btn" onClick=${() => { startGuest(); }}>시작하기</button><p class="fine">미리보기예요. 기록은 이 브라우저에만 저장돼요. 로그인·결제·알림은 정식 주소(myquestline.pages.dev/app)에서 쓸 수 있어요.</p>` : html`
     <button class="btn" onClick=${() => setMode("up")}>무료로 시작하기</button>
     <button class="btn sec" onClick=${() => setMode("in")}>이미 계정이 있어요</button>
     <button class="linkbtn" onClick=${() => { startGuest(); event("guest"); }}>가입 없이 둘러보기</button>`}
@@ -69,8 +69,7 @@ export function Onboarding(){
     ${step === 2 && html`<h1>이루고 싶은 큰 목표</h1><p>메인 퀘스트로 만들어 스테이지와 미션으로 나눠 갈 거예요. 3개월 안에 이루고 싶은 것 하나면 충분해요.</p>
       <input class="title-in" maxlength="40" value=${goal} onInput=${e => setGoal(e.target.value)} placeholder="예: 하프 마라톤 완주"/>
       <div class="chips">${GOALS.map(([g, a]) => html`<${Chip} on=${goal === g} onClick=${() => { setGoal(g); setGarea([a]); }}>${g}</${Chip}>`)}</div>
-      <button class="btn" onClick=${finish}>${goal.trim() ? "모험 시작" : "목표 없이 시작"}</button>
-      <p class="hint">로그인하면 메인 퀘스트를 AI가 스테이지와 이번 주 미션으로 짜 줄 수 있어요.</p>`}
+      <button class="btn" onClick=${finish}>${goal.trim() ? "모험 시작" : "목표 없이 시작"}</button>`}
     ${step > 0 && html`<button class="linkbtn" onClick=${() => setStep(step - 1)}>이전</button>`}
   </div>`;
 }

@@ -2,7 +2,7 @@
 
 주소: `https://myquestline.pages.dev/app/` (기존 퀘스트와 같은 로그인 계정, 기록은 따로)
 
-설정 전에도 앱은 열린다: 로그인·동기화는 `supabase/app.sql`만 실행하면 되고, 결제·AI·알림은 해당 환경 변수가 들어가기 전까지 '준비 중' 안내가 나온다.
+설정 전에도 앱은 열린다: 로그인·동기화는 `supabase/app.sql`만 실행하면 되고, 결제·알림은 해당 환경 변수가 들어가기 전까지 '준비 중' 안내가 나온다.
 
 ## 구성
 | 위치 | 역할 |
@@ -11,7 +11,7 @@
 | `app/config.js` | 사업자 정보, 소셜 로그인 켜기 |
 | `functions/api/app/*.js` | 서버 기능 (Cloudflare Pages Functions, 푸시하면 자동 배포) |
 | `server/app-lib.js` | 서버 공통 함수 |
-| `supabase/app.sql` | DB 표 (기록, 구독, 결제 내역, AI 사용량, 이용 지표, 푸시 구독) |
+| `supabase/app.sql` | DB 표 (기록, 구독, 결제 내역, AI 사용량(AI 기능은 없앴고 표만 남음), 이용 지표, 푸시 구독) |
 
 ## 1. Supabase (5분)
 1. 대시보드 → SQL Editor → `supabase/app.sql` 전체 붙여 넣고 Run.
@@ -35,8 +35,6 @@ Workers & Pages → myquestline → Settings → Variables and Secrets (Producti
 | `PORTONE_WEBHOOK_SECRET` | whsec_... | Secret |
 | `PORTONE_STORE_ID` | store-... | Text |
 | `PORTONE_CHANNEL_KEY` | channel-key-... | Text |
-| `ANTHROPIC_API_KEY` | Claude API 키 (console.anthropic.com) | Secret |
-| `AI_MODEL` | (선택) 기본 `claude-haiku-5-5` | Text |
 | `VAPID_PUBLIC_KEY` | 알림용 공개키 (아래 5단계) | Text |
 | `VAPID_PRIVATE_KEY` | 알림용 개인키 | Secret |
 | `VAPID_SUBJECT` | (선택) `mailto:wonwoonc10@gmail.com` | Text |

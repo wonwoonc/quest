@@ -8,7 +8,7 @@ const LS = {get(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); 
 export {LS};
 const key = () => "ql:state:" + (auth.user ? auth.user.id : "guest");
 
-export const app = {S:null, ent:{plan:"free", status:"none"}, ai:null, sync:"local", mode:"boot", tick:0};
+export const app = {S:null, ent:{plan:"free", status:"none"}, sync:"local", mode:"boot", tick:0};
 const subs = new Set();
 const emit = () => { app.tick++; subs.forEach(f => f(app.tick)); };
 export function useApp(){ const [, set] = useState(0); useEffect(() => { subs.add(set); set(app.tick); return () => subs.delete(set); }, []); return app; } // 구독 전에 바뀐 것도 놓치지 않게
@@ -60,7 +60,6 @@ export function effective(e){ if (!e || e.plan !== "pass" || !e.period_end) retu
 export async function loadEnt(){
   if (!auth.user){ app.ent = {plan:"free", status:"none"}; return; }
   try { app.ent = effective(await cloud.entitlement()); } catch (_) {}
-  try { const m = await api("me"); if (m && m.ai) app.ai = m.ai; } catch (_) {}
   grantShields(); emit();
 }
 /* 매달 휴식권: 무료 1장, 패스 4장(달 중간에 패스가 되면 차이만큼 추가). 보유 최대 8장 */

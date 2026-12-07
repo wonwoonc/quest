@@ -5,8 +5,6 @@
  *   PORTONE_STORE_ID           포트원 상점 아이디 (공개 값)
  *   PORTONE_CHANNEL_KEY        정기결제 채널 키 (공개 값)
  *   PORTONE_WEBHOOK_SECRET     포트원 웹훅 시크릿 (whsec_...)
- *   ANTHROPIC_API_KEY          AI 퀘스트 마스터용 Claude API 키
- *   AI_MODEL                   (선택) 기본 claude-haiku-5-5
  */
 export const SUPABASE_URL = 'https://rqoghflmyxpoqrhydgce.supabase.co';
 export const SUPABASE_ANON = 'sb_publishable_h7gy3dkAhaZVUWKQ0ZV56w_WBS5vaKY';
@@ -15,8 +13,6 @@ export const PLANS = {
   year: {price: 49000, name: '퀘스트 패스 (연간)', days: 0, months: 12},
 };
 export const TRIAL_DAYS = 7;
-export const FREE_AI = 1;          // 무료 계정 평생 AI 사용 횟수
-export const PASS_AI_PER_DAY = 20; // 패스 계정 하루 한도(비용 보호)
 
 export const json = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
 export const err = (status, code, message) => json({error: code, message}, status);

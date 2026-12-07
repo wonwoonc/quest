@@ -2,5 +2,5 @@
 import {json} from '../../../server/app-lib.js';
 export const onRequestGet = ({env}) => json({
   storeId: env.PORTONE_STORE_ID || '', channelKey: env.PORTONE_CHANNEL_KEY || '', vapid: env.VAPID_PUBLIC_KEY || '',
-  ready: {db: !!env.SUPABASE_SERVICE_ROLE_KEY, pay: !!(env.PORTONE_API_SECRET && env.PORTONE_STORE_ID && env.PORTONE_CHANNEL_KEY), webhook: !!env.PORTONE_WEBHOOK_SECRET, ai: !!env.ANTHROPIC_API_KEY, push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.PUSH_CRON_SECRET)},
+  ready: {db: !!env.SUPABASE_SERVICE_ROLE_KEY, pay: !!(env.PORTONE_API_SECRET && env.PORTONE_STORE_ID && env.PORTONE_CHANNEL_KEY), webhook: !!env.PORTONE_WEBHOOK_SECRET, push: !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.PUSH_CRON_SECRET)},
 });

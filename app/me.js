@@ -24,7 +24,7 @@ export function Me({sub}){
     <div class="sect"><h2>지갑</h2></div>
     <div class="wallet"><div class="card"><${I.coin}/><b class="num">${s.coins}</b><small>코인</small></div>
       <button class="card" onClick=${() => openSheet(Shields)}><${I.shield}/><b class="num">${s.shields}</b><small>휴식권</small></button></div>
-    ${!pass() ? html`<button class="passcard" onClick=${() => openSheet(Pass)}><${I.spark}/><span><b>퀘스트라인 패스</b><small>제한 없이, AI 설계와 월간 리포트까지 · 연간은 7일 무료 체험</small></span><${I.right}/></button>`
+    ${!pass() ? html`<button class="passcard" onClick=${() => openSheet(Pass)}><${I.spark}/><span><b>퀘스트라인 패스</b><small>제한 없이, 월간 리포트까지 · 연간은 7일 무료 체험</small></span><${I.right}/></button>`
       : html`<button class="card passon" onClick=${() => openSheet(Pass)}><${I.spark}/><span><b>패스 이용 중</b><small>${e.status === "canceled" ? `${md(e.period_end.slice(0, 10))}까지 · 해지 예약됨` : e.status === "trialing" ? `무료 체험 · ${md(e.period_end.slice(0, 10))} 첫 결제` : `다음 결제 ${md(e.period_end.slice(0, 10))}`}</small></span><${I.right}/></button>`}
     <div class="sect"><h2>보상 상점</h2><span class="c">코인으로 나에게 주는 선물</span><button class="more" onClick=${() => openSheet(RewardEdit, {type:shop === "log" ? "do" : shop})}>+ 보상</button></div>
     <div class="shop-tabs" role="tablist">${[["do","즐길 거리"],["get","갖고 싶은 것"],["log","받은 보상"]].map(([k, l]) => html`<button class="chip" role="tab" aria-pressed=${shop === k} onClick=${() => setShop(k)}>${l}</button>`)}</div>
