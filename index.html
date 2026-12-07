@@ -2596,6 +2596,27 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .blk.t-img .bkimg img{display:block;max-width:100%;height:auto;max-height:520px;margin:0 auto;object-fit:contain}
 .blk.t-img .bx{display:block;height:2px;outline:0;caret-color:transparent}
 .blk.t-img:focus-within .bkimg{box-shadow:0 0 0 2px var(--accent)}
+/* 연말 결산: 대시보드 안내 카드와 넘겨 보는 카드 5장 */
+.wrapbn{display:flex;align-items:center;gap:10px;padding:14px 16px!important;background:linear-gradient(120deg,#0A7A56,#13A372)!important;color:#fff;border:0!important}
+.wrapbn .wbt{flex:1;min-width:0}.wrapbn small{display:block;font-size:12.5px;font-weight:700;opacity:.85}.wrapbn b{font-size:15.5px}
+.wrapbn .btn{background:#fff;color:#0A7A56}.wrapbn .iconbtn{color:#fff;opacity:.85}
+.wrlink{border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-left:auto;padding:4px 0}
+.stcard2 .ch:has(.wrlink){display:flex;align-items:center}
+#overlay .sheet:has(.wrapc){background:transparent;box-shadow:none;padding:0;width:min(400px,100%)!important;max-width:400px!important;overflow:visible}
+#overlay .sheet:has(.wrapc) > h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.wrapc{position:relative;aspect-ratio:9/16;max-height:calc(100dvh - 40px);width:100%;border-radius:26px;overflow:hidden;color:#fff;background:radial-gradient(120% 80% at 30% 10%,#13A372 0%,#0A7A56 45%,#05402E 100%);display:flex;flex-direction:column;padding:22px 22px 18px;box-sizing:border-box}
+.wrbar{display:flex;gap:4px;margin:0 40px 16px 0}.wrbar i{flex:1;height:3px;border-radius:3px;background:rgb(255 255 255 / .3)}.wrbar i.on{background:#fff}
+.wrx{position:absolute;right:12px;top:10px;border:0;background:none;color:#fff;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;opacity:.9}.wrx svg{width:22px;height:22px}
+.wrbody{flex:1;display:flex;flex-direction:column;min-height:0}
+.wrbody > small{font-size:13px;font-weight:700;opacity:.85}.wrbody h2{font-size:clamp(24px,7vw,30px);line-height:1.2;margin:6px 0 0;font-weight:800;color:#fff;text-wrap:balance}
+.wrfig{flex:1;display:flex;align-items:flex-end;justify-content:center;min-height:0;padding:10px 0}.wrfig .avatar-doll{height:100%!important;width:auto!important;max-height:300px;aspect-ratio:447/644;filter:drop-shadow(0 10px 18px rgb(0 0 0 / .3))}.wrfig.sm .avatar-doll{max-height:200px}
+.wrsub{margin:auto 0 4px;font-size:14px;opacity:.9}
+.wrg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wrg div{background:rgb(255 255 255 / .13);border-radius:14px;padding:10px 12px}.wrg small{display:block;font-size:11.5px;opacity:.8}.wrg b{font-size:clamp(16px,5vw,20px);font-weight:800}
+.wrradar{flex:1;display:grid;place-items:center;min-height:0}.wrradar .radar{width:100%;max-width:300px;height:auto}.wrradar .radar text{fill:#fff}.wrradar .radar polygon[fill="none"],.wrradar .radar line{stroke:rgb(255 255 255 / .3)}.wrradar .radar polygon:not([fill="none"]){fill:rgb(255 255 255 / .3);stroke:#fff}.wrradar .radar circle{fill:#fff}
+.wrrows{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wrrows span{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;background:rgb(255 255 255 / .13);border-radius:10px;padding:6px 8px}.wrrows .aic{width:15px;height:15px}.wrrows b{margin-left:auto}.wrrows b::after{content:" XP";font-size:10px;opacity:.75}
+.wrbig{font-size:56px;font-weight:800;margin:auto 0 8px;line-height:1}.wrbig i{font-style:normal;font-size:18px;margin-left:6px}
+.wrlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}.wrlist li{display:flex;gap:10px;align-items:center;background:rgb(255 255 255 / .13);border-radius:12px;padding:10px 12px;font-size:14.5px}.wrlist span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrnav{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:700}.wrnav button{border:0;background:rgb(255 255 255 / .16);color:#fff;font:inherit;font-weight:800;border-radius:999px;padding:9px 16px;min-width:72px;cursor:pointer}.wrnav button:disabled{opacity:.35}.wrnav span{opacity:.85}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

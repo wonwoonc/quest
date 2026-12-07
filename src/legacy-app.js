@@ -466,7 +466,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   if (v === "profile" && !S.view.uid) S.view.uid = S.me;
   rollOver(); fixGoals();
    const dash = v === "dash" && hasProfile();
-  $("#app").innerHTML = (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, inv:viewInv, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
+  $("#app").innerHTML = (dash ? wrapBanner() : "") + (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, inv:viewInv, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
   { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; }
   $("#app").dataset.v = S.me && !hasProfile() && S.canWrite ? "profile" : dash ? "dash" : v; $("#app").dataset.pt = v === "profile" || v === "today" ? (S.profTab || "") : "";
   renderReplyBar(); renderPill(); alignTop(); { const w = document.querySelector(".gmwk"), th = w && w.querySelector(".wgc.head.is-today"); if (w && th && w.scrollWidth > w.clientWidth && w.dataset.s !== "1"){ w.dataset.s = "1"; w.scrollLeft = Math.max(0, th.offsetLeft - 8); } }
@@ -817,10 +817,10 @@ function areaSplit(){
   return {applied, pending, all};
 }
 const appliedStats = () => { const a = areaSplit().applied; return Object.fromEntries(AREA_KEYS.map(k => [k, Math.floor(a[k])])); };
-function areaXp(each = null){
+function areaXp(each = null, only = null){
   const out = Object.fromEntries(AREA_KEYS.map(k => [k, 0]));
   for (const [src, c] of Object.entries((S.economy && S.economy.claims) || {})){
-    if (!c || !c.active || c.nonactivity) continue; let k; try{ k = JSON.parse(src); } catch { continue; } if (!Array.isArray(k)) continue;
+    if (!c || !c.active || c.nonactivity) continue; if (only && !only(c)) continue; let k; try{ k = JSON.parse(src); } catch { continue; } if (!Array.isArray(k)) continue;
     const rec = S.mine[k[1]], xp = c.xp > 0 ? c.xp : c.baseline && (c.kind === "habit" || c.kind === "task") ? activityReward(c.kind === "habit" ? "quest" : "mission", rec && rec.lv).xp : 0; if (!(xp > 0)) continue;
     let a = [];
     if (c.kind === "habit") a = areasOf(S.mine[k[1]]);
@@ -843,6 +843,39 @@ function radarSvg(lv, size = 200){
   const labels = AREAS.map(([k,n0], i) => { const [x,y] = pt(i, 1.28).split(","); return `<text x="${x}" y="${(+y + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sub)">${n0}</text>`; }).join("");
   return `<svg class="radar" viewBox="-26 -4 ${size + 52} ${size + 8}" role="img" aria-label="능력치 ${AREAS.map(([k,n0], i) => `${n0} ${lv[i]}`).join(", ")}">${rings}${axes}${shape}${dots}${labels}</svg>`;
 }
+
+/* ================= 연말 결산(2026-12-07) =================
+   12월 1일 ~ 다음 해 1월 31일에 그해 기록을 넘겨 보는 카드 5장으로 보여 준다. 대시보드 맨 위 안내 카드와 능력치 화면에서 연다.
+   숫자는 모두 이 기기에 있는 경제 원장(events·claims)과 퀘스트 기록에서 계산한다(서버 계산 없음). */
+const wrapYear = (t = Date.now()) => { const k = koreaDate(t), y = +k.slice(0, 4), m = +k.slice(5, 7); return m === 12 ? y : m === 1 ? y - 1 : 0; };
+function yearSum(y){
+  const Y = String(y), lo = Y + "-01-01", hi = Y + "-12-31", ev = (S.economy && S.economy.events) || [], cl = (S.economy && S.economy.claims) || {};
+  let before = 0, upto = 0; for (const e of ev){ const d = e.date || koreaDate(e.at || 0), x = +e.xp || 0; if (d < lo) before += x; if (d <= hi) upto += x; }
+  const inY = c => c && c.active && String(c.date || "").startsWith(Y), done = Object.values(cl).filter(c => inY(c) && (c.kind === "habit" || c.kind === "task"));
+  const days = new Set(Object.values(cl).filter(c => inY(c) && ["habit","task","journal"].includes(c.kind)).map(c => c.date)).size;
+  const gain = areaXp(null, inY), top = AREA_KEYS.slice().sort((a, b) => gain[b] - gain[a])[0];
+  /* 일일 퀘스트: 그해 안에서 가장 길게 이어 간 연속 기록과 해낸 날 수 */
+  const rd = restDays(), habits = mineOf("quest").map(q => { const rep0 = qRepeat(q), dn = q.done || {}; let best = 0, run = 0, n = 0;
+    for (let t = new Date(lo + "T00:00:00+09:00").getTime(), end = Math.min(Date.now(), new Date(hi + "T12:00:00+09:00").getTime()); t <= end; t += DAY){ const k = koreaDate(t);
+      if (dn[k]) n++; if (!occursOn(rep0, k) || rd[k]) continue; if (dn[k]){ run++; if (run > best) best = run; } else if (k !== today()) run = 0; }
+    return {q, best, n}; }).filter(x => x.n > 0).sort((a, b) => b.best - a.best || b.n - a.n);
+  const mains = goalsOf(S.me).filter(g => !g.parentId && g.status === "done" && g.doneAt && koreaDate(g.doneAt).startsWith(Y)).sort((a, b) => a.doneAt - b.doneAt);
+  return {y, xp:Math.max(0, upto - before), L0:levelOf(before).L, L1:levelOf(upto).L, done:done.length, days, gain, top:gain[top] > 0 ? top : null, habits, mains, until:koreaDate(Date.now()) <= hi ? koreaDate(Date.now()) : null};
+}
+function wrapBanner(){ const y = wrapYear(); if (!y || !hasProfile() || LS.get("wrapOff" + y, 0)) return "";
+  return `<section class="card wrapbn"><div class="wbt"><small>${y} 결산</small><b>올해 나의 퀘스트를 돌아봐요</b></div><button class="btn sm" data-act="wrap-open" data-v="${y}">보기</button><button class="iconbtn" data-act="wrap-off" data-v="${y}" aria-label="결산 안내 닫기">${I.close}</button></section>`; }
+function wrapSheet(c){ const W = c.sum || (c.sum = yearSum(c.y)), i = Math.max(0, Math.min(4, c.i || 0)), aname = k => (AREAS.find(a => a[0] === k) || [])[1] || "", ylab = `${W.y} 나의 퀘스트${W.until ? ` · ${+W.until.slice(5, 7)}월 ${+W.until.slice(8)}일까지` : ""}`;
+  const fig = `<div class="wrfig">${dollFig(dollOf(S.me), 240)}</div>`, best = W.habits[0];
+  const cards = [
+    `<small>${ylab}</small><h2>올해 ${fmt(W.days)}일 동안<br>나를 키웠어요</h2>${fig}<p class="wrsub">옆으로 넘겨서 한 해를 돌아봐요</p>`,
+    `<small>${ylab}</small><h2>${W.L1 > W.L0 ? `Lv ${W.L0} → Lv ${W.L1}` : `Lv ${W.L1}`}</h2>${fig.replace('class="wrfig"', 'class="wrfig sm"')}<div class="wrg"><div><small>얻은 경험치</small><b class="num">${fmt(W.xp)} XP</b></div><div><small>해낸 퀘스트</small><b class="num">${fmt(W.done)}개</b></div><div><small>기록한 날</small><b class="num">${fmt(W.days)}일</b></div><div><small>최장 연속 기록</small><b class="num">${best ? fmt(best.best) + "일" : "-"}</b></div></div>`,
+    `<small>${ylab}</small><h2>${W.top ? `가장 많이 키운 능력치는<br>${aname(W.top)}` : "올해 키운 능력치"}</h2><div class="wrradar">${radarSvg((m => AREAS.map(([k]) => m ? W.gain[k] / m * 10 : 0))(Math.max(0, ...AREA_KEYS.map(k => W.gain[k]))), 200)}</div><div class="wrrows">${AREAS.map(([k, n]) => `<span>${aIcon(k)}${n}<b class="num">+${fmt(Math.floor(W.gain[k]))}</b></span>`).join("")}</div>`,
+    `<small>${ylab}</small><h2>${best ? `가장 오래 이어 간 습관<br>${esc(best.q.name)}` : "올해의 습관"}</h2>${best ? `<p class="wrbig num">${fmt(best.best)}<i>일 연속</i></p><ul class="wrlist">${W.habits.slice(0, 3).map(h => `<li><span>${esc(h.q.name)}</span><b class="num">${fmt(h.n)}일</b></li>`).join("")}</ul>` : `<p class="wrsub">일일 퀘스트를 체크하면 여기에 쌓여요</p>`}`,
+    `<small>${ylab}</small><h2>${W.mains.length ? `올해 이룬<br>메인 퀘스트 ${W.mains.length}개` : "내년에 이룰<br>메인 퀘스트를 정해 봐요"}</h2>${W.mains.length ? `<ul class="wrlist">${W.mains.slice(0, 5).map(g => `<li><span>${esc(g.title)}</span><b class="num">${+koreaDate(g.doneAt).slice(5, 7)}월</b></li>`).join("")}</ul>` : fig}<p class="wrsub">${W.y + 1}에도 한 걸음씩 함께해요</p>`];
+  return `<div class="wrapc" data-i="${i}"><div class="wrbar">${cards.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</div><button class="wrx" data-act="sheet-close" aria-label="결산 닫기">${I.close}</button>
+    <div class="wrbody">${cards[i]}</div>
+    <div class="wrnav"><button data-act="wrap-nav" data-v="-1"${i ? "" : " disabled"}>이전</button><span class="num">${i + 1} / ${cards.length}</span>${i < cards.length - 1 ? `<button data-act="wrap-nav" data-v="1">다음</button>` : `<button data-act="sheet-close">닫기</button>`}</div></div>`; }
+document.addEventListener("keydown", e => { const c = S.compose; if (!c || c.type !== "wrap") return; if (e.key === "ArrowRight" || e.key === "ArrowLeft"){ e.preventDefault(); c.i = Math.max(0, Math.min(4, (c.i || 0) + (e.key === "ArrowRight" ? 1 : -1))); renderSheet(); } });
 function viewStats(gains = null){
   if (!hasProfile()) return viewToday();
   const s = statsOf(S.me), p = prof(S.me);
@@ -852,7 +885,7 @@ function viewStats(gains = null){
       <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
     <div class="sttiles">${tiles.map(([l, v]) => `<div><small>${l}</small><b class="num">${v}</b></div>`).join("")}</div></section>
-    <section class="card stcard2"><div class="ch"><h2>능력치</h2></div>${statCard(gains)}</section>`;
+    <section class="card stcard2"><div class="ch"><h2>능력치</h2>${!gains && wrapYear() ? `<button class="linkbtn wrlink" data-act="wrap-open" data-v="${wrapYear()}">${wrapYear()} 결산 보기</button>` : ""}</div>${statCard(gains)}</section>`;
 }
 function statCard(gains = null){
   const sp = areaSplit(), xp = sp.applied, vals = AREAS.map(([k]) => Math.floor(xp[k]));
@@ -2866,6 +2899,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       <li><b>일일 퀘스트</b><span>주기적으로 반복하는 습관이에요.<br>예) 물 2리터 마시기</span></li>
     </ol>
     <div class="lvup-btns"><button class="btn primary" data-act="sheet-close">확인</button></div></div>`);
+  if (c.type === "wrap") return sheetWrap(`${c.y} 결산`, "", wrapSheet(c));
   if (c.type === "levelup") return sheetWrap(`Lv ${c.L} 달성!`, "", `<div class="lvup">${viewStats(c.gains)}</div>`);
   if (c.type === "areainfo"){ const A = AREAS.find(a => a[0] === c.k); if (!A){ closeSheet(); return; } const [k, n, , l] = A;
     const gs = Object.values(S.projects).filter(p => !isCx(p) && p.owner === S.me && p.status !== "done" && areasOf(p).includes(k)), qs = mineOf("quest").filter(q => q.active !== false && areasOf(q).includes(k));
@@ -3642,6 +3676,9 @@ document.addEventListener("click", e => {
       if (v === "drop") ask({t:"이 생각을 버릴게요", ok:"확인", safe:true}, () => bdDrop(id)); else { const c0 = L.charCodeAt(L.length - 1) - 0xAC00, jong = c0 >= 0 && c0 < 11172 ? c0 % 28 : 0; /* 받침 없거나 ㄹ이면 '로', 아니면 '으로' */
         ask({t:`${L}${jong && jong !== 8 ? "으로" : "로"} 분류할게요`, ok:"확인", safe:true}, () => bdSend(id, v)); } return; }
     case "aset": { preserveSheetDrafts(); const a = (c.area || []).slice(), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; renderSheet(); return; }
+    case "wrap-open": openSheet({type:"wrap", y:+b.dataset.v || wrapYear(), i:0}); return;
+    case "wrap-off": LS.set("wrapOff" + b.dataset.v, 1); schedule(); return;
+    case "wrap-nav": { const c = S.compose; if (!c || c.type !== "wrap") return; c.i = Math.max(0, Math.min(4, (c.i || 0) + (+b.dataset.v || 0))); renderSheet(); return; }
     case "statsheet": if (WEB.matches && hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* PC는 좁은 팝업, 폰은 화면 전체 */
     case "areainfo": openSheet({type:"areainfo", k:b.dataset.v}); return;
     case "qm-tab": { const Q = QM(); if (Q.tab !== b.dataset.v){ Q.tab = b.dataset.v; Q.sel = []; } break; }

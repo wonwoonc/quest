@@ -1039,7 +1039,7 @@ for(const wide of [true,false])for(const mini of [false,true]){
     next.data.set('quest:foundation:empty:v2:preferences',prefs.replace('{','{"fgOff":1,'));
     const html=await readFile(root+'/dist/quest.html','utf8');
     vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],next.context);next.flush();next.route('dash');
-    const tree=layoutTree(next.nodes.get('app').innerHTML);
+    const tree=layoutTree(next.nodes.get('app').innerHTML);tree.children=tree.children.filter(n=>!n.classes.includes('wrapbn')); /* 12~1월 연말 결산 안내 카드는 날짜에 따라 맨 위에 붙는다 */
     assert.equal(tree.children.length,2,'no economy summary sibling outside dashboard (dashboard grid + calendar)');assert.ok(tree.children[1].classes.includes('dcal'),'calendar sits at the bottom');
     const grid=tree.children[0];assert.ok(grid.classes.includes('wd-top'));
     assert.deepEqual(grid.children.map(n=>n.classes[0]),['wd-pcol','wd-goals','wd-chips','wd-bot'],'profile/goal/chips/bottom grid order with no empty summary row');
@@ -2220,4 +2220,10 @@ test('character maker: open from the profile sheet, pick parts, save → profile
   assert.ok(!JSON.stringify(p.doll).includes('svg'),'그림이 아니라 설정값만 저장');
   assert.match(ov(),/id="ep-nick"/,'저장하면 프로필 편집 창으로 돌아온다'); h.click('sheet-close'); await h.settle();
   assert.match(h.nodes.get('app').innerHTML,/class="avatar-doll"[^>]*><img src="data:image\/svg\+xml/);
+});
+
+test('year-in-review: wrapYear window and 5-card sheet',async()=>{
+  const src=await readFile(root+'/src/legacy-app.js','utf8');
+  assert.match(src,/const wrapYear = /);assert.match(src,/m === 12 \? y : m === 1 \? y - 1 : 0/);
+  assert.match(src,/c\.type === "wrap"/);assert.match(src,/case "wrap-open"/);assert.match(src,/case "wrap-nav"/);
 });
