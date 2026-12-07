@@ -2,7 +2,7 @@
 import {json, err, getUser, one, db, upsert, effective, FREE_AI, PASS_AI_PER_DAY} from '../../../server/app-lib.js';
 const clip = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 const okD = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s : '', okT = s => /^\d{2}:\d{2}$/.test(s || '') ? s : '';
-const AREAS = ['health', 'money', 'career', 'social', 'growth'];
+const AREAS = ['health', 'money', 'career', 'social', 'growth', 'leisure'];
 export async function onRequestPost({request, env}) {
   const user = await getUser(request); if (!user) return err(401, 'auth', '로그인이 필요해요.');
   if (!env.ANTHROPIC_API_KEY) return err(503, 'not_configured', 'AI가 아직 준비되지 않았어요.');
@@ -27,7 +27,7 @@ export async function onRequestPost({request, env}) {
 - stages는 3~4개. 순서대로 이어지고 각 due는 YYYY-MM-DD, 마지막 due가 마감.
 - habits는 1~2개. 반복할 작은 행동. days는 0(일)~6(토) 숫자 배열, time은 HH:MM 또는 "".
 - missions는 오늘부터 6일 안에 할 일 3~5개. 한 번에 끝낼 수 있는 구체적인 행동. due는 YYYY-MM-DD, time은 HH:MM 또는 "".
-- area는 health, money, career, social, growth 중 1~2개.
+- area는 health(건강), money(재정), career(커리어), social(관계), growth(자기계발), leisure(여가: 휴식·취미·마음 돌봄) 중 1~2개.
 - 이름은 모두 한국어로 20자 이내.
 JSON 하나만 답해. 설명 금지.
 {"title":"","area":[],"stages":[{"title":"","due":""}],"habits":[{"title":"","days":[],"time":""}],"missions":[{"title":"","due":"","time":""}]}`;

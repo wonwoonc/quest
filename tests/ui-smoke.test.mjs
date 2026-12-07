@@ -1245,6 +1245,9 @@ test('stats: single life-area chip on main/daily feeds numeric area XP; sub task
   h.click('hedit',{id:'qa'});h.click('aset',{v:'growth'});h.click('aset',{v:'money'});h.click('aset',{v:'career'});h.nodes.set('he-name',{value:'독서'});h.click('submit-hedit');await h.settle();
   assert.deepEqual(h.snapshot().mine.qa.area,['growth','money'],'at most two areas');
   h.route('dash');assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="statcard"/);assert.match(h.nodes.get('app').innerHTML,/data-act="statsheet"/);h.route('stats');assert.match(h.nodes.get('app').innerHTML,/능력치[\s\S]*체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);
+  /* 여섯째 능력치 활력(영역: 여가): 능력치 목록·육각형 그래프·영역 칩 */
+  {const st=h.nodes.get('app').innerHTML;assert.match(st,/data-v="leisure" aria-label="활력 정보 보기"/);assert.equal((st.match(/<polygon points="([^"]*)" fill="none"/)||['',''])[1].trim().split(/\s+/).length,6,'hexagon');}
+  h.click('hedit',{id:'qa'});assert.match(h.nodes.get('overlay').innerHTML,/data-act="aset" data-v="leisure"[^>]*>[\s\S]*?여가/);h.click('sheet-close');
   // 능력치는 모아 두었다가 레벨 업 때 적용(정책 3: 경험치 25마다 1). 아주 어려운 미션 5개 = 50 XP = 능력치 2
   h.click('mcheck',{id:'t1'});await h.settle();h.route('stats'); // 10 XP: 아직 Lv1(Lv2는 20 XP)assert.match(h.nodes.get('app').innerHTML,/체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/모은 능력치|class="stp"/);
   // 레벨 업하면 적용된다(경험치를 넉넉히 더해 Lv.2로)
