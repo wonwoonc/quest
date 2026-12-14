@@ -2816,16 +2816,17 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
         ${planField(c, false)}
         ${linkPick(c)}`;
       else if (K === "sub"){ const gs = goalsOf(S.me).filter(g => g.status !== "done");
-        more = gs.length ? `${datePick(c, "end", "마감일")}${statusField(c)}${areaField(c)}${metricFields(c)}${parentPick(c)}${coverField(c)}` : `<p class="empty-row" style="padding:4px 0 14px">스테이지는 메인 퀘스트 아래에 만들어요. 먼저 메인 퀘스트를 만들어 주세요.</p>`; }
+        more = gs.length ? `${datePick(c, "end", "마감일")}${statusField(c)}${areaField(c)}${metricFields(c)}${parentPick(c)}` : `<p class="empty-row" style="padding:4px 0 14px">스테이지는 메인 퀘스트 아래에 만들어요. 먼저 메인 퀘스트를 만들어 주세요.</p>`; }
       else if (K === "daily"){ more = `${repeatField(c)}
         ${planField(c, true)}
         ${mainLink(c)}
         ${areaField(c)}
         ${difficultySelector(c,'quest','hlv')}`; }
-      else more = `${datePick(c, "end", "마감일", false, true)}${statusField(c)}${areaField(c)}${metricFields(c)}${coverField(c)}`;
+      else more = `${datePick(c, "end", "마감일", false, true)}${statusField(c)}${areaField(c)}${metricFields(c)}`;
     }
     const noMain = K === "sub" && !goalsOf(S.me).some(g => g.status !== "done");
     return sheetWrap(({daily:"일일 퀘스트 생성", once:"미션 추가", sub:"스테이지 생성", big:"메인 퀘스트 생성"})[K] || "퀘스트 생성", "", noMain ? more : `
+    ${K === "big" || K === "sub" ? coverField(c) : ""}
     <div class="field"><span class="lab" id="lb-name">이름 ${reqMark}</span><input type="text" id="ad-name" maxlength="80" placeholder="무엇을 할까요?" value="${D("ad-name")}" aria-labelledby="lb-name"${ia(c, "name")}>${fe(c, "name")}</div>
     ${more}
     <button class="btn big full" data-act="submit-add" ${S.busy?"disabled":""}>추가</button>`); }

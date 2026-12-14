@@ -2697,6 +2697,12 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   .mcal .mcd:hover span{background:var(--fill)}.mcal .mcd.sel span{background:var(--accent-soft)}.mcal .mcd.tdy span{background:var(--accent);color:#fff}
   .mcal .mcd i{bottom:calc(50% - 22px)}
 }
+/* PC 대시보드 일일 퀘스트·오늘의 미션·오늘의 저널 머리 박스 위아래 줄이기(2026-12-14) */
+@media (min-width:1024px){
+  .card.today{min-height:0;padding-top:10px!important;padding-bottom:10px!important}
+  .card.today .tinfo small{line-height:1.35}
+  .card.today .tinfo h2{margin:0}
+}
 </style>
 <!--APP_ENTRY-->
 </body></html>
