@@ -2680,24 +2680,23 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 사진 바꾸기·지우기 버튼은 회색 한 가지로, 카드 가운데 사진 아이콘은 원 없이 아이콘만(2026-12-14) */
 .cvmenu .btn,.cvmenu .btn.soft{background:var(--fill);color:var(--ink);border:0}.cvmenu .cvdelbtn{color:var(--ink)}
 .qcover .qcadd{background:none;box-shadow:none;border-radius:0;width:clamp(28px,14%,36px)}.qcover .qcadd svg{width:100%;height:100%}
-/* PC 일 보기(2026-12-14): 시간 박스와 달력 높이를 같게 맞춘다. 높이는 calFit()이 정한다.
-   시간 박스가 길면 달력 높이에 맞춰 줄이고 안에서 스크롤, 짧으면 달력을 시간 박스(24시 줄)에 맞춰 줄인다. 어느 쪽이든 24시 아래 빈칸이 없다. */
+/* 일 보기 높이를 주 보기(.wgrid 389px)와 같게(2026-12-14). 시간 박스 카드는 389px로 고정하고, 종일 일정 아래 남은 높이를 시간표 스크롤이 채운다.
+   시간표 스크롤 끝은 24시 줄에서 끝나게 마지막 줄은 글자 높이만. PC에서는 오른쪽 달력도 389px. */
+.dcal > .tl{height:calc(38px + 9 * 39px);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.dcal > .tl > .tlscroll{flex:1 1 auto;height:auto!important;min-height:148px}.dcal > .tl > :not(.tlscroll){flex:none}
+.dcal > .tl .tlrow[data-h="24"],.dcal > .tl .tlrow[data-h="24"] .tlc{min-height:0!important;height:auto!important}
+.dcal > .tl .tlrow[data-h="24"] .tlempty{min-height:0;height:100%}
 @media (min-width:1024px){
   .dcal:has(> .mcal){grid-template-columns:minmax(0,1fr) 420px;align-items:start}
-  .dcal:has(> .mcal) > .tl{overflow-y:auto;overscroll-behavior:contain;padding-bottom:6px!important}
-  .dcal:has(> .mcal) > .tl .tlrow[data-h="24"],.dcal:has(> .mcal) > .tl .tlrow[data-h="24"] .tlc{min-height:0!important;height:auto!important}
-  .dcal:has(> .mcal) > .tl .tlrow[data-h="24"] .tlempty{min-height:0;height:100%}
-  .dcal:has(> .mcal) > .mcal{position:static;padding:20px 20px 16px!important;display:flex!important;flex-direction:column;box-sizing:border-box}
-  .mcal .mch{margin:0 2px 14px}.mcal .mch b{font-size:17px}
-  .dcal > .mcal .mcg{flex:1;grid-template-rows:auto;grid-auto-rows:minmax(34px,1fr)}
-  .dcal > .mcal .mcd{height:auto;font-size:15.5px}.dcal > .mcal.nat .mcd{min-height:54px}
+  .dcal:has(> .mcal) > .mcal{position:static;height:calc(38px + 9 * 39px);padding:18px 20px 12px!important;display:flex!important;flex-direction:column;box-sizing:border-box}
+  .mcal .mch{margin:0 2px 8px}.mcal .mch b{font-size:17px}
+  .dcal > .mcal .mcg{flex:1;min-height:0;grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);row-gap:0}
+  .dcal > .mcal .mcd{height:auto;min-height:0;font-size:15px}
   .mcal .mcd,.mcal .mcd:hover,.mcal .mcd.sel{background:transparent}
-  .mcal .mcd span{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .mcal .mcd span{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center}
   .mcal .mcd:hover span{background:var(--fill)}.mcal .mcd.sel span{background:var(--accent-soft)}.mcal .mcd.tdy span{background:var(--accent);color:#fff}
-  .mcal .mcd i{bottom:calc(50% - 23px)}
+  .mcal .mcd i{bottom:calc(50% - 22px)}
 }
-/* 일 보기: 종일 일정 맨 아래와 첫 시간 줄 사이에도 구분선(2026-12-14) */
-.tl .tlrow.allday ~ .tlscroll .tlrow:first-child{border-top:1px solid var(--line)}
 </style>
 <script>
 (function(){"use strict";
@@ -3796,14 +3795,9 @@ WEB.addEventListener && WEB.addEventListener("change", () => schedule());
 /* 글자 폭은 소수점까지 재서 비교한다. scrollWidth는 정수로 반올림돼 0.1px만 넘쳐도 '…'로 잘리는 경우를 놓친다(2026-12-14) */
 function fitTitles(){ if (!document.createRange) return; const rg = document.createRange(), over = el => { rg.selectNodeContents(el); return rg.getBoundingClientRect().width > el.getBoundingClientRect().width - 1; };
   document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; if (!el.offsetWidth) return; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; const min = WEB.matches && el.closest(".wd-ggrid") ? 10 : 12; while (over(el) && fs > min){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
-/* PC 일 보기: 시간 박스(24시까지의 길이)와 달력(날짜 칸 54px일 때 길이) 중 짧은 쪽에 두 박스 높이를 맞춘다 */
-function calFit(){ const tl = document.querySelector(".dcal > .tl"), cal = document.querySelector(".dcal > .mcal"); if (!tl || !cal) return;
-  tl.style.height = cal.style.height = ""; if (getComputedStyle(cal).display === "none") return;
-  cal.classList.add("nat"); const hc = cal.offsetHeight; cal.classList.remove("nat"); const ht = tl.offsetHeight, h = Math.min(ht, hc);
-  tl.style.height = cal.style.height = h + "px"; }
 /* PC 대시보드 퀘스트 카드는 폭이 고정이라, 카드가 칸을 넘칠 때만 넘김 버튼을 보인다 */
 function wdNavFit(){ const g = document.querySelector(".wd-goals .wd-ggrid"), n = document.querySelector(".wd-goals .wd-ovnav"); if (g && n) n.hidden = g.scrollWidth <= g.clientWidth + 2; }
-let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { fitTitles(); wdNavFit(); calFit(); }, 120); });
+let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { fitTitles(); wdNavFit(); }, 120); });
 /* 웹 글꼴이 늦게 바뀌어 글자 폭이 달라지면 다시 맞춘다 */
 try { document.fonts && (document.fonts.ready.then(() => fitTitles()), document.fonts.addEventListener("loadingdone", () => fitTitles())); } catch (_) {}
 /* 한글 입력 조합 중에는 화면을 다시 그리지 않는다(다시 그리면 입력칸이 새로 만들어져 'ㅎㄹㅇㄴ'처럼 자모가 흩어진다). 조합이 끝나면 미뤄 둔 그리기를 한다 */
@@ -3838,7 +3832,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   rollOver(); fixGoals();
    const dash = v === "dash" && hasProfile();
   $("#app").innerHTML = (dash ? wrapBanner() : "") + (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, inv:viewInv, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
-  { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; if (dash) requestAnimationFrame(() => { wdNavFit(); calFit(); }); }
+  { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; if (dash) requestAnimationFrame(wdNavFit); }
   $("#app").dataset.v = S.me && !hasProfile() && S.canWrite ? "profile" : dash ? "dash" : v; $("#app").dataset.pt = v === "profile" || v === "today" ? (S.profTab || "") : "";
   renderReplyBar(); renderPill(); alignTop(); { const w = document.querySelector(".gmwk"), th = w && w.querySelector(".wgc.head.is-today"); if (w && th && w.scrollWidth > w.clientWidth && w.dataset.s !== "1"){ w.dataset.s = "1"; w.scrollLeft = Math.max(0, th.offsetLeft - 8); } }
   if (fid){ const el = document.getElementById(fid); if (el){ el.focus({preventScroll:true}); if (sel && el.setSelectionRange) try{ el.setSelectionRange(sel[0], sel[1]); }catch(e){} } }

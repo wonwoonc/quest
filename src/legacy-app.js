@@ -440,14 +440,9 @@ WEB.addEventListener && WEB.addEventListener("change", () => schedule());
 /* 글자 폭은 소수점까지 재서 비교한다. scrollWidth는 정수로 반올림돼 0.1px만 넘쳐도 '…'로 잘리는 경우를 놓친다(2026-12-14) */
 function fitTitles(){ if (!document.createRange) return; const rg = document.createRange(), over = el => { rg.selectNodeContents(el); return rg.getBoundingClientRect().width > el.getBoundingClientRect().width - 1; };
   document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; if (!el.offsetWidth) return; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; const min = WEB.matches && el.closest(".wd-ggrid") ? 10 : 12; while (over(el) && fs > min){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
-/* PC 일 보기: 시간 박스(24시까지의 길이)와 달력(날짜 칸 54px일 때 길이) 중 짧은 쪽에 두 박스 높이를 맞춘다 */
-function calFit(){ const tl = document.querySelector(".dcal > .tl"), cal = document.querySelector(".dcal > .mcal"); if (!tl || !cal) return;
-  tl.style.height = cal.style.height = ""; if (getComputedStyle(cal).display === "none") return;
-  cal.classList.add("nat"); const hc = cal.offsetHeight; cal.classList.remove("nat"); const ht = tl.offsetHeight, h = Math.min(ht, hc);
-  tl.style.height = cal.style.height = h + "px"; }
 /* PC 대시보드 퀘스트 카드는 폭이 고정이라, 카드가 칸을 넘칠 때만 넘김 버튼을 보인다 */
 function wdNavFit(){ const g = document.querySelector(".wd-goals .wd-ggrid"), n = document.querySelector(".wd-goals .wd-ovnav"); if (g && n) n.hidden = g.scrollWidth <= g.clientWidth + 2; }
-let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { fitTitles(); wdNavFit(); calFit(); }, 120); });
+let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { fitTitles(); wdNavFit(); }, 120); });
 /* 웹 글꼴이 늦게 바뀌어 글자 폭이 달라지면 다시 맞춘다 */
 try { document.fonts && (document.fonts.ready.then(() => fitTitles()), document.fonts.addEventListener("loadingdone", () => fitTitles())); } catch (_) {}
 /* 한글 입력 조합 중에는 화면을 다시 그리지 않는다(다시 그리면 입력칸이 새로 만들어져 'ㅎㄹㅇㄴ'처럼 자모가 흩어진다). 조합이 끝나면 미뤄 둔 그리기를 한다 */
@@ -482,7 +477,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   rollOver(); fixGoals();
    const dash = v === "dash" && hasProfile();
   $("#app").innerHTML = (dash ? wrapBanner() : "") + (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, inv:viewInv, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
-  { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; if (dash) requestAnimationFrame(() => { wdNavFit(); calFit(); }); }
+  { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; if (dash) requestAnimationFrame(wdNavFit); }
   $("#app").dataset.v = S.me && !hasProfile() && S.canWrite ? "profile" : dash ? "dash" : v; $("#app").dataset.pt = v === "profile" || v === "today" ? (S.profTab || "") : "";
   renderReplyBar(); renderPill(); alignTop(); { const w = document.querySelector(".gmwk"), th = w && w.querySelector(".wgc.head.is-today"); if (w && th && w.scrollWidth > w.clientWidth && w.dataset.s !== "1"){ w.dataset.s = "1"; w.scrollLeft = Math.max(0, th.offsetLeft - 8); } }
   if (fid){ const el = document.getElementById(fid); if (el){ el.focus({preventScroll:true}); if (sel && el.setSelectionRange) try{ el.setSelectionRange(sel[0], sel[1]); }catch(e){} } }
