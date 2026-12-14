@@ -2684,6 +2684,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (min-width:1024px){
   .dcal:has(> .mcal){grid-template-columns:minmax(0,1fr) 420px;align-items:stretch}
   .dcal:has(> .mcal) > .tl{height:0;min-height:100%;overflow-y:auto;overscroll-behavior:contain}
+  /* 스크롤 끝 24시 줄 아래 빈칸 없애기: 마지막 24시 줄은 글자 높이만 */
+  .dcal:has(> .mcal) > .tl .tlrow[data-h="24"],.dcal:has(> .mcal) > .tl .tlrow[data-h="24"] .tlc{min-height:0!important;height:auto!important}
+  .dcal:has(> .mcal) > .tl .tlrow[data-h="24"] .tlempty{min-height:0;height:100%}
+  .dcal:has(> .mcal) > .tl{padding-bottom:6px!important}
   .mcal{position:static;padding:20px 20px 16px!important}
   .mcal .mch{margin:0 2px 14px}.mcal .mch b{font-size:17px}
   .mcal .mcd{height:54px;font-size:15.5px}.mcal .mcd.tdy span{width:36px;height:36px}
