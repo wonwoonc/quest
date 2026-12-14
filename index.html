@@ -2769,6 +2769,10 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 /* 연 보기 달 칸: 라이트 모드에서 다른 카드와 같은 얕은 그림자로 달마다 구분(2026-12-14) */
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .ymon{box-shadow:0 1px 2px rgb(16 24 20 / .05),0 2px 8px rgb(16 24 20 / .05)}}
 :root[data-theme="light"] .ymon{box-shadow:0 1px 2px rgb(16 24 20 / .05),0 2px 8px rgb(16 24 20 / .05)}
+/* 능력치 팝업: 팝업 안 카드에는 그림자·테두리를 두지 않고, 제목과 겹치는 안쪽 '능력치' 제목은 숨김(결산 보기 링크만 오른쪽에)(2026-12-14) */
+.stsheet .card,.stsheet section.card{box-shadow:none!important;border:0!important}
+.stsheet .stcard2 .ch h2{display:none}
+.stsheet .stcard2 .ch{justify-content:flex-end;margin-bottom:0}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
