@@ -2749,6 +2749,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .cvbox.adj{cursor:grab;touch-action:none;box-shadow:inset 0 0 0 2px var(--accent)}.cvbox.adj:active{cursor:grabbing}
 .cvbox.adj em{left:50%;right:auto;transform:translateX(-50%);pointer-events:none}
 .cvmenu{flex-wrap:wrap}
+/* 팝업 사진 칸을 메인 화면 카드(퀘스트·보상 카드 약 16:10)와 같은 비율로: 팝업에서 맞춘 위치가 카드에서도 그대로 보이게(2026-12-14) */
+.cvfield .cvbox{aspect-ratio:16/10!important}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
