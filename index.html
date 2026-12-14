@@ -2754,6 +2754,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 보상 카드 사진: 이미지 칸을 꽉 채우고(칸보다 커지지 않게) 정한 위치로 자르기(2026-12-14) */
 #app .rgrid .rcard .rimg{position:relative!important;overflow:hidden}
 #app .rgrid .rcard .rimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* PC 대시보드 캐릭터 칸 좌우 조금 넓게(180→210px, 2026-12-14) */
+.wd-top{grid-template-columns:210px minmax(0,1fr)}
+.wd-top .wd-pcol > .wdp .wdp-cv{aspect-ratio:auto!important;height:225px!important} /* 넓혀도 높이는 그대로 */
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
