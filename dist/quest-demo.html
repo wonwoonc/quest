@@ -2675,6 +2675,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .rcard .rrow{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .rcard .rrow small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcard .rrow .eco-actions{flex:none;margin:0}
+.cvfield .cvbox > svg{width:22px;height:22px;color:var(--sub)}.cvfield .cvbox > b{font-weight:700;color:var(--sub)}
+.cvmenu{display:flex;gap:8px;margin-top:8px}.cvmenu .btn{flex:1}.cvmenu .cvdelbtn{color:var(--danger,#D14343)}
 </style>
 <script>
 (function(){"use strict";
@@ -5686,12 +5688,13 @@ function viewGoal(){
 
 /* 사진 없는 카드 가운데 아이콘: 퀘스트·스테이지 모두 사진 아이콘 하나. 내 카드에서는 눌러서 대표 사진을 넣는다(2026-12-14) */
 const PHOTO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>`;
-function coverHtml(g, o = {}){ const mine = g.owner === S.me && S.canWrite, k = g.cover, done = g.status === "done";
-  const img = k ? `<div class="qcimg" data-k="${esc(k)}">${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph">${mine ? `<button class="qcadd" data-act="gcover" data-p="${g.id}" aria-label="대표 사진 추가">${PHOTO_SVG}</button>` : `<span class="qcadd" aria-hidden="true">${PHOTO_SVG}</span>`}</div>`;
+function coverHtml(g, o = {}){ const k = g.cover, done = g.status === "done";
+  const img = k ? `<div class="qcimg" data-k="${esc(k)}">${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph"><span class="qcadd" aria-hidden="true">${PHOTO_SVG}</span></div>`;
   const badge = o.badge === false ? "" : done ? `<span class="qcbadge done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : g.end ? `<span class="qcbadge">${dday(g.end)}</span>` : "";
-  return `<div class="qcover" data-act="project" data-p="${g.id}" role="button" tabindex="0" aria-label="${esc(g.title)}">${img}${badge}${mine && k ? `<button class="qccam" data-act="gcover" data-p="${g.id}" aria-label="대표 사진 ${k ? "바꾸기" : "추가"}">${I.camera}</button>` : ""}</div>`; }
+  return `<div class="qcover" data-act="project" data-p="${g.id}" role="button" tabindex="0" aria-label="${esc(g.title)}">${img}${badge}</div>`; }
 function coverField(c){ const v = c.cover || "", src = v.startsWith("data:") ? v : (v && S.media[v]);
-  return `<div class="field cvfield"><span class="lab">대표 사진 <span class="hint">선택</span></span><button type="button" class="cvbox" data-act="cvpick">${v ? (src ? `<img src="${esc(src)}" alt="">` : `<span data-k="${esc(v)}"></span>`) + `<em>사진 바꾸기</em>` : `📷 사진 추가`}</button>${v ? `<button class="link" style="margin-top:6px" data-act="cvdel">사진 빼기</button>` : ""}</div>`; }
+  return `<div class="field cvfield"><span class="lab">대표 사진 <span class="hint">선택</span></span><button type="button" class="cvbox" data-act="${v ? "cvmenu" : "cvpick"}" aria-expanded="${v ? !!c.cvMenu : false}">${v ? (src ? `<img src="${esc(src)}" alt="">` : `<span data-k="${esc(v)}"></span>`) + `<em>사진 수정</em>` : `${PHOTO_SVG}<b>사진 추가</b>`}</button>${v && c.cvMenu ? `<div class="cvmenu"><button type="button" class="btn soft sm" data-act="cvpick">사진 바꾸기</button><button type="button" class="btn soft sm cvdelbtn" data-act="cvdel">사진 지우기</button></div>` : ""}</div>`; }
+/* 대표 사진은 편집 화면에서만 넣고 지운다. 사진을 누르면 바꾸기·지우기를 고른다(2026-12-14) */
 async function saveCover(c){ const v = c.cover; if (!v) return null; if (v.startsWith("data:")){ const k = "cv-" + uid8(); await api.putMedia(k, v); return k; } return v; }
 function wdMetric(g){ return metricBox(g, false, true); }
 function qHead(g){ const pr = goalProgress(g), done = g.status === "done";
@@ -6376,7 +6379,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       <div class="btnrow" style="margin-top:4px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
-    return sheetWrap(kind, "", `<div class="sheetlist mlist">${item("gedit", "수정", sp ? "이름 · 마감일 · 메인 퀘스트" : "이름 · 마감일 · 수치 기록")}${p.status !== "done" ? item("pstat", isPlanned(p) ? "진행 시작하기" : "예정으로 돌리기", isPlanned(p) ? "진행 중으로 바꿔요" : "아직 시작하지 않은 퀘스트로 표시해요") : ""}${p.status !== "done" ? item("compose", "스토리 쓰기", "진행 과정을 커뮤니티에 공유해요") : ""}${item("pdel", S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", sp ? "연결된 미션도 함께 삭제돼요" : "스테이지와 미션도 함께 삭제돼요", true)}</div>`); }
+    return sheetWrap(kind, "", `<div class="sheetlist mlist">${item("gedit", "수정", sp ? "이름 · 마감일 · 메인 퀘스트" : "이름 · 마감일 · 수치 기록 · 사진")}${p.status !== "done" ? item("pstat", isPlanned(p) ? "진행 시작하기" : "예정으로 돌리기", isPlanned(p) ? "진행 중으로 바꿔요" : "아직 시작하지 않은 퀘스트로 표시해요") : ""}${p.status !== "done" ? item("compose", "스토리 쓰기", "진행 과정을 커뮤니티에 공유해요") : ""}${item("pdel", S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", sp ? "연결된 미션도 함께 삭제돼요" : "스테이지와 미션도 함께 삭제돼요", true)}</div>`); }
   if (c.type === "pdue"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; }
     return sheetWrap("기한 연장", esc(p.title), `
       ${datePick(c, "end", "새 기한", false, true)}<button class="btn full" data-act="pext-go">연장하기</button>`); }
@@ -6729,8 +6732,9 @@ document.addEventListener("click", e => {
     case "wdgs": { const g = $(".wd-goals .wd-ggrid"); if (g) g.scrollBy({left:+b.dataset.v * ((g.firstElementChild || {}).offsetWidth + 16 || 316), behavior:"smooth"}); return; }
     case "navtog": S.navMini = !S.navMini; LS.set("navMini", S.navMini); renderNav(); return;
     case "cvpick": { const sv = () => document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); sv();
-      choosePhotos(false, async list => { if (!S.compose) return; S.compose.cover = await shrinkImg(list[0], 1000, 170000); renderSheet(); }); return; }
-    case "cvdel": { document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); c.cover = ""; renderSheet(); return; }
+      choosePhotos(false, async list => { if (!S.compose) return; S.compose.cover = await shrinkImg(list[0], 1000, 170000); S.compose.cvMenu = false; renderSheet(); }); return; }
+    case "cvmenu": c.cvMenu = !c.cvMenu; renderSheet(); return;
+    case "cvdel": { c.cvMenu = false; document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); c.cover = ""; renderSheet(); return; }
     case "gcover": { e.stopPropagation(); const gp = S.projects[b.dataset.p]; if (!gp || gp.owner !== S.me) return;
       /* Q-M33: 올리는 동안·끝난 뒤·실패를 모두 알린다 */
       choosePhotos(false, async list => { toast(`<span class="spin" aria-hidden="true"></span>사진 올리는 중…`, 20000); let d; try { d = await shrinkImg(list[0], 1000, 170000); } catch (err){ toast("사진을 올리지 못했어요. 다른 사진으로 다시 시도해 주세요."); return; }
