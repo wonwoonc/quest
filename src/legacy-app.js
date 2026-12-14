@@ -437,11 +437,14 @@ S.navMini = !!LS.get("navMini", false);
 WEB.addEventListener && WEB.addEventListener("change", () => schedule());
 /* 퀘스트 제목은 줄바꿈 없이 한 줄: 넘치면 글자 크기를 줄인다(최소 12px, 그래도 넘치면 말줄임) */
 /* 긴 제목은 한 줄에 다 보이도록 글자를 줄인다. PC 대시보드 퀘스트 카드는 칸이 좁아 10px까지 줄인다(2026-12-14) */
-function fitTitles(){ document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; const min = WEB.matches && el.closest(".wd-ggrid") ? 10 : 12; while (el.scrollWidth > el.clientWidth + 1 && fs > min){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
+/* 글자 폭은 소수점까지 재서 비교한다. scrollWidth는 정수로 반올림돼 0.1px만 넘쳐도 '…'로 잘리는 경우를 놓친다(2026-12-14) */
+function fitTitles(){ if (!document.createRange) return; const rg = document.createRange(), over = el => { rg.selectNodeContents(el); return rg.getBoundingClientRect().width > el.getBoundingClientRect().width - 1; };
+  document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; if (!el.offsetWidth) return; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; const min = WEB.matches && el.closest(".wd-ggrid") ? 10 : 12; while (over(el) && fs > min){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
 /* PC 대시보드 퀘스트 카드는 폭이 고정이라, 카드가 칸을 넘칠 때만 넘김 버튼을 보인다 */
 function wdNavFit(){ const g = document.querySelector(".wd-goals .wd-ggrid"), n = document.querySelector(".wd-goals .wd-ovnav"); if (g && n) n.hidden = g.scrollWidth <= g.clientWidth + 2; }
 let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { fitTitles(); wdNavFit(); }, 120); });
-try { document.fonts && document.fonts.ready.then(() => fitTitles()); } catch (_) {}
+/* 웹 글꼴이 늦게 바뀌어 글자 폭이 달라지면 다시 맞춘다 */
+try { document.fonts && (document.fonts.ready.then(() => fitTitles()), document.fonts.addEventListener("loadingdone", () => fitTitles())); } catch (_) {}
 /* 한글 입력 조합 중에는 화면을 다시 그리지 않는다(다시 그리면 입력칸이 새로 만들어져 'ㅎㄹㅇㄴ'처럼 자모가 흩어진다). 조합이 끝나면 미뤄 둔 그리기를 한다 */
 let imeOn = false, imePend = false;
 document.addEventListener("compositionstart", () => { imeOn = true; });
