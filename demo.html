@@ -2635,9 +2635,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .qcover .qcph{background:var(--charbg);color:var(--sub)}
 .qcover .qcadd{display:grid;place-items:center;width:clamp(44px,28%,64px);aspect-ratio:1;border-radius:50%;background:var(--card);color:var(--sub);border:0;padding:0;box-shadow:0 1px 4px rgb(0 0 0 / .06)}
 .qcover .qcadd svg{width:62%;height:62%}button.qcadd{cursor:pointer}button.qcadd:hover{color:var(--ink)}
-/* 인벤토리 캐릭터 조금 작게(2026-12-14) */
+/* 인벤토리 캐릭터 PC만 작게(휴대폰은 원래 300px 그대로, 2026-12-14) */
 .istage{height:360px}
-@media (max-width:760px){.istage{height:250px}}
 /* 사진 없는 보상 카드: 아이콘이 아래 글 영역에 가려 잘리지 않게, 이미지 칸을 글 영역 위 남은 공간으로만 잡고 그 가운데에 둔다(2026-12-14) */
 .rcard:has(.rimg.noimg) .rimg{position:relative;inset:auto;flex:1 1 0;min-height:0}
 .rcard:has(.rimg.noimg) .rbody{position:relative}
@@ -2672,7 +2671,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 퀘스트 카드 사진 아이콘 작게, 인벤토리 캐릭터 더 작게(2026-12-14) */
 .qcover .qcadd{width:clamp(36px,20%,48px)}
 .istage{height:300px}
-@media (max-width:760px){.istage{height:210px}}
+/* 상점 보상 카드: 구매 버튼을 가격 오른쪽에(2026-12-14) */
+.rcard .rrow{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.rcard .rrow small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcard .rrow .eco-actions{flex:none;margin:0}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
