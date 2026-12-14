@@ -2801,6 +2801,9 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
   #app[data-v="settings"]{max-width:600px!important}
   body:not(.navmini):has(#app[data-v="settings"]){padding-left:clamp(124px,calc(1144px - 100vw),284px)!important}
 }
+/* 가운데 정렬된 여러 줄 설명은 줄마다 좌우 끝을 똑같이 맞춘다(줄 길이를 먼저 고르게 나눈 뒤 양 끝 맞춤)(2026-12-14) */
+.cfbox p,.card.empty p,.shopsoon p{text-wrap:balance;margin-left:auto;margin-right:auto;max-width:100%}
+.cfbox p.jl,.card.empty p.jl,.shopsoon p.jl{text-align:justify;text-align-last:justify;text-wrap:wrap}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

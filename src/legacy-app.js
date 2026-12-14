@@ -440,9 +440,15 @@ WEB.addEventListener && WEB.addEventListener("change", () => schedule());
 /* 글자 폭은 소수점까지 재서 비교한다. scrollWidth는 정수로 반올림돼 0.1px만 넘쳐도 '…'로 잘리는 경우를 놓친다(2026-12-14) */
 function fitTitles(){ if (!document.createRange) return; const rg = document.createRange(), over = el => { rg.selectNodeContents(el); return rg.getBoundingClientRect().width > el.getBoundingClientRect().width - 1; };
   document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; if (!el.offsetWidth) return; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; const min = WEB.matches && el.closest(".wd-ggrid") ? 10 : 12; while (over(el) && fs > min){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
+/* 가운데 정렬 여러 줄 설명: 고르게 나뉜 줄 중 가장 긴 줄 폭으로 칸을 줄이고 양 끝을 맞춰 모든 줄 폭을 같게(2026-12-14) */
+function evenLines(){ if (!document.createRange) return; const rg = document.createRange();
+  document.querySelectorAll(".cfbox p, .card.empty p, .shopsoon p").forEach(p => { p.style.width = ""; p.classList.remove("jl"); if (!p.offsetWidth) return;
+    rg.selectNodeContents(p); const rs = [...rg.getClientRects()], tops = new Set(rs.map(r => Math.round(r.top))); if (tops.size < 2) return;
+    const byLine = {}; for (const r of rs){ const k = Math.round(r.top); byLine[k] = byLine[k] ? {l:Math.min(byLine[k].l, r.left), r:Math.max(byLine[k].r, r.right)} : {l:r.left, r:r.right}; }
+    const w = Math.max(...Object.values(byLine).map(x => x.r - x.l)); p.classList.add("jl"); p.style.width = Math.ceil(w) + 2 + "px"; if (p.getClientRects().length && p.offsetHeight > (Object.keys(byLine).length + .5) * parseFloat(getComputedStyle(p).lineHeight || 20)) p.style.width = Math.ceil(w) + 12 + "px"; }); }
 /* PC 대시보드 퀘스트 카드는 폭이 고정이라, 카드가 칸을 넘칠 때만 넘김 버튼을 보인다 */
 function wdNavFit(){ const g = document.querySelector(".wd-goals .wd-ggrid"), n = document.querySelector(".wd-goals .wd-ovnav"); if (g && n) n.hidden = g.scrollWidth <= g.clientWidth + 2; }
-let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { fitTitles(); wdNavFit(); }, 120); });
+let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { fitTitles(); wdNavFit(); evenLines(); }, 120); });
 /* 웹 글꼴이 늦게 바뀌어 글자 폭이 달라지면 다시 맞춘다 */
 try { document.fonts && (document.fonts.ready.then(() => fitTitles()), document.fonts.addEventListener("loadingdone", () => fitTitles())); } catch (_) {}
 /* 한글 입력 조합 중에는 화면을 다시 그리지 않는다(다시 그리면 입력칸이 새로 만들어져 'ㅎㄹㅇㄴ'처럼 자모가 흩어진다). 조합이 끝나면 미뤄 둔 그리기를 한다 */
@@ -477,7 +483,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   rollOver(); fixGoals();
    const dash = v === "dash" && hasProfile();
   $("#app").innerHTML = (dash ? wrapBanner() : "") + (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, inv:viewInv, cal:viewCal, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
-  { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; if (dash) requestAnimationFrame(wdNavFit); }
+  { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; if (dash) requestAnimationFrame(wdNavFit); requestAnimationFrame(evenLines); }
   $("#app").dataset.v = S.me && !hasProfile() && S.canWrite ? "profile" : dash ? "dash" : v; $("#app").dataset.pt = v === "profile" || v === "today" ? (S.profTab || "") : "";
   renderReplyBar(); renderPill(); alignTop(); { const w = document.querySelector(".gmwk"), th = w && w.querySelector(".wgc.head.is-today"); if (w && th && w.scrollWidth > w.clientWidth && w.dataset.s !== "1"){ w.dataset.s = "1"; w.scrollLeft = Math.max(0, th.offsetLeft - 8); } }
   if (fid){ const el = document.getElementById(fid); if (el){ el.focus({preventScroll:true}); if (sel && el.setSelectionRange) try{ el.setSelectionRange(sel[0], sel[1]); }catch(e){} } }
@@ -2820,7 +2826,7 @@ function sheetA11y(){ if (typeof document === "undefined") return; const on = !!
 document.addEventListener("keydown", e => { if (e.key !== "Tab" || !S.compose) return; const sh = $("#overlay .sheet"); if (!sh || !sh.querySelectorAll) return;
   const fs = [...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,[contenteditable=true],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null || x === document.activeElement); if (!fs.length) return;
   const first = fs[0], last = fs[fs.length - 1], ae = document.activeElement; if (!sh.contains(ae)){ e.preventDefault(); first.focus(); } else if (e.shiftKey && ae === first){ e.preventDefault(); last.focus(); } else if (!e.shiftKey && ae === last){ e.preventDefault(); first.focus(); } });
-function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
+function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() => evenLines()); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
   const c = S.compose; if (!c){ $("#overlay").innerHTML = ""; sheetA11y(); return; }
   if (c.type === 'day') return calendarDaySheet(c.date);
   if (c.type === 'journal-detail'){
@@ -2995,7 +3001,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
     <div class="helpitem"><b>메인 퀘스트 '달성'이 안 눌려요</b><p>남은 스테이지나 미션이 있으면 달성할 수 없어요. 버튼 아래에 무엇이 남았는지 보여요.</p></div>
     <div class="helpitem"><b>내 글은 누가 보나요?</b><p>계정이 공개면 스토리가 다른 이용자 피드에 보일 수 있어요. 설정 → 개인정보 보호에서 계정을 비공개로 바꿀 수 있어요.</p></div>
   </div><button class="btn big full" data-act="sheet-close">확인</button>`);
-  if (c.type === "bkask") return sheetWrap("", "", `<div class="cfbox"><h3>내 기록을 파일로 저장할까요?</h3><p>이 기기에 백업 파일이 저장돼요. 파일에는 퀘스트, 저널, 설정 등 앱에 있는 내 기록이 포함될 수 있어요. 개인 기록이니 안전한 곳에만 보관해 주세요.</p><div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="bkexp">파일로 저장</button></div></div>`);
+  if (c.type === "bkask") return sheetWrap("", "", `<div class="cfbox"><h3>내 기록을 파일로 저장할까요?</h3><p>퀘스트·저널 등 내 기록이 파일로 저장돼요. 안전한 곳에 보관해 주세요.</p><div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="bkexp">파일로 저장</button></div></div>`);
   if (c.type === "resetask"){ const okw = String(S.drafts["rs-word"] || "").trim() === "삭제";
     return sheetWrap("", "", `<div class="cfbox"><h3>기록을 모두 삭제할까요?</h3><p>퀘스트, 미션, 저널, 자료실, 상점 기록이 삭제되고 되돌릴 수 없어요. 로그인 계정은 삭제되지 않아요. 계정을 지우려면 회원 탈퇴를 이용해 주세요. 필요하면 먼저 기록 파일로 저장해 두세요.</p>
       <div class="field"><label class="lab" for="rs-word">확인을 위해 <b>삭제</b>라고 적어 주세요</label><input type="text" id="rs-word" autocomplete="off" value="${esc(S.drafts["rs-word"] || "")}"></div>
