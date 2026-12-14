@@ -2989,7 +2989,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   /* Q-M25 저장 전 확인 · 기록 전체 삭제 확인('삭제'를 직접 적어야 버튼이 켜진다) */
   /* Q-M30 도움말 */
   if (c.type === "help") return sheetWrap("도움말", "", `<div class="helplist legal">
-    <div class="helpitem"><b>이렇게 이어져 있어요</b><ul><li><b>메인 퀘스트</b> 마감일이 있는 큰 목표</li><li><b>스테이지</b> 메인 퀘스트를 나눈 중간 목표</li><li><b>미션</b> <span class="ln">날짜를 정해 한 번 하는 일.</span><span class="ln">메인 퀘스트·스테이지에 붙여서 쓰고, 따로 만들 수도 있어요.</span></li><li><b>일일 퀘스트</b> <span class="ln">매일·요일마다 반복하는 일.</span><span class="ln">메인 퀘스트에 붙여서 쓰고, 따로 만들 수도 있어요.</span></li></ul></div>
+    <div class="helpitem"><b>이렇게 이어져 있어요</b><ul><li><b>메인 퀘스트</b> 마감일이 있는 큰 목표</li><li><b>스테이지</b> 메인 퀘스트를 나눈 중간 목표</li><li><b>미션</b> 날짜를 정해 한 번 하는 일</li><li><b>일일 퀘스트</b> 매일·요일마다 반복하는 일</li></ul></div>
     <div class="helpitem"><b>습관은 어디서 관리하나요?</b><p><span class="ln">일일 퀘스트에서 관리해요.</span><span class="ln">반복하는 요일과 시간을 정할 수 있어요.</span></p></div>
     <div class="helpitem"><b>XP와 코인은 어떻게 받나요?</b><p><span class="ln">미션·일일 퀘스트를 끝내거나 메인 퀘스트를 달성하면 받아요.</span><span class="ln">완료를 취소하면 받은 만큼 빠져요.</span></p></div>
     <div class="helpitem"><b>코인은 어디에 쓰나요?</b><p><span class="ln">상점에서 내가 정한 보상을 살 때 써요.</span><span class="ln">코인은 앱 안의 기록용 점수라 현금 가치가 없어요.</span></p></div>
