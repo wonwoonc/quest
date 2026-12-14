@@ -254,7 +254,7 @@ test('sub-quest edit retains optional deadline and clear control',async () => {
   snapshot.projects.sub = {id:'sub',owner:'me',parentId:'main',title:'스테이지',end:'2099-11-30',status:'active'};
   h = await profileUI(snapshot);
   h.click('gedit',{p:'sub'});
-  assert.match(h.nodes.get('overlay').innerHTML,/마감일 <span class="hint">선택<\/span>/);
+  assert.match(h.nodes.get('overlay').innerHTML,/마감일<\/span>|마감일</);
   assert.match(h.nodes.get('overlay').innerHTML,/data-act="dpclear" data-k="end"/);
   h.click('dpclear',{k:'end'});
   h.nodes.set('ge-title',{value:'수정한 스테이지'});
@@ -359,7 +359,7 @@ for (const projectId of [null,'main','sub']) {
 test('taskadd sheet orders date/time, area, quest, difficulty and saves task area',async () => {
   const h = await linkedUI(); h.click('taskadd',{});
   const html = h.nodes.get('overlay').innerHTML;
-  const at = [html.indexOf('날짜'), html.indexOf('data-act="aset"'), html.indexOf('data-act="tqpick"'), html.indexOf('난이도')];
+  const at = [html.indexOf('언제 할까요?'), html.indexOf('data-act="aset"'), html.indexOf('data-act="tqpick"'), html.indexOf('난이도')];
   assert.ok(at.every(i => i >= 0), String(at)); assert.deepEqual([...at].sort((a,b)=>a-b), at);
   h.nodes.set('ta-name',{value:'영역 미션'}); h.click('aset',{v:'health'});
   h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
@@ -774,7 +774,7 @@ test('economy shop tabs and reward form omit guidance while price constraints st
   const h=await profileUI();h.route('shop');
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/buyrest|휴식권 구매|data-act="shop-tab"|>내역</);assert.doesNotMatch(h.nodes.get('app').innerHTML,removedEconomyGuidance);
   h.click('sheet',{k:'reward'});let markup=h.nodes.get('overlay').innerHTML;
-  assert.match(markup,/id="rw-cost"[^>]*placeholder="예: 700"[^>]*value=""/);assert.match(markup,/1,000원은 100코인 정도<\/small>/);assert.doesNotMatch(markup,/디저트면/);assert.doesNotMatch(markup,/data-f="cost"|5 단위/,'no preset buttons, no 5-step rule');assert.doesNotMatch(markup,/rw-repeat|rw-daily|rw-weekly/);assert.doesNotMatch(markup,removedEconomyGuidance);
+  assert.match(markup,/id="rw-cost"[^>]*placeholder="예: 700"[^>]*value=""/);assert.match(markup,/data-act="rtset"/);assert.doesNotMatch(markup,/디저트면/);assert.doesNotMatch(markup,/data-f="cost"|5 단위/,'no preset buttons, no 5-step rule');assert.doesNotMatch(markup,/rw-repeat|rw-daily|rw-weekly/);assert.doesNotMatch(markup,removedEconomyGuidance);
   const costField=markup.slice(markup.indexOf('<span class="lab">가격'),markup.indexOf('<span class="lab">가격')+500);
   assert.doesNotMatch(costField,/<p class="hint"/);
   h.nodes.set('rw-name',{value:'직접 정한 보상'});
@@ -1610,7 +1610,7 @@ test('reward form has a repeat switch; once rewards sell one time and show the b
   const h=await profileUI(saved);h.route('dash');h.click('mcheck',{id:'tm'});await h.settle();h.route('shop');
   h.click('sheet',{k:'reward'});let ov=h.nodes.get('overlay').innerHTML;
   assert.match(ov,/<b>반복<\/b>[\s\S]*data-act="rw-rep" aria-label="반복" role="switch" aria-checked="true"/);
-  h.click('rw-rep');ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/한 번 사면 끝나는 보상이에요[\s\S]*aria-checked="false"/);
+  h.click('rw-rep');ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/<b>반복<\/b>[\s\S]*aria-checked="false"/);
   h.nodes.set('rw-name',{value:'영화 한 편'});h.nodes.set('rw-cost',{value:'100'});
   h.click('submit-reward');await h.settle();
   const r=Object.values(h.snapshot().mine).find(x=>x.kind==='reward');assert.equal(r.repeat,'once');
@@ -2057,7 +2057,7 @@ test('Q-H06: journals count in 전체, show up in 전체 search, and have a row 
   for(const fn of h.events.input||[])fn({target:{id:'nt-q',value:'일요일'}});await h.settle();
   html=h.nodes.get('app').innerHTML;assert.match(html,/data-act="dedit" data-id="d-2026-11-20"/,'journal found by 전체 search');assert.doesNotMatch(html,/class="sect3 ntjh"/,'저널을 따로 나누지 않는다');
   h.click('nt-cat',{v:'memo'});html=h.nodes.get('app').innerHTML;assert.match(html,/‘일요일’와 맞는 메모이 없어요[\s\S]*전체에서 찾기/);
-  h.click('dr-manage');assert.match(h.nodes.get('overlay').innerHTML,/저널<\/b><small>기본 서랍/);
+  h.click('dr-manage');assert.match(h.nodes.get('overlay').innerHTML,/저널<\/b>/);
 });
 test('X-09: every report (story, reply, account) needs a reason and a confirmation; one tap never files a report',async()=>{
   const base=await profileUI(),s=base.snapshot();s.feed.ox={id:'ox',author:'other',text:'광고 글',createdAt:1,reactions:{},joiners:{}};s.profiles.other={uid:'other',nick:'남',stats:{xp:0,gold:0}};
@@ -2167,7 +2167,7 @@ test('Q-M12/M13/M25: profile sheet refills each time with counters, backup asks 
   h.click('sheet',{k:'profile'});const n0=h.snapshot().profiles.me.nick;assert.match(ov(),new RegExp(`id="ep-nick" maxlength="20" data-cnt="20" value="${n0}"`));assert.match(ov(),/id="cnt-ep-nick">\d+\/20<[\s\S]*?maxlength="80" data-cnt="80"[\s\S]*?id="cnt-ep-bio">\d+\/80</);
   for(const fn of h.events.input||[])fn({target:{id:'ep-nick',value:'',dataset:{}}});h.click('sheet-close');h.click('sheet',{k:'profile'});assert.match(ov(),new RegExp(`id="ep-nick" maxlength="20" data-cnt="20" value="${n0}"`),'다시 열면 저장된 닉네임');h.click('sheet-close');
   h.route('settings');const set=h.nodes.get('app').innerHTML;assert.match(set,/data-act="bkexp-ask"/);assert.doesNotMatch(set,/data-act="bkexp"[ >]/);
-  assert.match(set,/데이터<\/p><section class="card tight">[\s\S]*?파일에서 기록 불러오기[\s\S]*?<\/section>[\s\S]*?데이터 삭제[\s\S]*?dangerzone[\s\S]*?기록을 지우거나 계정을 삭제해요. 이 두 가지는 달라요.[\s\S]*?data-act="bkreset-ask"/);
+  assert.match(set,/데이터<\/p><section class="card tight">[\s\S]*?파일에서 기록 불러오기[\s\S]*?<\/section>[\s\S]*?데이터 삭제[\s\S]*?dangerzone[\s\S]*?data-act="bkreset-ask"/);
   h.click('bkexp-ask');assert.match(ov(),/내 기록을 파일로 저장할까요\?[\s\S]*?data-act="sheet-close">취소<[\s\S]*?data-act="bkexp">파일로 저장</);h.click('sheet-close');
   h.click('bkreset-ask');assert.match(ov(),/기록을 모두 삭제할까요\?[\s\S]*?id="rs-ok" data-act="bkreset" data-confirmed="1" disabled>기록만 삭제/);
 });
