@@ -2726,6 +2726,17 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 #app .rgrid .rcard .rbody{gap:6px;padding:12px 14px 14px!important}
 #app .rgrid .rcard .rrow{margin-top:0}
 @media (min-width:1024px){#app[data-v="shop"] .rgrid{grid-template-columns:repeat(4,1fr);gap:14px}}
+/* 휴대폰 상점 보상: 가로 목록(왼쪽 작은 이미지, 가운데 이름·가격, 오른쪽 구매)(2026-12-14) */
+@media (max-width:599.98px){
+  #app .rgrid{grid-template-columns:1fr;grid-auto-rows:auto;gap:10px}
+  #app .rgrid .rcard{flex-direction:row!important;align-items:center;gap:14px;padding:12px!important}
+  #app .rgrid .rcard .rimg{width:72px;height:72px!important;aspect-ratio:1/1!important;border-radius:14px;flex:none!important}
+  #app .rgrid .rcard .rimg.noimg span{font-size:26px}
+  #app .rgrid .rcard .rbody{flex:1;min-width:0;padding:0!important;gap:6px;background:none}
+  #app .rgrid .rcard .rbody > b{-webkit-line-clamp:1}
+  #app .rgrid .rcard .rprice i{display:inline}
+  #app .rgrid .rcard.radd{flex-direction:row!important;justify-content:center;min-height:72px;gap:10px}
+}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
