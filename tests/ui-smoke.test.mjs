@@ -601,6 +601,7 @@ function timeFormatter(js) {
   vm.runInContext(js.match(/const tmLabel = [^\n]+/)[0]+'\nthis.format = tmLabel;',ctx);
   return ctx.format;
 }
+const noSide = html => html.replace(/<aside class="cside">[\s\S]*$/, '').replace(/^<div class="cflt"[\s\S]*?<\/div><div class="cpg">/, '');
 function assertNoNestedButtons(html) {
   let open = false;
   for (const m of html.matchAll(/<\/?button\b[^>]*>/g)) {
@@ -611,7 +612,7 @@ function assertNoNestedButtons(html) {
 for (const mode of ['day','week','month','year']) {
   test(`calendar ${mode}: no task date/time badges; axes, dates and schedules preserved`,async () => {
     const h = await linkedUI(); h.route('cal'); h.click('cmode',{v:mode});
-    const html = h.nodes.get('app').innerHTML;
+    const html = noSide(h.nodes.get('app').innerHTML);
     assert.doesNotMatch(html,/<span class="tday\b/);
     assert.match(html,/class="chead"/);
     assertNoNestedButtons(html);
@@ -1112,7 +1113,7 @@ test('month view: daily quests show past completions, today with a checkbox, and
   saved.mine.qa = {id:'qa',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:Date.now()-DAYMS},createdAt:old};
   saved.mine.qb = {id:'qb',kind:'quest',name:'한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[T]:Date.now()},createdAt:old};
   const h = await profileUI(saved); h.route('cal'); h.click('cpick',{v:T.slice(0,8)+'01',m:'month'});
-  const html = h.nodes.get('app').innerHTML, cells = id => [...html.matchAll(new RegExp(`data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
+  const html = noSide(h.nodes.get('app').innerHTML), cells = id => [...html.matchAll(new RegExp(`data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
   const inMonth = d => d.slice(0,7) === T.slice(0,7);
   assert.deepEqual(cells('qa'),[Y,T].filter(inMonth),'not done today: past record + today only');
   assert.deepEqual(cells('qb'),[T,TM].filter(inMonth),'done today: today + next occurrence');
@@ -1175,7 +1176,7 @@ test('missed daily quests: past days show a gray X with strike in day view, neve
   let html = h.nodes.get('app').innerHTML;
   assert.match(html,/class="row qrow hbq miss" data-act="hedit" data-id="qx"[\s\S]*?class="check hbck  miss"[\s\S]*?aria-label="못 한 일일 못 함"><svg[\s\S]*?<b class="done">못 한 일일<\/b>/);
   assert.match(html,/class="row qrow hbq" data-act="hedit" data-id="qy"[\s\S]*?class="check hbck on"/);
-  h.click('cmode',{v:'month'}); html = h.nodes.get('app').innerHTML;
+  h.click('cmode',{v:'month'}); html = noSide(h.nodes.get('app').innerHTML);
   assert.doesNotMatch(html,new RegExp(`data-id="qx" data-d="${Y}"`),'월 보기에는 X를 넣지 않는다');
 });
 
@@ -1752,7 +1753,7 @@ test('day/week view: hour cells covered by a long mission/event are merged into 
   const a=app(); assert.match(a,/class="tlrow[^"]*merged" data-h="10" style="--rows:3[;"][\s\S]*?긴일정[\s\S]*?안쪽미션/); assert.ok(!/class="tlrow[^"]*" data-h="11"/.test(a)); assert.ok(!/class="tlrow[^"]*" data-h="12"/.test(a));
   assert.match(a,/class="tlrow[^"]*merged" data-h="13" style="--rows:2[;"][\s\S]*?긴미션/); assert.ok(!/class="tlrow[^"]*" data-h="14"/.test(a)); assert.match(a,/class="tlrow[^"]*" data-h="15"/);
   assert.equal((a.match(/data-act="evedit" data-id="le"/g)||[]).length,1); assert.equal((a.match(/data-act="tedit" data-id="lm"/g)||[]).length,1);
-  h.click('cmode',{v:'week'}); const w=app(); assert.match(w,/grid-row:span 3"[^>]*>[\s\S]*?긴일정/); assert.match(w,/grid-row:span 2"[^>]*>[\s\S]*?긴미션/); assert.equal((w.match(/data-act="evedit" data-id="le"/g)||[]).length,1); assert.equal((w.match(/data-act="tedit" data-id="lm"/g)||[]).length,1);
+  h.click('cmode',{v:'week'}); const w=noSide(app()); assert.match(w,/grid-row:span 3"[^>]*>[\s\S]*?긴일정/); assert.match(w,/grid-row:span 2"[^>]*>[\s\S]*?긴미션/); assert.equal((w.match(/data-act="evedit" data-id="le"/g)||[]).length,1); assert.equal((w.match(/data-act="tedit" data-id="lm"/g)||[]).length,1);
 });
 
 test('daily quest: a one-day time change moves it on that day only and can be reverted',async()=>{
