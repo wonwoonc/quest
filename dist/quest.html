@@ -2635,6 +2635,16 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .qcover .qcph{background:var(--charbg);color:var(--sub)}
 .qcover .qcadd{display:grid;place-items:center;width:clamp(44px,28%,64px);aspect-ratio:1;border-radius:50%;background:var(--card);color:var(--sub);border:0;padding:0;box-shadow:0 1px 4px rgb(0 0 0 / .06)}
 .qcover .qcadd svg{width:62%;height:62%}button.qcadd{cursor:pointer}button.qcadd:hover{color:var(--ink)}
+/* 라이트 모드: 쿨그레이 바탕(#F2F4F6)에 흰 카드, 카드 테두리 없음. PC 사이드바도 바탕색과 같게(C안, 2026-12-14) */
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#F2F4F6;--cardline:transparent;--charbg:#F7F8F9}}
+:root[data-theme="light"]{--bg:#F2F4F6;--cardline:transparent;--charbg:#F7F8F9}
+@media (min-width:1024px){
+  @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .nav{background:var(--bg);border-right-color:transparent}}
+  :root[data-theme="light"] .nav{background:var(--bg);border-right-color:transparent}
+}
+/* 인벤토리 캐릭터 조금 작게(2026-12-14) */
+.istage{height:360px}
+@media (max-width:760px){.istage{height:250px}}
 </style>
 <script>
 (function(){"use strict";
