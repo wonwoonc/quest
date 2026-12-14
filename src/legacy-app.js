@@ -2123,7 +2123,7 @@ function viewShop(){
   h+=`<div class="rwchips" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
-    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><div class="rrow"><small class="rprice">${COIN_SVG}<b class="num">${fmt(priceOf(r))}</b><i>코인</i>${num(r.dailyLimit)?`<em>일 ${num(r.dailyLimit)}회</em>`:''}${num(r.weeklyLimit)?`<em>주 ${num(r.weeklyLimit)}회</em>`:''}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 보상 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
+    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}"${img && posOk(r.imgPos) ? ` style="--pos:${posOk(r.imgPos)}"` : ""}>${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><div class="rrow"><small class="rprice">${COIN_SVG}<b class="num">${fmt(priceOf(r))}</b><i>코인</i>${num(r.dailyLimit)?`<em>일 ${num(r.dailyLimit)}회</em>`:''}${num(r.weeklyLimit)?`<em>주 ${num(r.weeklyLimit)}회</em>`:''}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 보상 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
   return h;
 }
 
@@ -2355,12 +2355,24 @@ const COIN_SVG = `<svg class="rcoin" viewBox="0 0 24 24" aria-hidden="true"><cir
 /* 사진 없는 카드 가운데 아이콘: 퀘스트·스테이지 모두 사진 아이콘 하나. 내 카드에서는 눌러서 대표 사진을 넣는다(2026-12-14) */
 const PHOTO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>`;
 function coverHtml(g, o = {}){ const k = g.cover, done = g.status === "done";
-  const img = k ? `<div class="qcimg" data-k="${esc(k)}">${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph"><span class="qcadd" aria-hidden="true">${PHOTO_SVG}</span></div>`;
+  const img = k ? `<div class="qcimg" data-k="${esc(k)}"${posOk(g.coverPos) ? ` style="--pos:${posOk(g.coverPos)}"` : ""}>${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph"><span class="qcadd" aria-hidden="true">${PHOTO_SVG}</span></div>`;
   const badge = o.badge === false ? "" : done ? `<span class="qcbadge done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : g.end ? `<span class="qcbadge">${dday(g.end)}</span>` : "";
   return `<div class="qcover" data-act="project" data-p="${g.id}" role="button" tabindex="0" aria-label="${esc(g.title)}">${img}${badge}</div>`; }
-function coverField(c){ const v = c.cover || "", src = v.startsWith("data:") ? v : (v && S.media[v]);
-  return `<div class="field cvfield"><span class="lab">대표 사진 <span class="hint">선택</span></span><button type="button" class="cvbox" data-act="${v ? "cvmenu" : "cvpick"}" aria-expanded="${v ? !!c.cvMenu : false}">${v ? (src ? `<img src="${esc(src)}" alt="">` : `<span data-k="${esc(v)}"></span>`) + `<em>사진 수정</em>` : `${PHOTO_SVG}<b>사진 추가</b>`}</button>${v && c.cvMenu ? `<div class="cvmenu"><button type="button" class="btn soft sm" data-act="cvpick">사진 바꾸기</button><button type="button" class="btn soft sm cvdelbtn" data-act="cvdel">사진 지우기</button></div>` : ""}</div>`; }
-/* 대표 사진은 편집 화면에서만 넣고 지운다. 사진을 누르면 바꾸기·지우기를 고른다(2026-12-14) */
+/* 사진 칸(퀘스트·스테이지 대표 사진, 상점 보상 이미지 공통, 2026-12-14). 사진을 누르면 바꾸기·위치 조정·지우기.
+   위치 조정은 사진을 끌어서 보일 부분을 정한다(c.pos = "x% y%", 카드에서 object-position으로 쓴다). */
+const posOk = v => /^\d{1,3}(\.\d+)?% \d{1,3}(\.\d+)?%$/.test(String(v || "")) ? v : "";
+function photoField(c, rw = false){ const v = (rw ? c.img : c.cover) || "", src = v.startsWith("data:") ? v : (v && (rw ? mediaSrc(v) : S.media[v])), pos = posOk(c.pos) || "50% 50%", pick = rw ? "rimg" : "cvpick", del = rw ? "rimgdel" : "cvdel";
+  const img = src ? `<img src="${esc(src)}" alt="" draggable="false">` : `<span data-k="${esc(v)}"></span>`;
+  if (v && c.cvAdj) return `<div class="field cvfield"><span class="lab">${rw ? "이미지" : "대표 사진"} 위치</span><div class="cvbox adj" style="--pos:${pos}" data-pos="${pos}">${img}<em>끌어서 위치를 맞춰요</em></div><div class="cvmenu"><button type="button" class="btn soft sm" data-act="cvadj">완료</button></div></div>`;
+  return `<div class="field cvfield"><span class="lab">${rw ? "이미지" : "대표 사진"} <span class="hint">선택</span></span><button type="button" class="cvbox" style="--pos:${pos}" data-act="${v ? "cvmenu" : pick}" aria-expanded="${v ? !!c.cvMenu : false}">${v ? img + `<em>${rw ? "이미지" : "사진"} 수정</em>` : `${PHOTO_SVG}<b>${rw ? "이미지" : "사진"} 추가</b>`}</button>${v && c.cvMenu ? `<div class="cvmenu"><button type="button" class="btn soft sm" data-act="${pick}">바꾸기</button><button type="button" class="btn soft sm" data-act="cvadj">위치 조정</button><button type="button" class="btn soft sm" data-act="${del}">지우기</button></div>` : ""}</div>`; }
+const coverField = c => photoField(c, false);
+/* 위치 조정: 사진을 끄는 만큼 보이는 부분을 옮긴다(가로·세로 0~100%) */
+document.addEventListener("pointerdown", e => { const bx = e.target.closest && e.target.closest(".cvbox.adj"); if (!bx) return; e.preventDefault();
+  const r = bx.getBoundingClientRect(), [x0, y0] = (bx.dataset.pos || "50% 50%").split(" ").map(parseFloat), sx = e.clientX, sy = e.clientY;
+  const mv = ev => { const x = Math.max(0, Math.min(100, x0 - (ev.clientX - sx) / r.width * 100)), y = Math.max(0, Math.min(100, y0 - (ev.clientY - sy) / r.height * 100)), v = `${Math.round(x)}% ${Math.round(y)}%`;
+    bx.dataset.pos = v; bx.style.setProperty("--pos", v); if (S.compose) S.compose.pos = v; };
+  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up); });
 async function saveCover(c){ const v = c.cover; if (!v) return null; if (v.startsWith("data:")){ const k = "cv-" + uid8(); await api.putMedia(k, v); return k; } return v; }
 function wdMetric(g){ return metricBox(g, false, true); }
 function qHead(g){ const pr = goalProgress(g), done = g.status === "done";
@@ -2847,8 +2859,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "post") return postSheet(quick);
   if (c.type === "reward"){
     return sheetWrap(c.id ? "보상 수정" : "보상 추가", "", `
-    <div class="rpickw"><button class="rpick" data-act="rimg">${c.img ? `<img src="${esc(c.img)}" alt="보상 이미지">` : `<span>🎁</span>`}<em>${c.img ? "이미지 바꾸기" : "📷 이미지 추가"}</em></button>${c.img ? `<button class="rpickx" data-act="rimgdel" aria-label="이미지 지우기">${I.close}</button>` : ""}</div>
-    ${c.img ? `<div class="rpickdel"><button class="link" data-act="rimgdel">이미지 지우기</button></div>` : ""}
+    ${photoField(c, true)}
     <div class="field"><label class="lab" for="rw-name">보상 이름 ${reqMark}</label><input type="text" id="rw-name" maxlength="40" placeholder="예: 좋아하는 카페 디저트" value="${D("rw-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     <div class="field"><span class="lab">종류</span><div class="chips">${RTYPES.map(([k, l, d]) => `<button class="chip" data-act="rtset" data-v="${k}" aria-pressed="${(c.rt || "do") === k}">${l} <small>${d}</small></button>`).join("")}</div></div>
     <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 700" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1,000원은 100코인 정도</small></div>
@@ -3399,9 +3410,10 @@ document.addEventListener("click", e => {
     case "wdgs": { const g = $(".wd-goals .wd-ggrid"); if (g) g.scrollBy({left:+b.dataset.v * ((g.firstElementChild || {}).offsetWidth + 16 || 316), behavior:"smooth"}); return; }
     case "navtog": S.navMini = !S.navMini; LS.set("navMini", S.navMini); renderNav(); return;
     case "cvpick": { const sv = () => document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); sv();
-      choosePhotos(false, async list => { if (!S.compose) return; S.compose.cover = await shrinkImg(list[0], 1000, 170000); S.compose.cvMenu = false; renderSheet(); }); return; }
+      choosePhotos(false, async list => { if (!S.compose) return; S.compose.cover = await shrinkImg(list[0], 1000, 170000); S.compose.cvMenu = false; S.compose.pos = ""; renderSheet(); }); return; }
     case "cvmenu": c.cvMenu = !c.cvMenu; renderSheet(); return;
-    case "cvdel": { c.cvMenu = false; document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); c.cover = ""; renderSheet(); return; }
+    case "cvadj": { const bx = document.querySelector(".cvbox.adj"); if (bx) c.pos = bx.dataset.pos; c.cvAdj = !c.cvAdj; c.cvMenu = false; document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); renderSheet(); return; }
+    case "cvdel": { c.cvMenu = false; c.pos = ""; document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); c.cover = ""; renderSheet(); return; }
     case "gcover": { e.stopPropagation(); const gp = S.projects[b.dataset.p]; if (!gp || gp.owner !== S.me) return;
       /* Q-M33: 올리는 동안·끝난 뒤·실패를 모두 알린다 */
       choosePhotos(false, async list => { toast(`<span class="spin" aria-hidden="true"></span>사진 올리는 중…`, 20000); let d; try { d = await shrinkImg(list[0], 1000, 170000); } catch (err){ toast("사진을 올리지 못했어요. 다른 사진으로 다시 시도해 주세요."); return; }
@@ -3724,7 +3736,7 @@ document.addEventListener("click", e => {
       run(() => api.putProject(pid, doc), () => { closeSheet(); toast(toPlan ? "예정으로 바꿨어요" : "▶ 진행을 시작했어요"); }); return; }
     case "gedit": { const p = S.projects[pid]; if (!p) return; S.drafts["ge-title"] = p.title;
       const m = p.metric, cu = m && !UNITS.includes(m.unit); if (m){ S.drafts["pj-ms"] = String(m.start); S.drafts["pj-mt"] = String(m.target); if (cu) S.drafts["pj-unit"] = m.unit; } else { ["pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); }
-      openSheet({type:"gedit", pid, cover:p.cover || "", end:p.end || "", parentId:p.parentId || null, unit:m ? (cu ? "__c" : m.unit) : null, pstat:p.status === "planned" ? "planned" : "active", area:areasOf(p)}); return; }
+      openSheet({type:"gedit", pid, cover:p.cover || "", pos:posOk(p.coverPos), end:p.end || "", parentId:p.parentId || null, unit:m ? (cu ? "__c" : m.unit) : null, pstat:p.status === "planned" ? "planned" : "active", area:areasOf(p)}); return; }
     case "submit-gedit": { const p = S.projects[c.pid], title = String(fval("ge-title")).trim(), errs = {}; if (!title) errs.name = "이름을 적어 주세요.";
       if (!isProj(p) && !c.end) errs.end = "마감일을 골라 주세요."; if (isProj(p) && !c.parentId) errs.parentId = "메인 퀘스트를 골라 주세요.";
       const mt1 = readMetric(c, errs); if (formErr(errs)) return;
@@ -3733,7 +3745,7 @@ document.addEventListener("click", e => {
       doc.metric = mt1 || null;
       if (p.status !== "done"){ const ns = c.pstat === "planned" ? "planned" : "active"; if (ns === "active" && p.status === "planned") doc.start = today(); doc.status = ns; }
       const oldPar = p.parentId;
-      run(async () => { doc.cover = await saveCover(c); await api.putProject(c.pid, doc); }, () => { ["ge-title","ge-end","pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); toast("수정했어요"); if (oldPar && oldPar !== doc.parentId){ syncProgress(oldPar); syncProgress(doc.parentId); } }); return; }
+      run(async () => { doc.cover = await saveCover(c); doc.coverPos = doc.cover && posOk(c.pos) || null; await api.putProject(c.pid, doc); }, () => { ["ge-title","ge-end","pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); toast("수정했어요"); if (oldPar && oldPar !== doc.parentId){ syncProgress(oldPar); syncProgress(doc.parentId); } }); return; }
     case "pmenu": e.stopPropagation(); openSheet({type:"pmenu", pid}); return;
     /* Q-M34: '수치 켜기'는 수치 칸만 있는 작은 창(삭제 버튼 없음) */
     case "mon": ["pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); openSheet({type:"metricon", pid, unit:null}); return;
@@ -3862,11 +3874,11 @@ document.addEventListener("click", e => {
       if (K === "once"){ const pj = c.projectId || null; run(() => api.putMine(uid8(), {kind:"mission", name, ...readPlan(c, false), lv:c.lv||"normal", due:c.due||"", time:c.due ? (c.time||"") : "", period:c.due ? (c.period||"") : "", today:false, projectId:pj, done:false, createdAt:Date.now()}), () => { done0(); toast("✅ 미션을 추가했어요"); if (pj) syncProgress(pj); }); return; }
       if (K === "daily"){ const rp = buildRepeat(c); run(() => api.putMine(uid8(), {kind:"quest", name, ...(c.noteId ? {noteId:c.noteId} : {}), ...readPlan(c, true), time:c.time, repeat:rp, days:rp.days||[], lv:c.hlv||"easy", area:c.area||[], projectId:c.projectId || null, active:true, done:{}, ...(c.noteId ? {noteId:c.noteId} : {}), createdAt:Date.now()}), () => { done0(); toast("🔥 일일 퀘스트를 만들었어요"); }); return; }
       if (K === "sub"){ const mt = mt0; const pidN = uid8(), par = c.parentId, end = c.end || "";
-        run(async () => { await api.putProject(pidN, {cover:await saveCover(c), owner:S.me, parentId:par, title:name, start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric:mt, progress:{done:0,total:0}, createdAt:Date.now()}); },
+        run(async () => { await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posOk(c.pos) || null, owner:S.me, parentId:par, title:name, start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric:mt, progress:{done:0,total:0}, createdAt:Date.now()}); },
           () => { done0(); syncProgress(par); toast("🔗 스테이지를 만들었어요"); openGoal(pidN); }); return; }
       const metric = mt0;
       const pidN = uid8(), end = c.end || "";
-      run(async () => await api.putProject(pidN, {cover:await saveCover(c), owner:S.me, title:name, ...(c.noteId ? {noteId:c.noteId} : {}), start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric, progress:{done:0,total:0}, createdAt:Date.now()}),
+      run(async () => await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posOk(c.pos) || null, owner:S.me, title:name, ...(c.noteId ? {noteId:c.noteId} : {}), start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric, progress:{done:0,total:0}, createdAt:Date.now()}),
         r => { done0(); toast(gainTxt(r) ? `🎯 첫 메인 퀘스트를 만들었어요 · <b class="num">${gainTxt(r)}</b>` : "🎯 메인 퀘스트를 만들었어요"); openGoal(pidN); }); return; }
     case "tedit": { e.stopPropagation(); const m = S.mine[id]; if (!m || !S.canWrite) return; S.drafts["te-name"] = m.name; S.drafts["te-note"] = m.note || ""; openSheet({type:"tedit", id, area:areasOf(m).length ? areasOf(m) : (m.projectId ? areaUp(m.projectId).slice(0, 2) : []), place:m.place || "", time:m.time || "", etime:m.etime || "", lv:m.lv || "normal", due:m.period ? m.due : dueOf(m), period:m.period || "", projectId:m.projectId || null}); return; }
     case "submit-tedit": { const m = S.mine[c.id], name = String(fval("te-name")).trim(); if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return;
@@ -3878,7 +3890,7 @@ document.addEventListener("click", e => {
     case "rw-rep": preserveSheetDrafts(); c.repeat = c.repeat === "once" ? "repeat" : "once"; renderSheet(); return;
     case "submit-reward": { const name = String(fval("rw-name")).trim(), typed = String(fval('rw-cost')).replace(/,/g,'').trim(), cost = typed ? Number(typed) : Number(c.cost);
       if (formErr({...(!name ? {name:"보상 이름을 적어 주세요."} : {}), ...(!Number.isSafeInteger(cost) || cost < 1 ? {cost:typed ? "가격은 1 이상의 정수로 적어 주세요." : "가격을 적어 주세요."} : {})})) return;const id0=c.id||uid8(),old=c.id?S.mine[c.id]:null;
-      const doc = {...(old || {}), kind:"reward", name, cost, repeat:c.repeat === 'once' ? 'once' : 'repeat', rt:c.rt === "get" ? "get" : "do", img:c.img || null, createdAt:(old && old.createdAt) || Date.now()}; delete doc.id; delete doc.tier;
+      const doc = {...(old || {}), kind:"reward", name, cost, repeat:c.repeat === 'once' ? 'once' : 'repeat', rt:c.rt === "get" ? "get" : "do", img:c.img || null, imgPos:c.img && posOk(c.pos) || null, createdAt:(old && old.createdAt) || Date.now()}; delete doc.id; delete doc.tier;
       run(() => api.putMine(id0, doc), () => { delete S.drafts["rw-name"]; closeSheet(); toast(c.id ? "보상을 수정했어요" : "🎁 보상을 등록했어요"); }); return; }
     case "rtset": preserveSheetDrafts(); S.drafts["rw-name"] = ($("#rw-name") || {}).value || S.drafts["rw-name"] || ""; c.cost = ($("#rw-cost") || {}).value ?? c.cost; c.rt = b.dataset.v; renderSheet(); return;
     case "gmpick": { if (S.gmV && S.gmV.p === pid){ S.gmV = null; S.gmDate = null; schedule(); return; } /* 주·월 보기 중이면 먼저 전체로. 날짜를 고른 상태(예: 오늘)에서 누르면 달력을 다시 연다(달력의 '전체 보기'로 전체) */ const all = (S._gmAll && S._gmAll.p === pid ? S._gmAll.list : []), cnt = {}; for (const m of all){ const d = dueOf(m) || ""; cnt[d] = (cnt[d] || 0) + 1; } openSheet({type:"gmpick", pid, cnt}); return; }
@@ -3893,9 +3905,9 @@ document.addEventListener("click", e => {
     case "shoptab": S.shopTab = b.dataset.v; schedule(); return;
     case "inv-shop": S.shopTab = "item"; go("shop"); return;
     case "rwsub": S.rwSub = b.dataset.v === "get" ? "get" : "do"; schedule(); return;
-    case "redit": { const r = S.mine[id]; if (!r) return; S.drafts["rw-name"] = r.name; openSheet({type:"reward", id, cost:priceOf(r), img:r.img || null, repeat:r.repeat === "once" ? "once" : "repeat", rt:rType(r)}); return; }
-    case "rimg": choosePhotos(false, async list => { if (!S.compose || S.compose.type !== "reward") return; S.compose.img = await shrinkImg(list[0], 640, 90000); renderSheet(); }); return;
-    case "rimgdel": c.img = null; renderSheet(); return;
+    case "redit": { const r = S.mine[id]; if (!r) return; S.drafts["rw-name"] = r.name; openSheet({type:"reward", id, cost:priceOf(r), img:r.img || null, pos:posOk(r.imgPos), repeat:r.repeat === "once" ? "once" : "repeat", rt:rType(r)}); return; }
+    case "rimg": choosePhotos(false, async list => { if (!S.compose || S.compose.type !== "reward") return; S.compose.img = await shrinkImg(list[0], 640, 90000); S.compose.cvMenu = false; S.compose.pos = ""; renderSheet(); }); return;
+    case "rimgdel": c.img = null; c.cvMenu = false; c.pos = ""; renderSheet(); return;
     case "rdel": { const rid = c.id; if (S.armed !== "rd"+rid){ arm("rd"+rid); renderSheet(); return; } S.armed = null; run(() => api.delMine(rid), () => { closeSheet(); toast("보상을 삭제했어요"); }); return; }
     case "submit-post": { const text = ($("#po-text").value||"").trim(); let value;
       const vEl = $("#po-val"), errs = {}; if (vEl && vEl.value.trim()){ value = numStrict(vEl.value); if (value == null){ errs.val = "숫자로 적어 주세요. 예: 150"; value = undefined; } }

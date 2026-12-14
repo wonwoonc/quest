@@ -2744,6 +2744,11 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   #app .rgrid .rcard .rbody{padding:14px 14px 14px 0!important;justify-content:center}
   #app .rgrid .rcard.radd{padding:16px!important;align-items:center!important}
 }
+/* 사진 위치(--pos): 편집 미리보기·퀘스트 카드·보상 카드 공통 */
+.cvbox img,.cvbox span[data-k] img,.qcimg img,.rimg img{object-position:var(--pos,50% 50%)}
+.cvbox.adj{cursor:grab;touch-action:none;box-shadow:inset 0 0 0 2px var(--accent)}.cvbox.adj:active{cursor:grabbing}
+.cvbox.adj em{left:50%;right:auto;transform:translateX(-50%);pointer-events:none}
+.cvmenu{flex-wrap:wrap}
 </style>
 <!--APP_ENTRY-->
 </body></html>
