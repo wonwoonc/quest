@@ -1542,21 +1542,21 @@ test('release info: terms, privacy policy and contact in main edition only; shee
 test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the top bar next to notifications; drawer + PC sidebar list everything plus settings; reorder and reset',async()=>{
   const h=await profileUI();h.route('shop');let nav=h.nodes.get('nav').innerHTML;
   const order=()=>[...h.nodes.get('nav').innerHTML.matchAll(/<a href="#(\w+)"(?: class="(nm|nset)")? aria-label="[^"]*"/g)].map(m=>m[1]+(m[2]?'*':''));
-  assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','settings*'],'PC sidebar: 퀘스트 first; bottom bar: dash/feed/shop/notes; 인벤토리는 상점 바로 아래(하단 메뉴엔 없음)');
+  assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','cal*','settings*'],'PC sidebar: 퀘스트 first; bottom bar: dash/feed/shop/notes; 인벤토리는 상점 바로 아래(하단 메뉴엔 없음)');
   assert.doesNotMatch(nav,/navmore|더보기/);assert.match(nav,/<a href="#me" class="nm nprof" aria-label="프로필"[^>]*>[\s\S]*?<span>프로필<\/span><\/a>\s*<a href="#settings" class="nset"/,'PC 사이드바: 설정 위에 프로필(휴대폰 하단 메뉴에는 숨김 nm)');
   assert.match(nav,/href="#feed"[^>]*>[\s\S]*?<\/a><a href="#write" class="nwr" aria-label="스토리 쓰기"[^>]*>[\s\S]*?<\/a><a href="#shop"/,'+ sits in the middle');
   const top=h.nodes.get('topbar').innerHTML;assert.match(top,/class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기"/);assert.match(top,/<h1 class="tmain">상점/);assert.doesNotMatch(top,/data-v="settings"/,'gear moved to the menu');
   assert.match(top,/<a class="iconbtn" href="#me" aria-label="프로필">/);
   const drw=h.nodes.get('drawer').innerHTML;
-  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['qmanage','dash','feed','shop','inv','notes','me','settings'],'서랍: 설정 위에 프로필');
+  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['qmanage','dash','feed','shop','inv','notes','cal','me','settings'],'서랍: 설정 위에 프로필');
   assert.match(drw,/data-v="shop" aria-current="page"/);
   h.route('me');assert.match(h.nodes.get('topbar').innerHTML,/<h1 class="tmain">프로필/);assert.match(h.nodes.get('topbar').innerHTML,/aria-label="프로필" aria-current="page"/,'profile button stays on the profile page, marked current');assert.match(h.nodes.get('topbar').innerHTML,/aria-label="알림"/);
   h.route('settings');assert.match(h.nodes.get('topbar').innerHTML,/data-act="back"[\s\S]*<h1>설정/,'sub pages keep back + title');assert.doesNotMatch(h.nodes.get('topbar').innerHTML,/menubtn/);
   h.click('navedit');assert.match(h.nodes.get('overlay').innerHTML,/메뉴 순서[\s\S]*하단 메뉴[\s\S]*메뉴 버튼에만/);
   h.click('nav-mv',{v:'#qmanage',d:'-1'});
-  assert.deepEqual(order(),['dash','feed','shop','inv*','qmanage','notes*','settings*'],'퀘스트 in the bottom bar keeps its place');
-  const prefs=JSON.parse(h.data.get('quest:foundation:empty:v2:preferences'));assert.deepEqual(prefs.navOrder,['#dash','#feed','#shop','#qmanage','#notes','#inv']);
-  h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','settings*']);
+  assert.deepEqual(order(),['dash','feed','shop','inv*','qmanage','notes*','cal*','settings*'],'퀘스트 in the bottom bar keeps its place');
+  const prefs=JSON.parse(h.data.get('quest:foundation:empty:v2:preferences'));assert.deepEqual(prefs.navOrder,['#dash','#feed','#shop','#qmanage','#notes','#cal','#inv']);
+  h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','cal*','settings*']);
   h.click('sheet-close');h.click('navgo',{v:'shop'});assert.equal(h.context.location.hash,'#shop');assert.equal(h.nodes.get('overlay').innerHTML,'');
   // 예전에 '#me'가 들어간 순서를 저장했어도 메뉴에서 빠진다
   h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['qmanage*','notes','dash','feed']);
@@ -1922,7 +1922,7 @@ test('대시보드 맨 아래에 캘린더 화면(일·주·월·연)이 그대�
   assert.match(app(), /<section class="dcal" aria-label="캘린더"><div class="chead">[\s\S]*<div class="cvt" role="group" aria-label="보기"><button data-act="cmode"/);
   h.click('cmode',{v:'month'}); await h.settle(); assert.match(app(), /class="dcal"[\s\S]*data-act="cmode" data-v="month" aria-pressed="true"/);
   assert.doesNotMatch(h.nodes.get('topbar').innerHTML, /data-act="to-cal"/, 'no calendar icon in the top bar');
-  h.route('cal'); await h.settle(); assert.match(h.nodes.get('nav').innerHTML, /href="#dash"[^>]*aria-current="page"|aria-current="page"[^>]*href="#dash"/, 'old #cal opens the dashboard'); assert.doesNotMatch(h.nodes.get('nav').innerHTML, /href="#cal"/, 'no calendar menu');
+  h.route('cal'); await h.settle(); assert.match(h.nodes.get('app').innerHTML, /class="chead"/, '#cal opens the calendar page (2026-12-14 캘린더 메뉴 다시 만듦)'); assert.match(h.nodes.get('nav').innerHTML, /href="#cal"/);
 });
 test('월 보기: 일퀘·일정·미션을 시간 순으로(시간 없는 것 먼저), 넷까지 보이고 나머지는 +N',async()=>{
   const base=await profileUI(), saved=base.snapshot(), day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10), wd=new Date(day+'T00:00:00').getDay();

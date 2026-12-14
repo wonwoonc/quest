@@ -2818,6 +2818,13 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
   #app[data-v="settings"] .sw i{top:3px;left:3px;width:18px;height:18px}
   #app[data-v="settings"] .sw.on i{transform:translateX(16px)}
 }
+/* 캘린더 메뉴 화면: 대시보드 캘린더와 같은 모양, 위 구분선 없음 */
+.dcal.dcalpg{margin-top:0;padding-top:0;border-top:0}
+@media (min-width:1024px){
+  #app[data-v="cal"]{max-width:860px!important}
+  #app[data-v="cal"] > .dcalpg{max-width:none!important;width:100%}
+  body:not(.navmini):has(#app[data-v="cal"]){padding-left:clamp(124px,calc(1404px - 100vw),284px)!important}
+}
 </style>
 <!--APP_ENTRY-->
 </body></html>
