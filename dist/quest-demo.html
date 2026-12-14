@@ -2795,6 +2795,7 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 .wd-chips{position:static!important;top:auto!important;background:none!important;box-shadow:none!important}
 /* 여러 줄 설명은 줄마다 길이를 고르게(가운데 정렬 안내·빈 화면·팝업 설명 등)(2026-12-14) */
 .empty,.empty p,.empty-row,.card.empty,.sheet p,.hint,.row .t small,small{text-wrap:balance}
+.bksel.dock{z-index:120}
 </style>
 <script>
 (function(){"use strict";
@@ -5132,15 +5133,21 @@ function bkPick(t){ const mm = S.bkMenu; if (!mm) return; const el = bxOf(mm.id)
   if (t === "indent" || t === "outdent"){ bkSync(); const b = LP.blocks[bkIdx(mm.id)]; if (!b) return; b.ind = Math.max(0, Math.min(3, (b.ind || 0) + (t === "indent" ? 1 : -1))); bkRedraw(mm.id, 0); bkSave(); return; }
   bkSetType(mm.id, t); }
 /* selection toolbar: bold / italic / underline / highlight / code / clear */
+/* 휴대폰(터치)에서는 서식 막대를 화면 아래 키보드 바로 위에 붙인다. 글자 위에 뜨는 브라우저 복사·붙여넣기 메뉴와 겹치지 않게(2026-12-14) */
+const selDock = () => { try { return matchMedia("(pointer:coarse)").matches || innerWidth < 760; } catch (_) { return innerWidth < 760; } };
+function selPlace(bar, r){ bar.classList.toggle("dock", selDock());
+  if (selDock()){ const vv = window.visualViewport, bot = vv ? vv.offsetTop + vv.height : innerHeight; bar.style.left = Math.max(8, (innerWidth - bar.offsetWidth) / 2) + "px"; bar.style.top = (bot - bar.offsetHeight - 10) + "px"; return; }
+  const w = bar.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top = r.top - bar.offsetHeight - 8;
+  bar.style.left = x + "px"; bar.style.top = (top < 60 ? r.bottom + 8 : top) + "px"; }
+try { window.visualViewport && ["resize","scroll"].forEach(ev => visualViewport.addEventListener(ev, () => { const bar = document.querySelector(".bksel:not([hidden])"); if (bar && selDock()) selBar(); })); } catch (_) {}
 function selBar(){ const bar = $(BKID().sel); if (!bar || bkRO()) { if (bar) bar.hidden = true; return; }
   bar.classList.toggle("ms", !!(LP && (LP.msel || crossSel()))); /* 여러 줄 선택일 때만 복사·지우기 버튼 */
-  const mr = LP && LP.msel && mselRange(); if (mr){ const r = mr.getBoundingClientRect(); bar.hidden = false; const w = bar.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top = r.top - bar.offsetHeight - 8; bar.style.left = x + "px"; bar.style.top = (top < 60 ? r.bottom + 8 : top) + "px"; return; }
+  const mr = LP && LP.msel && mselRange(); if (mr){ const r = mr.getBoundingClientRect(); bar.hidden = false; selPlace(bar, r); return; }
   const sel = getSelection();
   const an = sel.rangeCount && !sel.isCollapsed ? sel.anchorNode : null, ae = an && (an.nodeType === 1 ? an : an.parentElement), bx = ae && ae.closest && ae.closest(BKID().ed + " .bx"); /* 단어 더블클릭처럼 시작점이 요소인 경우도 */
   const fn = bx && sel.focusNode, fe = fn && (fn.nodeType === 1 ? fn : fn.parentElement), bx2 = fe && fe.closest && fe.closest(BKID().ed + " .bx"); /* 여러 줄에 걸친 선택도 */
   if (!bx || !bx2){ bar.hidden = true; bar.classList.remove("pal"); return; } const r = sel.getRangeAt(0).getBoundingClientRect(); bar.hidden = false;
-  const w = bar.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top = r.top - bar.offsetHeight - 8;
-  bar.style.left = x + "px"; bar.style.top = (top < 60 ? r.bottom + 8 : top) + "px"; }
+  selPlace(bar, r); }
 document.addEventListener("selectionchange", () => { clearTimeout(selBar.t); selBar.t = setTimeout(selBar, 60); });
 /* 서식은 글자 단위로 다룬다: 줄(블록) 여러 개에 걸쳐 골라도 한 번에 적용·해제된다 */
 const FMT_T = {B:"b", STRONG:"b", I:"i", EM:"i", U:"u", S:"s", STRIKE:"s", CODE:"code"};
