@@ -6405,13 +6405,13 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "gedit"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p);
     const gs = goalsOf(S.me).filter(g => g.status !== "done" || g.id === p.parentId);
     return sheetWrap(sp ? "스테이지 수정" : "메인 퀘스트 수정", "", `
+    ${coverField(c)}
     <div class="field"><label class="lab" for="ge-title">이름 ${reqMark}</label><input type="text" id="ge-title" maxlength="80" value="${D("ge-title")}"${ia(c, "name")}>${fe(c, "name")}</div>
     ${datePick(c, "end", "마감일", sp, !sp)}
     ${p.status !== "done" ? statusField(c) : ""}
     ${areaField(c)}
     ${metricFields(c)}
     ${sp ? parentPick(c) : ""}
-    ${coverField(c)}
     <button class="btn big full" data-act="submit-gedit" ${S.busy?"disabled":""}>저장</button>
     <button class="btn full sec" style="margin-top:10px;color:var(--warn)" data-act="pdel" data-p="${p.id}">${S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : sp ? "스테이지 삭제" : "메인 퀘스트 삭제"}</button>`); }
   if (c.type === "postedit"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; } const pj = p.ref && S.projects[p.ref.id];
