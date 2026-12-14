@@ -2762,6 +2762,13 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (min-width:1024px){.dcal:has(> .mcal) > .mcal{height:calc(38px + 7 * 39px)!important;padding-top:14px!important;padding-bottom:10px!important}.mcal .mch{margin-bottom:4px}}
 /* PC 인벤토리 캐릭터 칸 좌우 줄이기(300→220px, 2026-12-14) */
 @media (min-width:761px){.iroom{grid-template-columns:220px minmax(0,1fr)}}
+/* 줄바꿈(2026-12-14): 한글 단어 중간에서 줄이 바뀌지 않게, 끝줄에 한두 글자만 남지 않게. 긴 주소·영문은 넘치면 끊는다 */
+body{word-break:keep-all;overflow-wrap:break-word}
+p,li,small,label,.lab,.hint,.sub,.empty-row,.tinfo h2,.row .t,.sheet p{text-wrap:pretty}
+h1,h2,h3,.sheet h2{text-wrap:balance}
+/* 연 보기 달 칸: 라이트 모드에서 다른 카드와 같은 얕은 그림자로 달마다 구분(2026-12-14) */
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .ymon{box-shadow:0 1px 2px rgb(16 24 20 / .05),0 2px 8px rgb(16 24 20 / .05)}}
+:root[data-theme="light"] .ymon{box-shadow:0 1px 2px rgb(16 24 20 / .05),0 2px 8px rgb(16 24 20 / .05)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
