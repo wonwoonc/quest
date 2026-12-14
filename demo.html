@@ -2760,6 +2760,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 대시보드 캘린더 일·주 보기 높이 줄이기: 389px → 311px(7시간 보임), 두 보기 같은 높이 유지(2026-12-14) */
 .dcal .wgrid,.dcal > .tl{height:calc(38px + 7 * 39px)!important}
 @media (min-width:1024px){.dcal:has(> .mcal) > .mcal{height:calc(38px + 7 * 39px)!important;padding-top:14px!important;padding-bottom:10px!important}.mcal .mch{margin-bottom:4px}}
+/* PC 인벤토리 캐릭터 칸 좌우 줄이기(300→220px, 2026-12-14) */
+@media (min-width:761px){.iroom{grid-template-columns:220px minmax(0,1fr)}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
