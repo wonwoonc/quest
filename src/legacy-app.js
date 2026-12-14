@@ -854,19 +854,23 @@ function radarSvg(lv, size = 200){
 }
 
 /* ================= 연말·월말 결산(2026-12-07, 월말 2026-12-14) =================
-   연말: 12월 1일 ~ 다음 해 1월 31일. 월말: 그달 마지막 날 ~ 다음 달 7일. 대시보드 맨 위 안내 카드와 능력치 화면에서 연다.
+   대시보드 안내 카드는 다음 달 1일(지난달 결산)과 1월 1일(지난해 결산) 하루만 뜬다. 지난 결산은 능력치 화면의 '결산 보기'에서 언제든 다시 본다(2026-12-14).
    p는 기간 키: "2026"(한 해) 또는 "2026-11"(한 달). 숫자는 모두 이 기기에 있는 경제 원장(events·claims)과 퀘스트 기록에서 계산한다. */
-const wrapYear = (t = Date.now()) => { const k = koreaDate(t), y = +k.slice(0, 4), m = +k.slice(5, 7); return m === 12 ? y : m === 1 ? y - 1 : 0; };
+const wrapYear = (t = Date.now()) => { const k = koreaDate(t); return k.slice(5) === "01-01" ? +k.slice(0, 4) - 1 : 0; };
 const ymAdd = (ym, n) => { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
-const wrapMonth = (t = Date.now()) => { const k = koreaDate(t), ym = k.slice(0, 7), last = koreaDate(new Date(k + "T12:00:00+09:00").getTime() + DAY).slice(0, 7) !== ym; return last ? ym : +k.slice(8) <= 7 ? ymAdd(ym, -1) : ""; };
+const wrapMonth = (t = Date.now()) => { const k = koreaDate(t); return k.slice(8) === "01" ? ymAdd(k.slice(0, 7), -1) : ""; };
+/* 결산 목록: 처음 기록한 달부터 이번 달까지(최근 것이 위) */
+function wrapList(){ const ev = (S.economy && S.economy.events) || [], now = koreaDate(Date.now()).slice(0, 7); let first = now;
+  for (const e of ev){ const d = (e.date || koreaDate(e.at || 0)).slice(0, 7); if (d && d < first) first = d; }
+  const ms = []; for (let m = now; m >= first && ms.length < 120; m = ymAdd(m, -1)) ms.push(m);
+  const ys = [...new Set(ms.map(m => m.slice(0, 4)))]; return {ms, ys, now}; }
 const wrapRange = p => { const Y = p.slice(0, 4); if (p.length === 4) return [Y + "-01-01", Y + "-12-31"]; const n = ymAdd(p, 1); return [p + "-01", koreaDate(new Date(n + "-01T12:00:00+09:00").getTime() - DAY)]; };
 const wrapName = p => p.length === 4 ? `${p}년` : `${+p.slice(5, 7)}월`;
 function wrapSum(p){
   const [lo, hi] = wrapRange(p), ev = (S.economy && S.economy.events) || [], cl = (S.economy && S.economy.claims) || {};
   let before = 0, upto = 0; for (const e of ev){ const d = e.date || koreaDate(e.at || 0), x = +e.xp || 0; if (d < lo) before += x; if (d <= hi) upto += x; }
   const inP = c => c && c.active && c.date >= lo && c.date <= hi, done = Object.values(cl).filter(c => inP(c) && (c.kind === "habit" || c.kind === "task"));
-  /* 기록한 날: 일일 퀘스트 체크·미션 완료·일지 작성 중 하나라도 한 날 */
-  const days = new Set(Object.values(cl).filter(c => inP(c) && ["habit","task","journal"].includes(c.kind)).map(c => c.date)).size;
+  let coins = 0; for (const e of ev){ const d = e.date || koreaDate(e.at || 0); if (d >= lo && d <= hi && e.type !== "spend" && e.type !== "refund") coins += +e.coins || 0; } /* 모은 코인: 쓴 코인은 빼지 않고 받은 것만 */
   const gain = areaXp(null, inP), top = AREA_KEYS.slice().sort((a, b) => gain[b] - gain[a])[0];
   const rd = restDays(), habits = mineOf("quest").map(q => { const rep0 = qRepeat(q), dn = q.done || {}; let best = 0, run = 0, n = 0;
     for (let t = new Date(lo + "T00:00:00+09:00").getTime(), end = Math.min(Date.now(), new Date(hi + "T12:00:00+09:00").getTime()); t <= end; t += DAY){ const k = koreaDate(t);
@@ -874,7 +878,7 @@ function wrapSum(p){
     return {q, best, n}; }).filter(x => x.n > 0).sort((a, b) => b.best - a.best || b.n - a.n);
   const mains = goalsOf(S.me).filter(g => !g.parentId && g.status === "done" && g.doneAt && koreaDate(g.doneAt) >= lo && koreaDate(g.doneAt) <= hi).sort((a, b) => a.doneAt - b.doneAt);
   const now = koreaDate(Date.now());
-  return {p, year:p.length === 4, xp:Math.max(0, upto - before), L0:levelOf(before).L, L1:levelOf(upto).L, done:done.length, days, gain, top:gain[top] > 0 ? top : null, habits, mains, until:now <= hi ? now : null};
+  return {p, year:p.length === 4, xp:Math.max(0, upto - before), L0:levelOf(before).L, L1:levelOf(upto).L, done:done.length, coins:Math.max(0, coins), gain, top:gain[top] > 0 ? top : null, habits, mains, until:now <= hi ? now : null};
 }
 function wrapBanner(){ if (!hasProfile()) return ""; const ps = [wrapMonth(), wrapYear() ? String(wrapYear()) : ""].filter(p => p && !LS.get("wrapOff" + p, 0)); if (!ps.length) return "";
   const p0 = ps[ps.length - 1];
@@ -883,8 +887,8 @@ function wrapSheet(c){ const W = c.sum || (c.sum = wrapSum(c.p)), i = Math.max(0
   const per = W.year ? "올해" : "이번 달", ylab = `${W.year ? W.p : `${W.p.slice(0, 4)}년 ${+W.p.slice(5, 7)}월`} 나의 퀘스트${W.until ? ` · ${+W.until.slice(5, 7)}월 ${+W.until.slice(8)}일까지` : ""}`;
   const fig = `<div class="wrfig">${dollFig(dollOf(S.me), 240)}</div>`, best = W.habits[0], next = W.year ? `${+W.p + 1}에도` : "다음 달에도";
   const cards = [
-    `<small>${ylab}</small><h2>${per} ${fmt(W.days)}일 동안<br>나를 키웠어요</h2>${fig}<p class="wrsub">일일 퀘스트 체크, 미션 완료, 일지 쓰기 중 하나라도 한 날을 셌어요</p>`,
-    `<small>${ylab}</small><h2>${W.L1 > W.L0 ? `Lv ${W.L0} → Lv ${W.L1}` : `Lv ${W.L1}`}</h2>${fig.replace('class="wrfig"', 'class="wrfig sm"')}<div class="wrg"><div><small>얻은 경험치</small><b class="num">${fmt(W.xp)} XP</b></div><div><small>해낸 퀘스트</small><b class="num">${fmt(W.done)}개</b></div><div><small>기록한 날</small><b class="num">${fmt(W.days)}일</b></div><div><small>최장 연속 기록</small><b class="num">${best ? fmt(best.best) + "일" : "-"}</b></div></div>`,
+    `<small>${ylab}</small><h2>${W.year ? `${W.p}년` : `${+W.p.slice(5, 7)}월`}의 나를<br>돌아봐요</h2>${fig}<p class="wrsub">옆으로 넘겨서 ${W.year ? "한 해" : "한 달"}를 돌아봐요</p>`,
+    `<small>${ylab}</small><h2>${W.L1 > W.L0 ? `Lv ${W.L0} → Lv ${W.L1}` : `Lv ${W.L1}`}</h2>${fig.replace('class="wrfig"', 'class="wrfig sm"')}<div class="wrg"><div><small>얻은 경험치</small><b class="num">${fmt(W.xp)} XP</b></div><div><small>해낸 퀘스트</small><b class="num">${fmt(W.done)}개</b></div><div><small>모은 코인</small><b class="num">${fmt(W.coins)}</b></div><div><small>이룬 메인 퀘스트</small><b class="num">${fmt(W.mains.length)}개</b></div></div>`,
     `<small>${ylab}</small><h2>${W.top ? `가장 많이 키운 능력치는<br>${aname(W.top)}` : `${per} 키운 능력치`}</h2><div class="wrradar">${radarSvg((m => AREAS.map(([k]) => m ? W.gain[k] / m * 10 : 0))(Math.max(0, ...AREA_KEYS.map(k => W.gain[k]))), 200)}</div><div class="wrrows">${AREAS.map(([k, n]) => `<span>${aIcon(k)}<em>${n}</em><b class="num">+${fmt(Math.floor(W.gain[k]))}</b></span>`).join("")}</div>`,
     `<small>${ylab}</small><h2>${best ? `가장 오래 이어 간 습관<br>${esc(best.q.name)}` : `${per}의 습관`}</h2>${best ? `<p class="wrbig num">${fmt(best.best)}<i>일 연속</i></p><ul class="wrlist">${W.habits.slice(0, 3).map(h => `<li><span>${esc(h.q.name)}</span><b class="num">${fmt(h.n)}일</b></li>`).join("")}</ul>` : `<p class="wrsub">일일 퀘스트를 체크하면 여기에 쌓여요</p>`}`,
     `<small>${ylab}</small><h2>${W.mains.length ? `${per} 이룬<br>메인 퀘스트 ${W.mains.length}개` : `${W.year ? "내년" : "다음 달"}에 이룰<br>메인 퀘스트를 정해 봐요`}</h2>${W.mains.length ? `<ul class="wrlist">${W.mains.slice(0, 5).map(g => `<li><span>${esc(g.title)}</span><b class="num">${+koreaDate(g.doneAt).slice(5, 7)}월 ${+koreaDate(g.doneAt).slice(8)}일</b></li>`).join("")}</ul>` : fig}<p class="wrsub">${next} 한 걸음씩 함께해요</p>`];
@@ -901,7 +905,7 @@ function viewStats(gains = null){
       <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
     <div class="sttiles">${tiles.map(([l, v]) => `<div><small>${l}</small><b class="num">${v}</b></div>`).join("")}</div></section>
-    <section class="card stcard2"><div class="ch"><h2>능력치</h2>${!gains ? `<span class="wrlinks">${(wrapMonth() ? [wrapMonth()] : [koreaDate(Date.now()).slice(0, 7)]).concat(wrapYear() ? [String(wrapYear())] : []).map(p => `<button class="linkbtn wrlink" data-act="wrap-open" data-v="${p}">${wrapName(p)} 결산</button>`).join("")}</span>` : ""}</div>${statCard(gains)}</section>`;
+    <section class="card stcard2"><div class="ch"><h2>능력치</h2>${!gains ? `<button class="linkbtn wrlink" data-act="wrap-list">결산 보기</button>` : ""}</div>${statCard(gains)}</section>`;
 }
 function statCard(gains = null){
   const sp = areaSplit(), xp = sp.applied, vals = AREAS.map(([k]) => Math.floor(xp[k]));
@@ -2915,6 +2919,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
       <li><b>일일 퀘스트</b><span>주기적으로 반복하는 습관이에요.<br>예) 물 2리터 마시기</span></li>
     </ol>
     <div class="lvup-btns"><button class="btn primary" data-act="sheet-close">확인</button></div></div>`);
+  if (c.type === "wraplist"){ const L = wrapList(), item = (p, cur) => `<button class="row" data-act="wrap-open" data-v="${p}"><span class="t"><b>${p.length === 4 ? `${p}년 결산` : `${p.slice(0, 4)}년 ${+p.slice(5, 7)}월 결산`}</b>${cur ? "<small>진행 중</small>" : ""}</span>${I.chev}</button>`;
+    return sheetWrap("결산 보기", "", `<div class="wrlist2"><h3>연말 결산</h3>${L.ys.map(y => item(y, y === L.now.slice(0, 4))).join("")}<h3>월말 결산</h3>${L.ms.map(m => item(m, m === L.now)).join("")}</div>`); }
   if (c.type === "wrap") return sheetWrap(`${wrapName(c.p)} 결산`, "", wrapSheet(c));
   if (c.type === "levelup") return sheetWrap(`Lv ${c.L} 달성!`, "", `<div class="lvup">${viewStats(c.gains)}</div>`);
   if (c.type === "areainfo"){ const A = AREAS.find(a => a[0] === c.k); if (!A){ closeSheet(); return; } const [k, n, , l] = A;
@@ -3693,6 +3699,7 @@ document.addEventListener("click", e => {
         ask({t:`${L}${jong && jong !== 8 ? "으로" : "로"} 분류할게요`, ok:"확인", safe:true}, () => bdSend(id, v)); } return; }
     case "aset": { preserveSheetDrafts(); const a = (c.area || []).slice(), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; renderSheet(); return; }
     case "wrap-open": { const p = String(b.dataset.v || ""); if (/^\d{4}(-\d{2})?$/.test(p)) openSheet({type:"wrap", p, i:0}); return; }
+    case "wrap-list": openSheet({type:"wraplist"}); return;
     case "wrap-off": for (const p of String(b.dataset.v || "").split(",")) if (p) LS.set("wrapOff" + p, 1); schedule(); return;
     case "wrap-nav": { const c = S.compose; if (!c || c.type !== "wrap") return; c.i = Math.max(0, Math.min(4, (c.i || 0) + (+b.dataset.v || 0))); renderSheet(); return; }
     case "statsheet": if (WEB.matches && hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* PC는 좁은 팝업, 폰은 화면 전체 */

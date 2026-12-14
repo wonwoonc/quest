@@ -2224,10 +2224,10 @@ test('character maker: open from the profile sheet, pick parts, save → profile
 
 test('year-in-review: wrapYear window and 5-card sheet',async()=>{
   const src=await readFile(root+'/src/legacy-app.js','utf8');
-  assert.match(src,/const wrapYear = /);assert.match(src,/m === 12 \? y : m === 1 \? y - 1 : 0/);
+  assert.match(src,/const wrapYear = /);assert.match(src,/k\.slice\(5\) === "01-01"/);
   assert.match(src,/c\.type === "wrap"/);assert.match(src,/case "wrap-open"/);assert.match(src,/case "wrap-nav"/);
 });
-test('month-in-review: banner window (last day ~ 7th) and month key',async()=>{
+test('month-in-review: banner only on the 1st, list to reopen and month key',async()=>{
   const src=await readFile(root+'/src/legacy-app.js','utf8');
-  assert.match(src,/const wrapMonth = /);assert.match(src,/\+k\.slice\(8\) <= 7 \? ymAdd\(ym, -1\)/);assert.match(src,/function wrapSum\(p\)/);
+  assert.match(src,/const wrapMonth = /);assert.match(src,/k\.slice\(8\) === "01" \? ymAdd/);assert.match(src,/case "wrap-list"/);assert.match(src,/function wrapSum\(p\)/);
 });
