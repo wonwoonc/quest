@@ -2796,6 +2796,11 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 /* 여러 줄 설명은 줄마다 길이를 고르게(가운데 정렬 안내·빈 화면·팝업 설명 등)(2026-12-14) */
 .empty,.empty p,.empty-row,.card.empty,.sheet p,.hint,.row .t small,small{text-wrap:balance}
 .bksel.dock{z-index:120}
+/* PC 설정 화면 폭: 프로필·알림과 같은 600px, 사이드바 펼침 자리도 600px 화면과 같게(2026-12-14) */
+@media (min-width:1024px){
+  #app[data-v="settings"]{max-width:600px!important}
+  body:not(.navmini):has(#app[data-v="settings"]){padding-left:clamp(124px,calc(1144px - 100vw),284px)!important}
+}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
