@@ -2623,6 +2623,11 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   .wd-ggrid > .wd-addcard{flex-basis:270px!important}
   .wd-ggrid .pgc .pgtl > .st.dd{position:absolute;top:12px;right:12px;margin:0}
 }
+/* PC 대시보드 퀘스트 카드는 창을 줄여도 가장 넓을 때 크기(288px)를 그대로 두고, 넘치면 옆으로 넘긴다(2026-12-14) */
+.wd-ovnav[hidden]{display:none}
+@media (min-width:1024px){
+  .wd-ggrid.hs > .pgc,.wd-ggrid.hs > .wd-addcard,.wd-ggrid.hs > .wd-addcard:only-child{flex:0 0 288px!important}
+}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
