@@ -2807,6 +2807,11 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:normal}
 .helpitem p,.helpitem li,.legal p,.legal li{text-wrap:pretty}
 .helpitem .ln{display:block;text-wrap:wrap}.helpitem li .ln:first-of-type{display:inline}
+/* PC 팝업 큰 버튼: 높이 44px로 줄이고 글자는 버튼 정가운데(2026-12-14) */
+@media (min-width:1024px){
+  .sheet .btn.big{height:44px!important;min-height:0!important;padding:0 18px!important;display:flex!important;align-items:center;justify-content:center;line-height:1.2!important;font-size:15px!important;border-radius:12px!important}
+  .sheet .btn.big.full{width:100%}
+}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
