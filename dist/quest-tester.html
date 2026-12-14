@@ -2734,6 +2734,16 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   #app .rgrid .rcard .rprice i{display:inline}
   #app .rgrid .rcard.radd{flex-direction:row!important;justify-content:center;min-height:72px;gap:10px}
 }
+/* 상점 하고 싶은 것/갖고 싶은 것 칩: 앱의 다른 선택 칩과 같게(고른 칩은 연한 초록+초록 글자+초록 테두리, 나머지는 회색 바탕). 다크 모드도 같은 변수로(2026-12-14) */
+.rwchips button{background:var(--fill)!important;color:var(--sub)!important;box-shadow:none!important}
+.rwchips button[aria-pressed="true"]{background:var(--accent-soft)!important;color:var(--accent)!important;box-shadow:inset 0 0 0 1.5px var(--accent)!important}
+/* 휴대폰 가로 목록: 왼쪽 이미지를 카드 높이에 꽉 채움 */
+@media (max-width:599.98px){
+  #app .rgrid .rcard{padding:0!important;align-items:stretch!important}
+  #app .rgrid .rcard .rimg{width:92px;height:auto!important;min-height:88px;aspect-ratio:auto!important;border-radius:0!important;align-self:stretch}
+  #app .rgrid .rcard .rbody{padding:14px 14px 14px 0!important;justify-content:center}
+  #app .rgrid .rcard.radd{padding:16px!important;align-items:center!important}
+}
 </style>
 <script>
 (function(){"use strict";
