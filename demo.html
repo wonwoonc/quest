@@ -2783,6 +2783,11 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 /* 팝업 사진 칸 작게: 비어 있으면 낮은 칸, 사진이 있으면 카드와 같은 16:10 비율로 폭 360px까지 */
 .cvfield .cvbox:not(:has(img,span[data-k])){aspect-ratio:auto!important;height:128px}
 .cvfield .cvbox:has(img,span[data-k]){max-width:360px}
+/* 퀘스트·스테이지·보상 팝업 작게(2026-12-14): PC 폭 520→440px, 안쪽 여백과 항목 사이 간격 줄임 */
+#overlay .sheet:has(#rw-name,#ad-name,#ge-title){padding:18px 18px 16px!important}
+#overlay .sheet:has(#rw-name,#ad-name,#ge-title) .field{margin-bottom:13px}
+#overlay .sheet:has(#rw-name,#ad-name,#ge-title) > h2{margin-bottom:10px}
+@media (min-width:1024px){#overlay .sheet:has(#rw-name,#ad-name,#ge-title){width:440px!important;max-width:440px!important}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
