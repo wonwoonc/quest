@@ -2773,6 +2773,16 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 .stsheet .card,.stsheet section.card{box-shadow:none!important;border:0!important}
 .stsheet .stcard2 .ch h2{display:none}
 .stsheet .stcard2 .ch{justify-content:flex-end;margin-bottom:0}
+/* PC 팝업 작게(A안, 2026-12-14): 입력 칸 48px, 가격 칸은 짧게, 반복 스위치 작게, 등록·추가 버튼 48px */
+@media (min-width:1024px){
+  .sheet input[type=text],.sheet input[type=number],.sheet .numrow input{height:48px!important;font-size:16px!important}
+  .sheet .numrow{justify-content:flex-start}.sheet .numrow input{width:180px!important;flex:none!important}
+  .sheet .rwrep .sw{transform:scale(.8);transform-origin:right center}
+  .sheet .btn.big{height:48px!important;min-height:0!important;font-size:15px!important;border-radius:14px!important}
+}
+/* 팝업 사진 칸 작게: 비어 있으면 낮은 칸, 사진이 있으면 카드와 같은 16:10 비율로 폭 360px까지 */
+.cvfield .cvbox:not(:has(img,span[data-k])){aspect-ratio:auto!important;height:88px}
+.cvfield .cvbox:has(img,span[data-k]){max-width:360px}
 </style>
 <script>
 (function(){"use strict";
