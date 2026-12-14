@@ -2631,6 +2631,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   .wd-ggrid.hs > .pgc,.wd-ggrid.hs > .wd-addcard,.wd-ggrid.hs > .wd-addcard:only-child{flex:0 0 288px!important}
 }
 .wrlist2 h3{font-size:13px;font-weight:700;color:var(--sub);margin:14px 4px 4px}.wrlist2 h3:first-child{margin-top:0}.wrlist2 .row .t small{color:var(--accent);font-weight:700}
+/* 사진 없는 퀘스트·스테이지 카드 이미지: 퀘스트마다 다른 그라데이션 대신 캐릭터 배경과 같은 회색 하나로(2026-12-14) */
+.qcover .qcph{background:var(--charbg);color:var(--sub)}
 </style>
 <script>
 (function(){"use strict";
@@ -5641,8 +5643,7 @@ function viewGoal(){
 }
 
 function coverHtml(g, o = {}){ const mine = g.owner === S.me && S.canWrite, k = g.cover, done = g.status === "done";
-  let h0 = 0; for (const ch of g.id) h0 = (h0 * 31 + ch.charCodeAt(0)) % 360;
-  const img = k ? `<div class="qcimg" data-k="${esc(k)}">${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph" style="background:linear-gradient(135deg,hsl(${h0} 55% 70%),hsl(${(h0+40)%360} 45% 45%))">${g.parentId ? "🔗" : "🎯"}</div>`;
+  const img = k ? `<div class="qcimg" data-k="${esc(k)}">${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph">${g.parentId ? "🔗" : "🎯"}</div>`;
   const badge = o.badge === false ? "" : done ? `<span class="qcbadge done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : g.end ? `<span class="qcbadge">${dday(g.end)}</span>` : "";
   return `<div class="qcover" data-act="project" data-p="${g.id}" role="button" tabindex="0" aria-label="${esc(g.title)}">${img}${badge}${mine ? `<button class="qccam" data-act="gcover" data-p="${g.id}" aria-label="대표 사진 ${k ? "바꾸기" : "추가"}">${I.camera}</button>` : ""}</div>`; }
 function coverField(c){ const v = c.cover || "", src = v.startsWith("data:") ? v : (v && S.media[v]);
