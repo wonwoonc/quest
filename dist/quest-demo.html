@@ -2669,6 +2669,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   :root[data-theme="light"] .wd-ggrid.hs > .card{box-shadow:0 0 0 1px rgb(16 24 20 / .04),0 1px 3px rgb(16 24 20 / .05),0 4px 10px rgb(16 24 20 / .05)}:root[data-theme="light"] .wd-ggrid.hs > .pgc.pgc{box-shadow:inset 0 16px 0 var(--seg),inset 0 -16px 0 var(--seg),0 0 0 1px rgb(16 24 20 / .04),0 1px 3px rgb(16 24 20 / .05),0 4px 10px rgb(16 24 20 / .05)}:root[data-theme="light"] .wd-chips{background:linear-gradient(transparent 0 8px,var(--bg) 8px)}
 }
 @media (min-width:1024px){.wd-ggrid.hs{padding-left:14px!important;margin-left:-14px!important}}
+/* 퀘스트 카드 사진 아이콘 작게, 인벤토리 캐릭터 더 작게(2026-12-14) */
+.qcover .qcadd{width:clamp(36px,20%,48px)}
+.istage{height:300px}
+@media (max-width:760px){.istage{height:210px}}
 </style>
 <script>
 (function(){"use strict";
@@ -5451,7 +5455,7 @@ function viewShop(){
   h+=`<div class="rwchips" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
-    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><small>${fmt(priceOf(r))}코인${once ? "" : ` <em class="rrep">여러 번</em>`}${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}${!once && bought.length ? ` · ${bought.length}번 샀어요` : ""}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 보상 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
+    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><small>${fmt(priceOf(r))}코인${num(r.dailyLimit)?` · 일 ${num(r.dailyLimit)}회`:''}${num(r.weeklyLimit)?` · 주 ${num(r.weeklyLimit)}회`:''}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 보상 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
   return h;
 }
 

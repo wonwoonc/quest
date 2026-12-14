@@ -2134,11 +2134,11 @@ test('Q-M11: a level-up while another sheet is open waits and opens after that s
   h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv \d+ 달성!/);
 });
 
-test('Q-M14/M15: reward cards never leave an empty image box, repeat rewards say how often bought, no explanation paragraph in the shop',async()=>{
+test('Q-M14/M15: reward cards never leave an empty image box, no repeat/bought-count text, no explanation paragraph in the shop',async()=>{
   const base=await profileUI(),s=base.snapshot();
   s.mine.rr={id:'rr',kind:'reward',name:'커피',cost:1,repeat:'repeat',rt:'do',createdAt:1};
   const h=await profileUI(s);h.route('shop');let app=h.nodes.get('app').innerHTML;
-  assert.match(app,/<div class="rimg noimg"><span aria-hidden="true">🎁<\/span><\/div>/);assert.match(app,/<em class="rrep">여러 번<\/em>/);
+  assert.match(app,/<div class="rimg noimg"><span aria-hidden="true">🎁<\/span><\/div>/);assert.doesNotMatch(app,/여러 번|번 샀어요/,'보상 카드에 반복·구매 횟수 문구를 두지 않는다(2026-12-14 사용자 요청)');
   assert.doesNotMatch(app,/class="coinnote"/,'상점에는 코인 설명 문단이 없다');
 });
 
