@@ -2844,8 +2844,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "post") return postSheet(quick);
   if (c.type === "reward"){
     return sheetWrap(c.id ? "보상 수정" : "보상 추가", "", `
-    <button class="rpick" data-act="rimg">${c.img ? `<img src="${esc(c.img)}" alt="보상 이미지">` : `<span>🎁</span>`}<em>${c.img ? "이미지 바꾸기" : "📷 이미지 추가"}</em></button>
-    ${c.img ? `<button class="link" style="margin:-6px 0 12px" data-act="rimgdel">이미지 빼기</button>` : ""}
+    <div class="rpickw"><button class="rpick" data-act="rimg">${c.img ? `<img src="${esc(c.img)}" alt="보상 이미지">` : `<span>🎁</span>`}<em>${c.img ? "이미지 바꾸기" : "📷 이미지 추가"}</em></button>${c.img ? `<button class="rpickx" data-act="rimgdel" aria-label="이미지 지우기">${I.close}</button>` : ""}</div>
+    ${c.img ? `<div class="rpickdel"><button class="link" data-act="rimgdel">이미지 지우기</button></div>` : ""}
     <div class="field"><label class="lab" for="rw-name">보상 이름 ${reqMark}</label><input type="text" id="rw-name" maxlength="40" placeholder="예: 좋아하는 카페 디저트" value="${D("rw-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     <div class="field"><span class="lab">종류</span><div class="chips">${RTYPES.map(([k, l, d]) => `<button class="chip" data-act="rtset" data-v="${k}" aria-pressed="${(c.rt || "do") === k}">${l} <small>${d}</small></button>`).join("")}</div></div>
     <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 700" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1,000원은 100코인 정도</small></div>

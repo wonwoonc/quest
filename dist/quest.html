@@ -2651,6 +2651,13 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .rcard .rimg.noimg span,.rgrid .rcard .rimg.noimg span{margin-top:0;font-size:36px}
 /* 휴대폰 상점 보상 카드는 세로로 더 길게(이미지 칸이 넉넉하게, 2026-12-14) */
 @media (max-width:599.98px){.rgrid .rcard{aspect-ratio:4/5}}
+/* 보상 카드: 사진도 글 영역 위 이미지 칸에만 보인다(글 영역과 겹치지 않음). 보상 편집에서 사진 지우기(2026-12-14) */
+.rcard .rimg{position:relative;inset:auto;flex:1 1 0;min-height:0}
+.rcard .rbody{position:relative;background:var(--card);backdrop-filter:none}
+.rpickw{position:relative;width:min(150px,100%);margin:0 auto 8px}.rpickw .rpick{margin:0 auto}
+.rpickx{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;border:0;background:var(--ink);color:var(--card);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 2px 6px rgb(0 0 0 / .2)}.rpickx svg{width:16px;height:16px}
+.rpickx::after{content:"";position:absolute;inset:-7px}
+.rpickdel{text-align:center;margin:0 0 12px}.rpickdel .link{color:var(--danger,#D14343);font-weight:600}
 </style>
 <script>
 (function(){"use strict";
@@ -6150,8 +6157,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   if (c.type === "post") return postSheet(quick);
   if (c.type === "reward"){
     return sheetWrap(c.id ? "보상 수정" : "보상 추가", "", `
-    <button class="rpick" data-act="rimg">${c.img ? `<img src="${esc(c.img)}" alt="보상 이미지">` : `<span>🎁</span>`}<em>${c.img ? "이미지 바꾸기" : "📷 이미지 추가"}</em></button>
-    ${c.img ? `<button class="link" style="margin:-6px 0 12px" data-act="rimgdel">이미지 빼기</button>` : ""}
+    <div class="rpickw"><button class="rpick" data-act="rimg">${c.img ? `<img src="${esc(c.img)}" alt="보상 이미지">` : `<span>🎁</span>`}<em>${c.img ? "이미지 바꾸기" : "📷 이미지 추가"}</em></button>${c.img ? `<button class="rpickx" data-act="rimgdel" aria-label="이미지 지우기">${I.close}</button>` : ""}</div>
+    ${c.img ? `<div class="rpickdel"><button class="link" data-act="rimgdel">이미지 지우기</button></div>` : ""}
     <div class="field"><label class="lab" for="rw-name">보상 이름 ${reqMark}</label><input type="text" id="rw-name" maxlength="40" placeholder="예: 좋아하는 카페 디저트" value="${D("rw-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     <div class="field"><span class="lab">종류</span><div class="chips">${RTYPES.map(([k, l, d]) => `<button class="chip" data-act="rtset" data-v="${k}" aria-pressed="${(c.rt || "do") === k}">${l} <small>${d}</small></button>`).join("")}</div></div>
     <div class="field"><label class="lab" for="rw-cost">가격 ${reqMark}</label><div class="numrow"><input type="text" inputmode="numeric" id="rw-cost" placeholder="예: 700" value="${esc(c.cost ?? "")}"${ia(c, "cost")}><span>코인</span></div>${fe(c, "cost")}<small class="hint rwhint">1,000원은 100코인 정도</small></div>
