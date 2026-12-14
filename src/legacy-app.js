@@ -436,8 +436,10 @@ const WEB = matchMedia("(min-width:1024px)");
 S.navMini = !!LS.get("navMini", false);
 WEB.addEventListener && WEB.addEventListener("change", () => schedule());
 /* 퀘스트 제목은 줄바꿈 없이 한 줄: 넘치면 글자 크기를 줄인다(최소 12px, 그래도 넘치면 말줄임) */
-function fitTitles(){ document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; while (el.scrollWidth > el.clientWidth + 1 && fs > 12){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
+/* 긴 제목은 한 줄에 다 보이도록 글자를 줄인다. PC 대시보드 퀘스트 카드는 칸이 좁아 10px까지 줄인다(2026-12-14) */
+function fitTitles(){ document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; const min = WEB.matches && el.closest(".wd-ggrid") ? 10 : 12; while (el.scrollWidth > el.clientWidth + 1 && fs > min){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
 let fitT = 0; addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(fitTitles, 120); });
+try { document.fonts && document.fonts.ready.then(() => fitTitles()); } catch (_) {}
 /* 한글 입력 조합 중에는 화면을 다시 그리지 않는다(다시 그리면 입력칸이 새로 만들어져 'ㅎㄹㅇㄴ'처럼 자모가 흩어진다). 조합이 끝나면 미뤄 둔 그리기를 한다 */
 let imeOn = false, imePend = false;
 document.addEventListener("compositionstart", () => { imeOn = true; });
