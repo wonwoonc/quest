@@ -2649,6 +2649,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .rcard:has(.rimg.noimg) .rimg{position:relative;inset:auto;flex:1 1 0;min-height:0}
 .rcard:has(.rimg.noimg) .rbody{position:relative}
 .rcard .rimg.noimg span,.rgrid .rcard .rimg.noimg span{margin-top:0;font-size:36px}
+/* 휴대폰 상점 보상 카드는 세로로 더 길게(이미지 칸이 넉넉하게, 2026-12-14) */
+@media (max-width:599.98px){.rgrid .rcard{aspect-ratio:4/5}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
