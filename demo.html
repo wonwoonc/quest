@@ -2720,6 +2720,12 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 #app .rgrid .rcard.radd{min-height:0}
 #app .rgrid .rcard .rprice{flex-wrap:nowrap;white-space:nowrap}
 @media (max-width:599.98px){#app .rgrid .rcard .rprice i{display:none}#app .rgrid .rcard .rbody{padding:12px 12px 14px!important}#app .rgrid .rcard .rrow .eco-actions .btn{padding:0 13px;height:34px}}
+/* 보상 카드 조금 작게, 제목과 가격 사이 붙이기(2026-12-14) */
+#app .rgrid .rcard .rimg{aspect-ratio:2/1!important}
+#app .rgrid .rcard .rimg.noimg span{font-size:28px}
+#app .rgrid .rcard .rbody{gap:6px;padding:12px 14px 14px!important}
+#app .rgrid .rcard .rrow{margin-top:0}
+@media (min-width:1024px){#app[data-v="shop"] .rgrid{grid-template-columns:repeat(4,1fr);gap:14px}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
