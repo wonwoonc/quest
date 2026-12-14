@@ -2696,6 +2696,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   .mcal .mcd:hover span{background:var(--fill)}.mcal .mcd.sel span{background:var(--accent-soft)}.mcal .mcd.tdy span{background:var(--accent);color:#fff}
   .mcal .mcd i{bottom:calc(50% - 23px)}
 }
+/* 일 보기: 종일 일정 맨 아래와 첫 시간 줄 사이에도 구분선(2026-12-14) */
+.tl .tlrow.allday ~ .tlscroll .tlrow:first-child{border-top:1px solid var(--line)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
