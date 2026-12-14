@@ -2857,7 +2857,10 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
   .cside .mcal{display:block;position:static;padding:14px 14px 10px!important}
   .cside .mcal .mcd{height:36px}
   #app[data-v="cal"] .dcalpg .wg{grid-template-columns:52px repeat(7,minmax(72px,1fr))}
+  .cpg{grid-template-columns:300px minmax(0,1fr)}.cside{order:-1}
 }
+/* 캘린더 메뉴 타임라인(일·주)은 대시보드보다 길게: 12시간이 보인다 */
+#app[data-v="cal"] .dcalpg > .tl,#app[data-v="cal"] .dcalpg .wgrid{height:calc(38px + 12 * 39px)!important}
 </style>
 <script>
 (function(){"use strict";
