@@ -2645,6 +2645,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 인벤토리 캐릭터 조금 작게(2026-12-14) */
 .istage{height:360px}
 @media (max-width:760px){.istage{height:250px}}
+/* 사진 없는 보상 카드: 아이콘이 아래 글 영역에 가려 잘리지 않게, 이미지 칸을 글 영역 위 남은 공간으로만 잡고 그 가운데에 둔다(2026-12-14) */
+.rcard:has(.rimg.noimg) .rimg{position:relative;inset:auto;flex:1 1 0;min-height:0}
+.rcard:has(.rimg.noimg) .rbody{position:relative}
+.rcard .rimg.noimg span,.rgrid .rcard .rimg.noimg span{margin-top:0;font-size:36px}
 </style>
 <script>
 (function(){"use strict";
