@@ -2351,10 +2351,12 @@ function viewGoal(){
   return h;
 }
 
+/* 사진 없는 카드 가운데 아이콘: 퀘스트·스테이지 모두 사진 아이콘 하나. 내 카드에서는 눌러서 대표 사진을 넣는다(2026-12-14) */
+const PHOTO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>`;
 function coverHtml(g, o = {}){ const mine = g.owner === S.me && S.canWrite, k = g.cover, done = g.status === "done";
-  const img = k ? `<div class="qcimg" data-k="${esc(k)}">${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph">${g.parentId ? "🔗" : "🎯"}</div>`;
+  const img = k ? `<div class="qcimg" data-k="${esc(k)}">${S.media[k] ? `<img src="${esc(S.media[k])}" alt="" draggable="false">` : ""}</div>` : `<div class="qcph">${mine ? `<button class="qcadd" data-act="gcover" data-p="${g.id}" aria-label="대표 사진 추가">${PHOTO_SVG}</button>` : `<span class="qcadd" aria-hidden="true">${PHOTO_SVG}</span>`}</div>`;
   const badge = o.badge === false ? "" : done ? `<span class="qcbadge done">🏆 ${g.parentId ? "완료" : "달성"}</span>` : g.end ? `<span class="qcbadge">${dday(g.end)}</span>` : "";
-  return `<div class="qcover" data-act="project" data-p="${g.id}" role="button" tabindex="0" aria-label="${esc(g.title)}">${img}${badge}${mine ? `<button class="qccam" data-act="gcover" data-p="${g.id}" aria-label="대표 사진 ${k ? "바꾸기" : "추가"}">${I.camera}</button>` : ""}</div>`; }
+  return `<div class="qcover" data-act="project" data-p="${g.id}" role="button" tabindex="0" aria-label="${esc(g.title)}">${img}${badge}${mine && k ? `<button class="qccam" data-act="gcover" data-p="${g.id}" aria-label="대표 사진 ${k ? "바꾸기" : "추가"}">${I.camera}</button>` : ""}</div>`; }
 function coverField(c){ const v = c.cover || "", src = v.startsWith("data:") ? v : (v && S.media[v]);
   return `<div class="field cvfield"><span class="lab">대표 사진 <span class="hint">선택</span></span><button type="button" class="cvbox" data-act="cvpick">${v ? (src ? `<img src="${esc(src)}" alt="">` : `<span data-k="${esc(v)}"></span>`) + `<em>사진 바꾸기</em>` : `📷 사진 추가`}</button>${v ? `<button class="link" style="margin-top:6px" data-act="cvdel">사진 빼기</button>` : ""}</div>`; }
 async function saveCover(c){ const v = c.cover; if (!v) return null; if (v.startsWith("data:")){ const k = "cv-" + uid8(); await api.putMedia(k, v); return k; } return v; }
