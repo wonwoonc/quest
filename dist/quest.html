@@ -2793,6 +2793,8 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 }
 /* 휴대폰 대시보드 일퀘·미션·저널 칩: 스크롤할 때 따라오지 않게(제자리에 고정, 2026-12-14) */
 .wd-chips{position:static!important;top:auto!important;background:none!important;box-shadow:none!important}
+/* 여러 줄 설명은 줄마다 길이를 고르게(가운데 정렬 안내·빈 화면·팝업 설명 등)(2026-12-14) */
+.empty,.empty p,.empty-row,.card.empty,.sheet p,.hint,.row .t small,small{text-wrap:balance}
 </style>
 <script>
 (function(){"use strict";
@@ -4234,7 +4236,7 @@ function subTab(){
   const k = today(), vis = m => !m.done || (m.doneAt && dk(m.doneAt) === k);
   const all = Object.values(S.projects).filter(p => !isCx(p) && p.owner === S.me && p.parentId), act = all.filter(p => p.status !== "done").sort((a,b) => (a.end||"9") < (b.end||"9") ? -1 : 1), dn = all.filter(p => p.status === "done");
   let h = "";
-  if (!act.length) h += `<div class="card empty"><strong>진행 중인 스테이지가 없어요</strong>메인 퀘스트를 몇 단계의 스테이지로 나눠 보세요.</div>`;
+  if (!act.length) h += `<div class="card empty"><strong>진행 중인 스테이지가 없어요</strong>스테이지가 없어요.</div>`;
   for (const g of act){
     const pg = progressOf(g), pct = pg.pct, par = S.projects[g.parentId];
     const ts = mineOf("mission").filter(m => m.projectId === g.id && vis(m)).sort((a,b) => a.done - b.done || isToday(b) - isToday(a) || (a.createdAt||0) - (b.createdAt||0)), shut = tFold(g.id), left = ts.filter(m => !m.done).length;
@@ -4372,7 +4374,7 @@ function mainTab(){
   const subsFor = id => mineOf("mission").filter(m => m.projectId === id && vis(m)).sort((a,b) => a.done - b.done || isToday(b) - isToday(a) || (a.createdAt||0) - (b.createdAt||0));
   let h = `<section class="card today"><div class="ringwrap">${ring(ach.length, all.length)}<b class="num">${ach.length}/${all.length}</b></div>
     <div class="tinfo"><small>메인 퀘스트</small><h2>${act.length ? `${act.length}개 남았어요` : all.length ? "모두 달성했어요 🎉" : "아직 메인 퀘스트가 없어요"}</h2></div></section>`;
-  if (!act.length) h += `<div class="card empty"><strong>진행 중인 메인 퀘스트가 없어요</strong>목표를 세우고 스테이지 또는 미션으로 나눠 보세요.</div>`;
+  if (!act.length) h += `<div class="card empty"><strong>진행 중인 메인 퀘스트가 없어요</strong>메인 퀘스트가 없어요.</div>`;
   for (const g of act){
     const links = subsOf(g.id).filter(x => x.status !== "done");
     const cvF = !(LS.get("cvopen", [])).includes(g.id), up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
@@ -4834,9 +4836,9 @@ function viewNotes(){
   const chip = (k, l, n) => `<button class="chip" data-act="nt-cat" data-v="${k}" aria-pressed="${cat === k}">${l}${n ? ` <span class="num">${n}</span>` : ""}</button>`;
   return `<div class="nttools"><label class="ntsrch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" id="nt-q" placeholder="${cat === "journal" ? "저널 검색" : cat === "all" ? "자료 검색" : esc(noteDrawer(S, cat).l) + " 검색"}" value="${esc(S.ntQ || "")}" aria-label="자료 검색"></label>${ntViewSeg(cat)}<button class="btn ntadd" data-act="nt-new" aria-label="자료 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>자료 추가</span></button></div>
     <div class="chips ntcats" role="group" aria-label="서랍" data-swipe>${chip("all", "전체", all.length + (jHidden ? 0 : jAll.length))}${DR.filter(d => !d.hidden || d.k === cat).map(d => chip(d.k, `${nic(d.ic)}${esc(d.l)}`, all.filter(n => ntN(n).cat === d.k && !n.unsorted).length)).join("")}${jHidden && cat !== "journal" ? "" : chip("journal", `${nic("journal")}저널`, jAll.length)}<button class="chip ntmng" data-act="dr-manage">+ 서랍</button></div>
-    ${cat === "journal" ? (ntViewOf("journal") === "month" ? jMonthView(jAll) : jList.length ? `<div class="ntgrid">${jList.map(jCard).join("")}</div>` : `${q ? emptyQ() : `<section class="card empty"><strong>저널 서랍이 비어 있어요</strong>「+ 저널 추가」로 오늘 하루를 남겨 보세요.</section>`}`) : ""}
+    ${cat === "journal" ? (ntViewOf("journal") === "month" ? jMonthView(jAll) : jList.length ? `<div class="ntgrid">${jList.map(jCard).join("")}</div>` : `${q ? emptyQ() : `<section class="card empty"><strong>저널 서랍이 비어 있어요</strong>아직 저널이 없어요.</section>`}`) : ""}
     ${cat === "all" && !q ? ntInbox(all) : ""}
-    ${cat === "all" && (grid.length || jInAll.length) ? ntAllMerged(grid, jInAll, ntViewOf("all")) : cat === "journal" ? "" : grid.length ? (v => v === "list" ? ntListRows(grid) : v === "table" ? ntTable(grid, cat) : v === "board" ? ntBoard(grid, cat) : v === "group" ? ntGroups(grid) : `<div class="ntgrid">${grid.map(ntCard).join("")}</div>`)(ntViewOf(cat)) : cat === "all" && !q && list.length ? "" : q ? (jInAll.length ? "" : emptyQ()) : jInAll.length ? "" : `<section class="card empty"><strong>${cat !== "all" ? `${esc(noteDrawer(S, cat).l)} 서랍이 비어 있어요` : "자료실이 비어 있어요"}</strong>「+ 자료 추가」로 첫 자료를 담아 보세요.</section>`}`;
+    ${cat === "all" && (grid.length || jInAll.length) ? ntAllMerged(grid, jInAll, ntViewOf("all")) : cat === "journal" ? "" : grid.length ? (v => v === "list" ? ntListRows(grid) : v === "table" ? ntTable(grid, cat) : v === "board" ? ntBoard(grid, cat) : v === "group" ? ntGroups(grid) : `<div class="ntgrid">${grid.map(ntCard).join("")}</div>`)(ntViewOf(cat)) : cat === "all" && !q && list.length ? "" : q ? (jInAll.length ? "" : emptyQ()) : jInAll.length ? "" : `<section class="card empty"><strong>${cat !== "all" ? `${esc(noteDrawer(S, cat).l)} 서랍이 비어 있어요` : "자료실이 비어 있어요"}</strong>아직 자료가 없어요.</section>`}`;
 }
 /* 자료 작성 화면: 큰 제목 → 서랍별 속성 몇 줄 → 글 상자(요약·이유 등) → 자유 본문. 종류는 위 알약에서 언제든 바꾼다 */
 const NT_URL_RE = /(https?:\/\/|www\.)\S+|\b[\w-]+\.(com|net|org|io|co|kr|me|tv|be|ly)(\/\S*)?/i;
@@ -5336,7 +5338,7 @@ function viewDaily(){
   if (!hasProfile()) return viewToday();
   const qs = chainSort(mineOf("quest").filter(q => q.active !== false).sort(habitOrder));
   const ar = mineOf("quest").filter(q => q.active === false).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
-  return `<div class="subhead dqhead"><h2>일일 퀘스트 <span class="num">${qs.length}</span></h2><button class="btn soft sm" data-act="sheet" data-k="add" data-v="daily">+ 생성</button></div>${qs.length ? `<div class="plgrid qmgrid dqgrid">${qs.map(dailyCard).join("")}</div>` : `<p class="empty-row plempty">매일 반복하는 습관을 일일 퀘스트로 만들어 보세요.</p>`}
+  return `<div class="subhead dqhead"><h2>일일 퀘스트 <span class="num">${qs.length}</span></h2><button class="btn soft sm" data-act="sheet" data-k="add" data-v="daily">+ 생성</button></div>${qs.length ? `<div class="plgrid qmgrid dqgrid">${qs.map(dailyCard).join("")}</div>` : `<p class="empty-row plempty">일일 퀘스트가 없어요.</p>`}
   <div class="subhead"><h2>보관 <span class="num">${ar.length}</span></h2></div><section class="card tight qlist plarch">${ar.map(q => { const st = streakOf(q); return `<div class="row"><span class="t tap" data-act="hedit" data-id="${q.id}" role="button" tabindex="0"><b>${esc(q.name)}</b><small>${[repeatLabel(q), `총 ${st.total}회`].join(" · ")}</small></span><button class="btn sec xs" data-act="unarch" data-id="${q.id}">보관 해제</button></div>`; }).join("") || `<p class="empty-row">보관한 일일 퀘스트가 없어요.</p>`}</section>`;
 }
 const plCard = g => pgCard(g).replace(/<div class="pgsubs">[\s\S]*?<\/div>\s*<\/section>$/, "</section>");
@@ -5415,7 +5417,7 @@ function viewTidy(){
     const qs = mineOf("quest").filter(x => match(x.name)).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
     const r = x => { const st = streakOf(x); return row(x.id, "daily", x.name, `${repeatLabel(x)} · 🔥 ${st.cur}${streakUnit(x)} · 총 ${st.total}회`); };
     h += group("진행 중", qs.filter(x => x.active !== false), r) + group("보관", qs.filter(x => x.active === false), r);
-    if (!qs.length) h += `<div class="card empty">${q ? "찾는 일일 퀘스트가 없어요." : "매일 반복하는 습관을 일일 퀘스트로 만들어 보세요."}</div>`;
+    if (!qs.length) h += `<div class="card empty">${q ? "찾는 일일 퀘스트가 없어요." : "일일 퀘스트가 없어요."}</div>`;
   } else {
     const ms = mineOf("mission").filter(m => match(m.name, m.projectId && S.projects[m.projectId] && S.projects[m.projectId].title));
     const due = m => dueOf(m) || "";
@@ -5555,7 +5557,7 @@ function shopLog(){ const ps = Object.values((S.economy && S.economy.purchases) 
 function viewInv(){
   if(!hasProfile())return viewToday();
   return `<div class="iroom"><div class="istage">${dollFig(dollOf(S.me), 300)}</div><div class="iside"><div class="ihead"><b>내 아이템 0개</b><button type="button" data-act="inv-shop">상점에서 더 보기${I.chev}</button></div>
-    <div class="card empty"><strong>아직 가진 아이템이 없어요</strong>상점의 아이템 탭에서 산 옷과 소품을 여기서 입고 벗을 수 있어요.<br>아이템 상점은 곧 열려요.</div></div></div>`;
+    <div class="card empty"><strong>아직 가진 아이템이 없어요</strong>아이템 상점은 곧 열려요.</div></div></div>`;
 }
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
@@ -5567,7 +5569,7 @@ function viewShop(){
   const top=["rw","item","log"].includes(S.shopTab)?S.shopTab:"rw", tab=S.rwSub==="get"?"get":"do";
   h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${RTABS.map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;
   if(top==="log")return h+shopLog();
-  if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터에게 입힐 옷과 소품을 코인으로 살 수 있게 준비하고 있어요.<br>산 아이템은 <a href="#inv">인벤토리</a>에서 입을 수 있어요.</p></div>`;
+  if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
   h+=`<div class="rwchips" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
@@ -5994,7 +5996,7 @@ function viewActivity(){
   let h = `<h2 class="hello">${newN ? `새 알림이<br><em>${newN}개</em> 있어요` : "새 알림을<br>모두 확인했어요"}</h2>`;
   const reqs = followReqs();
   if (reqs.length) h += `<p class="sect3">팔로우 요청 ${reqs.length}</p><section class="card tight freqs">${reqs.map(x => `<div class="row">${av(x.uid, 40)}<span class="t"><b>${esc(nameOf(x.uid))}</b><small>${ago(x.at)}</small></span><button class="btn sm" data-act="freq-ok" data-u="${esc(x.uid)}">수락</button><button class="btn sec sm" data-act="freq-no" data-u="${esc(x.uid)}">거절</button></div>`).join("")}</section>`;
-  if (!items.length) return h + (reqs.length ? "" : `<div class="card empty">기록을 공유하면 공감과 답글이 여기 쌓여요.</div>`);
+  if (!items.length) return h + (reqs.length ? "" : `<div class="card empty">아직 알림이 없어요.</div>`);
   const row = x => {
     const nm = `<b style="font-weight:700;display:inline">${esc(nameOf(x.who))}</b>`; let title = "", sub = "", right = "";
     if (x.type === "like"){ title = `${nm}님이 내 기록에 공감했어요`; sub = snippet(x.p); right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
@@ -6121,7 +6123,7 @@ function repeatField(c){
     sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"revery","일마다")}</div></div>${datePick(c, "ranchor", "시작일", false, true)}<p class="hint rphint">${startLabel(c.ranchor)} ${ev}일마다 해요 (하루 하고 ${rest}일 쉬기)</p>`;
   } else if (t === "monthly" || t === "monthn"){
     sub = (t === "monthn" ? `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"rmonths","개월마다")}</div></div>` : "") +
-      `<div class="field"><span class="lab">날짜</span><div class="chips"><button class="chip" data-act="rdayopen" aria-haspopup="dialog">📅 ${c.rday}일</button></div><p class="hint">고른 날이 없는 달(29~31일)은 그 달 마지막 날에 해요.</p></div>${c._rd ? rdayPopup(c) : ""}`;
+      `<div class="field"><span class="lab">날짜</span><div class="chips"><button class="chip" data-act="rdayopen" aria-haspopup="dialog">📅 ${c.rday}일</button></div></div>${c._rd ? rdayPopup(c) : ""}`;
   } else if (t === "runrest"){
     sub = `<div class="field"><span class="lab">하는 날 · 쉬는 날</span><div class="chips">${stepRow(c,"ron","일 하기")}${stepRow(c,"roff","일 쉬기")}</div></div>${datePick(c, "ranchor", "시작일", false, true)}<p class="hint rphint">${startLabel(c.ranchor)} ${clampN(c.ron || 2, 1, 13)}일 하고 ${clampN(c.roff || 1, 1, 13)}일 쉬어요</p>`;
   }
@@ -6430,7 +6432,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); IXC = null; if (LP && LP.
   /* Q-M25 저장 전 확인 · 기록 전체 삭제 확인('삭제'를 직접 적어야 버튼이 켜진다) */
   /* Q-M30 도움말 */
   if (c.type === "help") return sheetWrap("도움말", "", `<div class="helplist legal">
-    <div class="helpitem"><b>이렇게 이어져 있어요</b><ul><li><b>메인 퀘스트</b> 이루고 싶은 큰 목표예요. 마감일이 있어요.</li><li><b>스테이지</b> 메인 퀘스트를 나눈 중간 목표예요. 꼭 만들지 않아도 돼요.</li><li><b>미션</b> 날짜를 정해 한 번 하는 일이에요. 메인 퀘스트나 스테이지에 붙일 수 있어요.</li><li><b>일일 퀘스트</b> 매일이나 정한 요일마다 반복하는 일이에요.</li></ul></div>
+    <div class="helpitem"><b>이렇게 이어져 있어요</b><ul><li><b>메인 퀘스트</b> 마감일이 있는 큰 목표</li><li><b>스테이지</b> 메인 퀘스트를 나눈 중간 목표</li><li><b>미션</b> 날짜를 정해 한 번 하는 일</li><li><b>일일 퀘스트</b> 매일·요일마다 반복하는 일</li></ul></div>
     <div class="helpitem"><b>습관은 어디서 관리하나요?</b><p>일일 퀘스트에서 관리해요. 반복하는 요일과 시간을 정할 수 있어요.</p></div>
     <div class="helpitem"><b>XP와 코인은 어떻게 받나요?</b><p>미션·일일 퀘스트를 끝내거나 메인 퀘스트를 달성하면 받아요. 완료를 취소하면 받은 만큼 빠져요.</p></div>
     <div class="helpitem"><b>코인은 어디에 쓰나요?</b><p>상점에서 내가 정한 보상을 살 때 써요. 코인은 앱 안의 기록용 점수라 현금 가치가 없어요.</p></div>
