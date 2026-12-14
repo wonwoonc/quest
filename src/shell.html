@@ -2757,6 +2757,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* PC 대시보드 캐릭터 칸 좌우 조금 넓게(180→210px, 2026-12-14) */
 .wd-top{grid-template-columns:210px minmax(0,1fr)}
 .wd-top .wd-pcol > .wdp .wdp-cv{aspect-ratio:auto!important;height:225px!important} /* 넓혀도 높이는 그대로 */
+/* 대시보드 캘린더 일·주 보기 높이 줄이기: 389px → 311px(7시간 보임), 두 보기 같은 높이 유지(2026-12-14) */
+.dcal .wgrid,.dcal > .tl{height:calc(38px + 7 * 39px)!important}
+@media (min-width:1024px){.dcal:has(> .mcal) > .mcal{height:calc(38px + 7 * 39px)!important;padding-top:14px!important;padding-bottom:10px!important}.mcal .mch{margin-bottom:4px}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
