@@ -5886,7 +5886,7 @@ function pgCard(g){
   return `<section class="card pgc ${done ? "done" : ""}" data-act="project" data-p="${g.id}" role="button" tabindex="0">
     ${coverHtml(g, {badge:false})}
     <div class="pgtl"><h3>${esc(g.title)}${g.parentId && S.projects[g.parentId] ? `<span class="parlab">🎯 ${esc(S.projects[g.parentId].title)}</span>` : ""}</h3>${done ? `<span class="st done">🏆 ${g.doneAt ? `${new Date(g.doneAt).getMonth()+1}/${new Date(g.doneAt).getDate()} ${g.parentId ? "완료" : "달성"}` : g.parentId ? "완료" : "달성"}</span>` : !isCx(g) && g.end ? `<span class="st dd">${dday(g.end)}</span>` : ""}</div>
-    ${!done && (isCx(g) || isPlanned(g)) ? `<div class="pgtop">${stChip(g)}</div>` : ""}
+    ${!done && (isCx(g) || isPlanned(g) && g.parentId) ? `<div class="pgtop">${stChip(g)}</div>` : ""}
     ${metricBox(g, false, true)}
     ${meta.length ? `<div class="pgmeta">${meta.map(x => `<span>${x}</span>`).join("")}</div>` : ""}
     ${subs.length ? `<div class="pgsubs">${subs.map(x => { const p2 = goalProgress(x); return `<button class="pgsub ${x.status === "done" ? "ok" : ""}" data-act="project" data-p="${x.id}"><span>${x.status === "done" ? "✓" : "🔗"}</span>${esc(x.title)}${p2.total && x.status !== "done" ? ` <em class="num">${p2.done}/${p2.total}</em>` : ""}</button>`; }).join("")}</div>` : ""}
