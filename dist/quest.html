@@ -2680,13 +2680,20 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 사진 바꾸기·지우기 버튼은 회색 한 가지로, 카드 가운데 사진 아이콘은 원 없이 아이콘만(2026-12-14) */
 .cvmenu .btn,.cvmenu .btn.soft{background:var(--fill);color:var(--ink);border:0}.cvmenu .cvdelbtn{color:var(--ink)}
 .qcover .qcadd{background:none;box-shadow:none;border-radius:0;width:clamp(28px,14%,36px)}.qcover .qcadd svg{width:100%;height:100%}
-/* PC 일 보기: 오른쪽 달력을 키우고, 왼쪽 시간 박스는 달력 높이에 맞춰 줄인 뒤 안에서 스크롤(2026-12-14) */
+/* PC 일 보기: 오른쪽 달력을 키워 왼쪽 시간 박스(24시까지) 높이에 맞춘다(2026-12-14) */
 @media (min-width:1024px){
   .dcal:has(> .mcal){grid-template-columns:minmax(0,1fr) 420px;align-items:stretch}
-  .dcal:has(> .mcal) > .tl{height:0;min-height:100%;overflow-y:auto;overscroll-behavior:contain}
   .mcal{position:static;padding:20px 20px 16px!important}
   .mcal .mch{margin:0 2px 14px}.mcal .mch b{font-size:17px}
-  .mcal .mcd{height:54px;font-size:15.5px}.mcal .mcd.tdy span{width:36px;height:36px}
+  .mcal .mcd{height:auto;min-height:44px;font-size:15.5px}.mcal .mcd.tdy span{width:36px;height:36px}
+  /* 시간 박스는 24시까지 다 보이는 길이 그대로, 달력은 그 높이에 맞춰 날짜 칸을 늘린다 */
+  .dcal:has(> .mcal) > .mcal{display:flex!important;flex-direction:column}
+  .dcal:has(> .mcal) > .mcal .mcg{flex:1;grid-template-rows:auto;grid-auto-rows:1fr}
+  /* 칸이 길어져도 선택·마우스 표시는 동그라미로 */
+  .mcal .mcd,.mcal .mcd:hover,.mcal .mcd.sel{background:transparent}
+  .mcal .mcd span{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .mcal .mcd:hover span{background:var(--fill)}.mcal .mcd.sel span{background:var(--accent-soft)}.mcal .mcd.tdy span{background:var(--accent)}
+  .mcal .mcd i{bottom:calc(50% - 25px)}
 }
 </style>
 <script>
