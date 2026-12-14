@@ -2621,9 +2621,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (max-width:599.98px){
   .wd-ggrid > .pgc{flex-basis:270px!important;position:relative}
   .wd-ggrid > .wd-addcard{flex-basis:270px!important}
-  .wd-ggrid .pgc .pgtl > .st.dd{position:absolute;top:16px;left:20px;right:auto;margin:0}
-  /* 위아래 회색 띠를 없애고 디데이는 왼쪽 위(2026-12-14) */
-  .wd-ggrid.hs > .pgc.pgc{box-shadow:none;padding-top:48px!important;padding-bottom:20px!important}
+  /* 디데이는 왼쪽 위, 위쪽 회색 띠(16px) 바로 아래에 두어 겹치지 않게 한다(2026-12-14) */
+  .wd-ggrid .pgc .pgtl > .st.dd{position:absolute;top:28px;left:20px;right:auto;margin:0}
+  .wd-ggrid.hs > .pgc.pgc{padding-top:62px!important}
 }
 /* PC 대시보드 퀘스트 카드는 창을 줄여도 가장 넓을 때 크기(288px)를 그대로 두고, 넘치면 옆으로 넘긴다(2026-12-14) */
 .wd-ovnav[hidden]{display:none}
