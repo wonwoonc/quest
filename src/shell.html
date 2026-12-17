@@ -2892,6 +2892,9 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 /* 능력치 팝업: 왼쪽 목록은 그대로, 남은 칸에서 그래프만 가운데로 */
 .stsheet .stcard2 .stbody{justify-content:flex-start;gap:6px}
 .stsheet .stcard2 .radar{flex:1 1 auto;max-width:250px;margin:0 auto!important}
+/* 일일 퀘스트 카드: 위쪽 글 줄 수가 달라도 달력은 모든 카드에서 같은 자리(맨 아래)에 */
+.dqgrid > .dqc{display:flex;flex-direction:column}
+.dqgrid > .dqc > .hmon{margin-top:auto}
 </style>
 <!--APP_ENTRY-->
 </body></html>
