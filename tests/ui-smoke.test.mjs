@@ -1105,21 +1105,21 @@ test('shop shows reward cards only (tap to edit); buying records the reward as u
   const ps=Object.values(h.snapshot().economy.purchases);assert.equal(ps.length,1);assert.equal(ps[0].state,'used');assert.equal(ps[0].rewardId,'rw');
   assert.equal(balances(h.snapshot()).gold,gold-5);
 });
-test('month view: daily quests show past completions/misses, today with a checkbox, and every future day',async()=>{
+test('month view: daily quests show past completions/misses, today with a checkbox, and the next occurrence whether or not today is done',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), Y = kd(Date.now()-DAYMS), TM = kd(Date.now()+DAYMS), old = Date.now()-30*DAYMS;
   saved.mine.qa = {id:'qa',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:Date.now()-DAYMS},createdAt:old};
   saved.mine.qb = {id:'qb',kind:'quest',name:'한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[T]:Date.now()},createdAt:old};
   const h = await profileUI(saved); h.route('cal'); h.click('cpick',{v:T.slice(0,8)+'01',m:'month'});
   const html = noSide(h.nodes.get('app').innerHTML), cells = id => [...html.matchAll(new RegExp(`data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
-  const inMonth = d => d.slice(0,7) === T.slice(0,7), fut = []; for (let d = TM; inMonth(d); d = kd(Date.parse(d+'T12:00:00+09:00')+DAYMS)) fut.push(d);
-  assert.deepEqual(cells('qa').filter(inMonth),[Y,T,...fut].filter(inMonth),'past record + today + every future day');
-  assert.deepEqual(cells('qb').filter(inMonth),[T,...fut].filter(inMonth),'done today: today + every future day (no need to finish today first)');
+  const inMonth = d => d.slice(0,7) === T.slice(0,7);
+  assert.deepEqual(cells('qa'),[Y,T,TM].filter(inMonth),'not done today: past record + today + next occurrence');
+  assert.deepEqual(cells('qb'),[T,TM].filter(inMonth),'done today: today + next occurrence');
   assert.match(html,new RegExp(`data-id="qa" data-d="${T}"  aria-pressed="false"`));
   if (inMonth(Y)) assert.match(html,new RegExp(`data-id="qa" data-d="${Y}" disabled aria-pressed="true"`));
   h.click('hcheckd',{id:'qa',d:T}); await h.settle();
 });
-test('week view: daily quests follow the same rule as month (future days always shown)',async()=>{
+test('week view: daily quests follow the same today/next-occurrence rule as month',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), D2 = kd(Date.now()+2*DAYMS), old = Date.now()-30*DAYMS;
   saved.mine.qa = {id:'qa',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:old};
@@ -1127,7 +1127,7 @@ test('week view: daily quests follow the same rule as month (future days always 
   const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
   const html = h.nodes.get('app').innerHTML, ds = id => [...html.matchAll(new RegExp(`class="wchk (?:on)?" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
   const wk = d => html.includes(`data-v="${d}"`), miss = id => [...html.matchAll(new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
-  assert.deepEqual(ds('qa').filter(d => d <= T),[T]); assert.ok(ds('qa').filter(d => d > T).every(d => ds('qb').includes(d)),'future days shown whether or not today is done'); if (wk(TM)) assert.ok(ds('qa').includes(TM)); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
+  assert.deepEqual(ds('qa'),[T,TM].filter(wk),'today + next occurrence even if today is not done'); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
 });
 
 test('dashboard daily list shows (and sorts by) today\'s one-day time change',async()=>{
