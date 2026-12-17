@@ -2889,6 +2889,9 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .wdh-more{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
 .wdh-more svg{width:12px;height:12px;color:var(--muted)}
 @media (hover:hover){.wdh-t:hover{color:var(--accent)}.wdh-more:hover{border-color:var(--accent);color:var(--accent)}}
+/* 퀘스트 화면 맨 위 탭: 메인 퀘스트 | 일일 퀘스트 */
+.seg.qmtop{width:fit-content;margin:0 0 14px}.seg.qmtop button{padding-left:20px;padding-right:20px}
+@media (max-width:599px){.seg.qmtop{width:auto}}
 </style>
 <script>
 (function(){"use strict";
@@ -4533,7 +4536,7 @@ function viewToday(){
     h += `<div class="starter"><b>이런 일일 퀘스트로 시작해 보세요</b><div class="chips">${SUGGEST.map(([n]) => `<button class="chip" data-act="suggest" data-v="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div></div>`;
   } else if (!total) h += `<p class="empty-row">오늘 할 일일 퀘스트가 없어요.</p>`;
   h += todo.map(row).join("");
-  h += done.map(row).join("") + `<div class="qfoot2"><button class="tadd-pill" data-act="hset" aria-label="일일 퀘스트 관리">+ 퀘스트 관리</button></div></section>`;
+  h += done.map(row).join("") + `<div class="qfoot2"><button class="tadd-pill" data-act="sheet" data-k="add" data-v="daily">+ 일일 퀘스트 추가</button></div></section>`;
   return h;
 }
 function goalRow(p, nested = false){
@@ -5469,7 +5472,9 @@ async function addFiles(c, list){ const files = [...(list || [])]; c.files = c.f
 const QM = () => S.qm || (S.qm = {tab:"goal", sel:[], q:""});
 function viewQManage(){
   if (!hasProfile()) return viewToday();
-  if (QM().mode !== "tidy") return viewPlan();
+  /* 퀘스트 화면 = 메인 퀘스트 | 일일 퀘스트 탭. 일일 퀘스트 관리(고치기·보관)는 여기서만 */
+  if (QM().mode !== "tidy"){ const dq = S.qmTab === "daily";
+    return `<div class="seg qmtop" role="group" aria-label="퀘스트 종류">${[["main","메인 퀘스트"],["daily","일일 퀘스트"]].map(([k,l]) => `<button data-act="qmtab" data-t="${k}" aria-pressed="${(k === "daily") === dq}">${l}</button>`).join("")}</div>` + (dq ? viewDaily() : viewPlan()); }
   return `<div class="plback"><button class="link" data-act="pl-mode" data-v="plan">${I.back}<span>퀘스트로 돌아가기</span></button></div>` + viewTidy();
 }
 /* next open task across a main quest and its sub quests */
@@ -6071,7 +6076,7 @@ function viewWebDash(){
   let h = "";
   /* 영역 제목 줄: 제목이나 오른쪽 "전체 보기"를 누르면 퀘스트·캘린더 화면으로 */
   const wdh = (t, href) => `<div class="wdh"><a class="wdh-t" href="${href}">${t}</a><a class="wdh-more" href="${href}" aria-label="${t} 전체 보기">전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>`;
-  h += wdh("메인 퀘스트", "#qmanage");
+  h += wdh("퀘스트", "#qmanage");
   h += `<div class="wd-top"><div class="wd-pcol">${webProfCard(uid)}</div><div class="wd-goals">${goals}</div>
       ${dashChips()}<div class="wd-bot" data-pane="${S.dashPane || "mission"}"><div class="wd-sec dp-daily"><div class="wd-stack">${d}</div></div>
       <div class="wd-tl"><div class="wd-sec dp-mission"><div class="wd-merge wd-fix">${(() => { S._noToday = true; S._noTime = true; let tt; try{ tt = taskTab({noUp:true}); } finally { S._noToday = false; S._noTime = false; }
@@ -6827,7 +6832,7 @@ function route(){
   else if (h === "#cal") S.view = {name:"cal"};
   else if (h === "#settings") S.view = {name:"settings"};
   else if (h === "#stats"){ S.view = {name:"stats"}; }
-  else if (h === "#daily"){ S.view = {name:"daily"}; }
+  else if (h === "#daily"){ S.qmTab = "daily"; S.view = {name:"qmanage"}; } /* 예전 일일 퀘스트 화면 주소는 퀘스트 › 일일 탭으로 */
   else if (h === "#qmanage"){ if (prev !== "qmanage") { const Q = QM(); Q.sel = []; } S.view = {name:"qmanage"}; }
   else if (h === "#me"){ if (prev !== "profile") S.profN = 20; if (!["profile","project","post","calday","activity","settings","stats"].includes(prev)) S.profTab = "posts"; S.view = {name:"profile", uid:S.me}; }
   else if (h === "#dash"){ if (prev === "calday") S.toCal = true; S.view = {name:"dash"}; } /* 그날 기록에서 돌아오면 캘린더 자리로 */
@@ -7462,7 +7467,8 @@ document.addEventListener("click", e => {
       const pid = uid8(); run(async () => { await api.redeem(r.id, pid); await api.purchaseAction(pid, "use"); }, () => { rewardSheet({emoji:"🎁", title:`'${esc(r.name)}' 구매 완료!`, desc:"마음껏 즐기세요!", g:-pr}); toast(`<span class="num">−${fmt(pr)}코인</span>`); }); return; }
     case "emocustom": S.planner.custom = true; reDiary(); setTimeout(() => { const x = $("#pl-emo"); x && x.focus(); }, 0); return;
     case "emoadd": { const v = (($("#pl-emo")||{}).value||"").trim(); if (!v){ toast("감정을 적어 주세요"); return; } S.planner.extra = [...new Set([...(S.planner.extra||[]), v])]; S.planner.emo = v; S.planner.custom = false; S.planner.emoOpen = false; delete S.drafts["pl-emo"]; reDiary(); return; }
-    case "hset": go("daily"); return;
+    case "hset": S.qmTab = "daily"; go("qmanage"); return;
+    case "qmtab": S.qmTab = b.dataset.t === "daily" ? "daily" : "main"; scrollTo(0, 0); break;
     case "archive": openSheet({type:"archive"}); return;
     case "unarch": { const q = S.mine[id]; if (!q) return; run(() => api.putMine(id, {...q, active:true}), () => { toast(`'${esc(q.name)}' 보관을 해제했어요`); if (S.compose && S.compose.type === "archive") renderSheet(); }); return; }
     case "pemo": S.planner.emo = S.planner.emo === b.dataset.v ? null : b.dataset.v; S.planner.emoOpen = false; reDiary(); return;
