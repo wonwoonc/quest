@@ -2547,7 +2547,7 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .av,.char .stage,.obstage,.wdp-cv,.stpf .av,.dollpv,.dwrap .dollpv,.dgen-fig,.login-avatar{background:var(--charbg)}
 .stprof .stpf .av .avatar-doll{padding:6% 6% 4%!important} /* 능력치 캐릭터: 정사각형 칸 안에서 크게 */
 /* PC 능력치 팝업(좁게) */
-#overlay .sheet:has(> .stsheet){width:min(480px,100%);max-width:480px!important}
+#overlay .sheet:has(> .stsheet){width:min(420px,100%);max-width:420px!important}
 .stsheet section.card{box-shadow:none;border:0;padding:0;margin:0;background:none}
 .stsheet section.stcard2{border-top:1px solid var(--line);border-radius:0;padding-top:16px;margin-top:18px}
 .stsheet .stcard2 > .ch{display:none}
@@ -2884,6 +2884,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 /* 퀘스트 화면 맨 위 탭: 메인 퀘스트 | 일일 퀘스트 */
 .seg.qmtop{width:fit-content;margin:0 0 14px}.seg.qmtop button{padding-left:20px;padding-right:20px}
 @media (max-width:599px){.seg.qmtop{width:auto}}
+/* 능력치: 레벨은 이름 바로 옆(대시보드 캐릭터 카드와 같게) */
+.stpi h2{justify-content:flex-start!important}.stpi h2 .pillLv{margin-left:0!important}
 </style>
 <script>
 (function(){"use strict";
