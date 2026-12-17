@@ -535,7 +535,7 @@ const isMine = () => S.view.name === "profile" && S.view.uid === S.me;
 function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) return; try { const ref = app.dataset.v === "cal" && app.querySelector(":scope > .seg") || app, mw = WEB.matches ? getComputedStyle(ref).maxWidth : "none"; tb.style.maxWidth = mw && mw !== "none" ? mw : ""; } catch (_) {} }
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
-  const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
+  const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "inv" || v === "write" || (v === "profile" && S.view.uid !== S.me);
   const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const sa = seenAt(), n = activityItems().filter(x => x.at > sa).length + followReqs().filter(x => !(x.at <= sa)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
@@ -551,8 +551,7 @@ const NAV = {
   "#dash": ["대시보드", `${I.dash}`, v => v === "dash"],
   "#feed": ["커뮤니티", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 13 0v2M16 4.7a3 3 0 0 1 0 5.6M18 12a6 6 0 0 1 3.5 5.5V20"/></svg>`, v => v === "feed"],
   "#notes": ["자료실", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5h-7L10 5H5a1.5 1.5 0 0 0-1.5 1.5Z"/><path d="M8 12.5h8M8 15.5h5"/></svg>`, v => v === "notes" || v === "learn"],
-  "#shop": ["상점", `${I.bag}`, v => v === "shop"],
-  "#inv": ["인벤토리", INV_SVG, v => v === "inv"],
+  "#shop": ["상점", `${I.bag}`, v => v === "shop" || v === "inv"], /* 인벤토리 메뉴는 없앴다(2026-12-17): 상점의 인벤토리 단추로 들어간다 */
   "#cal": ["캘린더", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`, v => v === "cal" || v === "calday"],
   ...(ranking && !TRIAL ? {"#rank": ["랭킹", RANK_SVG, v => v === "rank"]} : {})
 }; /* 캘린더 메뉴(2026-12-14 다시 만듦): 따로 캘린더 화면. 대시보드 맨 아래 캘린더도 그대로 둔다 */
@@ -2167,19 +2166,17 @@ function viewInv(){
 }
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
-  /* 보상은 구매하는 순간 사용 완료로 기록된다(사용 예정·내역 없음). */
-  /* Q-M32: 잔액은 휴대폰에서도 위에 붙어 보이게(sticky). X-14: 코인 고지는 잔액 아래 항상 */
-  let h=`<section class="card shophero"><span>사용 가능 코인</span><b class="num">🪙 ${fmt(q.gold)}</b></section>`;
-  /* 예전 탭 값(do/get)은 보상 탭의 칸으로 */
-  if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;S.shopTab="rw";}
-  const top=["rw","item","log"].includes(S.shopTab)?S.shopTab:"rw", tab=S.rwSub==="get"?"get":"do";
-  h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${RTABS.map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;
-  if(top==="log")return h+shopLog();
-  if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
+  /* 상점(2026-12-17 새로 만듦): 맨 위 내 캐릭터·코인·인벤토리, 아래로 보상 → 아이템. 탭·구매 내역 없음(구매 기록은 그대로 저장) */
+  if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;}
+  const tab=S.rwSub==="get"?"get":"do", nInv=0;
+  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(dollOf(S.me), 200)}</div><div class="shinfo"><span class="shlab">사용 가능 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b>
+    <div class="shbtns"><button type="button" class="btn sec shinv" data-act="go" data-v="inv">${INV_SVG}인벤토리${nInv ? ` <b class="num">${nInv}</b>` : ""}</button></div></div></section>`;
+  h+=`<div class="shh"><h2>보상</h2><button type="button" class="link" data-act="sheet" data-k="reward" data-v="${tab}">+ 보상 추가</button></div>`;
   h+=`<div class="rwchips" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
-  h+=`<div class="rgrid">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
+h+=`<div class="rgrid rrowh">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
     return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}"${img && posOk(r.imgPos) ? ` style="--pos:${posOk(r.imgPos)}"` : ""}>${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><div class="rrow"><small class="rprice">${COIN_SVG}<b class="num">${fmt(priceOf(r))}</b><i>코인</i>${num(r.dailyLimit)?`<em>일 ${num(r.dailyLimit)}회</em>`:''}${num(r.weeklyLimit)?`<em>주 ${num(r.weeklyLimit)}회</em>`:''}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 보상 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
+  h+=`<div class="shh"><h2>아이템</h2></div><div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
   return h;
 }
 

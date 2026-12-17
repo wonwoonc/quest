@@ -1004,19 +1004,18 @@ test('existing rest days and old ticket ledger survive browsing/reload and still
   assert.deepEqual(h.snapshot().mine.oldTicket,initial.mine.oldTicket);
   assert.deepEqual(h.snapshot().economy.purchases,initial.economy.purchases);
 });
-test('shop: 보상(하고 싶은 것 · 갖고 싶은 것) / 아이템 / 구매 내역 tabs (no style catalog); legacy rewards count as 하고 싶은 것',async()=>{
+test('shop: 캐릭터·코인·인벤토리 단추, 보상(하고 싶은 것 · 갖고 싶은 것), 아이템 (no style catalog, no tabs); legacy rewards count as 하고 싶은 것',async()=>{
   const snap=(await profileUI()).snapshot();
   snap.mine.rDo={id:'rDo',kind:'reward',name:'영화 보기',cost:100,repeat:'repeat',createdAt:1};
   snap.mine.rGet={id:'rGet',kind:'reward',name:'새 운동화',cost:500,repeat:'once',rt:'get',createdAt:2};
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/data-act="shoptab" data-v="rw" aria-pressed="true">보상[\s\S]*data-v="item"[^>]*>아이템[\s\S]*data-v="log"[^>]*>구매 내역/);
+  assert.match(html,/class="card shophero2"[\s\S]*data-act="go" data-v="inv"[^>]*>[\s\S]*인벤토리[\s\S]*<h2>보상<\/h2>[\s\S]*<h2>아이템<\/h2>/,'상점: 캐릭터·코인·인벤토리 → 보상 → 아이템');assert.doesNotMatch(html,/data-act="shoptab"|구매 내역/,'탭·구매 내역 없음');
   assert.match(html,/data-act="rwsub" data-v="do" aria-pressed="true">하고 싶은 것/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('rwsub',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
-  h.click('shoptab',{v:'item'});html=h.nodes.get('app').innerHTML;assert.match(html,/아이템 상점은 곧 열려요/);
-  h.click('shoptab',{v:'log'});html=h.nodes.get('app').innerHTML;assert.match(html,/아직 구매한 보상이 없어요|class="card tight shoplog"/);
+  assert.match(html,/아이템 상점은 곧 열려요/);
 });
 
 // Small markup tree reader: validates actual built output ancestry, not a source substring only.
@@ -1543,21 +1542,21 @@ test('release info: terms, privacy policy and contact in main edition only; shee
 test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the top bar next to notifications; drawer + PC sidebar list everything plus settings; reorder and reset',async()=>{
   const h=await profileUI();h.route('shop');let nav=h.nodes.get('nav').innerHTML;
   const order=()=>[...h.nodes.get('nav').innerHTML.matchAll(/<a href="#(\w+)"(?: class="(nm|nset)")? aria-label="[^"]*"/g)].map(m=>m[1]+(m[2]?'*':''));
-  assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','cal*','me*','settings*'],'PC sidebar: 퀘스트 first; bottom bar: dash/feed/shop/notes; 인벤토리는 상점 바로 아래(하단 메뉴엔 없음)');
+  assert.deepEqual(order(),['qmanage*','dash','feed','shop','notes','cal*','me*','settings*'],'PC sidebar: 퀘스트 first; bottom bar: dash/feed/shop/notes; 인벤토리는 상점 바로 아래(하단 메뉴엔 없음)');
   assert.doesNotMatch(nav,/navmore|더보기/);assert.match(nav,/<a href="#me" class="nm" aria-label="프로필"[^>]*>[\s\S]*?<span>프로필<\/span><\/a>\s*<a href="#settings" class="nset"/,'PC 사이드바: 설정 위에 프로필(휴대폰 하단 메뉴에는 숨김 nm)');
   assert.match(nav,/href="#feed"[^>]*>[\s\S]*?<\/a><a href="#write" class="nwr" aria-label="스토리 쓰기"[^>]*>[\s\S]*?<\/a><a href="#shop"/,'+ sits in the middle');
   const top=h.nodes.get('topbar').innerHTML;assert.match(top,/class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기"/);assert.match(top,/<h1 class="tmain">상점/);assert.doesNotMatch(top,/data-v="settings"/,'gear moved to the menu');
   assert.match(top,/<a class="iconbtn" href="#me" aria-label="프로필">/);
   const drw=h.nodes.get('drawer').innerHTML;
-  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['qmanage','dash','feed','shop','inv','notes','cal','me','settings'],'서랍: 설정 위에 프로필');
+  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['qmanage','dash','feed','shop','notes','cal','me','settings'],'서랍: 설정 위에 프로필');
   assert.match(drw,/data-v="shop" aria-current="page"/);
   h.route('me');assert.match(h.nodes.get('topbar').innerHTML,/<h1 class="tmain">프로필/);assert.match(h.nodes.get('topbar').innerHTML,/aria-label="프로필" aria-current="page"/,'profile button stays on the profile page, marked current');assert.match(h.nodes.get('topbar').innerHTML,/aria-label="알림"/);
   h.route('settings');assert.match(h.nodes.get('topbar').innerHTML,/data-act="back"[\s\S]*<h1>설정/,'sub pages keep back + title');assert.doesNotMatch(h.nodes.get('topbar').innerHTML,/menubtn/);
   h.click('navedit');assert.match(h.nodes.get('overlay').innerHTML,/메뉴 편집[\s\S]*하단 메뉴[\s\S]*메뉴 버튼에만/);
   h.click('nav-mv',{v:'#qmanage',d:'-1'});
-  assert.deepEqual(order(),['dash','feed','shop','qmanage','notes*','cal*','inv*','me*','settings*'],'직접 바꾼 순서는 사이드바·서랍에 그대로');
-  const prefs=JSON.parse(h.data.get('quest:foundation:empty:v2:preferences'));assert.deepEqual(prefs.navOrder,['#dash','#feed','#shop','#qmanage','#notes','#cal','#inv','#me']);
-  h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','cal*','me*','settings*']);
+  assert.deepEqual(order(),['dash','feed','shop','qmanage','notes*','cal*','me*','settings*'],'직접 바꾼 순서는 사이드바·서랍에 그대로');
+  const prefs=JSON.parse(h.data.get('quest:foundation:empty:v2:preferences'));assert.deepEqual(prefs.navOrder,['#dash','#feed','#shop','#qmanage','#notes','#cal','#me']);
+  h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','notes','cal*','me*','settings*']);
   h.click('sheet-close');h.click('navgo',{v:'shop'});assert.equal(h.context.location.hash,'#shop');assert.equal(h.nodes.get('overlay').innerHTML,'');
   // 메뉴 편집 값은 계정에 저장된다: 기기에 남은 예전 값보다 계정 값이 먼저
   h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['qmanage*','dash','feed','shop']);
