@@ -2895,6 +2895,13 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 /* 일일 퀘스트 카드: 위쪽 글 줄 수가 달라도 달력은 모든 카드에서 같은 자리(맨 아래)에 */
 .dqgrid > .dqc{display:flex;flex-direction:column}
 .dqgrid > .dqc > .hmon{margin-top:auto}
+/* 대시보드 캘린더: 일 보기는 왼쪽 작은 달력, 오른쪽 타임라인. 일·주 보기 높이를 같게 조금 더 길게(9칸) */
+#app > .dcal .wgrid,#app > .dcal > .tl{height:calc(38px + 9 * 39px)!important}
+@media (min-width:1024px){
+  #app > .dcal:has(> .mcal){grid-template-columns:420px minmax(0,1fr);grid-auto-flow:row dense}
+  #app > .dcal:has(> .mcal) > .tl{grid-column:2}
+  #app > .dcal:has(> .mcal) > .mcal{grid-column:1;height:calc(38px + 9 * 39px)!important}
+}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
