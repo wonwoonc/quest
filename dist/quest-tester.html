@@ -4132,7 +4132,7 @@ const isMine = () => S.view.name === "profile" && S.view.uid === S.me;
 function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) return; try { const ref = app.dataset.v === "cal" && app.querySelector(":scope > .seg") || app, mw = WEB.matches ? getComputedStyle(ref).maxWidth : "none"; tb.style.maxWidth = mw && mw !== "none" ? mw : ""; } catch (_) {} }
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
-  const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "inv" || v === "write" || (v === "profile" && S.view.uid !== S.me);
+  const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
   const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const sa = seenAt(), n = activityItems().filter(x => x.at > sa).length + followReqs().filter(x => !(x.at <= sa)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
@@ -4148,7 +4148,8 @@ const NAV = {
   "#dash": ["대시보드", `${I.dash}`, v => v === "dash"],
   "#feed": ["커뮤니티", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 13 0v2M16 4.7a3 3 0 0 1 0 5.6M18 12a6 6 0 0 1 3.5 5.5V20"/></svg>`, v => v === "feed"],
   "#notes": ["자료실", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5h-7L10 5H5a1.5 1.5 0 0 0-1.5 1.5Z"/><path d="M8 12.5h8M8 15.5h5"/></svg>`, v => v === "notes" || v === "learn"],
-  "#shop": ["상점", `${I.bag}`, v => v === "shop" || v === "inv"], /* 인벤토리 메뉴는 없앴다(2026-12-17): 상점의 인벤토리 단추로 들어간다 */
+  "#shop": ["상점", `${I.bag}`, v => v === "shop"],
+  "#inv": ["인벤토리", INV_SVG, v => v === "inv"], /* 상점의 인벤토리 단추로도 들어간다 */
   "#cal": ["캘린더", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`, v => v === "cal" || v === "calday"],
   ...(ranking && !TRIAL ? {"#rank": ["랭킹", RANK_SVG, v => v === "rank"]} : {})
 }; /* 캘린더 메뉴(2026-12-14 다시 만듦): 따로 캘린더 화면. 대시보드 맨 아래 캘린더도 그대로 둔다 */
