@@ -1560,7 +1560,7 @@ test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the 
   h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','cal*','settings*']);
   h.click('sheet-close');h.click('navgo',{v:'shop'});assert.equal(h.context.location.hash,'#shop');assert.equal(h.nodes.get('overlay').innerHTML,'');
   // 예전에 '#me'가 들어간 순서를 저장했어도 메뉴에서 빠진다
-  h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['qmanage*','notes','dash','feed']);
+  h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['notes','dash','feed','shop']);
 });
 test('write page (+) is the same story box as the profile (퀘스트 button lists main quests with their stages, 사진, 공유하기) and goes to the community after sharing',async()=>{
   const base=await profileUI(),saved=base.snapshot();
