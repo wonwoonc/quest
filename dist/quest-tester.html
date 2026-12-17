@@ -5777,7 +5777,7 @@ function viewShop(){
   /* 상점(2026-12-17 새로 만듦): 맨 위 내 캐릭터·코인·인벤토리, 아래로 보상 → 아이템. 탭·구매 내역 없음(구매 기록은 그대로 저장) */
   if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;S.shopTab="rw";}
   const top=S.shopTab==="item"?"item":"rw", tab=S.rwSub==="get"?"get":"do", nInv=0;
-  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(dollOf(S.me), 200)}</div><div class="shinfo"><span class="shlab">사용 가능 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b>
+  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(dollOf(S.me), 200)}</div><div class="shinfo"><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b>
     <div class="shbtns"><button type="button" class="btn sec shinv" data-act="go" data-v="inv">${INV_SVG}인벤토리${nInv ? ` <b class="num">${nInv}</b>` : ""}</button></div></div></section>`;
   /* 보상 | 아이템 탭(2026-12-17): 위 캐릭터·코인 상자는 둘이 같이 쓴다 */
   h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${[["rw","보상"],["item","아이템"]].map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;

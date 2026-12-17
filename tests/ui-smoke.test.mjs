@@ -858,7 +858,7 @@ test('dashboard/profile/shop omit the entire economy summary and retain balances
     assert.doesNotMatch(html,removedEconomyGuidance);
     assert.doesNotMatch(html,removedEconomySummary);
     if(route==='shop'){
-      assert.match(html,/사용 가능 코인/);
+      assert.match(html,/보유 코인/);
       assert.match(html,new RegExp(`🪙 ${balances(before).gold}`));
       assert.doesNotMatch(html,/data-act="shop-tab"/);
     }else{
