@@ -2882,8 +2882,11 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .wdh-more svg{width:12px;height:12px;color:var(--muted)}
 @media (hover:hover){.wdh-t:hover{color:var(--accent)}.wdh-more:hover{border-color:var(--accent);color:var(--accent)}}
 /* 퀘스트 화면 맨 위 탭: 메인 퀘스트 | 일일 퀘스트 */
-.seg.qmtop{width:fit-content;margin:0 0 14px}.seg.qmtop button{padding-left:20px;padding-right:20px}
-@media (max-width:599px){.seg.qmtop{width:auto}}
+/* 퀘스트 화면(시안 C): 위 "메인 | 일일"은 폭 가득, 아래 "진행·예정·달성"은 작은 칩 */
+.seg.qmtop{width:auto;margin:0 0 12px}
+#app[data-v="qmanage"] .seg.pltabs{display:flex;gap:6px;width:auto;background:none!important;border:0!important;padding:0;margin:0 0 16px;box-shadow:none!important}
+#app[data-v="qmanage"] .seg.pltabs button{flex:none;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13.5px;font-weight:700;color:var(--muted);box-shadow:none!important}
+#app[data-v="qmanage"] .seg.pltabs button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 /* 능력치: 레벨은 이름 바로 옆(대시보드 캐릭터 카드와 같게) */
 .stpi h2{justify-content:flex-start!important}.stpi h2 .pillLv{margin-left:0!important}
 /* 능력치 팝업: 왼쪽 목록은 그대로, 남은 칸에서 그래프만 가운데로 */
