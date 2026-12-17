@@ -22,7 +22,6 @@ const EMOS = [["기쁨","😄"],["평온","😌"],["설렘","🤩"],["피곤","�
 const EMOI = Object.fromEntries(EMOS);
 const UNITS = ["kg","개","만 원"];
 const WD = ["일","월","화","수","목","금","토"];
-const RANKS = [[30,"전설의 모험가"],[20,"마스터 모험가"],[10,"베테랑 모험가"],[5,"모험가"],[1,"견습 모험가"]];
 
 /* ================= state ================= */
 const S = {
@@ -52,7 +51,6 @@ const setHtml = (el, html) => { if (!el || el._html === html) return false; el.i
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* Values that reach attributes/markup straight from stored documents (a restored backup is untrusted input). */
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : COLORS[2];
 const safeUrl = u => { const v = String(u || "").trim(); return /^https?:\/\//i.test(v) ? v : /^[\w-]+(\.[\w-]+)+([\/?#]\S*)?$/.test(v) ? "https://" + v : ""; };
 const uid8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 const keyOf = id => String(id).replace(/[^A-Za-z0-9_\-.~:@+]/g,"_");
@@ -69,7 +67,6 @@ const fmt = n => Number(n).toLocaleString("ko-KR");
 const numFmt = v => (Math.round(Number(v)*100)/100).toLocaleString("ko-KR", {maximumFractionDigits:2}); /* 수치 기록: 소수점 둘째 자리까지 */
 const parseNum = s => { const v = parseFloat(String(s||"").replace(/,/g,"")); return isFinite(v) ? v : null; };
 const levelOf = economyLevel;
-const rankOf = L => RANKS.find(r => L >= r[0])[1];
 const on = v => !!(v && (v.at || (typeof v === "number" && v > 0)));
 function dday(end){ if (!end) return ""; const n = Math.round((dayStart(new Date(end).getTime()) - dayStart(Date.now()))/DAY); return n > 0 ? "D-"+n : n === 0 ? "D-Day" : `<span class="ddlate">${-n}일 지남</span>`; }
 const isToday = m => m.period ? perAnchor(m.period, today()) === m.due : m.due ? m.due <= today() : (m.today === true || (m.today == null && (m.pri === "focus" || m.pri === "p1")));
@@ -116,7 +113,6 @@ function timeWheel(c, k = TK(c), ok = true){const [h, m] = (c[k] || "09:00").spl
   const col = (k, n, step, sel) => `<div class="twc" data-tw="${k}" data-sel="${sel}"><i></i><i></i>${Array.from({length:n}, (_, i) => `<span>${pad(i*step)}</span>`).join("")}<i></i><i></i></div>`;
   return `<div class="tw" data-tk="${k}"><div class="twwrap"><div class="twband"></div>${col("h", 24, 1, h)}<b>:</b>${col("m", 12, 5, mi)}</div>${ok ? `<button class="tw-ok" data-act="tmdone">완료</button>` : ""}</div>`; }
 const twSel = t => { const [h, m] = t.split(":").map(Number); return pad(h) + ":" + pad(Math.floor(m / 5) * 5); };
-function twList(t){ const sel = twSel(t); return `<div class="twlist" role="listbox" aria-label="5분 단위 시간">${Array.from({length:288}, (_, i) => { const v = pad(Math.floor(i / 12)) + ":" + pad(i % 12 * 5); return `<button type="button" class="twopt num${v === sel ? " on" : ""}" data-v="${v}" role="option" aria-selected="${v === sel}">${v}</button>`; }).join("")}</div>`; }
 function twListSync(box, t, smooth){ const l = box && box.querySelector(".twlist"); if (!l) return; const sel = twSel(t); let on = null; l.querySelectorAll(".twopt").forEach(b => { const y = b.dataset.v === sel; b.classList.toggle("on", y); b.setAttribute("aria-selected", y); if (y) on = b; });
   if (on) l.scrollTo({top:on.offsetTop - l.clientHeight / 2 + on.offsetHeight / 2, behavior:smooth ? "smooth" : "auto"}); }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".twopt"); if (!b) return; e.stopPropagation(); const box = b.closest(".tw"), inp = box && box.querySelector(".twinput"); if (!inp) return;
@@ -194,7 +190,6 @@ const goalsOf = uid => Object.values(S.projects).filter(p => p.owner === uid && 
 const cxGoalsOf = uid => Object.values(S.projects).filter(p => p.owner === uid && !p.parentId && isCx(p)).sort((a,b) => (b.cancelAt||0) - (a.cancelAt||0));
 /* D-day가 지났는데 아직 달성·취소하지 않은 퀘스트 → 연장 / 달성 / 취소를 고르게 한다 */
 const isOver = p => !!p && !!p.end && p.status !== "done" && !isCx(p) && p.end < today();
-const overOf = uid => Object.values(S.projects).filter(p => p.owner === uid && isOver(p) && !(p.parentId && isCx(S.projects[p.parentId]))).sort((a,b) => a.end < b.end ? -1 : 1);
 /* Q-M10: 상세의 스테이지 줄은 완료 여부와 상관없이 만든 순서(옮긴 순서가 있으면 그 순서). 새 스테이지는 끝에 */
 /* 스테이지 순서: 기본은 마감이 가까운 순(마감 없는 것은 뒤, 같으면 만든 순). 끝낸 스테이지는 맨 뒤.
    길게 눌러 끌어서 바꾼 순서(order)가 있으면 그 순서를 따르고, 그 뒤에 새로 만든 스테이지는 끝에 마감 순으로 붙는다 */
@@ -315,8 +310,6 @@ let MINE_OF = null, MINE_KEY = null;
 const mineOf = kind => { if (MINE_KEY !== S.mine){ MINE_KEY = S.mine; MINE_OF = new Map(); }
   let list = MINE_OF.get(kind); if (!list){ list = Object.values(S.mine).filter(d => d.kind === kind); MINE_OF.set(kind, list); } return list.slice(); };
 const WDORD = [1,2,3,4,5,6,0];
-const dayNum = d => Math.round(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)) / 86400000);
-const dimOf = (y,m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const clampN = (x,lo,hi) => Math.min(hi, Math.max(lo, +x || lo));
 const isSched = (q, t) => occursOn(qRepeat(q), koreaDate(t));
 function repeatLabel(q){
@@ -372,7 +365,6 @@ function statsOf(uid){
 }
 const prof = id => S.profiles[id] || {};
 const nameOf = id => prof(id).nick || S.names[id] || "이름 없는 모험가";
-const colorOf = id => safeColor(prof(id).color);
 const hasProfile = () => !!(S.me && S.profiles[S.me]);
 const canAct = () => S.canWrite && hasProfile();
 const pendingTo = u => !!(S.followPending && S.followPending[u]);
@@ -381,7 +373,6 @@ const isFollowing = (a, b) => !!S.follows[keyOf(a)+"~"+keyOf(b)] && !(a === S.me
 const folLabel = u => isFollowing(S.me, u) ? "팔로잉 ✓" : pendingTo(u) ? "요청됨" : "팔로우";
 /* 사진 주소: 이 기기 기록(S.media) 또는 배포판 커뮤니티에서 받은 다른 사람 사진의 임시 주소(S.remote) */
 const mediaSrc = k => (k && (S.media[k] || (S.remote && S.remote[k]))) || "";
-const faceOf = uid => prof(uid).face || "";
 /* 꾸민 캐릭터(부품 겹치기). 작은 자리(64px 이하)는 머리·어깨만 */
 /* 꾸민 캐릭터: 어디서나 전신. 캐릭터 칸(.av·프로필·대시보드)에서는 칸에 맞춰 크게, 둘레에 여백을 조금 남긴다(shell.html) */
 function dollFig(cfg, size){ return `<span class="avatar-doll" style="width:${size}px;height:${size}px"><img src="${dollSrc(cfg)}" alt="" draggable="false"></span>`; }
@@ -1019,7 +1010,6 @@ function evsByDate(){ const o = {}, put = (d, x) => (o[d] = o[d] || []).push(x);
   for (const e of mineOf("event").filter(e => isOwnPrivateEntry(e, S.me))){ if (!e.date) continue; const end = evEDate(e);
     put(e.date, e); for (let d = addD(e.date, 1), k = 0; d <= end && k < 366; d = addD(d, 1), k++) put(d, {...e, time:"", _cont:true}); }
   for (const k in o) o[k].sort((a,b) => (a.time||"") < (b.time||"") ? -1 : (a.time||"") > (b.time||"") ? 1 : 0); return o; }
-const evBlock = e => { const mn = evMins(e); return `<div class="evb" data-act="evedit" data-id="${esc(e.id)}" role="button" tabindex="0"${mn > 60 ? ` style="min-height:${Math.round(mn/60*37) - 8}px"` : ""}><b>${esc(e.name)}</b><small class="num">${evRange(e)}${e.place ? ` · ${esc(e.place)}` : ""}</small></div>`; };
 /* 대시보드 오늘 목록의 일정: 체크 가능(보상·진행률 없음, 끝낸 표시만) */
 const evRow = (e, meta = true) => `<div class="row qrow evq" data-act="evedit" data-id="${esc(e.id)}" role="button" tabindex="0"><button class="check evck ${e.done ? "on" : ""}" data-act="evcheck" data-id="${esc(e.id)}" aria-pressed="${!!e.done}" aria-label="${esc(e.name)} 끝냄">${I.check}</button><span class="t"><b class="${e.done ? "done" : ""}">${esc(e.name)}</b>${meta ? `<small class="task-meta num">${e.time ? tmLabel(e.time) : "종일"}${e.place ? ` · ${esc(e.place)}` : ""}</small>` : ""}</span></div>`;
 const evChip = e => `<div class="wti wck wev ${e.done ? "done" : ""}" data-act="evedit" data-id="${esc(e.id)}" role="button" tabindex="0" title="${esc(e.name)} ${evRange(e)}"><button class="wchk ${e.done ? "on" : ""}" data-act="evcheck" data-id="${esc(e.id)}" aria-pressed="${!!e.done}" aria-label="${esc(e.name)} 끝냄">${I.check}</button><div class="wtx"><span>${esc(e.name)}</span></div></div>`;
@@ -1036,7 +1026,6 @@ function calHabitChip(q, d){ const done = q.doneHabit, canEdit = d === today(), 
 /* 일 보기의 일퀘: 미션 줄과 같은 모양, 체크만 주황 */
 /* 시작–종료가 걸친 시간 칸마다 보여 준다(시작 칸은 그대로, 이어지는 칸은 흐리게). 0시(24)는 시작일 때만. */
 const hmm = t => { const [a, b] = (t || "0:0").split(":").map(Number); return a*60 + b; };
-const spanHr = (time, etime, hr) => { const sh = +time.slice(0,2) || 24; if (sh === hr) return 1; if (hr === 24) return 0; const st = hmm(time), en = etime && hmm(etime) > st ? hmm(etime) : st, r0 = hr*60; return r0 < en && r0 + 60 > st ? 2 : 0; };
 const evEndTm = e => evEDate(e) !== e.date ? "24:00" : evEnd(e);
 /* 한 날의 시간 항목들을 '합친 칸'으로 묶는다: 시작 시각 칸부터 끝나는 칸까지 하나의 칸(rows개)으로.
    ents: [{time, end, html}] → {starts:{시작hr:{rows, list}}, covered:Set(합쳐져 사라지는 hr)} */
@@ -1227,16 +1216,10 @@ const ntHost = v => { try { return new URL(v).hostname.replace(/^www\./, ""); } 
 const ntN = n => noteNorm(S, n);
 const ntText = n => [...Object.values(ntN(n).f), ...(n.blocks || []).map(bkText), ...(n.ch || []).flatMap(c => [c.t, ...(Array.isArray(c.blocks) ? c.blocks.map(bkText) : [c.sum, c.key, c.think, c.q])]), ...(n.files || []).map(x => x.name)].filter(Boolean).join(" ");
 const stars = r => r ? `<span class="ntstars" role="img" aria-label="별점 ${r}점">${nic("star").repeat(r)}<i>${nic("star").repeat(5 - r)}</i></span>` : "";
-const clip = (v, n = 140) => esc(String(v || "").length > n ? String(v).slice(0, n) + "…" : String(v || ""));
 /* 자료·서랍 영역: 예전 값(문자열 하나)도 읽고, 최대 2개 */
 const ntAreas = a => (Array.isArray(a) ? a : a ? [a] : []).filter(k => AREA_KEYS.includes(k)).slice(0, 2);
 const ntArea = n => { if (!n) return []; if (ntAreas(n.area).length) return ntAreas(n.area); const up = n.projectId ? areaUp(n.projectId) : []; if (up.length) return up; const d = noteDrawer(S, ntN(n).cat); return d ? ntAreas(d.area) : []; };
 const ntTasks = n => mineOf("mission").filter(m => m.noteId === n.id);
-function ntRewardLine(d, area){
-  if (!d.pt) return "";
-  const A = AREAS.find(a => a[0] === area);
-  return `<p class="ntreward">${A ? `완성하면 <b>${A[3]} 영역(${A[1]}) +${d.pt}</b>` : ""}<span>완성 조건: ${esc(d.need)}</span></p>`;
-}
 function jCard(d){
   const [y, m, dd] = d.date.split("-").map(Number), wd = "일월화수목금토"[new Date(y, m-1, dd).getDay()];
   return `<article class="card ntcard jcard" data-act="dedit" data-id="${d.id}" role="button" tabindex="0"><div class="nttop"><span class="ntcat">${nic("journal")}저널</span><small class="num">${m}.${dd}</small><span class="ntmw"><button class="ntmore" data-act="nt-menu" data-id="${d.id}" aria-label="저널 메뉴" aria-expanded="${S.ntMenuOpen === d.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>${S.ntMenuOpen === d.id ? delDrop("ldel", d.id, "ld" + d.id) : ""}</span></div><h3>${m}월 ${dd}일 ${wd}요일</h3><p class="ntsub">컨디션 ${esc(d.cond ?? "-")}%${d.emo ? ` · ${esc(d.emo)}` : ""}</p></article>`;
@@ -1352,7 +1335,7 @@ function jMonthView(jAll){
     <div class="jmleg"><span>컨디션</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><span>높음</span></div>
     <div class="jmsum"><div><small>기록한 날</small><b class="num">${ds.length}일</b></div><div><small>평균 컨디션</small><b class="num">${avg == null ? "-" : avg + "%"}</b></div><div><small>자주 느낀 감정</small><b>${top ? esc(top[0]) : "-"}</b></div></div></section>`; }
 /* 랭킹: 주간·월간 경험치 · 전체(누적 레벨) 상위 100명. 서버 값이라 불러와서 잠시 기억한다 */
-S.rkTab = "week"; S.rk = {}; S.pubDone = {}; S.rkOf = {};
+S.rkTab = "week"; S.rk = {}; S.pubDone = {};
 function rkLoad(tab, force){ const c = S.rk[tab]; if (!ranking || (c && ((c.loading && Date.now() - c.at < 20000) || (!force && !c.loading && Date.now() - c.at < (c.err ? 5000 : 60000))))) return; /* 불러오기가 20초 넘게 멈춰 있으면 다시 시도 */ S.rk[tab] = {...(c || {}), loading:true, at:Date.now()};
   Promise.all([ranking.list(tab), ranking.mine(tab).catch(() => null)]).then(([rows, me]) => { for (const r of rows) if (r.profile && !S.profiles[r.uid]) S.profiles[r.uid] = r.profile; S.rk[tab] = {rows, me, at:Date.now()}; if (["rank", "today", "dash", "feed", "profile", "post"].includes(S.view.name)) render(); }, /* 새로고침 직후에도 칩이 보이게: 칩을 그리는 화면은 모두 다시 그린다 */
     e => { const n = ((c && c.tries) || 0) + 1; S.rk[tab] = {rows:(c && c.rows) || null, me:c && c.me, err:(e && e.message) || "불러오지 못했어요", at:Date.now(), tries:n}; if (S.view.name === "rank") render();
@@ -1390,12 +1373,6 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
 /* 공개한 달성 퀘스트(프로필) */
-/* 프로필 순위 칩: 100위 안일 때만, 비공개 계정은 서버가 비워 보낸다. 경험치 줄 아래에 둔다 */
-function rkChips(uid){ if (!ranking || TRIAL || !ranking.of) return "";
-  const c = S.rkOf[uid]; if (!c || (c.at && Date.now() - c.at > 5 * 60e3 && !c.loading)){ S.rkOf[uid] = {...(c || {}), loading:true};
-    ranking.of(uid).then(r => { S.rkOf[uid] = {...(r || {}), at:Date.now()}; if (S.view.name === "profile") render(); }, () => { S.rkOf[uid] = {at:Date.now()}; }); if (!c) return ""; }
-  const w = c.week, a = c.all; if (!w && !a) return "";
-  return `<div class="pfrk">${w ? rkChip("week", w) : ""}${a ? rkChip("all", a) : ""}</div>`; }
 /* 등급: 1위 금+왕관, 2·3위 은·동+메달, 4~10위 초록+리본, 11~100위 회색(아이콘 없음). 주간·랭킹(전체) 같은 규칙 */
 function rkChip(k, r){ const t = r === 1 ? "t1" : r === 2 ? "t2" : r === 3 ? "t3" : r <= 10 ? "t10" : "tn", ic = r === 1 ? RK_CROWN : r <= 3 ? RK_MEDAL : r <= 10 ? RK_RIBBON : "";
   return `<button class="rkc ${t}" data-act="rk-go" data-v="${k}">${ic}${k === "week" ? "주간" : "랭킹"} ${fmt(r)}위</button>`; }
@@ -1551,9 +1528,6 @@ function noteSheet(c){
 }
 /* 아이디어를 실제로 실행(미션·일일·메인 퀘스트로 만들기)하면 완성 */
 function markNoteSent(id){ const nt = id && S.mine[id]; if (nt && nt.kind === "note" && !nt.sent) api.putMine(id, {...nt, sent:true, updatedAt:Date.now()}).then(r => { schedule(); if (r && r.xp > 0) toast("자료 완성!"); }, () => {}); }
-function ntExecHtml(n){ const ts = n ? mineOf("mission").filter(m => m.noteId === n.id) : [], dq = n ? mineOf("quest").filter(q => q.noteId === n.id) : [], pg = n ? Object.values(S.projects).filter(p => p.noteId === n.id && p.owner === S.me) : [];
-  const lines = [...ts.map(m => `미션 '${esc(m.name)}'`), ...dq.map(q => `일일 퀘스트 '${esc(q.name)}'`), ...pg.map(p => `메인 퀘스트 '${esc(p.title)}'`)];
-  return `${lines.length ? `<div class="ntrunl">${nic("check")}<span>${lines.slice(0, 2).join(", ")}${lines.length > 2 ? ` 외 ${lines.length - 2}개` : ""}로 실행 중</span></div>` : ""}<div class="ntexecw"><button class="ntexec" data-act="nt-exec"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg>이 아이디어 실행하기</button></div>`; }
 function ntExecSheet(c){ const k = c.ek || "task", seg = [["task","미션"],["daily","일일 퀘스트"],["main","메인 퀘스트"]];
   return `<div class="qsheet-bg" data-act="sheet-close"><div class="qsheet ntexs" data-act="dpstay" role="dialog" aria-label="실행하기"><div class="qsgrab" aria-hidden="true"></div><div class="qshd"><b>어떻게 실행할까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div>
     <p class="ntexp">첫 행동을 정하면 바로 만들 수 있어요</p><div class="ntexseg" role="tablist">${seg.map(([v, l]) => `<button role="tab" data-act="nx-k" data-v="${v}" aria-selected="${k === v}">${l}</button>`).join("")}</div>
@@ -1759,18 +1733,9 @@ function bkPtAt(bx, pos){ let n = 0, hit = null; const walk = p => { for (let k 
       if (c.nodeType === 3){ if (pos <= n + c.data.length){ hit = [c, pos - n]; return; } n += c.data.length; } else if (c.tagName === "BR"){ if (pos <= n){ hit = [p, k]; return; } n += 1; } else if (c.nodeType === 1) walk(c); } };
   walk(bx); return hit || [bx, bx.childNodes.length]; }
 /* 여러 줄 선택: 줄마다 따로 편집되는 구조라 브라우저 선택이 줄을 넘지 못한다. 드래그로 다른 줄에 들어가면 직접 범위를 잡고 색으로 보여 준다 */
-const caretAt = (x, y) => { if (document.caretRangeFromPoint){ const r = document.caretRangeFromPoint(x, y); return r && [r.startContainer, r.startOffset]; } if (document.caretPositionFromPoint){ const p = document.caretPositionFromPoint(x, y); return p && [p.offsetNode, p.offset]; } return null; };
 function mselRange(){ const m = LP && LP.msel, ed = $(BKID().ed); if (!m || !ed) return null; const A = bxOf(m.a.id), Z = bxOf(m.z.id); if (!A || !Z) return null; const [sn, so] = bkPtAt(A, m.a.off), [en, eo] = bkPtAt(Z, m.z.off), r = document.createRange(); r.setStart(sn, so); r.setEnd(en, eo); return r; }
 function mselPaint(){ try { if (!window.CSS || !CSS.highlights) return; const r = mselRange(); if (r) CSS.highlights.set("bksel", new Highlight(new StaticRange({startContainer:r.startContainer, startOffset:r.startOffset, endContainer:r.endContainer, endOffset:r.endOffset}))); else CSS.highlights.delete("bksel"); } catch (_) {} }
 function mselClear(){ if (LP) LP.msel = null; try { CSS.highlights && CSS.highlights.delete("bksel"); } catch (_) {} }
-/* 세로 위치에서 가장 가까운 줄: 첫 줄 위면 그 줄 처음, 마지막 줄 아래면 그 줄 끝, 줄 사이면 앞 줄 끝 */
-function bxNear(y){ const ed = $(BKID().ed); if (!ed) return null; const xs = [...ed.querySelectorAll(".bx")].filter(x => x.offsetParent !== null); if (!xs.length) return null;
-  const r0 = xs[0].getBoundingClientRect(); if (y < r0.top) return {bx:xs[0], off:0};
-  let pick = xs[0]; for (const x of xs){ const r = x.getBoundingClientRect(); if (r.top <= y) pick = x; else break; }
-  const r = pick.getBoundingClientRect(); return {bx:pick, off:y > r.bottom ? bkChars(pick).length : bkChars(pick).length}; }
-/* 본문 전체 선택(Ctrl+A 두 번, 또는 ⋯ 메뉴) */
-function mselAll(){ const ed = $(BKID().ed); if (!ed || !LP) return false; const xs = [...ed.querySelectorAll(".bx")]; if (!xs.length) return false; bkSync(); mselClear();
-  try { ed.getAttribute("contenteditable") === "true" && ed.focus(); const r = document.createRange(); r.setStart(xs[0], 0); r.setEnd(xs[xs.length - 1], xs[xs.length - 1].childNodes.length); const s0 = getSelection(); s0.removeAllRanges(); s0.addRange(r); } catch (_) {} selBar(); return true; }
 const mselText = () => { const ps = LP && LP.msel && bkParts(); return ps ? ps.map(p => bkChars(p.bx).slice(p.a, p.z).map(c => c.ch).join("")).join("\n") : ""; };
 /* 여러 줄 선택 지우기: 첫 줄 앞부분 + 마지막 줄 뒷부분을 이어 붙이고 사이 줄은 뺀다 */
 function mselDelete(){ const m = LP && LP.msel; if (!m) return false; const A = bxOf(m.a.id), Z = bxOf(m.z.id); if (!A || !Z) return false; bkHist();
@@ -2151,19 +2116,8 @@ function viewSettingsTrial(){
 /* ================= shop ================= */
 /* 상점 탭(2026-11-30): 보상(안에서 하고 싶은 것 · 갖고 싶은 것) · 아이템(캐릭터 옷·소품, 그림이 생기면 연다) · 구매 내역.
    보상 종류 키는 그대로: do = 하고 싶은 것, get = 갖고 싶은 것. 예전 보상(종류 없음)은 하고 싶은 것으로 본다. */
-const RTYPES = [["do","하고 싶은 것","예: 영화 보기"],["get","갖고 싶은 것","예: 새 운동화"]], RTABS = [["rw","리워드"],["item","아이템"],["log","구매 내역"]];
+const RTYPES = [["do","하고 싶은 것","예: 영화 보기"],["get","갖고 싶은 것","예: 새 운동화"]];
 const rType = r => r && r.rt === "get" ? "get" : "do";
-/* 구매 내역: 산 보상 목록(취소한 구매 제외) */
-function shopLog(){ const ps = Object.values((S.economy && S.economy.purchases) || {}).filter(p => p && p.state !== "cancelled" && (p.kind === "buy" || p.rewardId || p.legacy) && p.name).sort((a, b) => (b.at || 0) - (a.at || 0));
-  if (!ps.length) return `<div class="card empty"><strong>아직 구매한 리워드가 없어요</strong>코인을 모아 나에게 리워드를 주세요.</div>`;
-  let h = "";
-  const days = []; for (const p of ps){ const d = p.at ? koreaDate(p.at) : ""; const g = days[days.length - 1]; if (g && g.d === d) g.l.push(p); else days.push({d, l:[p]}); }
-  for (const {d, l} of days){ const D0 = d ? pd(d) : null;
-    h += `<p class="sect3 slday">${D0 ? `${D0.getMonth()+1}월 ${D0.getDate()}일 ${WD[D0.getDay()]}요일` : "날짜 없음"}</p><section class="card tight shoplog">`;
-    for (const p of l){ const r = p.rewardId && S.mine[p.rewardId], img = p.img || (r && r.img), src = img && (img.startsWith("data:") ? img : mediaSrc(img)), tm = p.at ? new Date(p.at).toTimeString().slice(0, 5) : "";
-      h += `<div class="row slrow"><span class="slimg">${src ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</span><span class="t"><b>${esc(p.name)}</b><small>${r ? (rType(r) === "get" ? "갖고 싶은 것" : "하고 싶은 것") : "리워드"}${tm ? ` · ${tmLabel(tm)}` : ""}</small></span><span class="slcost num">−${fmt(num(p.cost))}<small>코인</small></span></div>`; }
-    h += `</section>`; }
-  return h; }
 /* 인벤토리: 산 캐릭터 아이템을 보고 입고 벗는 곳. 아이템 상점이 열리기 전에는 빈 안내만(그림이 아직 없음) */
 function viewInv(){
   if(!hasProfile())return viewToday();
@@ -2471,9 +2425,6 @@ function viewWrite(){ const m = S.wrMode === "dump" ? "dump" : "story";
   return seg + `<section class="card bdump bdpage"><div class="ch"><h2>브레인 덤프</h2>${n ? `<span class="side num">${n}</span>` : ""}</div>
     <div class="bdin"><input type="text" id="bd-in" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="판단 없이 떠오르는 대로 적기" value="${D("bd-in")}" aria-label="브레인 덤프"><button class="bdgo" data-act="bd-add" aria-label="털어 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
     ${n ? `<div class="bdlist">${vis.map(bdRow).join("")}</div>` : ""}</section>`; }
-/* 커뮤니티 맨 위 한 줄 입구: 누르면 스토리 쓰기 페이지(+)로 */
-function storyEntry(){ const d = (S.drafts["ps-text"] || "").trim();
-  return `<a class="card sentry" href="#write" aria-label="스토리 쓰기">${av(S.me, 36, false)}<span class="sentry-t${d ? " on" : ""}">${d ? esc(d.split("\n")[0]) : "오늘의 이야기를 들려주세요"}</span></a>`; }
 function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSorted().filter(x => x.author === uid);
   const followers = Object.values(S.follows).filter(f => f.to === uid).length, following = Object.values(S.follows).filter(f => f.from === uid).length;
   const can = !mine && hasProfile() && S.canWrite, f = isFollowing(S.me, uid), bl = isBlocked(uid);
@@ -3219,7 +3170,6 @@ const REPORT_REASONS = [["spam","스팸·광고"],["abuse","욕설·혐오·괴�
 /* 보상 취소 알림·확인 창에는 경험치·코인을 말하지 않는다(2026-11-24) */
 const UNDO_ASK = {t:"완료를 취소할까요?", d:"", ok:"완료 취소"};
 /* Q-B01: 완료·취소는 항목 ID로만. 받은 만큼(원장 줄 그대로) 되돌리고, 알림 숫자는 실제 증감값. */
-const claimOf = (...p) => ((S.economy && S.economy.claims) || {})[JSON.stringify(p)];
 function undoAsk(){ return UNDO_ASK; }
 const gainTxt = r => { const x = r && r.xp || 0, c = r && r.coins || 0; return x || c ? [x ? `${x < 0 ? "−" : "+"}${fmt(Math.abs(x))} XP` : "", c ? `${c < 0 ? "−" : "+"}${fmt(Math.abs(c))}코인` : ""].filter(Boolean).join(" · ") : ""; };
 function doneToast(on, r, label){ const g = gainTxt(r); toast(on ? (g ? `완료했어요 · <b class="num">${g}</b>` : `${label || "완료했어요"}`) : "완료를 취소했어요"); }
@@ -3244,7 +3194,7 @@ const QUIET = [/^미션(을 추가했어요|으로 바꿨어요|을 삭제했어
 const quietToast = html => { const p = String(html).replace(/<[^>]*>/g, "").replace(/^[^가-힣A-Za-z0-9'「\[\-−]+/u, "").trim(); return QUIET.some(r => r.test(p)); };
 function toast(html, ms = 2200){ if (quietToast(html)) return; const t = $("#toast"); t.innerHTML = html; t.classList.toggle("act", /data-act=/.test(html)); t.classList.remove("mid"); /* 알림 자리는 하나: 화면 아래(2026-11-24) */ t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), ms); }
 /* '+N XP' 떠오르기: 마지막으로 누른 자리(5초 안) 위, 없으면 화면 아래 가운데 */
-function xpFloat(n){ S.lastXpFloat = n; try { xpFloat0(n); } catch (e) {} }
+function xpFloat(n){ try { xpFloat0(n); } catch (e) {} }
 function xpFloat0(n){ if (typeof document === "undefined" || !document.body || !document.createElement) return; const t = S.lastTap && Date.now() - S.lastTap.at < 5000 ? S.lastTap : null;
   const el = document.createElement("div"); el.className = "xpfloat num"; el.setAttribute("aria-live", "polite"); el.textContent = `+${n} XP`;
   const W = window.innerWidth || 390, H = window.innerHeight || 800, x = t ? Math.min(Math.max(t.x, 40), W - 40) : W / 2, y = t ? Math.max(t.y - 14, 30) : H - 120;
@@ -3555,11 +3505,6 @@ document.addEventListener("click", e => {
     case "cvmenu": c.cvMenu = !c.cvMenu; renderSheet(); return;
     case "cvadj": { const bx = document.querySelector(".cvbox.adj"); if (bx) c.pos = bx.dataset.pos; c.cvAdj = !c.cvAdj; c.cvMenu = false; document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); renderSheet(); return; }
     case "cvdel": { c.cvMenu = false; c.pos = ""; document.querySelectorAll(".sheet input[id], .sheet textarea[id]").forEach(el => { if (el.type !== "checkbox") S.drafts[el.id] = el.value; }); c.cover = ""; renderSheet(); return; }
-    case "gcover": { e.stopPropagation(); const gp = S.projects[b.dataset.p]; if (!gp || gp.owner !== S.me) return;
-      /* Q-M33: 올리는 동안·끝난 뒤·실패를 모두 알린다 */
-      choosePhotos(false, async list => { toast(`<span class="spin" aria-hidden="true"></span>사진 올리는 중…`, 20000); let d; try { d = await shrinkImg(list[0], 1000, 170000); } catch (err){ toast("사진을 올리지 못했어요. 다른 사진으로 다시 시도해 주세요."); return; }
-        const k = "cv-" + uid8(), doc = {...gp, cover:k}; delete doc.id;
-        run(async () => { await api.putMedia(k, d); await api.putProject(gp.id, doc); }, () => toast("대표 사진을 바꿨어요")); }); return; }
     case "ptabhelp": openSheet({type:"ptabhelp", mine:!!b.dataset.v}); return;
     case "pqtab": S.pqTab = b.dataset.t; break;
     case "qtab": S.qTab = b.dataset.t; LS.set("qTab", S.qTab); scrollTo(0,0); break;
@@ -3588,7 +3533,6 @@ document.addEventListener("click", e => {
     case "journal-view": { const d = S.mine[id]; if (d?.kind === 'diary' && isOwnPrivateEntry(d,S.me)) openSheet({type:'journal-detail',id}); return; }
     case "day-post": if (S.feed[pid]?.author === S.me){ closeSheet(); openPost(pid); } return;
     case "day-project": if (S.projects[pid]?.owner === S.me){ closeSheet(); openGoal(pid); } return;
-    case "to-cal": { const dc = $(".dcal"); if (dc) try { dc.scrollIntoView({behavior:"smooth", block:"start"}); } catch (_) { dc.scrollIntoView(); } return; }
     case "day-schedule": if (activityDate(b.dataset.v) === b.dataset.v){ closeSheet(); S.cal = S.cal || {}; S.cal.date = b.dataset.v; S.cal.mode = 'day'; S.tlTop = S.wgTop = null; if (S.view.name === "calday"){ S.calKeep = true; go("cal"); return; } } break;
     case "dopen": S.openDiary = S.openDiary === id ? null : id; if (S.compose && S.compose.type === "logs") renderSheet(); break;
     case "theme": LS.set("theme", b.dataset.v); applyTheme(); break;
@@ -3763,7 +3707,6 @@ document.addEventListener("click", e => {
     case "nt-tedit": preserveSheetDrafts(); c.menu = false; c.tedit = !c.tedit; renderSheet(); return;
     case "nt-tog": { preserveSheetDrafts(); const k = b.dataset.f, h0 = c.hideF || []; c.hideF = h0.includes(k) ? h0.filter(x => x !== k) : [...h0, k]; if (!h0.includes(k)){ delete S.drafts["nf-" + k]; if (c.vals) delete c.vals[k]; } renderSheet(); return; }
     case "nt-hide": preserveSheetDrafts(); c.hideF = [...new Set([...(c.hideF || []), b.dataset.f])]; delete S.drafts["nf-" + b.dataset.f]; if (c.vals) delete c.vals[b.dataset.f]; renderSheet(); return;
-    case "nt-unhide": preserveSheetDrafts(); c.hideF = (c.hideF || []).filter(k => k !== b.dataset.f); renderSheet(); return;
     case "nt-menu": { e.stopPropagation(); if (!S.mine[id]) return; S.ntMenuOpen = S.ntMenuOpen === id ? null : id; S.armed = null; schedule(); return; }
     case "dj-kind": { if (!c || c.type !== "diary") return; preserveSheetDrafts(); const v = b.dataset.v; if (v === "journal"){ c.kpick = false; renderSheet(); return; } /* 저널 → 다른 서랍: 적던 글은 본문으로 옮긴다 */
       const te = document.getElementById("pl-text"), tx = String(te ? te.value : S.drafts["pl-text"] || "").trim(), st = c.fromNote, ed = !!S.planner.edit;
@@ -3782,9 +3725,6 @@ document.addEventListener("click", e => {
       if (K.f.some(x => x.k === "url") && !(S.drafts["nf-url"] || "").trim()){ const m = ((S.drafts["nf-body"] || "") + " " + (S.drafts["nf-title"] || "")).match(NT_URL_RE); if (m){ S.drafts["nf-url"] = m[0]; S.drafts["nf-body"] = (S.drafts["nf-body"] || "").replace(m[0], "").replace(/^\s*\n/, "").trim(); if (LP && LP.sheet){ const bb = LP.blocks.filter(b => !bkText(b).includes(m[0]) || bkText(b).replace(m[0], "").trim()); bb.forEach(b => { if (bkText(b).includes(m[0])) b.h = esc(bkText(b).replace(m[0], "").trim()); }); LP.blocks = bb.length ? bb : textBlocks(""); } } }
       const mo = K.f.find(x => x.k === "media"), u = S.drafts["nf-url"]; if (mo && u && !(c.vals || {}).media){ const m = ntMediaOf(u); if (m && mo.o.includes(m)){ c.vals = c.vals || {}; c.vals.media = m; } }
       renderSheet(); return; }
-    case "nt-chpick": preserveSheetDrafts(); c.chOpen = c.chOpen === b.dataset.f ? null : b.dataset.f; renderSheet(); return;
-    case "nt-chclose": preserveSheetDrafts(); c.chOpen = null; renderSheet(); return;
-    case "nt-chset": { preserveSheetDrafts(); c.vals = c.vals || {}; c.vals[b.dataset.f] = b.dataset.v || null; c.chOpen = null; renderSheet(); return; }
     case "nt-val": { preserveSheetDrafts(); const f = b.dataset.f, v = f === "rating" ? +b.dataset.v : b.dataset.v; c.vals = c.vals || {}; c.vals[f] = c.vals[f] === v ? null : v; if (c.pk === f) c.pk = null; if (LP && LP.c === c) bkSync(); renderSheet(); return; }
     case "nt-pk": preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); c.pk = c.pk === b.dataset.v ? null : b.dataset.v; renderSheet(); return;
     case "nt-props": { preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); if (c._pnew) c._phide = !c._phide; else { S.propsHide = !S.propsHide; acctPut("propsHide", S.propsHide ? 1 : 0); } renderSheet(); return; }
@@ -3809,9 +3749,7 @@ document.addEventListener("click", e => {
     case "nt-qclose": c.drop = null; c.qexp = null; renderSheet(); return;
     case "nt-qset": preserveSheetDrafts(); c.projectId = b.dataset.v || null; c.drop = null; c.qexp = null; renderSheet(); return;
     case "nt-aset": { preserveSheetDrafts(); const a = ntAreas(c.area), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else if (v){ if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; c.drop = null; c.pk = null; if (LP && LP.c === c) bkSync(); renderSheet(); return; }
-    case "nt-apick": preserveSheetDrafts(); S.parentSheet = c; openSheet({type:"apick"}); return;
     case "apick-set": { const par = S.parentSheet; if (par) par.area = b.dataset.v || null; closeSheet(); return; }
-    case "nt-area": preserveSheetDrafts(); c.area = c.area === b.dataset.v ? null : b.dataset.v; renderSheet(); return;
     case "submit-note": saveNote(c, (key, r, fresh) => { c.noSave = true; closeSheet(); dumpDone(c); if (fresh && r && r.xp > 0) toast(fresh && r && r.xp > 0 ? "자료 완성!" : c.id ? "자료를 저장했어요" : "자료실에 담았어요"); }); return;
     case "nt-exec": { /* 아이디어를 먼저 저장(보상 없음)하고 실행 시트를 연다 */ const title = pv("nf-title").trim(); if (!title && !pv("nf-body").trim()){ toast("먼저 아이디어를 적어 주세요"); return; } const pj = c.projectId || null;
       saveNote(c, key => { c.noSave = true; S.drafts["nx-name"] = (S.mine[key] && S.mine[key].f && S.mine[key].f.next) || ""; openSheet({type:"ntexec", noteId:key, projectId:pj && S.projects[pj] ? pj : null, title, ek:"task", back:c}); }, true); return; }
@@ -3829,9 +3767,6 @@ document.addEventListener("click", e => {
         S.drafts["ad-name"] = name;
         if (v === "daily"){ openSheet({type:"add", kind:"daily", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], rpt:"", due:"", period:"", projectId:p0 && !(S.projects[p0] || {}).parentId ? p0 : null, parentId:null, unit:null, area:[], noteId:key}); return; }
         openSheet({type:"add", kind:"big", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:null, unit:null, area:ntAreas((nt || {}).area), noteId:key}); }); return; }
-    case "nt-task": { const name = pv("nf-" + b.dataset.f).trim(); if (!name){ toast("먼저 내용을 적어 주세요"); return; } const pj = c.projectId || null;
-      /* 자료를 먼저 저장하고(보상 없음) 바로 미션 추가 화면으로. 미션을 실제로 추가하면 그때 아이디어가 완성된다 */
-      saveNote(c, key => { c.noSave = true; const p0 = pj && S.projects[pj] ? pj : null; S.drafts["ta-name"] = name; openSheet({type:"taskadd", lv:"normal", due:today(), time:"", period:"", projectId:p0, area:p0 ? areaUp(p0).slice(0, 2) : [], noteId:key}); }); return; }
     case "nt-send": { const v = b.dataset.v, name = c.name, key = c.noteId, pj = c.projectId;
       if (v === "task"){ S.drafts["ta-name"] = name; openSheet({type:"taskadd", lv:"normal", due:today(), time:"", period:"", projectId:pj, area:pj ? areaUp(pj).slice(0, 2) : [], noteId:key}); return; }
       S.drafts["ad-name"] = name; openSheet({type:"add", kind:"daily", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], rpt:"", due:"", period:"", projectId:null, parentId:null, unit:null, area:[], noteId:key}); return; }
@@ -3856,7 +3791,6 @@ document.addEventListener("click", e => {
         await api.putMine("drawers", {kind:"drawers", list:(cfg.list || []).filter(x => x.k !== k), hidden:cfg.hidden || []}); },
         () => { if (S.ntCat === k) S.ntCat = "all"; openSheet({type:"drawers"}); toast(moved.length ? `서랍을 삭제하고 자료 ${moved.length}개를 메모로 옮겼어요` : "서랍을 삭제했어요"); }); return; }
     case "nt-del": if (S.armed !== "nd"+id){ arm("nd"+id); renderSheet(); return; } S.armed = null; { const fs0 = (S.mine[id] && S.mine[id].files) || []; run(() => api.delMine(id), () => { fs0.forEach(x => FDB.del(x.id)); if (S.compose && S.compose.type === "note") S.compose.noSave = true; closeSheet(); toast("자료를 삭제했어요"); if (S.view && S.view.name === "learn" && S.view.id === id){ S.view = {name:"notes"}; LP = null; history.replaceState(history.state, "", "#notes"); schedule(); scrollTo(0, 0); } }); } return;
-    case "bd-area": LS.set("bdOff", b.dataset.v === "off"); break;
     case "bd-del": if (S.armed !== "bd"+id){ arm("bd"+id); if (c && c.type === "bdsort") renderSheet(); break; } S.armed = null; run(() => api.delMine(id), () => { if (S.compose && S.compose.type === "bdsort") closeSheet(); toast("삭제했어요"); }); return;
     case "bd-send": bdSend(id, b.dataset.v); return;
     case "bd-ask": { const v = b.dataset.v, L = {big:"메인 퀘스트", task:"미션", daily:"일일 퀘스트", note:"자료실"}[v];
@@ -3980,13 +3914,10 @@ document.addEventListener("click", e => {
     case "gdone": S.gDone = S.gDone === pid ? null : pid; break;
     case "actmore": S.actN = (S.actN || 10) + 10; break;
     case "jfold": { const k = b.dataset.k; if (!S.jOpen) S.jOpen = new Set(); S.jOpen.has(k) ? S.jOpen.delete(k) : S.jOpen.add(k); if (S.compose && S.compose.type === "logs"){ renderSheet(); return; } break; }
-    case "tm-clear": preserveSheetDrafts(); c.time = ""; c.etime = ""; c._tw = false; renderSheet(); return;
     case "tmset": { preserveSheetDrafts(); keepEvFields(c); const tk = b.dataset.tk || "time"; if (!c.time) c.time = c.type === "hedit" || c.kind === "daily" ? "09:00" : defT(c.due); if ((tk === "etime" || ((c.type === "taskadd" || c.type === "tedit") && !c.ev)) && (!c.etime || c.etime <= c.time)) c.etime = addMin(c.time, 60);
       if (c.etime && c._tw && TK(c) === "time" && tk !== "time" && (c.edate || c.due) === c.due && (c.etime || "") <= (c.time || "")) c.etime = addMin(c.time, 60);
       c._tw = !(c._tw && TK(c) === tk); c._tk = tk; if (c._tw){ c._dp = null; c._pp = null; } renderSheet(); return; }
-    case "et-clear": preserveSheetDrafts(); c.etime = ""; if (TK(c) === "etime") c._tw = false; renderSheet(); return;
     case "tmdone": c._tw = false; if (c.etime && TK(c) === "time" && (c.edate || c.due) === c.due && (c.etime || "") <= (c.time || "")) c.etime = addMin(c.time, 60); renderSheet(); return;
-    case "shareday": openCompose({fixed:true, title:"🎉 오늘 퀘스트<br>모두 완료!"}); return;
     case "suggest": { const n = b.dataset.v, lv = (SUGGEST.find(x => x[0] === n)||[])[1] || "easy"; if (dupQ(n)){ toast(DUPMSG); return; } b.disabled = true;
       run(() => api.putMine(uid8(), {kind:"quest", name:n, days:[0,1,2,3,4,5,6], lv, active:true, done:{}, createdAt:Date.now()}), () => toast(`🔥 '${esc(n)}' 추가`)); return; }
     case "hedit": { e.stopPropagation(); const q = S.mine[id]; if (!q || !S.canWrite) return; S.drafts["he-name"] = q.name; const r = qRepeat(q), onD = b.dataset.d || null, ovT = onD ? (q.timeOn || {})[onD] : null;
@@ -4063,9 +3994,6 @@ document.addEventListener("click", e => {
       run(() => api.addPost(post, c.photos), () => { const np = (c.photos || []).length; ["po-text","po-val"].forEach(k => delete S.drafts[k]); closeSheet(); toast(community && np ? `커뮤니티에 공유했어요 · 사진 ${np}장을 올리는 중이에요` : "커뮤니티에 공유했어요"); if (S.view.name !== "project") go("feed"); }); return; }
     case "submit-reply": { const text = ($("#rp-text").value||"").trim(); if (!text){ toast("답글을 적어 주세요"); return; }
       run(() => api.addReply(c.pid, text, c.cid), () => { delete S.drafts["rp-text"]; const p0 = c.pid; closeSheet(); toast("답글을 남겼어요"); if (!(S.view.name === "post" && S.view.pid === p0)) openPost(p0); }); return; }
-    case "faceupload": { const inSheet = c && c.type === "profile", tgt = inSheet ? c : S.ob;
-      if (!inSheet){ const n = $("#nick"); if (n) S.drafts.nick = n.value; } else { ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); }
-      choosePhotos(false, async list => { if (!list || !list[0]) return; tgt.face = await shrinkImg(list[0], 800, 160000); tgt.avatarStyle = "photo"; tgt.characterError = ""; if (inSheet){ if (S.compose === tgt) renderSheet(); } else schedule(); }); return; }
     case "doll-open": { const fromOb = !(c && c.type === "profile"), base = fromOb ? (S.ob && S.ob.doll) : (c.doll || prof(S.me).doll); if (c && c.type === "profile") ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); else { const n = $("#nick"); if (n) S.drafts.nick = n.value; }
       openSheet({type:"doll", cfg:cleanDoll(base) || (fromOb ? seedDoll("ob") : dollOf(S.me)), tab:"face", fromOb, back:fromOb ? null : c,
         step:DOLL2 && PART_N.gender > 1 && !(base && base.v === 2 && Number.isInteger(base.gender)) ? "gender" : null}); return; }
@@ -4077,7 +4005,6 @@ document.addEventListener("click", e => {
     case "doll-save": { const cfg = cleanDoll(c.cfg); if (!cfg) return;
       if (c.fromOb){ S.ob = {...(S.ob || {}), doll:cfg, avatarStyle:"doll"}; closeSheet(); render(); return; }
       const back = c.back; run(() => api.saveProfile({doll:cfg, avatarStyle:"doll"}), () => { if (back){ back.doll = cfg; back.avatarStyle = "doll"; closeSheet0(); openSheet(back); } else closeSheet(); }); return; }
-    case "facedel": { const inSheet = c && c.type === "profile", tgt = inSheet ? c : S.ob; if (tgt.making) return; tgt.avatarStyle = null; tgt.characterError = ''; if (inSheet){ ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); c.face = ""; renderSheet(); } else { const n = $("#nick"); if (n) S.drafts.nick = n.value; S.ob.face = ""; schedule(); } return; }
     case "submit-handle": { const v = String(fval("ep-id")); if (formErr(handleError(v) ? {id:handleError(v)} : {})) return;
       S.busy = true; renderSheet(); idSave(v).then(m => { S.busy = false; if (m){ formErr({id:m}); return; } delete S.drafts["ep-id"]; closeSheet(); schedule(); }, () => { S.busy = false; formErr({id:"저장하지 못했어요. 잠시 후 다시 시도해 주세요."}); }); return; }
     case "submit-profile": { if (c.making) return; const nick = String(fval("ep-nick")).trim(), idEl = $("#ep-id"), idv = idEl && !idEl.disabled ? idEl.value : "";
