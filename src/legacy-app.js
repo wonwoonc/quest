@@ -1927,7 +1927,11 @@ function viewQManage(){
 function hMonth(q, ym, tap = false){ const [Y, M] = ym.split("-").map(Number), f = new Date(Y, M - 1, 1).getDay(), n = new Date(Y, M, 0).getDate(), t = today(), dn = q.done || {}, c0 = q.createdAt ? activityDate(q.createdAt) : "";
   let c = ""; for (let i = 0; i < f; i++) c += `<i class="e"></i>`;
   let k = 0; for (let d = 1; d <= n; d++){ const ds = `${ym}-${pad(d)}`, on = !!dn[ds]; if (on) k++; c += `<i class="${on ? "on" : ds > t || ds < c0 ? "fu" : ""}${ds === t ? " t" : ""}" title="${M}/${d}${on ? " 완료" : ""}"></i>`; }
-  return `<div class="hmon${tap ? " tap" : ""}"${tap ? ` data-act="hyear" data-id="${q.id}" role="button" tabindex="0" aria-label="올해 기록 보기"` : ""}><div class="hmh"><b>${M}월</b><span class="num">${k}일</span></div><div class="hmg">${c}</div></div>`; }
+  if (tap){ /* 카드 안: 오른쪽에 이번 달 달성률. 하는 날(쉬는 날 빼고)만 센다. 오늘은 했을 때만 센다. */
+    const rep = qRepeat(q), rd = restDays(); let a = 0, b = 0;
+    for (let d = 1; d <= n; d++){ const ds = `${ym}-${pad(d)}`; if (ds > t || ds < c0) continue; if (dn[ds]){ a++; b++; } else if (ds < t && occursOn(rep, ds) && !rd[ds]) b++; }
+    return `<div class="hmon tap" data-act="hyear" data-id="${q.id}" role="button" tabindex="0" aria-label="올해 기록 보기"><div class="hmh"><b>${M}월</b></div><div class="hmb"><div class="hmg">${c}</div><div class="hms"><b class="num">${b ? Math.round(a / b * 100) + "%" : "–"}</b><span>${a}/${b}일 달성</span></div></div></div>`; }
+  return `<div class="hmon"><div class="hmh"><b>${M}월</b><span class="num">${k}일</span></div><div class="hmg">${c}</div></div>`; }
 function dailyCard(q){
   const st = streakOf(q), lv = HLV[lvKey(q.lv)], t = today(), dn = !!(q.done || {})[t], sch = isSched(q, Date.now());
   const chip = dn ? `<span class="st">✓ 오늘 완료</span>` : sch ? `<span class="st plan">오늘 할 일</span>` : `<span class="st plan">오늘 쉬는 날</span>`;

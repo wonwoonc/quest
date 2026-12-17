@@ -1826,7 +1826,7 @@ test('daily quest cards show this month as small squares (done days orange) and 
   snap.mine.hab = {id:'hab',kind:'quest',name:'매일 달리기',repeat:{type:'daily'},days:[0,1,2,3,4,5,6],lv:'easy',active:true,done:{[`${ym}-01`]:1},createdAt:new Date(now.getFullYear(),0,1).getTime()};
   const H = await profileUI(snap); H.route('daily');
   const html = H.nodes.get('app').innerHTML;
-  assert.match(html,/class="hmon tap" data-act="hyear" data-id="hab"[\s\S]*?<b>\d+월<\/b><span class="num">1일<\/span>[\s\S]*?<i class="on"/);
+  assert.match(html,/class="hmon tap" data-act="hyear" data-id="hab"[\s\S]*?<b>\d+월<\/b><\/div><div class="hmb">[\s\S]*?<i class="on"[\s\S]*?class="hms"><b class="num">\d+%<\/b><span>1\/\d+일 달성<\/span>/);
   H.click('hyear',{id:'hab'}); const ov = H.nodes.get('overlay').innerHTML;
   assert.equal((ov.match(/class="hmon"/g) || []).length, 12); assert.match(ov,/년 · 1일/);
 });
