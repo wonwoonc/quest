@@ -2739,6 +2739,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 /* 그날만 바꾼 시간(실행 계획 칩 줄 끝): 칩 오른쪽 위 작은 X로 취소 */
 .hdwrap{position:relative;display:inline-flex}
 .hdwrap .hdx{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--muted);color:var(--card);cursor:pointer;box-shadow:0 0 0 2px var(--card)}.hdwrap .hdx svg{width:12px;height:12px}
+/* 리워드 구매 확인: 리워드 사진이 있으면 선물 아이콘 대신 사진 */
+.reward .bimg{width:96px;height:96px;margin:6px auto 12px;border-radius:20px;overflow:hidden;background:var(--fill)}.reward .bimg img{width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%);display:block}
 </style>
 <script>
 (function(){"use strict";
@@ -6447,9 +6449,9 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "ntpick"){ const it = (k, ic, l) => `<button class="ntkp" data-act="nt-kind" data-v="${k}">${nic(ic)}<b>${esc(l)}</b></button>`;
     $("#overlay").innerHTML = `<div class="ntqpop" data-act="sheet-close"><div class="ntqpop-in ntpickpop" data-act="dpstay" role="dialog" aria-label="서랍 고르기"><div class="ntqpop-h"><b>어떤 서랍에 담을까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div><div class="ntpgrid">${noteDrawers(S).filter(K => !K.hidden).map(K => it(K.k, K.ic, K.l)).join("")}${it("journal", "journal", "저널")}</div></div></div>`; return; }
   if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
-  if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const pr = priceOf(r), g = MY ? MY.gold : 0;
-    return sheetWrap("", "", `<div class="reward"><div class="big">🎁</div><h2 style="justify-content:center">'${esc(r.name)}'<br>구매할까요?</h2>
-      <div class="bconf"><div><small>보유</small><b class="num">${fmt(g)}</b></div><i aria-hidden="true">−</i><div class="use"><small>사용</small><b class="num">${fmt(pr)}</b></div><i aria-hidden="true">=</i><div class="left"><small>남는 코인</small><b class="num">${fmt(g - pr)}</b></div></div>
+  if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const pr = priceOf(r), g = MY ? MY.gold : 0, img = r.img && (r.img.startsWith("data:") ? r.img : mediaSrc(r.img));
+    return sheetWrap("", "", `<div class="reward">${img ? `<div class="bimg"${posOk(r.imgPos) ? ` style="--pos:${posOk(r.imgPos)}"` : ""}><img src="${esc(img)}" alt=""></div>` : `<div class="big">🎁</div>`}<h2 style="justify-content:center">'${esc(r.name)}'<br>구매할까요?</h2>
+      <div class="bconf"><div><small>보유</small><b class="num">${fmt(g)}</b></div><i aria-hidden="true">−</i><div class="use"><small>사용</small><b class="num">${fmt(pr)}</b></div><i aria-hidden="true">=</i><div class="left"><small>남음</small><b class="num">${fmt(g - pr)}</b></div></div>
       <div class="btnrow" style="margin-top:4px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
