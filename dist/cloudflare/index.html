@@ -2955,7 +2955,7 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 /* 스토리 나만 보기: 쓰기 화면 단추(누르면 초록), 내 스토리 시간 옆 자물쇠 */
 .sbtns .sonly svg{width:15px;height:15px}
 .scomp .sact{align-items:center;gap:6px}.scomp .sbtns{flex-wrap:nowrap;gap:6px;min-width:0}.scomp .sbtns .btn,.scomp .sact > .btn{white-space:nowrap;flex:none}
-@media (max-width:430px){.scomp .shlong{display:none}.scomp .sbtns .btn{padding-left:10px;padding-right:10px}}
+@media (max-width:430px){.scomp .sbtns .btn{padding-left:10px;padding-right:10px}}
 @media (max-width:360px){.scomp .sbtns .btn{padding-left:9px;padding-right:9px;gap:3px}.scomp .sbtns .btn svg{width:14px;height:14px}.scomp .sact > .btn{padding-left:12px;padding-right:12px}}
 .sbtns .sonly[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .ph .ponly{display:inline-flex;align-items:center;color:var(--muted);margin-left:2px}.ph .ponly svg{width:13px;height:13px}
@@ -6253,7 +6253,7 @@ function storyComposer(page = false){
     ${ph.length ? `<div class="thumbs">${ph.map((src,i) => `<div><img src="${esc(src)}" alt="첨부 사진 ${i+1}"><button data-act="inunphoto" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")}</div>` : ""}
     ${sel || selQ ? `<span class="qsel"><button class="btn soft sm" data-act="qpick">${sel ? esc(goalLabel(sel)) : "🔥 " + esc(selQ.name)}</button><button class="qx" data-act="inref" data-v="" aria-label="퀘스트 연결 빼기">×</button></span>` : ""}
     ${sel && sel.metric ? (() => { const lv = ownVal(sel); return `<div class="field svalf"><label class="lab" for="ps-val">오늘의 숫자 <span class="hint">지난 기록 ${numFmt(lv)}${esc(sel.metric.unit)} · 목표 ${numFmt(sel.metric.target)}${esc(sel.metric.unit)}</span></label><div class="numrow"><input type="text" inputmode="decimal" id="ps-val" placeholder="${numFmt(lv)}" value="${D("ps-val")}"><span>${esc(sel.metric.unit)}</span></div></div>`; })() : ""}
-    <div class="sact"><div class="sbtns"><button class="btn sec sm ibtn" data-act="qpick">${I.target}퀘스트</button><button class="btn sec sm ibtn" data-act="inphoto" ${ph.length >= MAX_IMGS ? "disabled" : ""}>${I.camera}사진</button><button class="btn sec sm ibtn sonly" data-act="inonly" aria-pressed="${!!S.inOnlyMe}">${LOCK}비공개</button></div><button class="btn sm" data-act="inpost" ${S.busy?"disabled":""}>공유<span class="shlong">하기</span></button></div></section>`;
+    <div class="sact"><div class="sbtns"><button class="btn sec sm ibtn" data-act="qpick">${I.target}퀘스트</button><button class="btn sec sm ibtn" data-act="inphoto" ${ph.length >= MAX_IMGS ? "disabled" : ""}>${I.camera}사진</button><button class="btn sec sm ibtn sonly" data-act="inonly" aria-pressed="${!!S.inOnlyMe}">${LOCK}비공개</button></div><button class="btn sm" data-act="inpost" ${S.busy?"disabled":""}>공유</button></div></section>`;
 }
 /* 스토리 쓰기 페이지(하단 +): 프로필의 스토리 작성 박스와 같은 박스(같은 입력·퀘스트 연결·사진 상태를 함께 쓴다) */
 /* + 버튼 페이지: 스토리 쓰기 / 브레인 덤프 */
