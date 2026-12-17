@@ -1729,7 +1729,7 @@ test('daily quest: a one-day time change moves it on that day only and can be ca
   const h=await profileUI(saved); h.route('cal'); const app=()=>h.nodes.get('app').innerHTML, ov=()=>h.nodes.get('overlay').innerHTML;
   const row=hr=>{ const a=app(); const i=a.indexOf(`data-h="${hr}"`); return a.slice(i, a.indexOf('data-h="',i+10)); };
   assert.doesNotMatch(row(7),/아침 산책/); assert.match(row(9),/아침 산책/); assert.doesNotMatch(app(),/hmoved|변경/);
-  h.click('hedit',{id:'hq',d:day}); assert.match(ov(),/매일 7:00/); assert.match(ov(),/class="hscope"><span class="hsl">오늘은<\/span>[\s\S]*?data-tk="dayT">9:00/); assert.match(ov(),/data-act="hrevert"/,'오늘 시간 취소 버튼');
+  h.click('hedit',{id:'hq',d:day}); assert.match(ov(),/매일 7:00/); assert.match(ov(),/class="hdwrap">[\s\S]*?오늘 <span class="tmval num" data-tk="dayT">9:00[\s\S]*?data-act="hrevert"/); assert.match(ov(),/data-act="hrevert"/,'오늘 시간 취소 버튼');
   assert.match(ov(),/data-act="tmset" aria-pressed="false">[\s\S]*?매일 7:00/,'오늘 시간이 있으면 매일 칩은 초록 아님'); assert.match(ov(),/id="plprev">9:00 아침 산책/,'미리보기는 오늘 시간');
   h.click('hrevert'); assert.doesNotMatch(ov(),/data-tk="dayT">9:00/); h.nodes.set('he-name',{value:'아침 산책'}); h.click('submit-hedit'); await h.settle();
   assert.deepEqual(h.snapshot().mine.hq.timeOn,{},'취소하고 저장하면 원래 시간'); assert.match(row(7),/아침 산책/);

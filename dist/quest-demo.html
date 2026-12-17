@@ -1452,8 +1452,6 @@ a.row{color:inherit;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.xpfloat{animation:xpfl2 1.2s linear forwards}@keyframes xpfl2{0%,80%{opacity:1}100%{opacity:0}}}
 
 /* 일퀘 하루만 시간 바꾸기 */
-.hscope{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;flex-wrap:wrap}.hscope:empty{display:none}.hscope .hsl{margin:0;font-size:13px;color:var(--sub)}
-.hscope > .chip{justify-self:start}
 .wti.habit.moved .wtx span::after{content:" 변경";font-size:10px;font-weight:700;color:#F08A24}
 
 /* 모바일 대시보드: 프로필을 퀘스트 줄 맨 앞에 퀘스트 카드 높이로(PC는 왼쪽 열 그대로) */
@@ -2739,12 +2737,9 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .hmg i.r{background:color-mix(in srgb,var(--ink) 7%,var(--card))}
 /* 폰 월 보기: 칸 높이를 줄이고 양옆 여백을 반으로 줄여 칸을 넓힌다 */
 @media (max-width:1023.98px){#app .mtask .days > .mcell{min-height:145px}#app[data-v="cal"] .dcalpg{margin-left:-8px;margin-right:-8px}}
-/* 일일 퀘스트 수정(캘린더에서 연 날): PC는 '오늘만 시간 변경'을 실행 계획 칩 줄 끝에, 폰은 미리보기 아래 '시간 바꾸기' */
-@media (min-width:1024px){.hscope{display:none}}
-@media (max-width:1023.98px){.hdaypc{display:none}}
-/* 그날만 바꾼 시간 취소: PC는 칩 옆 작은 X, 폰은 '취소' 글자 */
-.pchips .hdx{padding-left:11px;padding-right:11px;color:var(--muted);align-items:center}.pchips .hdx svg{width:16px;height:16px}
-.hscope .hdxm{font-size:13px;font-weight:600;color:var(--muted);padding:4px 2px}
+/* 그날만 바꾼 시간(실행 계획 칩 줄 끝): 칩 오른쪽 위 작은 X로 취소 */
+.hdwrap{position:relative;display:inline-flex}
+.hdwrap .hdx{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--muted);color:var(--card);cursor:pointer;box-shadow:0 0 0 2px var(--card)}.hdwrap .hdx svg{width:12px;height:12px}
 </style>
 <script>
 (function(){"use strict";
@@ -4437,9 +4432,8 @@ function hourGroups(ents){ const hrOf = x => +x.time.slice(0,2) || 24, by = {}; 
   return {starts, covered}; }
 const entEnd = (time, etime) => { const st = hmm(time); return etime && hmm(etime) > st ? hmm(etime) : 0; };
 /* 캘린더에서 연 일퀘의 시간 변경은 항상 그날만(매일 시간은 대시보드·퀘스트 화면에서). 바꾼 날은 되돌리기 가능 */
-function hScope(c, q){ if (!c.onDate) return ""; const x = pd(c.onDate), isT = c.onDate === today(), dl = isT ? "오늘" : `${x.getMonth()+1}/${x.getDate()} (${WD[x.getDay()]})`, open = c._tw && TK(c) === "dayT";
-  return `<div class="hscope">${c.dayT ? `<span class="hsl">${dl}은</span><button class="chip ${open ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></button><button class="link hdxm" data-act="hrevert">취소</button>`
-    : `<button class="chip hdaym" data-act="hday">🕒 시간 바꾸기</button>`}</div>${open ? ppWrap(`${dl} 시간`, "tmdone", timeWheel(c, "dayT")) : ""}`; }
+function hScope(c){ if (!c.onDate || !(c._tw && TK(c) === "dayT")) return ""; const x = pd(c.onDate), dl = c.onDate === today() ? "오늘" : `${x.getMonth()+1}/${x.getDate()} (${WD[x.getDay()]})`;
+  return ppWrap(`${dl} 시간`, "tmdone", timeWheel(c, "dayT")); } /* 그날만 바꾸는 시간 고르기 창. 칩은 실행 계획 줄(planField)에 있다 */
 function calHabitRow(q, d){ const done = q.doneHabit, canEdit = d === today(), miss = hbMissed(q, d);
   return `<div class="row qrow hbq${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="check hbck ${done ? "on" : ""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit ? "" : "disabled"} aria-pressed="${!!done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><span class="t"><b class="${done || miss ? "done" : ""}">${esc(q.name)}</b></span></div>`; }
 function calendarDaySheet(date, asPage = false){
@@ -6173,8 +6167,8 @@ function planField(c, daily){
   const sent = planSentence(planName(c), (c.onDate && c.dayT) || c.time, c.place || "", after).trim(); /* 그날만 바꾼 시간이 있으면 미리보기도 그 시간 */
   return `<div class="field plan"><span class="lab plh">${daily ? `실행 계획 · 시간 ${reqMark}` : `언제 할까요? ${reqMark}`}</span>
     ${daily ? `<div class="chips pchips">${chips}${c.type === "hedit" && c.onDate ? (() => { const dl = c.onDate === today() ? "오늘" : `${+c.onDate.slice(5, 7)}/${+c.onDate.slice(8)}`; /* PC: 그날만 바꾼 시간도 이 자리에 그대로 둔다 */
-      return c.dayT ? `<button class="chip pchip hdaypc ${c._tw && TK(c) === "dayT" ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span>${dl} <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></span></button><button class="chip pchip hdaypc hdx" data-act="hrevert" aria-label="${dl} 시간 취소" title="${dl} 시간 취소">${I.close}</button>`
-        : `<button class="chip pchip hdaypc" data-act="hday">🕒 <span>${dl}만 시간 변경</span></button>`; })() : ""}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
+      return c.dayT ? `<span class="hdwrap"><button class="chip pchip ${c._tw && TK(c) === "dayT" ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span>${dl} <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></span></button><button class="hdx" data-act="hrevert" aria-label="${dl} 시간 취소" title="${dl} 시간 취소">${I.close}</button></span>`
+        : `<button class="chip pchip" data-act="hday">🕒 <span>${dl}만 시간 변경</span></button>`; })() : ""}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
     ${daily && c._tw && TK(c) !== "dayT" ? ppWrap(c.onDate ? "매일 시간" : "시간 선택", "tmdone", timeWheel(c, "time")) : ""}${c._pp ? planPop(c) : ""}
     ${fe(c, "time")}<p class="planprev" id="plprev"${sent ? "" : " hidden"}>${esc(sent)}</p></div>`;
 }
@@ -6259,7 +6253,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     <div class="hstats"><div><b class="num">🔥 ${st.cur}</b><span>연속</span></div><div><b class="num">${st.best}</b><span>최장</span></div><div><b class="num">${st.total}</b><span>총 완료</span></div></div>
     ${repeatField(c)}
     ${planField(c, true)}
-    ${hScope(c, q)}
+    ${hScope(c)}
     ${mainLink(c)}
     ${difficultySelector(c,'quest','hlv')}
     ${areaField(c)}
