@@ -4115,7 +4115,7 @@ const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u=
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
 const SETDEF = {notif:{like:true, reply:true, follow:true, join:true}, blocked:[], hidden:[], hidePosts:[]};
-const getSet = () => { const d = S.mine.settings || {}; return {notif:{...SETDEF.notif, ...(d.notif||{})}, blocked:d.blocked || [], hidden:d.hidden || [], hidePosts:d.hidePosts || [], push:!!d.push, pushLead:[0,5,10,30,60].includes(d.pushLead) ? d.pushLead : 10, actSeen:+d.actSeen || 0, fgOff:!!d.fgOff}; };
+const getSet = () => { const d = S.mine.settings || {}; return {notif:{...SETDEF.notif, ...(d.notif||{})}, blocked:d.blocked || [], hidden:d.hidden || [], hidePosts:d.hidePosts || [], push:!!d.push, pushLead:[0,5,10,30,60].includes(d.pushLead) ? d.pushLead : 10, actSeen:+d.actSeen || 0, fgOff:!!d.fgOff, nav:d.nav && typeof d.nav === "object" && !Array.isArray(d.nav) ? d.nav : {}}; };
 /* 읽은 알림 시각과 시작 가이드 닫음은 계정 설정에 같이 저장한다. 다시 로그인해 기기 사본이 지워져도 읽은 알림이 새 알림으로 뜨지 않게 한다. */
 const seenAt = () => Math.max(actSeen, getSet().actSeen);
 const saveSet = patch => { if (!S.me || TRIAL) return; const st = {kind:"settings", ...getSet(), ...patch}; api.putMine("settings", st).catch(() => {}); };
@@ -4284,10 +4284,14 @@ NAV["#me"] = ["프로필", PROFILE_SVG, () => isMine()]; NAV_DEFAULT.push("#me")
 /* 메뉴 편집은 PC(사이드바)와 모바일(하단 메뉴·서랍)을 따로 저장한다 */
 const navPC = () => { try { return typeof matchMedia === "function" && matchMedia("(min-width:1024px)").matches; } catch { return false; } };
 const NAVK = pc => pc ? "navOrderPC" : "navOrder", NAVH = pc => pc ? "navHidePC" : "navHide";
-const navOrder = (pc = false) => { const saved = LS.get(NAVK(pc), []), list = (Array.isArray(saved) ? saved : []).filter((h, i, a) => Object.hasOwn(NAV, h) && a.indexOf(h) === i);
+/* 메뉴 편집 값은 계정 설정에 저장한다(어느 기기에서 로그인해도 같다). 계정이 없거나 체험판이면 기기에 저장 */
+const navAcct = () => !!(S.me && !TRIAL && S.mine);
+const navGet = k => { const a = navAcct() ? getSet().nav : null; return a && Object.hasOwn(a, k) ? a[k] : LS.get(k, []); };
+const navPut = (k, v) => { LS.set(k, v); if (!navAcct()) return; const nav = {...getSet().nav, [k]:v}; S.mine.settings = {...(S.mine.settings || {}), kind:"settings", nav}; saveSet({nav}); };
+const navOrder = (pc = false) => { const saved = navGet(NAVK(pc)), list = (Array.isArray(saved) ? saved : []).filter((h, i, a) => Object.hasOwn(NAV, h) && a.indexOf(h) === i);
   return [...list, ...NAV_DEFAULT.filter(h => !list.includes(h))]; };
 /* 메뉴 편집에서 숨긴 메뉴(대시보드는 숨길 수 없다). 사이드바·서랍·하단 메뉴는 숨기지 않은 것만 */
-const navHidden = (pc = false) => { const v = LS.get(NAVH(pc), []); return new Set((Array.isArray(v) ? v : []).filter(h => Object.hasOwn(NAV, h) && h !== "#dash")); };
+const navHidden = (pc = false) => { const v = navGet(NAVH(pc)); return new Set((Array.isArray(v) ? v : []).filter(h => Object.hasOwn(NAV, h) && h !== "#dash")); };
 const navShown = (pc = false) => { const hd = navHidden(pc); return navOrder(pc).filter(h => !hd.has(h)); };
 const MENU_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>`;
 function renderNav(){
@@ -4295,7 +4299,7 @@ function renderNav(){
   const lists = pc => { const order = navShown(pc).filter(h => h !== "#me" || hasProfile());
   // 휴대폰 하단: 앞의 두 메뉴 · 스토리 쓰기(+) · 다음 두 메뉴. PC 사이드바에서는 +를 숨긴다.
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
-  const bar = order.slice(0, NAV_BAR), own = (LS.get(NAVK(pc), []) || []).length > 0; /* 직접 순서를 바꿨으면 사이드바·서랍은 그 순서 그대로 */
+  const bar = order.slice(0, NAV_BAR), own = (navGet(NAVK(pc)) || []).length > 0; /* 직접 순서를 바꿨으면 사이드바·서랍은 그 순서 그대로 */
   let list = own || bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
   /* 인벤토리는 하단 메뉴에 없으면 사이드바·서랍에서 상점 바로 아래 */
   if (!own && !bar.includes("#inv") && list.includes("#shop") && list.includes("#inv")){ list = list.filter(h => h !== "#inv"); list.splice(list.indexOf("#shop") + 1, 0, "#inv"); }
@@ -7077,7 +7081,7 @@ try { if (typeof matchMedia === "function"){ const mq = matchMedia("(min-width:1
   const end = save => { if (!st) return; clearTimeout(st.t); const {el, box, on} = st; st = null; el.classList.remove("navlift"); box.classList.remove("navdragging"); document.body.classList.remove("cdrag-on");
     if (!on) return; S._reoJust = Date.now();
     if (save){ const order = [...box.querySelectorAll(":scope > " + (el.tagName === "A" ? 'a[href^="#"]:not(.pcwr):not(.nset):not(.nwr)' : 'button[data-act="navgo"]'))].map(keyOf).filter(h => Object.hasOwn(NAV, h));
-      const pc = el.tagName === "A" && navPC(), rest = navOrder(pc).filter(h => !order.includes(h)); LS.set(NAVK(pc), [...order, ...rest]); }
+      const pc = el.tagName === "A" && navPC(), rest = navOrder(pc).filter(h => !order.includes(h)); navPut(NAVK(pc), [...order, ...rest]); }
     renderNav(); };
   document.addEventListener("pointerdown", e => { if (e.button > 0) return; const el = e.target.closest && e.target.closest(SEL); if (!el) return; end(false);
     st = {el, box:el.parentElement, x:e.clientX, y:e.clientY, on:false};
@@ -7216,9 +7220,9 @@ document.addEventListener("click", e => {
     case "navgo": closeSheet(); document.body.classList.remove("drawer"); go(b.dataset.v); return;
     case "navedit": openSheet({type:"navedit"}); return;
     case "nav-tab": c.pc = b.dataset.v === "1"; renderSheet(); return;
-    case "nav-mv": { const pc = !!c.pc, o = navOrder(pc), i = o.indexOf(b.dataset.v), j = i + +b.dataset.d; if (i < 0 || j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; LS.set(NAVK(pc), o); renderNav(); renderSheet(); return; }
-    case "nav-hide": { const pc = !!c.pc, h = b.dataset.v, hd = navHidden(pc); if (!Object.hasOwn(NAV, h) || h === "#dash") return; hd.has(h) ? hd.delete(h) : hd.add(h); LS.set(NAVH(pc), [...hd]); renderNav(); renderSheet(); return; }
-    case "nav-reset": LS.set(NAVK(!!c.pc), []); renderNav(); renderSheet(); return;
+    case "nav-mv": { const pc = !!c.pc, o = navOrder(pc), i = o.indexOf(b.dataset.v), j = i + +b.dataset.d; if (i < 0 || j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; navPut(NAVK(pc), o); renderNav(); renderSheet(); return; }
+    case "nav-hide": { const pc = !!c.pc, h = b.dataset.v, hd = navHidden(pc); if (!Object.hasOwn(NAV, h) || h === "#dash") return; hd.has(h) ? hd.delete(h) : hd.add(h); navPut(NAVH(pc), [...hd]); renderNav(); renderSheet(); return; }
+    case "nav-reset": navPut(NAVK(!!c.pc), []); renderNav(); renderSheet(); return;
     case "bkexp": if (c && (c.type === "bknudge" || c.type === "bkask")) closeSheet(); return;
     case "bkexp-ask": openSheet({type:"bkask"}); return;
     case "bkreset-ask": delete S.drafts["rs-word"]; openSheet({type:"resetask"}); return;

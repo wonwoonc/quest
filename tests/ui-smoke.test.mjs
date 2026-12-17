@@ -1559,8 +1559,8 @@ test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the 
   const prefs=JSON.parse(h.data.get('quest:foundation:empty:v2:preferences'));assert.deepEqual(prefs.navOrder,['#dash','#feed','#shop','#qmanage','#notes','#cal','#inv','#me']);
   h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','cal*','me*','settings*']);
   h.click('sheet-close');h.click('navgo',{v:'shop'});assert.equal(h.context.location.hash,'#shop');assert.equal(h.nodes.get('overlay').innerHTML,'');
-  // 프로필도 메뉴 편집 목록에 있어 순서를 바꿀 수 있다
-  h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['me','notes','dash','feed']);
+  // 메뉴 편집 값은 계정에 저장된다: 기기에 남은 예전 값보다 계정 값이 먼저
+  h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['qmanage*','dash','feed','shop']);
 });
 test('write page (+) is the same story box as the profile (퀘스트 button lists main quests with their stages, 사진, 공유하기) and goes to the community after sharing',async()=>{
   const base=await profileUI(),saved=base.snapshot();
