@@ -4115,7 +4115,7 @@ const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u=
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
 const SETDEF = {notif:{like:true, reply:true, follow:true, join:true}, blocked:[], hidden:[], hidePosts:[]};
-const getSet = () => { const d = S.mine.settings || {}; return {notif:{...SETDEF.notif, ...(d.notif||{})}, blocked:d.blocked || [], hidden:d.hidden || [], hidePosts:d.hidePosts || [], push:!!d.push, pushLead:[0,5,10,30,60].includes(d.pushLead) ? d.pushLead : 10, actSeen:+d.actSeen || 0, fgOff:!!d.fgOff, nav:d.nav && typeof d.nav === "object" && !Array.isArray(d.nav) ? d.nav : {}}; };
+const getSet = () => { const d = S.mine.settings || {}; return {notif:{...SETDEF.notif, ...(d.notif||{})}, blocked:d.blocked || [], hidden:d.hidden || [], hidePosts:d.hidePosts || [], push:!!d.push, pushLead:[0,5,10,30,60].includes(d.pushLead) ? d.pushLead : 10, actSeen:+d.actSeen || 0, fgOff:!!d.fgOff, nav:d.nav && typeof d.nav === "object" && !Array.isArray(d.nav) ? d.nav : {}, pref:d.pref && typeof d.pref === "object" && !Array.isArray(d.pref) ? d.pref : {}}; };
 /* 읽은 알림 시각과 시작 가이드 닫음은 계정 설정에 같이 저장한다. 다시 로그인해 기기 사본이 지워져도 읽은 알림이 새 알림으로 뜨지 않게 한다. */
 const seenAt = () => Math.max(actSeen, getSet().actSeen);
 const saveSet = patch => { if (!S.me || TRIAL) return; const st = {kind:"settings", ...getSet(), ...patch}; api.putMine("settings", st).catch(() => {}); };
@@ -4171,6 +4171,7 @@ let imeOn = false, imePend = false;
 document.addEventListener("compositionstart", () => { imeOn = true; });
 document.addEventListener("compositionend", () => { imeOn = false; if (imePend){ imePend = false; setTimeout(render, 0); } });
 function render(){ { const a = document.activeElement; if (imeOn && a && a.closest && a.closest("#app")){ imePend = true; return; } } requestAnimationFrame(fitTitles); { const a = document.activeElement; if (S.view.name === "learn" && a && a.closest && a.closest("#nted")){ S.lpPending = true; return; } } IXC = null;
+  try { syncPrefs(); } catch {}
   MY = S.me ? computeMine() : null;
   /* ID가 없으면(새 회원·기존 회원 모두) 한 번 정하게 한다 */
   if (handleCan() && S.me && !entryScreen){
@@ -4287,6 +4288,12 @@ const NAVK = pc => pc ? "navOrderPC" : "navOrder", NAVH = pc => pc ? "navHidePC"
 /* 메뉴 편집 값은 계정 설정에 저장한다(어느 기기에서 로그인해도 같다). 계정이 없거나 체험판이면 기기에 저장 */
 const navAcct = () => !!(S.me && !TRIAL && S.mine);
 const navGet = k => { const a = navAcct() ? getSet().nav : null; return a && Object.hasOwn(a, k) ? a[k] : LS.get(k, []); };
+/* 화면 설정(글자 크기·정보 칸·자료실 보기·캘린더 필터·결산 안내 닫음)도 계정에. 없으면 기기 값 */
+const acctGet = (k, def) => { const a = navAcct() ? getSet().pref : null; return a && Object.hasOwn(a, k) ? a[k] : LS.get(k, def); };
+const acctPut = (k, v) => { try { LS.set(k, v); } catch {} if (!navAcct()) return; const pref = {...getSet().pref, [k]:v}; S.mine.settings = {...(S.mine.settings || {}), kind:"settings", pref}; S._prefKey = JSON.stringify(pref); saveSet({pref}); };
+/* 계정 설정이 들어오면(로그인·다른 기기에서 바꿈) 화면 값에 반영 */
+function syncPrefs(){ const p = navAcct() ? getSet().pref : null, key = JSON.stringify(p || {}); if (key === S._prefKey) return; S._prefKey = key; if (!p) return;
+  if (["s","m","l"].includes(p.edFs)) S.edFs = p.edFs; if ("propsHide" in p) S.propsHide = !!p.propsHide; if (p.ntView && typeof p.ntView === "object" && !Array.isArray(p.ntView)) S.ntView = p.ntView; if ("calF" in p) S.calF = null; if (["s","m","l"].includes(p.lnFs)) S.lnFs = p.lnFs; }
 const navPut = (k, v) => { LS.set(k, v); if (!navAcct()) return; const nav = {...getSet().nav, [k]:v}; S.mine.settings = {...(S.mine.settings || {}), kind:"settings", nav}; saveSet({nav}); };
 const navOrder = (pc = false) => { const saved = navGet(NAVK(pc)), list = (Array.isArray(saved) ? saved : []).filter((h, i, a) => Object.hasOwn(NAV, h) && a.indexOf(h) === i);
   return [...list, ...NAV_DEFAULT.filter(h => !list.includes(h))]; };
@@ -4620,7 +4627,7 @@ function wrapSum(p){
   const now = koreaDate(Date.now());
   return {p, year:p.length === 4, xp:Math.max(0, upto - before), L0:levelOf(before).L, L1:levelOf(upto).L, done:done.length, coins:Math.max(0, coins), gain, top:gain[top] > 0 ? top : null, habits, mains, until:now <= hi ? now : null};
 }
-function wrapBanner(){ if (!hasProfile()) return ""; const ps = [wrapMonth(), wrapYear() ? String(wrapYear()) : ""].filter(p => p && !LS.get("wrapOff" + p, 0)); if (!ps.length) return "";
+function wrapBanner(){ if (!hasProfile()) return ""; const ps = [wrapMonth(), wrapYear() ? String(wrapYear()) : ""].filter(p => p && !acctGet("wrapOff" + p, 0)); if (!ps.length) return "";
   const p0 = ps[ps.length - 1];
   return `<section class="card wrapbn"><div class="wbt"><small>${ps.map(wrapName).join(" · ")} 결산</small><b>${p0.length === 4 ? "올해" : "이번 달"} 나의 퀘스트를 돌아봐요</b></div>${ps.map(p => `<button class="btn sm" data-act="wrap-open" data-v="${p}">${ps.length > 1 ? wrapName(p) : "보기"}</button>`).join("")}<button class="iconbtn" data-act="wrap-off" data-v="${ps.join(",")}" aria-label="결산 안내 닫기">${I.close}</button></section>`; }
 function wrapSheet(c){ const W = c.sum || (c.sum = wrapSum(c.p)), i = Math.max(0, Math.min(4, c.i || 0)), aname = k => (AREAS.find(a => a[0] === k) || [])[1] || "";
@@ -4815,7 +4822,7 @@ function dayMiniCal(date, by, evs, t){ if (typeof date !== "string" || !/^\d{4}-
   return `<aside class="card mcal" aria-label="작은 월 달력"><div class="mch"><b>${Y}년 ${M}월</b><span><button class="iconbtn" data-act="mcnav" data-v="-1" aria-label="이전 달">${I.back}</button><button class="iconbtn fwd" data-act="mcnav" data-v="1" aria-label="다음 달">${I.back}</button></span></div><div class="mcg">${g}</div></aside>`; }
 const habitsOn0 = d => habitsOn(d), habitView0 = () => habitView();
 /* 캘린더 메뉴 보기 필터: S.calF = {hb, ms, ev, pid}. 기기에 기억한다 */
-function calF(){ if (!S.calF){ const v = LS.get("calF", null); S.calF = {hb:true, ms:true, ev:true, pid:"", ...(v && typeof v === "object" ? v : {})}; } if (S.calF.pid && !S.projects[S.calF.pid]) S.calF.pid = ""; return S.calF; }
+function calF(){ if (!S.calF){ const v = acctGet("calF", null); S.calF = {hb:true, ms:true, ev:true, pid:"", ...(v && typeof v === "object" ? v : {})}; } if (S.calF.pid && !S.projects[S.calF.pid]) S.calF.pid = ""; return S.calF; }
 function calFilt(){ const F = calF(), p = F.pid && S.projects[F.pid], fam = p ? new Set(famIds(p)) : null, inP = x => !fam || fam.has(x.projectId);
   return {inP, hb:l => F.hb ? l.filter(inP) : [], by:(o, k) => { const ok = k === "ev" ? F.ev : F.ms, r = {}; if (!ok) return r; for (const d in o){ const l = o[d].filter(inP); if (l.length) r[d] = l; } return r; }}; }
 const CAL_FL = [["hb", "일일 퀘스트"], ["ms", "미션"], ["ev", "일정"]];
@@ -5348,7 +5355,7 @@ function viewLearn(){
   const {f} = ntN(n), pj = n.projectId && S.projects[n.projectId], A = AREAS.find(a => a[0] === ntArea(n)[0]), done = noteComplete(S, n), D0 = noteDrawer(S, "learn");
   if (!LP || LP.id !== n.id) LP = {id:n.id, blocks:noteBlocks(n).map(bkNorm)};
   /* 머리 부분은 자료 작성 화면과 같은 모양: 종류 알약 · ⋯ 메뉴 · 큰 제목 · 속성 줄 · 학습 목표 글 상자 */
-  const st = f.status || "예정", rd = !!S.lnRead, fs = S.lnFs || LS.get("lnFs", "m");
+  const st = f.status || "예정", rd = !!S.lnRead, fs = S.lnFs || acctGet("lnFs", "m");
   const prop = (l, v) => v ? `<span class="ntpl">${l}</span><div class="lnpv">${v}</div>` : "";
   const props = `<span class="ntpl">상태</span><div class="ntpch">${LN_STATUS.map(x => `<button class="ntpc" data-act="ln-st" data-v="${x}" aria-pressed="${st === x}">${x}</button>`).join("")}</div>`
     + prop("강사·저자", f.author && esc(f.author)) + prop("별점", f.rating && stars(f.rating)) + prop(`${nic("target")}퀘스트`, pj && esc(pj.title)) + prop("영역", A && `${aIcon(A[0])}${A[3]}`)
@@ -7268,9 +7275,9 @@ document.addEventListener("click", e => {
     case "ptabhelp": openSheet({type:"ptabhelp", mine:!!b.dataset.v}); return;
     case "pqtab": S.pqTab = b.dataset.t; break;
     case "qtab": S.qTab = b.dataset.t; LS.set("qTab", S.qTab); scrollTo(0,0); break;
-    case "calf": { const F = calF(), k = b.dataset.v; if (!(k in F)) return; F[k] = !F[k]; LS.set("calF", F); break; }
+    case "calf": { const F = calF(), k = b.dataset.v; if (!(k in F)) return; F[k] = !F[k]; acctPut("calF", F); break; }
     case "calfp": S.calFp = !S.calFp; break;
-    case "calpid": { const F = calF(); F.pid = b.dataset.v && S.projects[b.dataset.v] ? b.dataset.v : ""; S.calFp = false; LS.set("calF", F); break; }
+    case "calpid": { const F = calF(); F.pid = b.dataset.v && S.projects[b.dataset.v] ? b.dataset.v : ""; S.calFp = false; acctPut("calF", F); break; }
     case "cmode": S.cal.mode = b.dataset.v; S.tlTop = S.wgTop = null; S.yCenter = true; break;
     case "cstep": { const C = S.cal, n = +b.dataset.v, d = pd(C.date); C.mm = null;
       if (C.mode === "day") C.date = addD(C.date, n); else if (C.mode === "week") C.date = addD(C.date, 7*n);
@@ -7425,7 +7432,7 @@ document.addEventListener("click", e => {
     case "ln-st": { if (LP) bkSave(true); const n = S.mine[S.view.id]; if (!n) return; const {f} = ntN(n), was = noteComplete(S, n);
       run(() => api.putMine(n.id, {...S.mine[n.id], cat:"learn", f:{...f, status:b.dataset.v}, updatedAt:Date.now()}), r => { if (!was && noteComplete(S, S.mine[n.id]) && r && r.xp > 0){ toast("학습 완성!"); } }); return; }
     case "ln-read": if (LP) bkSave(true); S.lnRead = !S.lnRead; break;
-    case "ln-fs": S.lnFs = b.dataset.v; LS.set("lnFs", b.dataset.v); break;
+    case "ln-fs": S.lnFs = b.dataset.v; acctPut("lnFs", b.dataset.v); break;
     case "bk-fold": { if (!LP) return; bkSync(); const bl = LP.blocks[bkIdx(b.dataset.v)]; if (!bl) return; bl.fold = !bl.fold; bkRedraw(); bkSave(); return; }
     case "bk-cc": { if (bkRO()) return; bkSync(); const bl = LP.blocks[bkIdx(b.dataset.v)]; if (!bl) return; const ks = Object.keys(CALLOUT); bl.c = ks[(ks.indexOf(bl.c || "g") + 1) % ks.length]; bkRedraw(); bkSave(); return; }
     case "fmt": bkFmt(b.dataset.v); return;
@@ -7446,7 +7453,7 @@ document.addEventListener("click", e => {
     case "pub-done": { const p = S.projects[b.dataset.id]; if (!p || p.owner !== S.me || p.status !== "done") return; const on0 = !p.pub;
       run(() => api.putProject(p.id, {...p, pub:on0}), () => { toast(on0 ? "프로필에 공개했어요" : "공개를 껐어요"); if (S.compose && S.compose.type === "reward-got") renderSheet(); }); return; }
     case "nt-vmenu": S.ntVOpen = !S.ntVOpen; break;
-    case "nt-view": { const c = S.ntCat === "journal" || noteDrawers(S).some(d => d.k === S.ntCat) ? S.ntCat : "all"; S.ntVOpen = false; if (!ntVSet(c).includes(b.dataset.v)) break; S.ntView = {...S.ntView, [c]:b.dataset.v}; try { LS.set("ntView", S.ntView); } catch {} break; }
+    case "nt-view": { const c = S.ntCat === "journal" || noteDrawers(S).some(d => d.k === S.ntCat) ? S.ntCat : "all"; S.ntVOpen = false; if (!ntVSet(c).includes(b.dataset.v)) break; S.ntView = {...S.ntView, [c]:b.dataset.v}; acctPut("ntView", S.ntView); break; }
     case "nt-sort": { const c = S.ntCat || "all", k = b.dataset.v, o = S.ntSort; S.ntSort = o && o.cat === c && o.k === k ? (o.dir > 0 ? {cat:c, k, dir:-1} : null) : {cat:c, k, dir:1}; break; }
     case "j-mon": { const [Y, M] = (S.jMonth || today().slice(0, 7)).split("-").map(Number), d = new Date(Y, M - 1 + (+b.dataset.v), 1), ym = ymd(d).slice(0, 7); if (ym > today().slice(0, 7)) return; S.jMonth = ym; break; }
     case "j-day": { const dt = b.dataset.v; if (!dt || dt > today()) return; const d = S.mine["d-"+dt];
@@ -7463,7 +7470,7 @@ document.addEventListener("click", e => {
     case "nt-emenu": preserveSheetDrafts(); c.menu = !c.menu; c.kpick = false; renderSheet(); return;
     case "bk-msdel": if (!LP.msel) LP.msel = crossSel(); mselDelete(); return;
     case "bk-mscopy": { if (!LP.msel) LP.msel = crossSel(); const t = mselText(); if (LP.msel && !LP.msel._keep) { /* 그대로 두면 선택 유지 */ } if (t) try { navigator.clipboard.writeText(t).then(() => toast("복사했어요"), () => toast("복사하지 못했어요")); } catch (_) { toast("복사하지 못했어요"); } return; }
-    case "ed-fs": { const v = b.dataset.v; if (!["s","m","l"].includes(v)) return; S.edFs = v; try { LS.set("edFs", v); } catch {} const ed = $("#nfed"); if (ed){ ed.classList.remove("fs-s", "fs-l"); if (v !== "m") ed.classList.add("fs-" + v); }
+    case "ed-fs": { const v = b.dataset.v; if (!["s","m","l"].includes(v)) return; S.edFs = v; acctPut("edFs", v); const ed = $("#nfed"); if (ed){ ed.classList.remove("fs-s", "fs-l"); if (v !== "m") ed.classList.add("fs-" + v); }
       document.querySelectorAll('.ntfsb [data-act="ed-fs"]').forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v)); return; }
     case "nt-tedit": preserveSheetDrafts(); c.menu = false; c.tedit = !c.tedit; renderSheet(); return;
     case "nt-tog": { preserveSheetDrafts(); const k = b.dataset.f, h0 = c.hideF || []; c.hideF = h0.includes(k) ? h0.filter(x => x !== k) : [...h0, k]; if (!h0.includes(k)){ delete S.drafts["nf-" + k]; if (c.vals) delete c.vals[k]; } renderSheet(); return; }
@@ -7492,7 +7499,7 @@ document.addEventListener("click", e => {
     case "nt-chset": { preserveSheetDrafts(); c.vals = c.vals || {}; c.vals[b.dataset.f] = b.dataset.v || null; c.chOpen = null; renderSheet(); return; }
     case "nt-val": { preserveSheetDrafts(); const f = b.dataset.f, v = f === "rating" ? +b.dataset.v : b.dataset.v; c.vals = c.vals || {}; c.vals[f] = c.vals[f] === v ? null : v; if (c.pk === f) c.pk = null; if (LP && LP.c === c) bkSync(); renderSheet(); return; }
     case "nt-pk": preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); c.pk = c.pk === b.dataset.v ? null : b.dataset.v; renderSheet(); return;
-    case "nt-props": { preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); if (c._pnew) c._phide = !c._phide; else { S.propsHide = !S.propsHide; try { LS.set("propsHide", S.propsHide ? 1 : 0); } catch {} } renderSheet(); return; }
+    case "nt-props": { preserveSheetDrafts(); if (LP && LP.c === c) bkSync(); if (c._pnew) c._phide = !c._phide; else { S.propsHide = !S.propsHide; acctPut("propsHide", S.propsHide ? 1 : 0); } renderSheet(); return; }
     case "nt-tplnew": case "nt-tpledit": { preserveSheetDrafts(); if (LP && LP.c === c){ bkSync(); c._blocks = LP.blocks; } c.tplOpen = false; const ut = a === "nt-tpledit" ? userTpls(S, c.cat).find(t => t.id === b.dataset.v) : null;
       S.drafts["tp-l"] = ut ? ut.l : ""; LP = null; openSheet({type:"tpled", dk:c.cat, id:ut ? ut.id : null, blocks0:ut ? ut.blocks : null, back:c}); return; }
     case "tp-save": { if (!LP || LP.c !== c) return; bkSync(); const l = pv("tp-l").trim(); if (!l){ toast("템플릿 이름을 적어 주세요"); const x = $("#tp-l"); x && x.focus(); return; }
@@ -7570,7 +7577,7 @@ document.addEventListener("click", e => {
     case "aset": { preserveSheetDrafts(); const a = (c.area || []).slice(), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; renderSheet(); return; }
     case "wrap-open": { const p = String(b.dataset.v || ""); if (/^\d{4}(-\d{2})?$/.test(p)) openSheet({type:"wrap", p, i:0}); return; }
     case "wrap-list": openSheet({type:"wraplist"}); return;
-    case "wrap-off": for (const p of String(b.dataset.v || "").split(",")) if (p) LS.set("wrapOff" + p, 1); schedule(); return;
+    case "wrap-off": for (const p of String(b.dataset.v || "").split(",")) if (p) acctPut("wrapOff" + p, 1); schedule(); return;
     case "wrap-nav": { const c = S.compose; if (!c || c.type !== "wrap") return; c.i = Math.max(0, Math.min(4, (c.i || 0) + (+b.dataset.v || 0))); renderSheet(); return; }
     case "statsheet": if (WEB.matches && hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* PC는 좁은 팝업, 폰은 화면 전체 */
     case "areainfo": openSheet({type:"areainfo", k:b.dataset.v}); return;
