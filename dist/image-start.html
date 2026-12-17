@@ -4095,6 +4095,8 @@ const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage", "#cal", "#
 const PLUS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>`;
 /* 프로필(내 스토리·캐릭터): 상단 알림 옆 버튼, PC 사이드바·휴대폰 왼쪽 메뉴(서랍)의 설정 위 */
 const PROFILE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20.2c.9-3.7 3.9-5.9 7.5-5.9s6.6 2.2 7.5 5.9"/></svg>`;
+/* 프로필도 메뉴 편집에서 순서를 바꾸고 숨길 수 있다(기본은 맨 아래, 설정 바로 위). 맨 위 알림 옆 단추는 그대로 */
+NAV["#me"] = ["프로필", PROFILE_SVG, () => isMine()]; NAV_DEFAULT.push("#me");
 const navOrder = () => { const saved = LS.get("navOrder", []), list = (Array.isArray(saved) ? saved : []).filter((h, i, a) => Object.hasOwn(NAV, h) && a.indexOf(h) === i);
   return [...list, ...NAV_DEFAULT.filter(h => !list.includes(h))]; };
 /* 메뉴 편집에서 숨긴 메뉴(대시보드는 숨길 수 없다). 사이드바·서랍·하단 메뉴는 숨기지 않은 것만 */
@@ -4102,7 +4104,7 @@ const navHidden = () => { const v = LS.get("navHide", []); return new Set((Array
 const navShown = () => { const hd = navHidden(); return navOrder().filter(h => !hd.has(h)); };
 const MENU_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>`;
 function renderNav(){
-  const v = S.view.name, cur = c => c ? 'aria-current="page"' : "", order = navShown();
+  const v = S.view.name, cur = c => c ? 'aria-current="page"' : "", order = navShown().filter(h => h !== "#me" || hasProfile());
   // 휴대폰 하단: 앞의 두 메뉴 · 스토리 쓰기(+) · 다음 두 메뉴. PC 사이드바에서는 +를 숨긴다.
   const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="스토리 쓰기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
@@ -4113,13 +4115,12 @@ function renderNav(){
   // PC 사이드바 맨 위: 쓰기 버튼(스토리 · 브레인 덤프). 휴대폰에서는 하단 + 버튼을 쓰므로 숨긴다.
   const pcw = hasProfile() && S.canWrite ? `<a href="#write" class="pcwr" aria-label="남기기" ${cur(v === "write")}>${PLUS_SVG}<span>남기기</span></a>` : "";
   setHtml($("#nav"), `${pcw}${list.map(h => { const [l, svg, on] = NAV[h], bi = bar.indexOf(h); return (bi === 2 ? write : "") + `<a href="${h}"${bi < 0 ? ' class="nm"' : ""} aria-label="${l}" ${cur(on(v))}>${svg}<span>${l}</span></a>`; }).join("")}
-    ${hasProfile() ? `<a href="#me" class="nm nprof" aria-label="프로필" ${cur(isMine())}>${PROFILE_SVG}<span>프로필</span></a>` : ""}
     <a href="#settings" class="nset" aria-label="설정" ${cur(v === "settings")}>${I.gear}<span>설정</span></a>
     <button class="navtog" data-act="navtog" aria-label="${S.navMini ? "사이드바 펼치기" : "사이드바 접기"}" title="${S.navMini ? "펼치기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="${S.navMini ? "M13.5 10l2 2-2 2" : "M16 10l-2 2 2 2"}" stroke-linecap="round"/></svg></button>`);
   document.body.classList.toggle("navmini", !!S.navMini);
   const item = (h, l, svg, on) => `<button type="button" data-act="navgo" data-v="${h.slice(1)}" ${cur(on)}>${svg}<span>${l}</span></button>`;
   setHtml($("#drawer"), `<div class="drw-bg" data-act="drawer-x"></div><nav class="drw" aria-label="전체 메뉴"><p class="drw-brand">퀘스트</p>
-    ${list.map(h => item(h, NAV[h][0], NAV[h][1], NAV[h][2](v))).join("")}${hasProfile() ? item("#me", "프로필", PROFILE_SVG, isMine()) : ""}<div class="drw-foot">${item("#settings", "설정", I.gear, v === "settings")}</div></nav>`);
+    ${list.map(h => item(h, NAV[h][0], NAV[h][1], NAV[h][2](v))).join("")}<div class="drw-foot">${item("#settings", "설정", I.gear, v === "settings")}</div></nav>`);
 }
 function drawer(open){
   document.body.classList.toggle("drawer", open);
@@ -6877,12 +6878,12 @@ let tapT = null, tapKey = null;
 /* 사이드바(PC)·서랍(폰) 메뉴: 길게 누른 뒤 끌어서 순서를 바꾼다. 바뀐 순서는 메뉴 순서(하단 메뉴 포함)로 저장 */
 (() => {
   if (typeof document === "undefined" || !document.addEventListener) return;
-  const SEL = '#nav > a[href^="#"]:not(.pcwr):not(.nprof):not(.nset):not(.nwr),#drawer .drw > button[data-act="navgo"]:not([data-v="me"])';
+  const SEL = '#nav > a[href^="#"]:not(.pcwr):not(.nset):not(.nwr),#drawer .drw > button[data-act="navgo"]';
   const keyOf = el => el.tagName === "A" ? el.getAttribute("href") : "#" + el.dataset.v;
   let st = null;
   const end = save => { if (!st) return; clearTimeout(st.t); const {el, box, on} = st; st = null; el.classList.remove("navlift"); box.classList.remove("navdragging"); document.body.classList.remove("cdrag-on");
     if (!on) return; S._reoJust = Date.now();
-    if (save){ const order = [...box.querySelectorAll(":scope > " + (el.tagName === "A" ? 'a[href^="#"]:not(.pcwr):not(.nprof):not(.nset):not(.nwr)' : 'button[data-act="navgo"]:not([data-v="me"])'))].map(keyOf).filter(h => Object.hasOwn(NAV, h));
+    if (save){ const order = [...box.querySelectorAll(":scope > " + (el.tagName === "A" ? 'a[href^="#"]:not(.pcwr):not(.nset):not(.nwr)' : 'button[data-act="navgo"]'))].map(keyOf).filter(h => Object.hasOwn(NAV, h));
       const rest = navOrder().filter(h => !order.includes(h)); LS.set("navOrder", [...order, ...rest]); }
     renderNav(); };
   document.addEventListener("pointerdown", e => { if (e.button > 0) return; const el = e.target.closest && e.target.closest(SEL); if (!el) return; end(false);
