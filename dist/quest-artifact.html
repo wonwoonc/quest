@@ -2609,7 +2609,6 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 .cside > .card{padding:14px 14px 10px;margin:0}
 .cside .csh{display:flex;align-items:center;gap:8px;margin:0 2px 8px;min-height:30px}.cside .csh b{font-size:15.5px;font-weight:800}.cside .csh small{color:var(--muted);font-weight:700}
 .cside .csh .sat{color:#3D7BE0}.cside .csh .sun{color:#E5484D}
-.cadd{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:0;border-radius:8px;background:var(--fill);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cadd svg{width:14px;height:14px}
 .cside .empty{margin:4px 2px 8px;font-size:13.5px}.cside .hint{margin:8px 2px 4px;font-size:12.5px;color:var(--muted)}
 .cside .row{padding-left:4px;padding-right:4px}
 .dcalpg .wgc.head.csel:not(.is-today) .num{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:0 6px}
@@ -2687,7 +2686,6 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .roffpop button{width:34px;height:34px;border:0;border-radius:10px;background:var(--fill);font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
 .roffpop button[aria-pressed="true"]{background:var(--accent);color:#fff}
 /* 캘린더 메뉴(모바일): 고른 날 할 일 상자는 숨김(브레인 덤프는 캘린더 아래) */
-@media (max-width:1023px){#app[data-v="cal"] .cside > .cday{display:none}}
 /* 상점(2026-12-17 새로 만듦): 맨 위 캐릭터·코인·인벤토리 단추, 아래 보상(옆으로 넘기기) → 아이템 */
 .shophero2{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;padding:18px!important;margin:0 0 6px}
 .shophero2 .shst{height:220px;border-radius:16px;background:var(--fill);display:grid;place-items:center;overflow:hidden;cursor:pointer;position:relative}
@@ -4487,14 +4485,11 @@ function calFilt(){ const F = calF(), inP = () => true;
   return {inP, hb:l => F.hb ? l.filter(inP) : [], by:(o, k) => { const ok = k === "ev" ? F.ev : F.ms, r = {}; if (!ok) return r; for (const d in o){ const l = o[d].filter(inP); if (l.length) r[d] = l; } return r; }}; }
 const CAL_FL = [["hb", "일일 퀘스트"], ["ms", "미션"], ["ev", "일정"]];
 function viewCalPage(){ if (!hasProfile()) return viewToday();
-  const cal = viewCal(), C = S.cal, F = calF(), CF = calFilt(), d = C.date, t = today(), x = pd(d);
+  const cal = viewCal(), C = S.cal, F = calF(), CF = calFilt(), d = C.date, t = today();
   const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}</div>`;
-  /* 고른 날 할 일(일 보기는 화면 자체가 그날 목록이라 작은 달력을 대신 둔다) */
+  /* 일 보기는 작은 달력을 둔다. 주·월·연 보기는 날짜별 할 일 목록 없이 브레인 덤프만 */
   let side = "";
   if (C.mode === "day") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t);
-  else { const ms = (CF.by(tasksByDate())[d] || []).filter(m => !m._ghost), ev = (CF.by(evsByDate(), "ev")[d] || []), hb = CF.hb(habitsOn(d));
-    const all = [...ev.map(e => ({tm:e.time || "", h:evRow(e)})), ...ms.map(m => ({tm:m.time || "", h:taskRow(m, true, false, {showTime:false, showDate:false})})), ...hb.map(q => ({tm:q.time || "", h:calHabitRow(q, d)}))].map((v, i) => ({...v, i})).sort((a, b) => a.tm < b.tm ? -1 : a.tm > b.tm ? 1 : a.i - b.i);
-    side += `<section class="card cday" aria-label="고른 날 할 일"><div class="csh"><b>${x.getMonth()+1}월 ${x.getDate()}일 <span class="${x.getDay() === 6 ? "sat" : x.getDay() === 0 ? "sun" : ""}">${WD[x.getDay()]}</span></b>${d >= t ? `<button class="cadd" data-act="taskadd" data-ev="ms" data-d="${d}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>추가</button>` : `<button class="cadd" data-act="cdaystep" data-v="${d}">기록 보기</button>`}</div>${all.length ? all.map(v => v.h).join("") : `<p class="empty">할 일이 없어요</p>`}</section>`; }
   /* 브레인 덤프: 적어 둔 생각을 달력으로 끌어다 놓으면 그날 미션으로 만든다 */
   if (BD_ON){ const bd = mineOf("dump").sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
     side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}</div>
@@ -6884,7 +6879,7 @@ document.addEventListener("click", e => {
     case "mcday": { const v = b.dataset.v; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; S.cal.mode = "day"; S.cal.date = v; S.cal.mm = null; S.tlTop = null; schedule(); return; }
     case "mcnav": { const base = (S.cal.mm || String(S.cal.date || today()).slice(0, 7)).split("-").map(Number), x = new Date(base[0], base[1] - 1 + (+b.dataset.v), 1); S.cal.mm = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2, "0")}`; schedule(); return; }
     case "cdate": { const v = b.dataset.v; if (activityDate(v) !== v) return;
-      if (S.view.name === "cal" && S.cal && S.cal.mode !== "day" && v >= today()){ S.cal.date = v; break; } /* 캘린더 메뉴 주·월 보기: 오늘·앞날은 날짜만 고르고 옆(폰은 아래) 목록을 바꾼다. 지난 날은 기록 화면 */
+      if (S.view.name === "cal" && S.cal && S.cal.mode !== "day" && v >= today() && !navPC()){ S.cal.date = v; break; } /* 캘린더 메뉴 주·월 보기(폰): 오늘·앞날은 날짜만 고른다. PC는 그날 일 보기로. 지난 날은 기록 화면 */
       if (v < today()){ push({name:"calday", date:v}, "#calday"); return; } /* 지난 날: 그날의 모든 기록 화면 */
       /* 오늘·앞으로의 날: 캘린더 일 보기로 바꾸고 캘린더 자리를 지킨다 */
       S.cal.mode = "day"; S.cal.date = v; S.tlTop = S.wgTop = null; if (S.view.name === "dash") S.toCal = true; else scrollTo(0,0); break; }

@@ -558,7 +558,7 @@ test('day records page journal view never initializes editor; story and goals na
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/data-act="journal-view"|data-act="day-post"/);
   h.route('cal');
   h.click('cdate',{v:'2099-11-02'}); assert.equal(h.context.location.hash,'#cal'); assert.equal(h.nodes.get('overlay').innerHTML,'');
-  assert.match(h.nodes.get('app').innerHTML,/data-d="2099-11-02"/);
+  assert.match(h.nodes.get('app').innerHTML,/csel[^"]*" data-act="cdate" data-v="2099-11-02"/,'폰: 날짜만 고른다'); assert.doesNotMatch(h.nodes.get('app').innerHTML,/aria-label="고른 날 할 일"/,'주·월 보기에는 날짜별 할 일 목록 없음');
   h.click('taskadd',{d:'2099-11-02',tm:'14:00'}); assert.match(h.nodes.get('overlay').innerHTML,/14:00/);
   assert.deepEqual(h.snapshot(),before);
 });
