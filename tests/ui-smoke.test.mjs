@@ -1555,7 +1555,7 @@ test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the 
   h.route('settings');assert.match(h.nodes.get('topbar').innerHTML,/data-act="back"[\s\S]*<h1>설정/,'sub pages keep back + title');assert.doesNotMatch(h.nodes.get('topbar').innerHTML,/menubtn/);
   h.click('navedit');assert.match(h.nodes.get('overlay').innerHTML,/메뉴 순서[\s\S]*하단 메뉴[\s\S]*메뉴 버튼에만/);
   h.click('nav-mv',{v:'#qmanage',d:'-1'});
-  assert.deepEqual(order(),['dash','feed','shop','inv*','qmanage','notes*','cal*','settings*'],'퀘스트 in the bottom bar keeps its place');
+  assert.deepEqual(order(),['dash','feed','shop','qmanage','notes*','cal*','inv*','settings*'],'직접 바꾼 순서는 사이드바·서랍에 그대로');
   const prefs=JSON.parse(h.data.get('quest:foundation:empty:v2:preferences'));assert.deepEqual(prefs.navOrder,['#dash','#feed','#shop','#qmanage','#notes','#cal','#inv']);
   h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','inv*','notes','cal*','settings*']);
   h.click('sheet-close');h.click('navgo',{v:'shop'});assert.equal(h.context.location.hash,'#shop');assert.equal(h.nodes.get('overlay').innerHTML,'');

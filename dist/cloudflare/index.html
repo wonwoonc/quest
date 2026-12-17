@@ -2852,6 +2852,10 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 @media (pointer:fine){#app[data-v="cal"] .cside .bdr > span{cursor:grab}}
 .cside .cbd .bdin{margin:0 0 6px}.cside .cbd .bdlist{margin-top:4px}
 .cdragging{opacity:.35}
+/* 사이드바·서랍 메뉴 길게 눌러 순서 바꾸기 */
+#nav > a,#drawer .drw > button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.navdragging > *{transition:transform .12s}
+.navlift{background:var(--card)!important;box-shadow:0 6px 18px rgb(0 0 0 / .16);border-radius:12px;position:relative;z-index:5;transform:scale(1.03)}
 .cghost{position:fixed!important;left:0;top:0;z-index:9999;pointer-events:none;opacity:.95;box-shadow:0 8px 22px rgb(0 0 0 / .22);background:var(--card)!important;border-radius:10px;margin:0!important}
 body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .cdrop{outline:2px dashed var(--accent);outline-offset:-2px;background:var(--accent-soft)!important}
@@ -4279,9 +4283,10 @@ function renderNav(){
   // 휴대폰 하단: 앞의 두 메뉴 · 스토리 쓰기(+) · 다음 두 메뉴. PC 사이드바에서는 +를 숨긴다.
   const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="스토리 쓰기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
-  const bar = order.slice(0, NAV_BAR); let list = bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
+  const bar = order.slice(0, NAV_BAR), own = (LS.get("navOrder", []) || []).length > 0; /* 직접 순서를 바꿨으면 사이드바·서랍은 그 순서 그대로 */
+  let list = own || bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
   /* 인벤토리는 하단 메뉴에 없으면 사이드바·서랍에서 상점 바로 아래 */
-  if (!bar.includes("#inv") && list.includes("#shop") && list.includes("#inv")){ list = list.filter(h => h !== "#inv"); list.splice(list.indexOf("#shop") + 1, 0, "#inv"); }
+  if (!own && !bar.includes("#inv") && list.includes("#shop") && list.includes("#inv")){ list = list.filter(h => h !== "#inv"); list.splice(list.indexOf("#shop") + 1, 0, "#inv"); }
   // PC 사이드바 맨 위: 쓰기 버튼(스토리 · 브레인 덤프). 휴대폰에서는 하단 + 버튼을 쓰므로 숨긴다.
   const pcw = hasProfile() && S.canWrite ? `<a href="#write" class="pcwr" aria-label="남기기" ${cur(v === "write")}>${PLUS_SVG}<span>남기기</span></a>` : "";
   setHtml($("#nav"), `${pcw}${list.map(h => { const [l, svg, on] = NAV[h], bi = bar.indexOf(h); return (bi === 2 ? write : "") + `<a href="${h}"${bi < 0 ? ' class="nm"' : ""} aria-label="${l}" ${cur(on(v))}>${svg}<span>${l}</span></a>`; }).join("")}
@@ -7043,6 +7048,32 @@ let tapT = null, tapKey = null;
   ["pointerup", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, lpEnd, {passive:true, capture:t === "scroll"}));
   document.addEventListener("contextmenu", e => { const el = e.target.closest(".reply[data-rid]"); if (!el) return; e.preventDefault(); lpEnd(); rmenu(el.dataset.rid); });
   document.addEventListener("click", e => { if (S._reoJust && Date.now() - S._reoJust < 400){ e.stopPropagation(); e.preventDefault(); S._reoJust = 0; } }, true);
+})();
+/* 사이드바(PC)·서랍(폰) 메뉴: 길게 누른 뒤 끌어서 순서를 바꾼다. 바뀐 순서는 메뉴 순서(하단 메뉴 포함)로 저장 */
+(() => {
+  if (typeof document === "undefined" || !document.addEventListener) return;
+  const SEL = '#nav > a[href^="#"]:not(.pcwr):not(.nprof):not(.nset):not(.nwr),#drawer .drw > button[data-act="navgo"]:not([data-v="me"])';
+  const keyOf = el => el.tagName === "A" ? el.getAttribute("href") : "#" + el.dataset.v;
+  let st = null;
+  const end = save => { if (!st) return; clearTimeout(st.t); const {el, box, on} = st; st = null; el.classList.remove("navlift"); box.classList.remove("navdragging"); document.body.classList.remove("cdrag-on");
+    if (!on) return; S._reoJust = Date.now();
+    if (save){ const order = [...box.querySelectorAll(":scope > " + (el.tagName === "A" ? 'a[href^="#"]:not(.pcwr):not(.nprof):not(.nset):not(.nwr)' : 'button[data-act="navgo"]:not([data-v="me"])'))].map(keyOf).filter(h => Object.hasOwn(NAV, h));
+      const rest = navOrder().filter(h => !order.includes(h)); LS.set("navOrder", [...order, ...rest]); toast("메뉴 순서를 바꿨어요"); }
+    renderNav(); };
+  document.addEventListener("pointerdown", e => { if (e.button > 0) return; const el = e.target.closest && e.target.closest(SEL); if (!el) return; end(false);
+    st = {el, box:el.parentElement, x:e.clientX, y:e.clientY, on:false};
+    st.t = setTimeout(() => { if (!st) return; st.on = true; el.classList.add("navlift"); st.box.classList.add("navdragging"); document.body.classList.add("cdrag-on"); if (e.pointerType !== "mouse" && navigator.vibrate) try { navigator.vibrate(10); } catch {} }, 400); });
+  document.addEventListener("pointermove", e => { if (!st) return;
+    if (!st.on){ if (Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8){ clearTimeout(st.t); st = null; } return; }
+    e.preventDefault(); const over = document.elementFromPoint(e.clientX, e.clientY), t = over && over.closest && over.closest(SEL);
+    if (!t || t === st.el || t.parentElement !== st.box) return; const r = t.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+    st.box.insertBefore(st.el, after ? t.nextSibling : t); });
+  document.addEventListener("touchmove", e => { if (st && st.on) e.preventDefault(); }, {passive:false});
+  document.addEventListener("pointerup", () => end(true));
+  document.addEventListener("pointercancel", () => end(false));
+  document.addEventListener("click", e => { if (S._reoJust && Date.now() - S._reoJust < 400 && e.target.closest && e.target.closest(SEL)){ e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("dragstart", e => { if (e.target.closest && e.target.closest(SEL)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(SEL) && (st || matchMedia("(pointer:coarse)").matches)) e.preventDefault(); });
 })();
 /* 캘린더 메뉴: 미션·일정을 끌어서 다른 날짜·시간으로 옮긴다. PC는 마우스로 끌고, 폰은 길게 누른 뒤 끈다(화면 내리기와 헷갈리지 않게) */
 (() => {
