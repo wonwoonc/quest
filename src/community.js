@@ -41,6 +41,7 @@ export function cleanPost(d){
   if (typeof p.value === 'number' && Number.isFinite(p.value)) out.value = p.value;
   if (p.noReply === true) out.noReply = true;
   if (p.hideLikes === true) out.hideLikes = true;
+  if (p.onlyMe === true) out.onlyMe = true; /* 나만 보기: 서버(RLS)가 다른 사람에게 보내지 않는다 */
   if (Number.isInteger(p.imgs) && p.imgs > 0) out.imgs = Math.min(p.imgs, 4);
   return out;
 }

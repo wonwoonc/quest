@@ -19,7 +19,7 @@ begin
   if exists (select 1 from public.blocks b where (b.blocker = owner and b.blocked = auth.uid()) or (b.blocker = auth.uid() and b.blocked = owner)) then return false; end if;
   if kind = 'p' then return true; end if;
   if kind = 's' then
-    return exists (select 1 from public.posts p where p.author = owner and not p.hidden
+    return exists (select 1 from public.posts p where p.author = owner and not p.hidden and (p.data->>'onlyMe') is distinct from 'true'
       and p.id = split_part(storage.filename(path), '~', 1)) and public.can_see(owner);
   end if;
   return false;
@@ -68,7 +68,7 @@ create policy "replies read" on public.replies for select to authenticated
 
 drop policy if exists "posts read" on public.posts;
 create policy "posts read" on public.posts for select to authenticated
-  using (author = (select auth.uid()) or (not hidden and public.can_see(author)));
+  using (author = (select auth.uid()) or (not hidden and (data->>'onlyMe') is distinct from 'true' and public.can_see(author)));
 
 -- 3) 신고 메일: 신고가 들어오면 운영자 메일로 알린다(Resend).
 --    먼저 SQL Editor에서 아래 한 줄을 직접 실행해 API 키를 금고(Vault)에 넣는다. 키는 채팅이나 코드에 넣지 않는다.

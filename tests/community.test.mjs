@@ -214,3 +214,13 @@ test('profile is not re-sent just because the server filled in its own XP or reo
   assert.deepEqual(diff(a, b, 'u'), []);
   assert.equal(diff(a, {...b, profile:b.profile.replace('"A"', '"B"')}, 'u').length, 1);
 });
+
+test('스토리 나만 보기: onlyMe 값은 true일 때만 남고, 서버 읽기 규칙이 다른 사람에게 막는다', async () => {
+  const {cleanPost} = await import('../src/community.js');
+  assert.equal(cleanPost({text:'a', onlyMe:true}).onlyMe, true);
+  assert.equal('onlyMe' in cleanPost({text:'a', onlyMe:'yes'}), false);
+  const fs = await import('node:fs');
+  const sql = fs.readFileSync(new URL('../supabase/story-only-me.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create policy "posts read"[\s\S]*author = \(select auth\.uid\(\)\) or \(not hidden and \(data->>'onlyMe'\) is distinct from 'true'/);
+  assert.match(sql, /media_visible[\s\S]*\(p\.data->>'onlyMe'\) is distinct from 'true'/);
+});
