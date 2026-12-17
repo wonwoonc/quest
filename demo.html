@@ -2913,6 +2913,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .roffpop{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:10px;border-radius:14px;background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / .14)}
 .roffpop button{width:34px;height:34px;border:0;border-radius:10px;background:var(--fill);font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
 .roffpop button[aria-pressed="true"]{background:var(--accent);color:#fff}
+/* 캘린더 메뉴(모바일): 브레인 덤프를 맨 위로, 고른 날 할 일 상자는 숨김 */
+@media (max-width:1023px){#app[data-v="cal"] .cside > .cbd{order:-3}#app[data-v="cal"] .cside > .cday{display:none}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

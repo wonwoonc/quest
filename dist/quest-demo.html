@@ -2913,6 +2913,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .roffpop{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:10px;border-radius:14px;background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / .14)}
 .roffpop button{width:34px;height:34px;border:0;border-radius:10px;background:var(--fill);font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
 .roffpop button[aria-pressed="true"]{background:var(--accent);color:#fff}
+/* 캘린더 메뉴(모바일): 브레인 덤프를 맨 위로, 고른 날 할 일 상자는 숨김 */
+@media (max-width:1023px){#app[data-v="cal"] .cside > .cbd{order:-3}#app[data-v="cal"] .cside > .cday{display:none}}
 </style>
 <script>
 (function(){"use strict";
@@ -7148,7 +7150,7 @@ document.addEventListener("click", e => {
     case "mcday": { const v = b.dataset.v; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; S.cal.mode = "day"; S.cal.date = v; S.cal.mm = null; S.tlTop = null; schedule(); return; }
     case "mcnav": { const base = (S.cal.mm || String(S.cal.date || today()).slice(0, 7)).split("-").map(Number), x = new Date(base[0], base[1] - 1 + (+b.dataset.v), 1); S.cal.mm = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2, "0")}`; schedule(); return; }
     case "cdate": { const v = b.dataset.v; if (activityDate(v) !== v) return;
-      if (S.view.name === "cal" && S.cal && S.cal.mode !== "day" && v >= today()){ S.cal.date = v; break; } /* 캘린더 메뉴 주·월 보기: 오늘·앞날은 날짜만 고르고 옆(폰은 아래) 목록을 바꾼다. 지난 날은 기록 화면 */
+      if (S.view.name === "cal" && S.cal && S.cal.mode !== "day" && v >= today() && navPC()){ S.cal.date = v; break; } /* 캘린더 메뉴 주·월 보기: 오늘·앞날은 날짜만 고르고 옆(폰은 아래) 목록을 바꾼다. 지난 날은 기록 화면 */
       if (v < today()){ S.calKeep = true; push({name:"calday", date:v}, "#calday"); return; } /* 지난 날: 그날의 모든 기록 화면 */
       /* 오늘·앞으로의 날: 캘린더 일 보기로 바꾸고 캘린더 자리를 지킨다 */
       S.cal.mode = "day"; S.cal.date = v; S.tlTop = S.wgTop = null; if (S.view.name === "dash") S.toCal = true; else scrollTo(0,0); break; }
