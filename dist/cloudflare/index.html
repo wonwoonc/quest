@@ -2820,7 +2820,7 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 }
 /* 캘린더 메뉴 화면: 대시보드 캘린더와 같은 모양, 위 구분선 없음 */
 .dcal.dcalpg{margin-top:0;padding-top:0;border-top:0}
-/* 캘린더 메뉴: 대시보드와 같은 폭. 왼쪽 캘린더 + 오른쪽(폰은 아래) 고른 날 목록·날짜 없는 미션 */
+/* 캘린더 메뉴: 대시보드와 같은 폭. 왼쪽 캘린더 + 오른쪽(폰은 아래) 고른 날 목록·브레인 덤프 */
 #app[data-v="cal"] > .cflt,#app[data-v="cal"] > .cpg{width:100%;max-width:none!important;margin-left:0;margin-right:0}
 .cflt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 12px}
 .cfc{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
@@ -2846,6 +2846,9 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 /* 끌어서 옮기기 */
 #app[data-v="cal"] .dcalpg .wti[data-act="tedit"],#app[data-v="cal"] .dcalpg .wti[data-act="evedit"],#app[data-v="cal"] .cside .row[data-act="tedit"],#app[data-v="cal"] .cside .row[data-act="evedit"],#app[data-v="cal"] .dcalpg .tl .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:fine){#app[data-v="cal"] .dcalpg .wti[data-act="tedit"],#app[data-v="cal"] .dcalpg .wti[data-act="evedit"],#app[data-v="cal"] .cside .row[data-act="tedit"]{cursor:grab}}
+#app[data-v="cal"] .cside .bdr{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media (pointer:fine){#app[data-v="cal"] .cside .bdr > span{cursor:grab}}
+.cside .cbd .bdin{margin:0 0 6px}.cside .cbd .bdlist{margin-top:4px}
 .cdragging{opacity:.35}
 .cghost{position:fixed!important;left:0;top:0;z-index:9999;pointer-events:none;opacity:.95;box-shadow:0 8px 22px rgb(0 0 0 / .22);background:var(--card)!important;border-radius:10px;margin:0!important}
 body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
@@ -4801,8 +4804,11 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
   else { const ms = (CF.by(tasksByDate())[d] || []).filter(m => !m._ghost), ev = (CF.by(evsByDate(), "ev")[d] || []), hb = CF.hb(habitsOn(d));
     const all = [...ev.map(e => ({tm:e.time || "", h:evRow(e)})), ...ms.map(m => ({tm:m.time || "", h:taskRow(m, true, false, {showTime:false, showDate:false})})), ...hb.map(q => ({tm:q.time || "", h:calHabitRow(q, d)}))].map((v, i) => ({...v, i})).sort((a, b) => a.tm < b.tm ? -1 : a.tm > b.tm ? 1 : a.i - b.i);
     side += `<section class="card cday" aria-label="고른 날 할 일"><div class="csh"><b>${x.getMonth()+1}월 ${x.getDate()}일 <span class="${x.getDay() === 6 ? "sat" : x.getDay() === 0 ? "sun" : ""}">${WD[x.getDay()]}</span></b>${d >= t ? `<button class="cadd" data-act="taskadd" data-ev="ms" data-d="${d}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>추가</button>` : `<button class="cadd" data-act="cdaystep" data-v="${d}">기록 보기</button>`}</div>${all.length ? all.map(v => v.h).join("") : `<p class="empty">할 일이 없어요</p>`}</section>`; }
-  const und = mineOf("mission").filter(m => isOwnPrivateEntry(m, S.me) && !m.done && !m.period && !m.due && !isToday(m) && CF.inP(m));
-  if (F.ms) side += `<section class="card cund" aria-label="날짜 없는 미션"><div class="csh"><b>날짜 없는 미션</b>${und.length ? `<small class="num">${und.length}</small>` : ""}</div>${und.length ? und.map(m => taskRow(m, true, false, {showTime:false, showDate:false})).join("") + `<p class="hint">달력으로 끌어다 놓으면 날짜가 정해져요</p>` : `<p class="empty">모든 미션에 날짜가 있어요</p>`}</section>`;
+  /* 브레인 덤프: 적어 둔 생각을 달력으로 끌어다 놓으면 그날 미션으로 만든다 */
+  if (BD_ON){ const bd = mineOf("dump").sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+    side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}</div>
+    <div class="bdin"><input type="text" id="bd-in" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="떠오르는 대로 적기" value="${D("bd-in")}" aria-label="브레인 덤프"><button class="bdgo" data-act="bd-add" aria-label="털어 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+    ${bd.length ? `<div class="bdlist">${bd.map(bdRow).join("")}</div><p class="hint">달력으로 끌어다 놓으면 미션으로 만들어요</p>` : ""}</section>`; }
   return `<div class="cpg"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section><aside class="cside">${flt}${side}</aside></div>`; }
 /* 캘린더 메뉴: 메인 퀘스트 하나만 보기(날짜 줄 "오늘" 옆) */
 function calPick(){ const F = calF(), gl = goalsOf(S.me).filter(p => p.status !== "done" || p.id === F.pid), cur = F.pid && S.projects[F.pid];
@@ -5669,7 +5675,7 @@ function bdGuide(d){
   return q(i + 1, steps.length, t, ask(k), i === steps.length - 1 ? ask("drop") : step(i + 1));
 }
 const BD_ON = true; /* 브레인 덤프: + 버튼(쓰기) 페이지에서 입력 · 목록 · 분류 */
-const bdRow = d => `<div class="bdr"><span>${esc(d.text)}</span><button class="btn sec xs" data-act="bd-sort" data-id="${d.id}">분류</button>${S.armed === "bx"+d.id ? `<button class="btn xs bdxa" data-act="bd-rm" data-id="${d.id}">삭제</button>` : `<button class="bdx" data-act="bd-rm" data-id="${d.id}" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg></button>`}</div>`;
+const bdRow = d => `<div class="bdr" data-id="${d.id}"><span>${esc(d.text)}</span><button class="btn sec xs" data-act="bd-sort" data-id="${d.id}">분류</button>${S.armed === "bx"+d.id ? `<button class="btn xs bdxa" data-act="bd-rm" data-id="${d.id}">삭제</button>` : `<button class="bdx" data-act="bd-rm" data-id="${d.id}" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg></button>`}</div>`;
 function bdSortSheet(c){
   const d = S.mine[c.id]; if (!d){ return sheetWrap("분류하기", "", `<p class="empty-row">이미 처리한 생각이에요.</p>`); }
   return sheetWrap("분류하기", "", `<p class="bdtext">${esc(d.text)}</p>${bdGuide(d)}
@@ -7039,7 +7045,7 @@ let tapT = null, tapKey = null;
 /* 캘린더 메뉴: 미션·일정을 끌어서 다른 날짜·시간으로 옮긴다. PC는 마우스로 끌고, 폰은 길게 누른 뒤 끈다(화면 내리기와 헷갈리지 않게) */
 (() => {
   if (typeof document === "undefined" || !document.addEventListener) return;
-  const SEL = '.dcalpg .wti[data-act="tedit"]:not(.ghost),.dcalpg .wti[data-act="evedit"],.dcalpg .tl .row[data-act="tedit"]:not(.ghost),.dcalpg .tl .row[data-act="evedit"],.cside .row[data-act="tedit"]:not(.ghost),.cside .row[data-act="evedit"]';
+  const SEL = '.dcalpg .wti[data-act="tedit"]:not(.ghost),.dcalpg .wti[data-act="evedit"],.dcalpg .tl .row[data-act="tedit"]:not(.ghost),.dcalpg .tl .row[data-act="evedit"],.cside .row[data-act="tedit"]:not(.ghost),.cside .row[data-act="evedit"],.cside .bdr[data-id]';
   let st = null;
   const clear = () => { if (!st) return; clearTimeout(st.t); if (st.gh) st.gh.remove(); if (st.el) st.el.classList.remove("cdragging"); document.querySelectorAll(".cdrop").forEach(x => x.classList.remove("cdrop")); document.body.classList.remove("cdrag-on"); st = null; };
   const target = (x, y) => { const el = document.elementFromPoint(x, y); if (!el || !el.closest) return null;
@@ -7054,6 +7060,8 @@ let tapT = null, tapKey = null;
   const drop = (x, y) => { const tg = target(x, y), id = st.id; if (!tg || !/^\d{4}-\d{2}-\d{2}$/.test(tg.d)) return; const o = S.mine[id]; if (!o || !S.canWrite) return;
     const tm = tg.h == null ? null : tg.h === "" ? "" : `${pad(+tg.h % 24)}:00`;
     let n;
+    if (o.kind === "dump"){ if (tg.d < today()){ toast("지난 날로는 옮길 수 없어요"); return; } /* 브레인 덤프 → 그 날짜(·시간)의 미션 만들기 창 */
+      S.drafts["ta-name"] = o.text; openSheet({type:"taskadd", lv:"normal", due:tg.d, time:tm || "", period:"", projectId:null, dumpId:id}); return; }
     if (o.kind === "event"){ const span = Math.round((pd(evEDate(o)) - pd(o.date)) / DAY), mn = evMins(o); n = {...o, date:tg.d}; if (o.edate) n.edate = addD(tg.d, span);
       if (tm === "") { n.time = ""; n.etime = ""; delete n.dur; } else if (tm){ n.time = tm; if (o.etime || o.dur) { n.etime = mn ? addMin(tm, mn) : o.etime; delete n.dur; } }
       if (n.date === o.date && (n.time || "") === (o.time || "")) return; }

@@ -2820,7 +2820,7 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 }
 /* 캘린더 메뉴 화면: 대시보드 캘린더와 같은 모양, 위 구분선 없음 */
 .dcal.dcalpg{margin-top:0;padding-top:0;border-top:0}
-/* 캘린더 메뉴: 대시보드와 같은 폭. 왼쪽 캘린더 + 오른쪽(폰은 아래) 고른 날 목록·날짜 없는 미션 */
+/* 캘린더 메뉴: 대시보드와 같은 폭. 왼쪽 캘린더 + 오른쪽(폰은 아래) 고른 날 목록·브레인 덤프 */
 #app[data-v="cal"] > .cflt,#app[data-v="cal"] > .cpg{width:100%;max-width:none!important;margin-left:0;margin-right:0}
 .cflt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 12px}
 .cfc{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
@@ -2846,6 +2846,9 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 /* 끌어서 옮기기 */
 #app[data-v="cal"] .dcalpg .wti[data-act="tedit"],#app[data-v="cal"] .dcalpg .wti[data-act="evedit"],#app[data-v="cal"] .cside .row[data-act="tedit"],#app[data-v="cal"] .cside .row[data-act="evedit"],#app[data-v="cal"] .dcalpg .tl .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:fine){#app[data-v="cal"] .dcalpg .wti[data-act="tedit"],#app[data-v="cal"] .dcalpg .wti[data-act="evedit"],#app[data-v="cal"] .cside .row[data-act="tedit"]{cursor:grab}}
+#app[data-v="cal"] .cside .bdr{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media (pointer:fine){#app[data-v="cal"] .cside .bdr > span{cursor:grab}}
+.cside .cbd .bdin{margin:0 0 6px}.cside .cbd .bdlist{margin-top:4px}
 .cdragging{opacity:.35}
 .cghost{position:fixed!important;left:0;top:0;z-index:9999;pointer-events:none;opacity:.95;box-shadow:0 8px 22px rgb(0 0 0 / .22);background:var(--card)!important;border-radius:10px;margin:0!important}
 body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
