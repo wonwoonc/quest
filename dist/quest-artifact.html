@@ -681,13 +681,6 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .dpgrid button.tdy{color:var(--accent);font-weight:800}
 .dpgrid button.sel{background:var(--accent);color:#fff}
 .dpgrid button:disabled{opacity:.28;cursor:default}
-/* 리워드 구매 확인: 보유 − 사용 = 남는 코인 한 줄 */
-.bconf{display:flex;align-items:stretch;gap:6px;margin:16px 0 18px}
-.bconf > div{flex:1;min-width:0;background:var(--fill);border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.bconf small{font-size:12px;color:var(--sub)}.bconf b{font-size:20px;font-weight:800}.bconf > i{font-style:normal;align-self:center;font-weight:800;color:var(--muted)}
-.bconf .use b{color:var(--warn)}
-.bconf .left{background:color-mix(in srgb,#F5B301 18%,var(--card))}
-.bconf .left b{color:#B07800}
 .tfold{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:10px 20px;margin-top:4px;font-size:14px;font-weight:700;color:var(--sub);text-align:left;font-family:inherit}
 .tfold em{font-style:normal;font-weight:600;color:var(--accent);margin-left:6px;font-size:13px}
 .tfold.big{border-top:0;margin:0;padding:12px 20px;font-size:17px;font-weight:800;color:var(--ink)}
@@ -6446,10 +6439,9 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "ntpick"){ const it = (k, ic, l) => `<button class="ntkp" data-act="nt-kind" data-v="${k}">${nic(ic)}<b>${esc(l)}</b></button>`;
     $("#overlay").innerHTML = `<div class="ntqpop" data-act="sheet-close"><div class="ntqpop-in ntpickpop" data-act="dpstay" role="dialog" aria-label="서랍 고르기"><div class="ntqpop-h"><b>어떤 서랍에 담을까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div><div class="ntpgrid">${noteDrawers(S).filter(K => !K.hidden).map(K => it(K.k, K.ic, K.l)).join("")}${it("journal", "journal", "저널")}</div></div></div>`; return; }
   if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
-  if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const pr = priceOf(r), g = MY ? MY.gold : 0, img = r.img && (r.img.startsWith("data:") ? r.img : mediaSrc(r.img));
+  if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const img = r.img && (r.img.startsWith("data:") ? r.img : mediaSrc(r.img));
     return sheetWrap("", "", `<div class="reward">${img ? `<div class="bimg"${posOk(r.imgPos) ? ` style="--pos:${posOk(r.imgPos)}"` : ""}><img src="${esc(img)}" alt=""></div>` : `<div class="big">🎁</div>`}<h2 style="justify-content:center">'${esc(r.name)}'<br>구매할까요?</h2>
-      <div class="bconf"><div><small>보유</small><b class="num">${fmt(g)}</b></div><i aria-hidden="true">−</i><div class="use"><small>사용</small><b class="num">${fmt(pr)}</b></div><i aria-hidden="true">=</i><div class="left"><small>남음</small><b class="num">${fmt(g - pr)}</b></div></div>
-      <div class="btnrow" style="margin-top:4px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
+      <div class="btnrow" style="margin-top:20px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
     return sheetWrap(kind, "", `<div class="sheetlist mlist">${item("gedit", "수정", sp ? "이름 · 마감일 · 메인 퀘스트" : "이름 · 마감일 · 수치 기록 · 사진")}${p.status !== "done" ? item("pstat", isPlanned(p) ? "진행 시작하기" : "예정으로 돌리기", isPlanned(p) ? "진행 중으로 바꿔요" : "아직 시작하지 않은 퀘스트로 표시해요") : ""}${p.status !== "done" ? item("compose", "스토리 쓰기", "진행 과정을 커뮤니티에 공유해요") : ""}${item("pdel", S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", sp ? "연결된 미션도 함께 삭제돼요" : "스테이지와 미션도 함께 삭제돼요", true)}</div>`); }

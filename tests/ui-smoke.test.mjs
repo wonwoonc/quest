@@ -1100,7 +1100,7 @@ test('shop shows reward cards only (tap to edit); buying records the reward as u
   assert.match(html,/<div class="rcard" data-act="redit" data-id="rw" role="button"/);
   assert.doesNotMatch(html,/사용 예정|사용 완료|취소 완료|data-act="purchase-|>수정<|data-act="shop-tab"/);
   const gold=balances(h.snapshot()).gold;assert.ok(gold>=5,`earned ${gold} coins`);
-  h.click('buy',{id:'rw'});assert.match(h.nodes.get('overlay').innerHTML,/class="bconf"><div><small>보유<\/small>[\s\S]*?<small>남음<\/small>/);assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/되돌릴 수 없어요|환전/);assert.match(h.nodes.get('overlay').innerHTML,/<div class="bimg"><img src="data:image\/png;base64,AAAA"/,'리워드 사진이 있으면 사진');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/<div class="big">🎁/);
+  h.click('buy',{id:'rw'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/bconf|보유|남음/,'코인 계산 없음');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/되돌릴 수 없어요|환전/);assert.match(h.nodes.get('overlay').innerHTML,/<div class="bimg"><img src="data:image\/png;base64,AAAA"/,'리워드 사진이 있으면 사진');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/<div class="big">🎁/);
   h.click('buyok');await h.settle();await h.settle();
   const ps=Object.values(h.snapshot().economy.purchases);assert.equal(ps.length,1);assert.equal(ps[0].state,'used');assert.equal(ps[0].rewardId,'rw');
   assert.equal(balances(h.snapshot()).gold,gold-5);
