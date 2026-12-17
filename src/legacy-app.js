@@ -3053,8 +3053,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
   if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const pr = priceOf(r), g = MY ? MY.gold : 0;
     return sheetWrap("", "", `<div class="reward"><div class="big">🎁</div><h2 style="justify-content:center">'${esc(r.name)}'<br>구매할까요?</h2>
-      <div class="bconf"><div><span>보유 코인</span><b class="num">🪙 ${fmt(g)}</b></div><div><span>사용할 코인</span><b class="num minus">− ${fmt(pr)}</b></div><div class="tot"><span>남는 코인</span><b class="num">🪙 ${fmt(g - pr)}</b></div></div>
-      <p class="hint" style="text-align:center;margin:0 0 6px">구매하면 바로 사용한 것으로 기록되고, 되돌릴 수 없어요.</p><p class="hint" style="text-align:center;margin:0 0 12px">앱 안의 성취 표시이며 현금이나 환전 대상이 아니에요.</p>
+      <div class="bconf"><div><small>보유</small><b class="num">${fmt(g)}</b></div><i aria-hidden="true">−</i><div class="use"><small>사용</small><b class="num">${fmt(pr)}</b></div><i aria-hidden="true">=</i><div class="left"><small>남는 코인</small><b class="num">${fmt(g - pr)}</b></div></div>
       <div class="btnrow" style="margin-top:4px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;

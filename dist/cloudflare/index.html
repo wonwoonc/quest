@@ -681,12 +681,13 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .dpgrid button.tdy{color:var(--accent);font-weight:800}
 .dpgrid button.sel{background:var(--accent);color:#fff}
 .dpgrid button:disabled{opacity:.28;cursor:default}
-.bconf{background:var(--fill);border-radius:16px;padding:14px 16px;margin:16px 0;text-align:left;display:flex;flex-direction:column;gap:8px}
-.bconf div{display:flex;justify-content:space-between;font-size:15px}
-.bconf span{color:var(--sub)}
-.bconf .minus{color:var(--warn)}
-.bconf .tot{border-top:1px solid var(--line);padding-top:8px}
-.bconf .tot b{color:var(--gold);font-size:17px}
+/* 리워드 구매 확인: 보유 − 사용 = 남는 코인 한 줄 */
+.bconf{display:flex;align-items:stretch;gap:6px;margin:16px 0 18px}
+.bconf > div{flex:1;min-width:0;background:var(--fill);border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bconf small{font-size:12px;color:var(--sub)}.bconf b{font-size:20px;font-weight:800}.bconf > i{font-style:normal;align-self:center;font-weight:800;color:var(--muted)}
+.bconf .use b{color:var(--warn)}
+.bconf .left{background:color-mix(in srgb,#F5B301 18%,var(--card))}
+.bconf .left b{color:#B07800}
 .tfold{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:10px 20px;margin-top:4px;font-size:14px;font-weight:700;color:var(--sub);text-align:left;font-family:inherit}
 .tfold em{font-style:normal;font-weight:600;color:var(--accent);margin-left:6px;font-size:13px}
 .tfold.big{border-top:0;margin:0;padding:12px 20px;font-size:17px;font-weight:800;color:var(--ink)}
@@ -6629,8 +6630,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
   if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const pr = priceOf(r), g = MY ? MY.gold : 0;
     return sheetWrap("", "", `<div class="reward"><div class="big">🎁</div><h2 style="justify-content:center">'${esc(r.name)}'<br>구매할까요?</h2>
-      <div class="bconf"><div><span>보유 코인</span><b class="num">🪙 ${fmt(g)}</b></div><div><span>사용할 코인</span><b class="num minus">− ${fmt(pr)}</b></div><div class="tot"><span>남는 코인</span><b class="num">🪙 ${fmt(g - pr)}</b></div></div>
-      <p class="hint" style="text-align:center;margin:0 0 6px">구매하면 바로 사용한 것으로 기록되고, 되돌릴 수 없어요.</p><p class="hint" style="text-align:center;margin:0 0 12px">앱 안의 성취 표시이며 현금이나 환전 대상이 아니에요.</p>
+      <div class="bconf"><div><small>보유</small><b class="num">${fmt(g)}</b></div><i aria-hidden="true">−</i><div class="use"><small>사용</small><b class="num">${fmt(pr)}</b></div><i aria-hidden="true">=</i><div class="left"><small>남는 코인</small><b class="num">${fmt(g - pr)}</b></div></div>
       <div class="btnrow" style="margin-top:4px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
