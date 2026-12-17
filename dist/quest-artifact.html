@@ -6877,7 +6877,7 @@ let tapT = null, tapKey = null;
     const tm = tg.h == null ? null : tg.h === "" ? "" : `${pad(+tg.h % 24)}:00`;
     let n;
     if (o.kind === "dump"){ if (tg.d < today()){ toast("지난 날로는 옮길 수 없어요"); return; } /* 브레인 덤프 → 그 날짜(·시간)의 미션 만들기 창 */
-      S.drafts["ta-name"] = o.text; openSheet({type:"taskadd", lv:"normal", due:tg.d, time:tm || "", period:"", projectId:null, dumpId:id}); return; }
+      S.drafts["ta-name"] = o.text; openSheet({type:"taskadd", lv:"normal", due:tg.d, time:tm || "", period:"", projectId:null, dumpId:id, evOK:true, ev:false, edate:tg.d, allday:false}); return; } /* 위의 미션/일정 칩으로 고른다 */
     if (o.kind === "event"){ const span = Math.round((pd(evEDate(o)) - pd(o.date)) / DAY), mn = evMins(o); n = {...o, date:tg.d}; if (o.edate) n.edate = addD(tg.d, span);
       if (tm === "") { n.time = ""; n.etime = ""; delete n.dur; } else if (tm){ n.time = tm; if (o.etime || o.dur) { n.etime = mn ? addMin(tm, mn) : o.etime; delete n.dur; } }
       if (n.date === o.date && (n.time || "") === (o.time || "")) return; }
