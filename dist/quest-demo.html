@@ -6879,7 +6879,7 @@ let tapT = null, tapKey = null;
   const end = save => { if (!st) return; clearTimeout(st.t); const {el, box, on} = st; st = null; el.classList.remove("navlift"); box.classList.remove("navdragging"); document.body.classList.remove("cdrag-on");
     if (!on) return; S._reoJust = Date.now();
     if (save){ const order = [...box.querySelectorAll(":scope > " + (el.tagName === "A" ? 'a[href^="#"]:not(.pcwr):not(.nprof):not(.nset):not(.nwr)' : 'button[data-act="navgo"]:not([data-v="me"])'))].map(keyOf).filter(h => Object.hasOwn(NAV, h));
-      const rest = navOrder().filter(h => !order.includes(h)); LS.set("navOrder", [...order, ...rest]); toast("메뉴 순서를 바꿨어요"); }
+      const rest = navOrder().filter(h => !order.includes(h)); LS.set("navOrder", [...order, ...rest]); }
     renderNav(); };
   document.addEventListener("pointerdown", e => { if (e.button > 0) return; const el = e.target.closest && e.target.closest(SEL); if (!el) return; end(false);
     st = {el, box:el.parentElement, x:e.clientX, y:e.clientY, on:false};
