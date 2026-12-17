@@ -2739,6 +2739,9 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .hmg i.r{background:color-mix(in srgb,var(--ink) 7%,var(--card))}
 /* 폰 월 보기: 칸 높이를 줄이고 양옆 여백을 반으로 줄여 칸을 넓힌다 */
 @media (max-width:1023.98px){#app .mtask .days > .mcell{min-height:145px}#app[data-v="cal"] .dcalpg{margin-left:-8px;margin-right:-8px}}
+/* 일일 퀘스트 수정(캘린더에서 연 날): PC는 '오늘만 시간 변경'을 실행 계획 칩 줄 끝에, 폰은 미리보기 아래 '시간 바꾸기' */
+@media (min-width:1024px){.hscope:has(> .hdaym:only-child){display:none}}
+@media (max-width:1023.98px){.hdaypc{display:none}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
