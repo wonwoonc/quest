@@ -7238,13 +7238,12 @@ document.addEventListener("click", e => {
     case "mcnav": { const base = (S.cal.mm || String(S.cal.date || today()).slice(0, 7)).split("-").map(Number), x = new Date(base[0], base[1] - 1 + (+b.dataset.v), 1); S.cal.mm = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2, "0")}`; schedule(); return; }
     case "cdate": { const v = b.dataset.v; if (activityDate(v) !== v) return;
       if (S.view.name === "cal" && S.cal && S.cal.mode !== "day" && v >= today()){ S.cal.date = v; break; } /* 캘린더 메뉴 주·월 보기: 오늘·앞날은 날짜만 고르고 옆(폰은 아래) 목록을 바꾼다. 지난 날은 기록 화면 */
-      if (v < today()){ S.calKeep = true; push({name:"calday", date:v}, "#calday"); return; } /* 지난 날: 그날의 모든 기록 화면 */
+      if (v < today()){ push({name:"calday", date:v}, "#calday"); return; } /* 지난 날: 그날의 모든 기록 화면 */
       /* 오늘·앞으로의 날: 캘린더 일 보기로 바꾸고 캘린더 자리를 지킨다 */
       S.cal.mode = "day"; S.cal.date = v; S.tlTop = S.wgTop = null; if (S.view.name === "dash") S.toCal = true; else scrollTo(0,0); break; }
     case "journal-view": { const d = S.mine[id]; if (d?.kind === 'diary' && isOwnPrivateEntry(d,S.me)) openSheet({type:'journal-detail',id}); return; }
     case "day-post": if (S.feed[pid]?.author === S.me){ closeSheet(); openPost(pid); } return;
     case "day-project": if (S.projects[pid]?.owner === S.me){ closeSheet(); openGoal(pid); } return;
-    case "day-schedule": if (activityDate(b.dataset.v) === b.dataset.v){ closeSheet(); S.cal = S.cal || {}; S.cal.date = b.dataset.v; S.cal.mode = 'day'; S.tlTop = S.wgTop = null; if (S.view.name === "calday"){ S.calKeep = true; go("cal"); return; } } break;
     case "dopen": S.openDiary = S.openDiary === id ? null : id; if (S.compose && S.compose.type === "logs") renderSheet(); break;
     case "theme": LS.set("theme", b.dataset.v); applyTheme(); break;
     case "pushtog": { const st = getSet(); run(() => api.putMine("settings", {kind:"settings", ...st, push:!st.push})); return; }
@@ -7318,7 +7317,6 @@ document.addEventListener("click", e => {
     case "rday": { preserveSheetDrafts(); c.rday = +b.dataset.v; c._rd = false; renderSheet(); return; }
     case "cphoto": choosePhotos(true, list => { if (!S.compose || S.compose.type !== "post") return; S.compose.photos = S.compose.photos.concat(list).slice(0, MAX_IMGS); renderSheet(); }); return;
     case "cunphoto": c.photos.splice(+b.dataset.i, 1); renderSheet(); return;
-    case "ptab": if (["posts", "goals"].includes(b.dataset.t)) S.profTab = b.dataset.t; break;
     case "newpill": S.ackAt = Date.now(); setHtml($("#pill"), ""); scrollTo({top:0, behavior:"smooth"}); return;
     case "open": e.stopPropagation(); openPost(pid); return;
     case "project": e.stopPropagation(); if (c && c.type === "areainfo") closeSheet(); openGoal(pid); return;
@@ -7461,7 +7459,6 @@ document.addEventListener("click", e => {
     case "nt-qset": preserveSheetDrafts(); c.projectId = b.dataset.v || null; c.drop = null; c.qexp = null; renderSheet(); return;
     case "nt-aset": { preserveSheetDrafts(); const a = ntAreas(c.area), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else if (v){ if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; c.drop = null; c.pk = null; if (LP && LP.c === c) bkSync(); renderSheet(); return; }
     case "apick-set": { const par = S.parentSheet; if (par) par.area = b.dataset.v || null; closeSheet(); return; }
-    case "submit-note": saveNote(c, (key, r, fresh) => { c.noSave = true; closeSheet(); dumpDone(c); if (fresh && r && r.xp > 0) toast(fresh && r && r.xp > 0 ? "자료 완성!" : c.id ? "자료를 저장했어요" : "자료실에 담았어요"); }); return;
     case "nt-exec": { /* 아이디어를 먼저 저장(보상 없음)하고 실행 시트를 연다 */ const title = pv("nf-title").trim(); if (!title && !pv("nf-body").trim()){ toast("먼저 아이디어를 적어 주세요"); return; } const pj = c.projectId || null;
       saveNote(c, key => { c.noSave = true; S.drafts["nx-name"] = (S.mine[key] && S.mine[key].f && S.mine[key].f.next) || ""; openSheet({type:"ntexec", noteId:key, projectId:pj && S.projects[pj] ? pj : null, title, ek:"task", back:c}); }, true); return; }
     case "nx-k": { const el = document.getElementById("nx-name"); if (el) S.drafts["nx-name"] = el.value; c.ek = b.dataset.v; renderSheet(); return; }
@@ -7644,12 +7641,10 @@ document.addEventListener("click", e => {
       const dayMsg = c.onDate && (tOn[c.onDate] || null) !== (had || null);
       run(() => api.putMine(c.id, {...q, name, ...readPlan(c, true), time:c.time, timeOn:tOn, repeat:rp2, days:rp2.days||[], lv:c.hlv, area:c.area||[], projectId:c.projectId || null}), () => { closeSheet(); toast(dayMsg ? (tOn[c.onDate] ? "그날 시간을 바꿨어요" : "원래 시간으로 되돌렸어요") : "저장했어요"); }); return; }
     case "hday": preserveSheetDrafts(); c.dayT = c.dayT || c.time || "09:00"; c._tk = "dayT"; c._tw = true; c._pp = null; renderSheet(); return;
-    case "hrevert": preserveSheetDrafts(); c.dayT = null; if (TK(c) === "dayT") c._tw = false; renderSheet(); return;
     case "htoggle": { const q = S.mine[c.id]; run(() => api.putMine(c.id, {...q, active:q.active === false}), () => { closeSheet(); toast(q.active === false ? "보관을 해제했어요" : "보관했어요"); }); return; }
     case "hcheckd": { e.stopPropagation(); const q = S.mine[id]; if (!q || !S.canWrite) return; const d = b.dataset.d; if (d !== today()){ toast("지난 날짜는 바꿀 수 없어요"); return; } if (hbSkipped(q, d)){ setSkip(q, false); return; } const was = !!(q.done||{})[d];
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const dn = {...(cur.done||{})}; if (!!dn[d] !== was){ end(); return; } if (was) delete dn[d]; else dn[d] = Date.now(); run(() => api.putMine(id, {...cur, done:dn}), r => doneToast(!was, r)).finally(end); };
       if (was) ask(undoAsk("habit", id, d), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
-    case "hskip": { const q = S.mine[b.dataset.id || c.id]; if (!q || !S.canWrite) return; if ((q.done || {})[today()]){ toast("오늘은 이미 완료했어요"); return; } setSkip(q, !hbSkipped(q, today())); return; }
     case "hdel": { const hid = c.id; if (S.armed !== "hd"+hid){ arm("hd"+hid); renderSheet(); return; } S.armed = null; run(() => api.delMine(hid), () => { closeSheet(); toast("일일 퀘스트를 삭제했어요"); }); return; }
     case "submit-add": { const name = String(fval("ad-name")).trim(), K = c.kind, errs = {};
       if (!name) errs.name = "무엇을 할지 적어 주세요.";
@@ -7686,7 +7681,6 @@ document.addEventListener("click", e => {
     case "gmset": S.gmDate = b.dataset.v ? {p:c.pid, d:b.dataset.v} : null; S.gmV = null; closeSheet(); schedule(); return;
     case "hyear": e.stopPropagation(); openSheet({type:"hyear", id}); return;
     case "hyy": c.y = +b.dataset.v; renderSheet(); return;
-    case "gmall": S.gmDate = null; S.gmV = null; schedule(); return;
     case "gmv": { const on = S.gmV && S.gmV.p === pid && S.gmV.v === b.dataset.v; S.gmV = on ? null : {p:pid, v:b.dataset.v, d:(S.gmV && S.gmV.p === pid && S.gmV.d) || (S.gmDate && S.gmDate.p === pid && S.gmDate.d) || today()}; S.gmDate = null; schedule(); return; }
     case "gmnav": { if (!S.gmV) return; const n = +b.dataset.v, D1 = pd(S.gmV.d); if (S.gmV.v === "week") S.gmV.d = addD(S.gmV.d, 7 * n); else { D1.setDate(1); D1.setMonth(D1.getMonth() + n); S.gmV.d = dk(D1.getTime()); } schedule(); return; }
     case "gmday": S.gmDate = {p:pid, d:b.dataset.v}; S.gmV = null; schedule(); return;

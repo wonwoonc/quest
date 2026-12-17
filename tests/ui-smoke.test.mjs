@@ -405,15 +405,15 @@ test('자료실: 4 base drawers, learn note completion grants XP/coins/stat once
   const notes = () => Object.values(h.snapshot().mine).filter(m => m.kind === 'note'), xp = () => balances(h.snapshot()).xp;
   const x0 = xp();
   h.click('nt-new'); assert.match(ov(),/ntpickpop/); assert.match(ov(),/서랍 고르기/); h.click('nt-kind',{v:'idea'}); assert.doesNotMatch(ov(),/완성 조건|XP|코인/); assert.match(ov(),/class="nttitle"/);
-  h.nodes.set('nf-title',{value:'레이드 퀘스트'}); h.nodes.set('nf-why',{value:'같이 하면 끝까지 간다'}); h.click('submit-note'); await h.settle();
+  h.nodes.set('nf-title',{value:'레이드 퀘스트'}); h.nodes.set('nf-why',{value:'같이 하면 끝까지 간다'}); h.click('sheet-close'); await h.settle();
   assert.equal(notes().length,1); assert.equal(xp(),x0,'incomplete note gives nothing');
-  const n0 = notes()[0]; h.click('nt-edit',{id:n0.id}); h.nodes.set('nf-next',{value:'매일 아침 서비스 조사'}); h.click('submit-note'); await h.settle();
+  const n0 = notes()[0]; h.click('nt-edit',{id:n0.id}); h.nodes.set('nf-next',{value:'매일 아침 서비스 조사'}); h.click('sheet-close'); await h.settle();
   assert.equal(xp(),x0,'writing the next action alone gives nothing');
   h.click('nt-edit',{id:n0.id}); assert.match(ov(),/data-act="nt-drop" data-v="mk"[^>]*>실현/); h.click('nt-drop',{v:'mk'}); assert.match(ov(),/data-act="nt-mk" data-f="next" data-v="task"><b>미션[\s\S]*data-v="daily"><b>일일 퀘스트[\s\S]*data-v="big"><b>메인 퀘스트/); h.click('nt-mk',{f:'next',v:'task'}); await h.settle();
   assert.match(ov(),/미션 추가/); assert.equal(xp(),x0,'opening mission add gives nothing');
   h.nodes.set('ta-name',{value:'매일 아침 서비스 조사'}); h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
   assert.equal(xp(),x0+2,'adding the mission completes the idea (2 XP)'); assert.equal(notes()[0].f.next,'매일 아침 서비스 조사');
-  h.click('nt-edit',{id:n0.id}); h.nodes.set('nf-why',{value:'수정'}); h.click('submit-note'); await h.settle();
+  h.click('nt-edit',{id:n0.id}); h.nodes.set('nf-why',{value:'수정'}); h.click('sheet-close'); await h.settle();
   assert.equal(xp(),x0+2,'editing does not re-grant');
   assert.ok(Object.values(h.snapshot().mine).some(m => m.kind === 'mission' && m.noteId === n0.id)); assert.match(app(),/미션 진행 중/);
   h.click('nt-edit',{id:n0.id}); h.click('nt-del',{id:n0.id}); assert.match(h.nodes.get('overlay').innerHTML,/자료를 삭제할까요\?/); assert.equal(notes().length,1); h.click('cfok'); await h.settle();
@@ -421,7 +421,7 @@ test('자료실: 4 base drawers, learn note completion grants XP/coins/stat once
   // learning: detail screen with chapters (Cornell notes per chapter) and wrap-up
   h.click('nt-new'); h.click('nt-kind',{v:'learn'}); assert.doesNotMatch(ov(),/id="nf-goal"/,'starts empty'); assert.match(ov(),/data-act="nt-tplpick"[^>]*>[\s\S]*?템플릿 선택/); h.click('nt-tplpick'); assert.match(ov(),/코넬 노트/); h.click('nt-tplset',{v:'basic'}); assert.match(ov(),/학습 목표/); assert.doesNotMatch(ov(),/data-act="nt-tpl"/); assert.doesNotMatch(ov(),/id="nf-url"/); h.click('nt-val',{f:'type',v:'강의'}); assert.match(ov(),/id="nf-url"/); h.click('nt-val',{f:'type',v:'책'}); assert.doesNotMatch(ov(),/id="nf-url"/); assert.doesNotMatch(ov(),/XP|코인/);
   assert.match(ov(),/data-act="nt-pk" data-v="area"[^>]*>선택</); h.click('nt-pk',{v:'area'}); assert.match(ov(),/class="ntpch jemo open" role="group" aria-label="영역"/); h.click('nt-aset',{v:'health'}); assert.doesNotMatch(ov(),/data-act="nt-aset"/,'closes after a pick'); h.click('nt-pk',{v:'area'}); h.click('nt-aset',{v:'career'}); h.click('nt-pk',{v:'area'}); h.click('nt-aset',{v:'money'}); assert.equal((ov().match(/data-act="nt-aset"[^>]*aria-pressed="true"/g)||[]).length,2,'up to two areas'); h.click('nt-pk',{v:'area'});
-  h.nodes.set('nf-title',{value:'데이터 분석 입문'}); h.click('submit-note'); await h.settle();
+  h.nodes.set('nf-title',{value:'데이터 분석 입문'}); h.click('sheet-close'); await h.settle();
   const L = notes()[0]; assert.deepEqual(L.area,['health','career']); assert.equal(L.cat,'learn'); assert.doesNotMatch(app(),/id="nted"/,'learning opens like other drawers');
   h.click('nt-edit',{id:L.id}); assert.match(ov(),/class="nttitle"/); assert.match(ov(),/data-f="status"/); h.click('sheet-close'); await h.settle();
   h.click('ln-open',{id:L.id}); assert.match(app(),/id="nted"/); assert.doesNotMatch(app(),/목차/); assert.doesNotMatch(app(),/완성 조건/);
@@ -447,7 +447,6 @@ for (const page of ['today','today-main','dash','cal','main-detail','sub-detail'
     const show = () => {
       if (page.endsWith('-detail')) return h.click('project',{p:page.split('-')[0]});
       h.route(page.split('-')[0]);
-      if (page.startsWith('me')) h.click('ptab',{t:'goals'});
       if (page.startsWith('today') || page.startsWith('me')) h.click('qtab',{t:page.endsWith('-main') ? 'main' : 'task'});
       if (page.endsWith('-main') && !h.nodes.get('app').innerHTML.includes('data-act="tedit" data-id="ts"')) h.click('mfold',{k:'main'});
     };
@@ -557,9 +556,9 @@ test('day records page journal view never initializes editor; story and goals na
   assert.equal(h.context.location.hash,'#goal'); assert.match(h.nodes.get('app').innerHTML,/완료 스테이지/);
   h.route('cal'); h.click('cdate',{v:'2026-01-15'}); assert.match(h.nodes.get('app').innerHTML,/이 날의 기록이나 완료한 항목이 없어요/);
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/data-act="journal-view"|data-act="day-post"/);
-  h.click('day-schedule',{v:'2026-01-15'}); assert.equal(h.context.location.hash,'#cal'); h.route('cal'); assert.match(h.nodes.get('app').innerHTML,/1월 15일/);
+  h.route('cal');
   h.click('cdate',{v:'2099-11-02'}); assert.equal(h.context.location.hash,'#cal'); assert.equal(h.nodes.get('overlay').innerHTML,'');
-  assert.match(h.nodes.get('app').innerHTML,/data-d="2099-11-02"/); assert.match(h.nodes.get('app').innerHTML,/data-act="cmode" data-v="day" aria-pressed="true"/);
+  assert.match(h.nodes.get('app').innerHTML,/data-d="2099-11-02"/);
   h.click('taskadd',{d:'2099-11-02',tm:'14:00'}); assert.match(h.nodes.get('overlay').innerHTML,/14:00/);
   assert.deepEqual(h.snapshot(),before);
 });
@@ -1179,24 +1178,6 @@ test('missed daily quests: past days show a gray X with strike in day view, neve
   assert.doesNotMatch(html,new RegExp(`data-id="qx" data-d="${Y}"`),'월 보기에는 X를 넣지 않는다');
 });
 
-test('오늘은 못 함: long-pressing the checkbox marks X today, breaks the streak, gives no reward; tapping the X cancels it',async()=>{
-  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
-  const T = kd(Date.now()), Y = kd(Date.now()-DAYMS), Y2 = kd(Date.now()-2*DAYMS), old = Date.now()-30*DAYMS;
-  saved.mine.qs = {id:'qs',kind:'quest',name:'스킵 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:1,[Y2]:1},createdAt:old};
-  const h = await profileUI(saved); h.route('today'); await h.settle();
-  const ev0 = h.snapshot().economy.events.length;
-  assert.match(h.nodes.get('app').innerHTML,/data-hlp="qs"[\s\S]*?🔥 2/,'연속 2일');
-  h.click('hedit',{id:'qs',d:T}); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/오늘은 못 함/,'수정 창에는 못 함 버튼 없음'); h.click('sheet-close'); await h.settle();
-  assert.match(h.nodes.get('app').innerHTML,/<button data-hlp="qs" class="check hbck/,'체크 칸을 길게 누르는 대상');
-  h.click('hskip',{id:'qs'}); await h.settle(); /* 길게 누르기와 같은 동작 */
-  assert.ok(h.snapshot().mine.qs.skip[T]); assert.ok(!(h.snapshot().mine.qs.done||{})[T]);
-  h.click('sheet-close'); await h.settle(); let app = h.nodes.get('app').innerHTML;
-  assert.match(app,/class="row qrow hbq miss"[^>]*data-id="qs"[\s\S]*?class="check hbck  miss" data-act="qcheck" data-id="qs"[\s\S]*?<b class="done">스킵 테스트<\/b>[\s\S]*?🔥 0/,'X·취소선·연속 0');
-  assert.equal(h.snapshot().economy.events.length, ev0, '보상 기록 없음');
-  h.click('qcheck',{id:'qs'}); await h.settle();
-  assert.deepEqual(h.snapshot().mine.qs.skip,{}); assert.ok(!(h.snapshot().mine.qs.done||{})[T],'X를 누르면 취소만, 완료는 아님');
-  assert.match(h.nodes.get('app').innerHTML,/data-hlp="qs"[\s\S]*?🔥 2/,'취소하면 연속 기록이 돌아온다');
-});
 
 test('daily quest undo uses the in-app confirm sheet (browser confirm is never called)',async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.mine.qz={id:'qz',kind:'quest',name:'취소 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:1};
@@ -1349,13 +1330,11 @@ test('profile card opens the 능력치 page with level, XP, coins and stats; pro
 test('story pages (mine and others) show stories only (no 퀘스트/저널 chips); stale tab state cannot reopen them',async()=>{
   const h=await profileUI();h.route('me');let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/class="segwrap"|data-act="ptab"|data-t="diary"|id="pl-text"/);
-  h.click('ptab',{t:'goals'});html=h.nodes.get('app').innerHTML;assert.doesNotMatch(html,/data-act="qtab"|data-act="ptab"/);
-  h.click('ptab',{t:'diary'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/id="pl-text"|data-act="pemo"/);
   const saved=h.snapshot();saved.profiles={...(saved.profiles||{}),other:{name:'다른 모험가',color:'#3DBE8B'}};saved.projects={...saved.projects,og:{id:'og',owner:'other',title:'남의 메인',status:'active'}};
   const o=await profileUI(saved);o.click('profile',{u:'other'});html=o.nodes.get('app').innerHTML;
   // 다른 사람 프로필도 스토리만: 퀘스트 칩 없음, 카드에 팔로우 버튼 없음
   assert.doesNotMatch(html,/data-act="ptab"|class="segwrap"/);
-  o.click('ptab',{t:'goals'});assert.doesNotMatch(o.nodes.get('app').innerHTML,/남의 메인/);
+  assert.doesNotMatch(html,/남의 메인/);
 });
 test('overdue main/sub quests show a red "N일 지남" badge and no end-date tag',async()=>{
   const base=await profileUI(),saved=base.snapshot(),past=new Date(Date.now()+9*3600000-3*86400000).toISOString().slice(0,10);
@@ -1755,16 +1734,15 @@ test('day/week view: hour cells covered by a long mission/event are merged into 
   h.click('cmode',{v:'week'}); const w=noSide(app()); assert.match(w,/grid-row:span 3"[^>]*>[\s\S]*?긴일정/); assert.match(w,/grid-row:span 2"[^>]*>[\s\S]*?긴미션/); assert.equal((w.match(/data-act="evedit" data-id="le"/g)||[]).length,1); assert.equal((w.match(/data-act="tedit" data-id="lm"/g)||[]).length,1);
 });
 
-test('daily quest: a one-day time change moves it on that day only and can be reverted',async()=>{
+test('daily quest: a one-day time change moves it on that day only',async()=>{
   const base=await profileUI(), saved=base.snapshot(), day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
   saved.mine={...saved.mine,hq:{id:'hq',kind:'quest',name:'아침 산책',time:'07:00',timeOn:{[day]:'09:00'},repeat:{type:'daily'},createdAt:1}};
   const h=await profileUI(saved); h.route('cal'); const app=()=>h.nodes.get('app').innerHTML, ov=()=>h.nodes.get('overlay').innerHTML;
   const row=hr=>{ const a=app(); const i=a.indexOf(`data-h="${hr}"`); return a.slice(i, a.indexOf('data-h="',i+10)); };
   assert.doesNotMatch(row(7),/아침 산책/); assert.match(row(9),/아침 산책/); assert.doesNotMatch(app(),/hmoved|변경/);
   h.click('hedit',{id:'hq',d:day}); assert.match(ov(),/매일 7:00/); assert.match(ov(),/class="hscope"><span class="hsl">오늘은<\/span>[\s\S]*?data-tk="dayT">9:00/); assert.doesNotMatch(ov(),/hrevert|되돌리기/);
-  h.click('hrevert'); assert.match(ov(),/data-act="hday">🕒 오늘만 시간 바꾸기/); h.nodes.set('he-name',{value:'아침 산책'}); h.click('submit-hedit'); await h.settle();
-  assert.deepEqual(h.snapshot().mine.hq.timeOn,{}); assert.equal(h.snapshot().mine.hq.time,'07:00'); assert.match(row(7),/아침 산책/);
-  h.click('hedit',{id:'hq',d:day}); h.click('hday'); assert.match(ov(),/data-tk="dayT">7:00[\s\S]*?class="tw" data-tk="dayT"/); h.click('sheet-close');
+  h.click('sheet-close');
+  h.click('hedit',{id:'hq',d:day}); h.click('hday'); assert.match(ov(),/data-tk="dayT">9:00[\s\S]*?class="tw" data-tk="dayT"/); h.click('sheet-close');
   h.click('hedit',{id:'hq'}); assert.doesNotMatch(ov(),/hscope"|hrevert|hday|매일 7:00/);
   h.click('sheet-close'); h.route('dash'); h.click('dpane',{v:'daily'}); assert.match(app(),/data-act="hedit" data-id="hq" data-d="/);
 });
@@ -1794,7 +1772,6 @@ test('daily quests link to a main quest: main-only picker, checkable on the main
   assert.match(app(),/class="gmchip on" data-act="gmpick" data-p="main">오늘<\/button>/); assert.doesNotMatch(app(),/data-act="gmall"/); assert.doesNotMatch(app(),/class="mday/);
   H.click('gmpick',{p:'main'}); assert.match(ov(),/날짜로 보기/,'오늘을 다시 누르면 달력이 다시 열린다'); assert.match(app(),/class="gmchip on" data-act="gmpick" data-p="main">오늘<\/button>/,'바로 전체로 가지 않는다');
   H.click('gmset',{v:''}); assert.match(app(),/class="gmchip cur" data-act="gmpick"/,'달력의 전체 보기로 전체'); H.click('gmpick',{p:'main'}); H.click('gmset',{v:new Date(Date.now()+9*3600000).toISOString().slice(0,10)});
-  H.click('gmall'); assert.match(app(),/class="gmchip cur" data-act="gmpick"/);
   assert.match(app(),/data-act="sheet" data-k="add" data-v="daily" data-p="main"/);
   H.click('sheet',{k:'add',v:'daily',p:'main'}); assert.match(ov(),/연결할 메인 퀘스트[\s\S]*?🎯 메인 연결 대상/);
   H.click('tqpick',{m:'main',t:'어떤 메인 퀘스트를 위한 습관인가요?'}); assert.match(ov(),/data-act="tqset" data-v="main"/); assert.doesNotMatch(ov(),/data-act="tqsub"|data-v="sub"/);
