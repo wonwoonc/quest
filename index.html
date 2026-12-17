@@ -2881,6 +2881,14 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 @media (max-width:1023px){.dcalpg .chead .cfpw{display:none}.cside > .cflt .cfpw{margin-left:auto}.cside{display:contents}.cside > .cflt{order:-2;flex-wrap:wrap;margin-bottom:-2px}.cpg > .dcalpg{order:-1}}
 /* 캘린더 메뉴 타임라인(일·주)은 대시보드보다 길게: 12시간이 보인다 */
 #app[data-v="cal"] .dcalpg > .tl,#app[data-v="cal"] .dcalpg .wgrid{height:calc(38px + 12 * 39px)!important}
+/* 대시보드 영역 제목 줄(메인 퀘스트 · 캘린더): 왼쪽 제목, 오른쪽 "전체 보기" 칩. 둘 다 누르면 그 화면으로 */
+.wdh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 12px}
+.dcal > .wdh{grid-column:1/-1}
+#app > .wdh{margin-bottom:-10px} /* 아래 퀘스트 카드와 붙여 한 묶음으로 */
+.wdh-t{font-size:18px;font-weight:800;color:var(--ink);text-decoration:none}
+.wdh-more{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
+.wdh-more svg{width:12px;height:12px;color:var(--muted)}
+@media (hover:hover){.wdh-t:hover{color:var(--accent)}.wdh-more:hover{border-color:var(--accent);color:var(--accent)}}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

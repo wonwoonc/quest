@@ -2522,13 +2522,16 @@ function viewWebDash(){
   const goals = `${strip(gs, "메인 퀘스트", "big")}
 `;
   let h = "";
+  /* 영역 제목 줄: 제목이나 오른쪽 "전체 보기"를 누르면 퀘스트·캘린더 화면으로 */
+  const wdh = (t, href) => `<div class="wdh"><a class="wdh-t" href="${href}">${t}</a><a class="wdh-more" href="${href}" aria-label="${t} 전체 보기">전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>`;
+  h += wdh("메인 퀘스트", "#qmanage");
   h += `<div class="wd-top"><div class="wd-pcol">${webProfCard(uid)}</div><div class="wd-goals">${goals}</div>
       ${dashChips()}<div class="wd-bot" data-pane="${S.dashPane || "mission"}"><div class="wd-sec dp-daily"><div class="wd-stack">${d}</div></div>
       <div class="wd-tl"><div class="wd-sec dp-mission"><div class="wd-merge wd-fix">${(() => { S._noToday = true; S._noTime = true; let tt; try{ tt = taskTab({noUp:true}); } finally { S._noToday = false; S._noTime = false; }
         return tt; })()}</div></div>
         <div class="wd-sec dp-journal"><div class="wd-stack wd-logst">${logToday()}</div></div></div></div></div>`;
   /* 캘린더 화면을 그대로 대시보드 맨 아래에 둔다(캘린더 메뉴도 그대로 있다) */
-  h += `<section class="dcal" aria-label="캘린더">${viewCal()}</section>`;
+  h += `<section class="dcal" aria-label="캘린더">${wdh("캘린더", "#cal")}${viewCal()}</section>`;
   return h;
 }
 function viewProfile(){

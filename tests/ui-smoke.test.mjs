@@ -1040,7 +1040,7 @@ for(const wide of [true,false])for(const mini of [false,true]){
     next.data.set('quest:foundation:empty:v2:preferences',prefs.replace('{','{"fgOff":1,'));
     const html=await readFile(root+'/dist/quest.html','utf8');
     vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],next.context);next.flush();next.route('dash');
-    const tree=layoutTree(next.nodes.get('app').innerHTML);tree.children=tree.children.filter(n=>!n.classes.includes('wrapbn')); /* 12~1월 연말 결산 안내 카드는 날짜에 따라 맨 위에 붙는다 */
+    const tree=layoutTree(next.nodes.get('app').innerHTML);tree.children=tree.children.filter(n=>!n.classes.includes('wrapbn')&&!n.classes.includes('wdh')); /* 영역 제목 줄(메인 퀘스트 › 전체 보기)은 빼고 본다 */ /* 12~1월 연말 결산 안내 카드는 날짜에 따라 맨 위에 붙는다 */
     assert.equal(tree.children.length,2,'no economy summary sibling outside dashboard (dashboard grid + calendar)');assert.ok(tree.children[1].classes.includes('dcal'),'calendar sits at the bottom');
     const grid=tree.children[0];assert.ok(grid.classes.includes('wd-top'));
     assert.deepEqual(grid.children.map(n=>n.classes[0]),['wd-pcol','wd-goals','wd-chips','wd-bot'],'profile/goal/chips/bottom grid order with no empty summary row');
@@ -1920,7 +1920,7 @@ test('템플릿: 이름이 기본인 템플릿은 목록에서 빠지고, 내 �
 });
 test('대시보드 맨 아래에 캘린더 화면(일·주·월·연)이 그대로 들어간다',async()=>{
   const h = await profileUI(), app = () => h.nodes.get('app').innerHTML; h.route('dash'); await h.settle();
-  assert.match(app(), /<section class="dcal" aria-label="캘린더"><div class="chead">[\s\S]*<div class="cvt" role="group" aria-label="보기"><button data-act="cmode"/);
+  assert.match(app(), /<section class="dcal" aria-label="캘린더"><div class="wdh"><a class="wdh-t" href="#cal">캘린더<\/a>[\s\S]*?<\/div><div class="chead">[\s\S]*<div class="cvt" role="group" aria-label="보기"><button data-act="cmode"/);
   h.click('cmode',{v:'month'}); await h.settle(); assert.match(app(), /class="dcal"[\s\S]*data-act="cmode" data-v="month" aria-pressed="true"/);
   assert.doesNotMatch(h.nodes.get('topbar').innerHTML, /data-act="to-cal"/, 'no calendar icon in the top bar');
   h.route('cal'); await h.settle(); assert.match(h.nodes.get('app').innerHTML, /class="chead"/, '#cal opens the calendar page (2026-12-14 캘린더 메뉴 다시 만듦)'); assert.match(h.nodes.get('nav').innerHTML, /href="#cal"/);
