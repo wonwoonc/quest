@@ -2738,6 +2738,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .hmb{display:flex;align-items:center;gap:14px}.hms{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-left:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}.hms b{font-size:22px;font-weight:800;color:#F08A24;line-height:1}.hms span{font-size:11.5px;color:var(--sub);font-weight:600}
 /* 쉬는 날 칸: 아직 오지 않은 날과 같은 연한 색 */
 .hmg i.r{background:color-mix(in srgb,var(--ink) 7%,var(--card))}
+/* 폰 월 보기: 칸 높이를 줄이고 양옆 여백을 반으로 줄여 칸을 넓힌다 */
+@media (max-width:1023.98px){#app .mtask .days > .mcell{min-height:145px}#app[data-v="cal"] .dcalpg{margin-left:-8px;margin-right:-8px}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
