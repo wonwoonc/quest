@@ -23,7 +23,8 @@ export function occursOn(r, d){
       const diff = (y - +anchor.slice(0,4)) * 12 + (mo - +anchor.slice(5,7));
       return diff >= 0 && diff % m === 0 && da === Math.min(clampN(r.day || 1, 1, 31), dimOf(y, mo)); }
     case "runrest": { const on = clampN(r.on || 2, 1, 13), off = clampN(r.off || 1, 1, 13), n = on + off, k = dn - dayNum(anchor);
-      return k >= 0 && ((k % n) + n) % n < on; }
+      /* 쉬는 요일(offDays): 순서는 달력대로 세고, 하는 날이 그 요일에 걸리면 그날만 쉰다 */
+      return k >= 0 && ((k % n) + n) % n < on && !(r.offDays || []).includes(wd); }
   }
   return false;
 }

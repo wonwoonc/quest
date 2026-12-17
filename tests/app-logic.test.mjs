@@ -55,3 +55,12 @@ test('app quest progress, streaks and today list', () => {
   const it = L.todayItems(S, T); assert.deepEqual(it.map(x => x.id), ['h', 'b']); assert.ok(it[1].late);
   S.habits.h.paused = true; assert.equal(L.todayItems(S, T).length, 1);
 });
+
+test('하고 쉬기 + 쉬는 요일: 순서는 달력대로, 하는 날이 그 요일이면 그날만 쉰다', async () => {
+  const {occursOn} = await import('../src/schedule.js');
+  // 2일 하고 1일 쉬기, 2026-12-18(금) 시작, 일요일 쉼
+  const r = {type:'runrest', on:2, off:1, anchor:'2026-12-18', offDays:[0]};
+  const days = ['2026-12-18','2026-12-19','2026-12-20','2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27','2026-12-28'];
+  assert.deepEqual(days.map(d => occursOn(r, d) ? '하기' : '쉼'), ['하기','하기','쉼','하기','하기','쉼','하기','하기','쉼','쉼','하기']);
+  assert.equal(occursOn({...r, offDays:undefined}, '2026-12-27'), true, '쉬는 요일이 없으면 일요일도 순서대로 하는 날');
+});
