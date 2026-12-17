@@ -2770,7 +2770,9 @@ function planField(c, daily){
   const chips = [daily ? chip("tmset", "", "🕒", "시간", c.time ? (c.onDate ? `매일 ${tmLabel(c.time)}` : tmLabel(c.time)) : "") : "", chip("ppopen", "place", "📍", "장소", c.place || ""), daily ? chip("ppopen", "after", "↪", "앞 행동", after) : ""].join("");
   const sent = planSentence(planName(c), c.time, c.place || "", after).trim();
   return `<div class="field plan"><span class="lab plh">${daily ? `실행 계획 · 시간 ${reqMark}` : `언제 할까요? ${reqMark}`}</span>
-    ${daily ? `<div class="chips pchips">${chips}${c.type === "hedit" && c.onDate && !c.dayT ? `<button class="chip pchip hdaypc" data-act="hday">🕒 <span>${c.onDate === today() ? "오늘만" : `${+c.onDate.slice(5, 7)}/${+c.onDate.slice(8)}만`} 시간 변경</span></button>` : ""}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
+    ${daily ? `<div class="chips pchips">${chips}${c.type === "hedit" && c.onDate ? (() => { const dl = c.onDate === today() ? "오늘" : `${+c.onDate.slice(5, 7)}/${+c.onDate.slice(8)}`; /* PC: 그날만 바꾼 시간도 이 자리에 그대로 둔다 */
+      return c.dayT ? `<button class="chip pchip hdaypc ${c._tw && TK(c) === "dayT" ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span>${dl} <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></span></button>`
+        : `<button class="chip pchip hdaypc" data-act="hday">🕒 <span>${dl}만 시간 변경</span></button>`; })() : ""}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
     ${daily && c._tw && TK(c) !== "dayT" ? ppWrap(c.onDate ? "매일 시간" : "시간 선택", "tmdone", timeWheel(c, "time")) : ""}${c._pp ? planPop(c) : ""}
     ${fe(c, "time")}<p class="planprev" id="plprev"${sent ? "" : " hidden"}>${esc(sent)}</p></div>`;
 }
