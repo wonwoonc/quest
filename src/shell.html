@@ -2954,7 +2954,9 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 }
 /* 스토리 나만 보기: 쓰기 화면 단추(누르면 초록), 내 스토리 시간 옆 자물쇠 */
 .sbtns .sonly svg{width:15px;height:15px}
-.scomp .sact{align-items:flex-start}.scomp .sact > .btn{align-self:flex-start}.scomp .sbtns{flex-wrap:wrap}
+.scomp .sact{align-items:center;gap:6px}.scomp .sbtns{flex-wrap:nowrap;gap:6px;min-width:0}.scomp .sbtns .btn,.scomp .sact > .btn{white-space:nowrap;flex:none}
+@media (max-width:430px){.scomp .shlong{display:none}.scomp .sbtns .btn{padding-left:10px;padding-right:10px}}
+@media (max-width:360px){.scomp .sbtns .btn{padding-left:9px;padding-right:9px;gap:3px}.scomp .sbtns .btn svg{width:14px;height:14px}.scomp .sact > .btn{padding-left:12px;padding-right:12px}}
 .sbtns .sonly[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .ph .ponly{display:inline-flex;align-items:center;color:var(--muted);margin-left:2px}.ph .ponly svg{width:13px;height:13px}
 </style>
