@@ -661,9 +661,9 @@ function charCard(uid, extra = "", nameExtra = "", under = ""){
     ${extra}</section>`;
 }
 function habitRow(q){
-  const done = !!(q.done||{})[today()], st = streakOf(q);
-  return `<div class="row qrow" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button class="check hbck ${done?"on":""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} 완료">${I.check}</button>
-    <span class="t dqtt"><span class="dqt"><b class="${done ?"done":""}">${esc(q.name)}</b>${hTimeOn(q, today()) ? `<span class="tday soft">${tmLabel(hTimeOn(q, today()))}</span>` : ""}<span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
+  const done = !!(q.done||{})[today()], st = streakOf(q), miss = !done && hbLate(q, today());
+  return `<div class="row qrow${miss ? " hbq miss" : ""}" data-act="hedit" data-id="${q.id}" data-d="${today()}" role="button" tabindex="0"><button class="check hbck ${done?"on":""}${miss ? " miss" : ""}" data-act="qcheck" data-id="${q.id}" aria-pressed="${done}" aria-label="${esc(q.name)} ${miss ? "못 함 · 눌러서 완료" : "완료"}">${miss ? HB_X : I.check}</button>
+    <span class="t dqtt"><span class="dqt"><b class="${done || miss ?"done":""}">${esc(q.name)}</b>${hTimeOn(q, today()) ? `<span class="tday soft">${tmLabel(hTimeOn(q, today()))}</span>` : ""}<span class="fire num">🔥 ${st.cur || 0}${streakUnit(q)}</span></span><small>${q.active === false ? "보관" : ""}${afterOf(q) ? `<span class="pmeta">${AFT}${esc(afterOf(q))}</span>` : ""}${q.place ? `<span class="pmeta">${PIN}${esc(q.place)}</span>` : ""}</small></span></div>`;
 }
 const lateDays = m => !m.done && m.origDue && m.origDue < (m.due || today()) ? Math.round((pd(today()) - pd(m.origDue)) / DAY) : 0;
 function taskTimeTag(m){
@@ -1017,8 +1017,10 @@ const dayActivityIndex = () => buildDayActivityIndex({mine:S.mine, feed:S.feed, 
 const habitsOn = d => { const t0 = pd(d).getTime(); return mineOf("quest").filter(q => q.active !== false && isSched(q, t0) && (q.createdAt||0) <= t0 + 86399999).map(q => { const ov = (q.timeOn || {})[d]; return {...q, doneHabit:!!(q.done||{})[d], ...(ov ? {time:ov, baseTime:q.time, moved:true} : {})}; }); }; // timeOn[날짜]: 그날만 바꾼 시간
 /* 지난날 못 한 일일 퀘스트: 회색 X + 취소선(일·주 보기만, 월 보기는 뺀다) */
 const HB_X = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8"/></svg>`;
-/* 지난날 안 한 일일 퀘스트는 저절로 '못 함'(X) */
-const hbMissed = (q, d) => !q.doneHabit && d < today();
+/* 안 한 일일 퀘스트는 저절로 '못 함'(X): 시간을 정한 것은 오늘 그 시간이 지나면, 시간이 없는 것은 그날이 지나면. 늦게라도 완료하면 완료가 이긴다 */
+const nowKM = () => { const x = new Date(Date.now() + 9 * 3600e3); return x.getUTCHours() * 60 + x.getUTCMinutes(); };
+const hbLate = (q, d) => d === today() && !!hTimeOn(q, d) && hmm(hTimeOn(q, d)) < nowKM();
+const hbMissed = (q, d) => !q.doneHabit && (d < today() || hbLate(q, d));
 function calHabitChip(q, d){ const done = q.doneHabit, canEdit = d === today(), miss = hbMissed(q, d);
   return `<div class="wti wck habit ${done || miss ? "done" : ""}${miss ? " miss" : ""}" data-act="hedit" data-id="${esc(q.id)}" data-d="${esc(d)}" role="button" tabindex="0"><button class="wchk ${done?"on":""}${miss ? " miss" : ""}" data-act="hcheckd" data-id="${esc(q.id)}" data-d="${esc(d)}" ${canEdit?"":"disabled"} aria-pressed="${done}" aria-label="${esc(q.name)} ${miss ? "못 함" : "완료"}">${miss ? HB_X : I.check}</button><div class="wtx"><span>${esc(q.name)}</span></div></div>`; }
 /* 일 보기의 일퀘: 미션 줄과 같은 모양, 체크만 주황 */
