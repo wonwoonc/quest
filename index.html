@@ -2829,11 +2829,6 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 .cfc i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.35}
 .cfc[aria-pressed="true"]{color:var(--ink)}.cfc[aria-pressed="true"] i{opacity:1}
 .cfc.hb[aria-pressed="true"] i{background:#F08A24}.cfc.ms[aria-pressed="true"] i{background:var(--accent)}.cfc.ev[aria-pressed="true"] i{background:#3D7BE0}
-.cfc.cfp{color:var(--ink);max-width:220px}.cfc.cfp svg{width:14px;height:14px;flex:none}
-.cfpw{position:relative;margin-left:auto}
-.cfpl{position:absolute;right:0;top:38px;z-index:30;min-width:200px;max-width:280px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgb(0 0 0 / .14);padding:6px;display:flex;flex-direction:column}
-.cfpl button{border:0;background:transparent;font:inherit;font-size:14px;text-align:left;padding:9px 10px;border-radius:8px;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cfpl button:hover{background:var(--fill)}.cfpl button[aria-pressed="true"]{color:var(--accent);font-weight:800}
 .cpg{display:flex;flex-direction:column;gap:14px}
 .cpg > .dcalpg{min-width:0}
 .cside{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -2843,7 +2838,7 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 .cadd{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:0;border-radius:8px;background:var(--fill);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cadd svg{width:14px;height:14px}
 .cside .empty{margin:4px 2px 8px;font-size:13.5px}.cside .hint{margin:8px 2px 4px;font-size:12.5px;color:var(--muted)}
 .cside .row{padding-left:4px;padding-right:4px}
-.dcalpg .wgc.head.csel .num{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:0 6px}
+.dcalpg .wgc.head.csel:not(.is-today) .num{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:0 6px}
 .dcalpg .mcell.csel{box-shadow:inset 0 0 0 2px var(--accent)}
 /* 끌어서 옮기기 */
 #app[data-v="cal"] .dcalpg .wti[data-act="tedit"],#app[data-v="cal"] .dcalpg .wti[data-act="evedit"],#app[data-v="cal"] .cside .row[data-act="tedit"],#app[data-v="cal"] .cside .row[data-act="evedit"],#app[data-v="cal"] .dcalpg .tl .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -2874,11 +2869,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 }
 /* 캘린더 메뉴: 보기 칩은 왼쪽 맨 위, 캘린더 날짜 줄과 같은 높이. 메인 퀘스트 고르기는 "오늘" 옆 */
 .cside > .cflt{margin:0;flex-wrap:nowrap;align-items:center}
-.dcalpg .chead .cfpw{margin-left:6px}.dcalpg .chead .cfc.cfp{height:32px;font-size:13px;max-width:180px}
-.dcalpg .chead .cfp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media (min-width:1024px){.cside > .cflt{height:var(--cal-chh,40px)}}
-@media (min-width:1024px){.cside > .cflt .cfpw{display:none}}
-@media (max-width:1023px){.dcalpg .chead .cfpw{display:none}.cside > .cflt .cfpw{margin-left:auto}.cside{display:contents}.cside > .cflt{order:-2;flex-wrap:wrap;margin-bottom:-2px}.cpg > .dcalpg{order:-1}}
+@media (max-width:1023px){.cside{display:contents}.cside > .cflt{order:-2;flex-wrap:wrap;margin-bottom:-2px}.cpg > .dcalpg{order:-1}}
 /* 캘린더 메뉴 타임라인(일·주)은 대시보드보다 길게: 12시간이 보인다 */
 #app[data-v="cal"] .dcalpg > .tl,#app[data-v="cal"] .dcalpg .wgrid{height:calc(38px + 12 * 39px)!important}
 /* 대시보드 영역 제목 줄(메인 퀘스트 · 캘린더): 왼쪽 제목, 오른쪽 "전체 보기" 칩. 둘 다 누르면 그 화면으로 */
