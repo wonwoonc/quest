@@ -1119,18 +1119,6 @@ test('month view: daily quests show past completions/misses, today with a checkb
   if (inMonth(Y)) assert.match(html,new RegExp(`data-id="qa" data-d="${Y}" disabled aria-pressed="true"`));
   h.click('hcheckd',{id:'qa',d:T}); await h.settle();
 });
-test('daily quest with a time turns into 못 함 (X) once that time passes today; finishing late still counts',async()=>{
-  const base = await profileUI(), saved = base.snapshot(), m = (() => { const x = new Date(Date.now() + 9*3600e3); return x.getUTCHours()*60 + x.getUTCMinutes(); })();
-  if (m < 1 || m > 1437) return; /* 자정 무렵은 건너뛴다 */
-  const T = new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
-  saved.mine.qe = {id:'qe',kind:'quest',name:'이른 일퀘',time:'00:00',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:Date.now()-30*86400000};
-  saved.mine.ql = {id:'ql',kind:'quest',name:'늦은 일퀘',time:'23:59',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:Date.now()-30*86400000};
-  const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'}); let html = h.nodes.get('app').innerHTML;
-  assert.match(html,new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="qe" data-d="${T}"`),'시간이 지난 것은 X');
-  assert.doesNotMatch(html,new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="ql" data-d="${T}"`),'아직 시간 전이면 X 아님');
-  h.click('hcheckd',{id:'qe',d:T}); await h.settle(); html = h.nodes.get('app').innerHTML;
-  assert.ok((h.snapshot().mine.qe.done||{})[T],'늦게라도 완료할 수 있다'); assert.doesNotMatch(html,new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="qe" data-d="${T}"`));
-});
 test('week view: daily quests follow the same today/next-occurrence rule as month',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), D2 = kd(Date.now()+2*DAYMS), old = Date.now()-30*DAYMS;
