@@ -1179,6 +1179,24 @@ test('missed daily quests: past days show a gray X with strike in day view, neve
 });
 
 
+test('오늘은 못 함: long-pressing the checkbox marks X today, breaks the streak, gives no reward; tapping the X cancels it',async()=>{
+  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
+  const T = kd(Date.now()), Y = kd(Date.now()-DAYMS), Y2 = kd(Date.now()-2*DAYMS), old = Date.now()-30*DAYMS;
+  saved.mine.qs = {id:'qs',kind:'quest',name:'스킵 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:1,[Y2]:1},createdAt:old};
+  const h = await profileUI(saved); h.route('today'); await h.settle();
+  const ev0 = h.snapshot().economy.events.length;
+  assert.match(h.nodes.get('app').innerHTML,/data-hlp="qs"[\s\S]*?🔥 2/,'연속 2일');
+  h.click('hedit',{id:'qs',d:T}); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/오늘은 못 함/,'수정 창에는 못 함 버튼 없음'); h.click('sheet-close'); await h.settle();
+  assert.match(h.nodes.get('app').innerHTML,/<button data-hlp="qs" class="check hbck/,'체크 칸을 길게 누르는 대상');
+  for (const fn of h.events.contextmenu) fn({target:{closest:s => s === '[data-hlp]' ? {dataset:{hlp:'qs'}} : null},preventDefault(){}}); await h.settle(); /* 길게 누르기(PC는 오른쪽 클릭) */
+  assert.ok(h.snapshot().mine.qs.skip[T]); assert.ok(!(h.snapshot().mine.qs.done||{})[T]);
+  h.click('sheet-close'); await h.settle(); let app = h.nodes.get('app').innerHTML;
+  assert.match(app,/class="row qrow hbq miss"[^>]*data-id="qs"[\s\S]*?class="check hbck  miss" data-act="qcheck" data-id="qs"[\s\S]*?<b class="done">스킵 테스트<\/b>[\s\S]*?🔥 0/,'X·취소선·연속 0');
+  assert.equal(h.snapshot().economy.events.length, ev0, '보상 기록 없음');
+  h.click('qcheck',{id:'qs'}); await h.settle();
+  assert.deepEqual(h.snapshot().mine.qs.skip,{}); assert.ok(!(h.snapshot().mine.qs.done||{})[T],'X를 누르면 취소만, 완료는 아님');
+  assert.match(h.nodes.get('app').innerHTML,/data-hlp="qs"[\s\S]*?🔥 2/,'취소하면 연속 기록이 돌아온다');
+});
 test('daily quest undo uses the in-app confirm sheet (browser confirm is never called)',async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.mine.qz={id:'qz',kind:'quest',name:'취소 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:1};
   const h=await profileUI(saved);h.route('today');h.context.confirm=()=>{throw new Error('native confirm used');};const q=saved.mine.qz;

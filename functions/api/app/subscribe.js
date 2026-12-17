@@ -1,6 +1,6 @@
 // POST /api/app/subscribe {billingKey, interval:'month'|'year'}
 // 연간 첫 구독은 7일 무료 체험(첫 결제를 7일 뒤로 예약), 그 밖에는 바로 결제하고 다음 결제를 예약한다.
-import {json, err, getUser, one, upsert, db, portone, scheduleNext, addPeriod, payId, PLANS, TRIAL_DAYS} from '../../../server/app-lib.js';
+import {json, err, getUser, one, upsert, portone, scheduleNext, addPeriod, payId, PLANS, TRIAL_DAYS} from '../../../server/app-lib.js';
 export async function onRequestPost({request, env}) {
   const user = await getUser(request); if (!user) return err(401, 'auth', '로그인이 필요해요.');
   let body; try { body = await request.json(); } catch { return err(400, 'bad', '요청 형식이 잘못됐어요.'); }

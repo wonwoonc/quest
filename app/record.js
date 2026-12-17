@@ -1,7 +1,7 @@
 /* 퀘스트라인 — 기록: 달력, 일일 퀘스트 기록, 주간·월간 리포트 */
 import {useState} from "./vendor/hooks.js";
 import {html, I, Row, Empty, openSheet, SheetHead, Seg} from "./ui.js";
-import {live, get, todayItems, habitOn, habitLog, habitStreak, addD, addM, pd, dk, pad, WD, md, sunStart, AREAS, AREA_KEYS, ruleLabel, streak, bestStreak} from "./logic.js";
+import {live, get, todayItems, habitOn, habitLog, habitStreak, addD, addM, pd, WD, md, sunStart, AREAS, AREA_KEYS, ruleLabel, bestStreak} from "./logic.js";
 import {app, useApp, T, pass} from "./store.js";
 import {toggle} from "./actions.js";
 import {YearDots, Paywall, QuickAdd} from "./sheets.js";

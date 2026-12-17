@@ -1,5 +1,5 @@
 /* 퀘스트라인 — 사용자 행동(체크, 미루기, 추가, 달성, 구매). 보상은 항목에 award로 붙이고 합계는 계산한다 */
-import {get, live, habitLog, habitOn, streak, rewardFor, BONUS, todayItems, addD, qProg, subsOf, totals, SHIELD, FREE, parseMany, EVERYDAY} from "./logic.js";
+import {get, live, habitLog, streak, rewardFor, BONUS, todayItems, addD, qProg, subsOf, totals, SHIELD, FREE, parseMany, EVERYDAY} from "./logic.js";
 import {app, act, T, uid, pass, event} from "./store.js";
 import {toast, float, party} from "./ui.js";
 
@@ -119,4 +119,3 @@ export function streakAtRisk(){
   if (days.has(y) || days.has(t)) return null;
   const before = streak(s, addD(t, -2)); return before >= 3 ? {date:y, n:before} : null;
 }
-export const habitDueToday = h => habitOn(h, T());

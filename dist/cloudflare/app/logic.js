@@ -15,7 +15,6 @@ export const diffDays = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
 export const sunStart = s => addD(s, -pd(s).getDay());
 export const md = s => { const d = pd(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
 export const tmFmt = t => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h}:${pad(m)}`; };
-export const tmAdd = (t, min) => { const [h, m] = t.split(":").map(Number), x = Math.max(0, Math.min(23 * 60 + 59, h * 60 + m + min)); return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
 export const dayLabel = (s, t) => !s ? "날짜 없음" : s === t ? "오늘" : s === addD(t, 1) ? "내일" : s === addD(t, -1) ? "어제" : `${md(s)} (${WD[pd(s).getDay()]})`;
 export const ddayLabel = (s, t) => { const n = diffDays(t, s); return n === 0 ? "D-day" : n > 0 ? `D-${n}` : `D+${-n}`; };
 

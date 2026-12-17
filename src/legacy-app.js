@@ -1,6 +1,6 @@
 import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP} from './economy.js';
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
-import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} from './legal.js';
+import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
 import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2} from './avatar.js';
 import {qRepeat, occursOn} from './schedule.js';
@@ -504,12 +504,11 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   const ycur = document.querySelector(".ymon.ycur");
   if (ycur && S.yCenter){ S.yCenter = false; if (S.view.name === "cal") requestAnimationFrame(() => window.scrollTo(0, 0)); } // 연 보기는 맨 위(1월)부터
   if (S.toCal && S.view.name === "dash"){ S.toCal = false; const dc = document.querySelector(".dcal"); if (dc) setTimeout(() => { try { dc.scrollIntoView({block:"start"}); } catch (_) {} }, 80); }
-  let announced = false;
   if (S.me && S.lastXp != null){
     /* 이미 알려 준 알림은 다시 띄우지 않는다: 마지막으로 알린 시각을 기기에 저장하고, 처음엔 지금까지 온 알림을 모두 '알림 끝'으로 본다(서버 시계가 조금 빨라도 새로고침마다 뜨지 않게). */
     const acts = activityItems(); if (S.notifiedAt == null){ S.notifiedAt = Math.max(LS.get("notifiedAt", 0) || 0, Date.now(), ...acts.map(x => +x.at || 0)); LS.set("notifiedAt", S.notifiedAt); }
     const fresh = acts.filter(x => x.at > S.notifiedAt && x.at > seenAt());
-    if (fresh.length){ S.notifiedAt = Math.max(...fresh.map(x => x.at)); LS.set("notifiedAt", S.notifiedAt); toast(actText(fresh[0]) + (fresh.length > 1 ? ` 외 ${fresh.length-1}건` : "")); announced = true; }
+    if (fresh.length){ S.notifiedAt = Math.max(...fresh.map(x => x.at)); LS.set("notifiedAt", S.notifiedAt); toast(actText(fresh[0]) + (fresh.length > 1 ? ` 외 ${fresh.length-1}건` : "")); }
   }
   if (S.pop){ const pp = S.pop; if (Date.now() - pp.at > 2000) S.pop = null; else { const el = [...document.querySelectorAll(`.check.on[data-id="${pp.id}"]`)].find(x => x.offsetParent); if (el){ S.pop = null; el.classList.remove("bump"); requestAnimationFrame(() => el.classList.add("bump")); } } }
   if (MY && hasProfile()){
@@ -527,7 +526,7 @@ function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) 
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
   const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
-  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
+  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const sa = seenAt(), n = activityItems().filter(x => x.at > sa).length + followReqs().filter(x => !(x.at <= sa)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
     ${S.me && !TRIAL && v !== "settings" ? `<button class="iconbtn" data-act="go" data-v="activity" aria-label="알림"${v === "activity" ? ' aria-current="page"' : ""}>${I.bell}${n ? `<span class="dot num">${n>99?"99+":n}</span>` : ""}</button>` : ""}
@@ -1238,18 +1237,18 @@ function qNotes(p, subs, sp){
 }
 function ntCard(n){
   const {cat, f} = ntN(n), C = noteDrawer(S, cat), pj = n.projectId && S.projects[n.projectId], d = new Date(n.updatedAt || n.createdAt || Date.now());
-  const h3 = v => v ? `<h3>${esc(v)}</h3>` : "", p = v => v ? `<p class="ntbody">${esc(v)}</p>` : "", sub = (...xs) => { const l = xs.filter(Boolean); return l.length ? `<p class="ntsub">${l.join(" · ")}</p>` : ""; };
-  const ts = ntTasks(n), tdone = ts.length && ts.every(m => m.done), dq = mineOf("quest").find(q => q.noteId === n.id && q.active !== false);
+  const h3 = v => v ? `<h3>${esc(v)}</h3>` : "", sub = (...xs) => { const l = xs.filter(Boolean); return l.length ? `<p class="ntsub">${l.join(" · ")}</p>` : ""; };
+  const dq = mineOf("quest").find(q => q.noteId === n.id && q.active !== false);
   const rl = ntRunL(n), run0 = dq ? `<span class="ntrun ok">일일 진행 중 · 연속 ${streakOf(dq).cur}${streakUnit(dq)}</span>` : rl ? `<span class="ntrun ${rl === "실행함" ? "ok" : ""}">${rl === "실행함" ? nic("check") + rl : rl}</span>` : "";
   const runL = run0 ? `<p class="ntnext">${run0}</p>` : ""; /* 카드에는 템플릿·본문 내용을 보여 주지 않는다(제목과 정보만) */
   let mid = "";
   if (cat === "idea") mid = h3(f.title) + runL;
   else if (cat === "ref") mid = h3(f.title || (f.url && ntHost(f.url)) || (n.files && n.files[0] && n.files[0].name)) + (n.files && n.files.length ? `<div class="flist card-f">${n.files.map(x => fChip(x)).join("")}</div>` : "");
-  else if (cat === "learn"){ const first = (Array.isArray(n.blocks) ? n.blocks : noteBlocks(n)).find(x => !/^h|divider/.test(x.t) && bkText(x).trim());
+  else if (cat === "learn"){
     mid = h3(f.title) + sub(f.author && esc(f.author), stars(f.rating), f.status && `<b class="lnstb ${f.status === "완료" ? "ok" : ""}">${esc(f.status)}</b>`); }
   else if (cat === "memo") mid = h3(f.title || String(f.body || "").split("\n")[0].slice(0, 40)); /* 카드에는 본문을 보여 주지 않는다(제목이 없을 때만 첫 줄을 제목으로) */
   else mid = h3(f.title) + sub(f.status && esc(f.status), f.date && fmtD(f.date), stars(f.rating)) + runL;
-  const done = noteComplete(S, n), A = AREAS.find(a => a[0] === ntArea(n)[0]);
+  const done = noteComplete(S, n);
   return `<article class="card ntcard" data-act="nt-edit" data-id="${n.id}" role="button" tabindex="0"><div class="nttop"><span class="ntcat">${nic(C.ic)}${esc(C.l)}</span>${done ? `<span class="ntdone" title="완성" aria-label="완성">${nic("check")}</span>` : ""}<small class="num">${d.getMonth()+1}.${d.getDate()}</small><span class="ntmw"><button class="ntmore" data-act="nt-menu" data-id="${n.id}" aria-label="자료 메뉴" aria-expanded="${S.ntMenuOpen === n.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>${S.ntMenuOpen === n.id ? delDrop("nt-del", n.id, "nd" + n.id) : ""}</span></div>${mid}
     ${(f.url) || pj ? `<div class="ntmeta">${f.url ? (safeUrl(f.url) ? `<a class="ntlink" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener noreferrer">${nic("link")}${esc(ntHost(safeUrl(f.url)))}</a>` : `<span>${nic("link")}${esc(f.url)}</span>`) : ""}${pj ? `<span>${nic("target")}${esc(pj.title)}</span>` : ""}</div>` : ""}</article>`;
 }
@@ -1361,7 +1360,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const sub = r => all ? `달성 메인 퀘스트 ${fmt(r.done)}개` : `Lv ${lv(r.xp)}`;
   const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${rk[i]}${tie(i) ? `<em class="rktie">공동</em>` : ""}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
   const me = c.me, mi = rows.findIndex(r => r.uid === S.me), myRank = mi >= 0 ? rk[mi] : me && me.rank, myL = me ? lv(me.xp) : statsOf(S.me).L; let mine = "";
-  if (me){ const higher = all ? [] : rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0, ms = levelOf(me.xp);
+  if (me){
     mine = me.hidden ? head(`<span class="rknm col"><b>비공개 계정은 랭킹에 나오지 않아요</b></span>`, " none")
       : me.score > 0 ? `<div class="rkme rkst" role="status">${[["내 순위", fmt(myRank), "위"], all ? ["레벨", myL, "", "Lv "] : ["얻은 경험치", fmt(me.score), "XP"], ...(per ? [["마감까지", per.left ? per.left : "오늘", per.left ? "일" : ""]] : [])].map(([l, v, u, pre]) => `<div><small>${l}</small><b class="num">${pre ? `<i>${pre}</i>` : ""}${v}${u ? `<i>${u}</i>` : ""}</b></div>`).join("")}</div>`
       : head(`<span class="rknm"><b>아직 순위가 없어요</b></span>`, " none"); }
@@ -1372,7 +1371,6 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
     if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig">${fig(r.uid, i ? 84 : 108)}</span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
-/* 공개한 달성 퀘스트(프로필) */
 /* 등급: 1위 금+왕관, 2·3위 은·동+메달, 4~10위 초록+리본, 11~100위 회색(아이콘 없음). 주간·랭킹(전체) 같은 규칙 */
 function rkChip(k, r){ const t = r === 1 ? "t1" : r === 2 ? "t2" : r === 3 ? "t3" : r <= 10 ? "t10" : "tn", ic = r === 1 ? RK_CROWN : r <= 3 ? RK_MEDAL : r <= 10 ? RK_RIBBON : "";
   return `<button class="rkc ${t}" data-act="rk-go" data-v="${k}">${ic}${k === "week" ? "주간" : "랭킹"} ${fmt(r)}위</button>`; }
@@ -1452,7 +1450,6 @@ function noteSheet(c){
   const vals = c.vals || {}, tF = C.f.find(x => x.k === "title");
   const xb = x => true ? "" : `<button class="ntx" data-act="nt-hide" data-f="${x.k}" aria-label="${esc(x.l)} 칸 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
   const isProp = x => x.k !== "title" && !x.task && x.t !== "area" && !x.bottom;
-  const ckI2 = `<svg class="ntqck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   /* 학습 '강사·저자'는 종류에 따라 짧은 이름으로(강의 강사 · 영상 채널 · 책·기타 저자): 모든 서랍의 제목 칸 폭을 3글자로 맞춘다 */
   const AU = {"강의":["강사","예: 김OO"], "영상":["채널","예: 유튜브 채널 이름"]};
   const prop = x0 => { const x = x0.k === "author" ? {...x0, ...(t => ({l:t[0], p:t[1]}))(AU[(c.vals || {}).type] || ["저자","예: 제임스 클리어"])} : x0; const off = hid.includes(x.k); if (!whenOk(x) || (off && !c.tedit)) return ""; const id = "nf-" + x.k, v = vals[x.k], tg = c.tedit ? sw("nt-tog", !off, `data-f="${x.k}" aria-label="${esc(x.l)}"`) : "";
@@ -1474,12 +1471,10 @@ function noteSheet(c){
   const pj = c.projectId && S.projects[c.projectId];
   /* 퀘스트·영역: 누르면 그 자리 아래로 목록이 펼쳐지고, 고르면 접힌다(팝업 없음) */
   const chev = up => `<svg class="ntdc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}"/></svg>`;
-  const qOpen = c.drop === "q", aOpen = c.drop === "a";
-  const mains = goalsOf(S.me).filter(g => g.status !== "done" && !isCx(g)).sort(gOrder);
+  const qOpen = c.drop === "q";
   /* 메인 퀘스트만 먼저. 스테이지가 있는 메인은 누르면 그 아래로 '메인 퀘스트에 연결' + 스테이지가 펼쳐진다 */
   const qList = qOpen ? questPop({title:"메인 퀘스트 연결", cur:c.projectId, onlyMain:true, center:true, sub:c.qexp, set:"nt-qset", subAct:"nt-qexp", close:"nt-qclose"}) : "";
   const qRow = gs.length || pj ? `<span class="ntpl">퀘스트</span><div class="ntpq">${pj ? `<button class="ntpc on" data-act="nt-drop" data-v="q" aria-expanded="${qOpen}">${esc(pj.title)}${chev(qOpen)}</button>` : `<button class="ntpc add" data-act="nt-drop" data-v="q" aria-expanded="${qOpen}">+ 연결${chev(qOpen)}</button>`}</div>${qList}` : "";
-  const aSel = c.area && AREAS.find(a => a[0] === c.area);
   /* 영역: 칩으로 바로 고르기. 고른 칩을 다시 누르면 해제 */
   /* 영역: 아이콘 한 줄, 누르면 바로 켜고 끈다(최대 2개) */
   const aOn = ntAreas(c.area);
@@ -1528,11 +1523,6 @@ function noteSheet(c){
 }
 /* 아이디어를 실제로 실행(미션·일일·메인 퀘스트로 만들기)하면 완성 */
 function markNoteSent(id){ const nt = id && S.mine[id]; if (nt && nt.kind === "note" && !nt.sent) api.putMine(id, {...nt, sent:true, updatedAt:Date.now()}).then(r => { schedule(); if (r && r.xp > 0) toast("자료 완성!"); }, () => {}); }
-function ntExecSheet(c){ const k = c.ek || "task", seg = [["task","미션"],["daily","일일 퀘스트"],["main","메인 퀘스트"]];
-  return `<div class="qsheet-bg" data-act="sheet-close"><div class="qsheet ntexs" data-act="dpstay" role="dialog" aria-label="실행하기"><div class="qsgrab" aria-hidden="true"></div><div class="qshd"><b>어떻게 실행할까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div>
-    <p class="ntexp">첫 행동을 정하면 바로 만들 수 있어요</p><div class="ntexseg" role="tablist">${seg.map(([v, l]) => `<button role="tab" data-act="nx-k" data-v="${v}" aria-selected="${k === v}">${l}</button>`).join("")}</div>
-    <input class="ntexin" id="nx-name" maxlength="80" placeholder="${k === "main" ? "예: 레이드 퀘스트 출시하기" : k === "daily" ? "예: 매일 아이디어 10분 다듬기" : "예: 비슷한 서비스 3개 찾아보기"}" value="${D("nx-name")}">
-    <button class="btn big full" data-act="nx-go">만들기</button></div></div>`; }
 function ntSendSheet(c){
   const daily = /매일|매주|아침마다|저녁마다|날마다|주\s*\d+\s*회|하루\s*\d+|꾸준히|습관/.test(c.name);
   const opt = (k, t, d, rec) => `<button class="ntsendo ${rec ? "rec" : ""}" data-act="nt-send" data-v="${k}"><b>${t}${rec ? `<span class="ntrec">추천</span>` : ""}</b><small>${d}</small></button>`;
@@ -1601,7 +1591,7 @@ const BK_TC = [["tc-r","빨강"],["tc-o","주황"],["tc-g","초록"],["tc-b","�
 const BK_SELBAR = id => `<div class="bksel" id="${id}" hidden><div class="bkrow"><button data-act="fmt" data-v="b" aria-label="굵게"><b>B</b></button><button data-act="fmt" data-v="i" aria-label="기울임"><i>I</i></button><button data-act="fmt" data-v="u" aria-label="밑줄"><u>U</u></button><i class="sep"></i><button class="bkpalb" data-act="fmtpal" aria-label="글자색·배경색" aria-expanded="false"><span class="bkA">A</span></button><i class="sep"></i><button data-act="fmt" data-v="clear" aria-label="서식 지우기">${nic("eraser")}</button><i class="sep msonly"></i><button class="msonly" data-act="bk-mscopy" aria-label="선택한 글 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="msonly" data-act="bk-msdel" aria-label="선택한 글 지우기">${nic("trash")}</button></div><div class="bkpal"><span class="bkpl">글자</span>${BK_TC.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 글자"><span class="tcc ${k}">A</span></button>`).join("")}<span class="bkpl">배경</span>${BK_HL.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 배경"><span class="hlc ${k}"></span></button>`).join("")}</div></div>`;
 function viewLearn(){
   const n = S.mine[S.view.id]; if (!n || !hasProfile()) return viewNotes();
-  const {f} = ntN(n), pj = n.projectId && S.projects[n.projectId], A = AREAS.find(a => a[0] === ntArea(n)[0]), done = noteComplete(S, n), D0 = noteDrawer(S, "learn");
+  const {f} = ntN(n), pj = n.projectId && S.projects[n.projectId], A = AREAS.find(a => a[0] === ntArea(n)[0]), done = noteComplete(S, n);
   if (!LP || LP.id !== n.id) LP = {id:n.id, blocks:noteBlocks(n).map(bkNorm)};
   /* 머리 부분은 자료 작성 화면과 같은 모양: 종류 알약 · ⋯ 메뉴 · 큰 제목 · 속성 줄 · 학습 목표 글 상자 */
   const st = f.status || "예정", rd = !!S.lnRead, fs = S.lnFs || acctGet("lnFs", "m");
@@ -2089,7 +2079,7 @@ function viewSettings(){
 }
 function viewSettingsTrial(){
   if (!hasProfile()) return viewToday();
-  const st = getSet(), me = prof(S.me), th = LS.get("theme", "system");
+  const st = getSet(), th = LS.get("theme", "system");
   let h = `<p class="sect3">계정</p><section class="card tight">
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     </section>`;
@@ -2324,7 +2314,6 @@ function viewGoal(){
   const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트", par = sp && S.projects[p.parentId];
   const a = p.owner, mine = a === S.me && S.canWrite, pr = goalProgress(p), ids = famIds(p), subs = sp ? [] : subsOf(p.id);
   const posts = Object.values(S.feed).filter(x => x.ref && ids.includes(x.ref.id)).sort((x,y) => y.createdAt - x.createdAt); // 최신 스토리가 위로
-  const latest = valLatest(p.id);
   // 상단 표지는 접은 상태가 기본값. 펴 두면 이 기기에서 기억한다.
   const cvUp = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`, cvOpen = (LS.get("cvopen", [])).includes(p.id);
   let h = `<section class="card thead">
@@ -2469,7 +2458,7 @@ function viewWebDash(){
     const nav = WEB.matches && list.length ? `<button class="wd-rnav" data-act="wdgs" data-v="-1" aria-label="이전 ${nm}">${I.back}</button><button class="wd-rnav fwd" data-act="wdgs" data-v="1" aria-label="다음 ${nm}">${I.back}</button>` : "";
     return `${nav ? `<div class="wd-ovnav">${nav}</div>` : ""}
       ${(() => { const addc = `<button class="wd-addcard" data-act="sheet" data-k="add" data-v="${kind}" aria-label="${nm} 생성"><span class="wd-plus">+</span><b>${nm} 생성</b></button>`;
-        return `<div class="wd-ggrid hs">${WEB.matches ? "" : mobProfCard(uid)}${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x), tp = pr.total ? Math.round(pr.done/pr.total*100) : 0; const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
+        return `<div class="wd-ggrid hs">${WEB.matches ? "" : mobProfCard(uid)}${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x); const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
   const goals = `${strip(gs, "메인 퀘스트", "big")}
 `;
   let h = "";
@@ -2654,7 +2643,7 @@ function closeSheet(){ const nc = S.compose; if (nc && nc.type === "tpled"){ del
     const ok = saveNote(nc, (key, r, fresh) => { nc.noSave = true; closeSheet(); dumpDone(nc); if (r && fresh && r.xp > 0) toast("자료 완성!"); }, true);
     if (ok === false){ nc.noSave = true; closeSheet(); } else if (ok === undefined) nc.saving = false; else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
   closeSheet0(); }
-function closeSheet0(){ const wasDiary = S.compose && S.compose.type === "diary"; if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } /* 미션·일정·퀘스트 추가 창을 닫으면 적던 이름은 남기지 않는다 */ if (S.compose && (S.compose.type === "taskadd" || S.compose.type === "add")){ ["ad-name","ta-name","ev-note","ev-place"].forEach(k => delete S.drafts[k]); } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "apick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (wasDiary && !(S.compose && S.compose.type === "diary")){ if (S.planner && S.planner.date && S.planner.date !== today()){ S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; } render(); } /* 저널 창을 닫으면 대시보드 '오늘의 저널' 칸을 오늘 것으로 다시 그린다 */
+function closeSheet0(){ const wasDiary = S.compose && S.compose.type === "diary"; if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } /* 미션·일정·퀘스트 추가 창을 닫으면 적던 이름은 남기지 않는다 */ if (S.compose && (S.compose.type === "taskadd" || S.compose.type === "add")){ ["ad-name","ta-name","ev-note","ev-place"].forEach(k => delete S.drafts[k]); } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (wasDiary && !(S.compose && S.compose.type === "diary")){ if (S.planner && S.planner.date && S.planner.date !== today()){ S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; } render(); } /* 저널 창을 닫으면 대시보드 '오늘의 저널' 칸을 오늘 것으로 다시 그린다 */
   if (!S.compose && S.pendLv){ const pl = S.pendLv; S.pendLv = null; openSheet({type:"levelup", ...pl}); } }
 const D = k => esc(S.drafts[k]||"");
 function difficultySelector(c,kind,field='lv') {
@@ -2905,7 +2894,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     ${m.done && m.projectId && S.projects[m.projectId] ? `<button class="btn soft full" style="margin-bottom:10px" data-act="sharem" data-id="${m.id}">커뮤니티에 공유하기</button>` : ""}
     <button class="btn big full" data-act="submit-tedit" ${S.busy?"disabled":""}>저장</button>
     <button class="btn full sec" style="margin-top:10px;color:var(--warn)" data-act="tdel">${S.armed === "td"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>`); }
-  if (c.type === "diary"){ const P = S.planner, dt = P.date || today(), d = S.mine["d-"+dt], x0 = pd(dt);
+  if (c.type === "diary"){ const P = S.planner, dt = P.date || today(), d = S.mine["d-"+dt];
     return sheetWrap(d && !c.fromNote ? `<span class="ntkind journal">${nic("journal")}저널</span>` : `<button class="ntkind journal" data-act="nt-kpick" aria-expanded="${!!c.kpick}">${nic("journal")}저널<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`, "", (c.kpick && (!d || c.fromNote) ? `<div class="ntkpick" role="group" aria-label="종류">${noteDrawers(S).filter(K => !K.hidden).map(K => `<button class="ntkp" data-act="dj-kind" data-v="${K.k}" aria-pressed="false">${nic(K.ic)}<b>${esc(K.l)}</b></button>`).join("")}<button class="ntkp" data-act="dj-kind" data-v="journal" aria-pressed="true">${nic("journal")}<b>저널</b></button></div>` : "") + diaryPage(d, P), `<span class="ntmw"><button class="ntmenubtn" data-act="nt-emenu" aria-label="메뉴" aria-expanded="${!!c.menu}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>${c.menu ? delDrop(d ? "ldel" : "", d ? "d-" + d.date : "", d ? "ldd-" + d.date : "", edFsRow()) : ""}</span>`); }
   if (c.type === "pmenu"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; } const mine = p.author === S.me, a = p.author, f = isFollowing(S.me, a);
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}" data-u="${esc(a)}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
@@ -2968,10 +2957,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
       <p class="sect3">${l} 영역 퀘스트</p><section class="card tight">${rows || `<p class="empty-row">아직 ${l} 영역을 붙인 퀘스트가 없어요.</p>`}</section>`); }
   if (c.type === "note") return noteSheet(c);
   if (c.type === "tpled") return tplEdSheet(c);
-  if (c.type === "apick"){ const cur = (S.parentSheet || {}).area;
-    return sheetWrap("영역", "", `<div class="sheetlist mlist">${AREAS.map(([k,,,l]) => `<button class="row mitem" data-act="apick-set" data-v="${k}"><span class="t"><b class="apk">${aIcon(k)}${l}</b></span>${cur === k ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>${cur ? `<button class="btn sec full" data-act="apick-set" data-v="">선택 안 함</button>` : ""}`); }
-  if (c.type === "ntmenu"){ const n = S.mine[c.id]; if (!n) return sheetWrap("자료", "", `<p class="empty-row">삭제된 자료예요.</p>`); const {f} = ntN(n), t = f.title || String(f.body || "").split("\n")[0].slice(0, 40) || "자료", learn = ntN(n).cat === "learn";
-    return sheetWrap(esc(t), "", `<div class="sheetlist mlist ntmenu"><button class="row mitem" data-act="nt-edit" data-id="${n.id}"${learn ? ` data-info="1"` : ""}><span class="t"><b>${nic("memo")}수정</b></span></button><button class="row mitem danger" data-act="nt-del" data-id="${n.id}"><span class="t"><b>${nic("trash")}삭제</b></span></button></div>`); }
   if (c.type === "bdsort") return bdSortSheet(c);
   if (c.type === "fview") return sheetWrap(esc(c.name || "이미지"), "", `<div class="fview"><img data-fid="${c.id}" alt="${esc(c.name || "")}"></div>${c.back ? `<button class="btn sec big full" data-act="fv-back">돌아가기</button>` : ""}`);
   if (c.type === "ntsend") return ntSendSheet(c);
@@ -3066,7 +3051,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     const body = gs.map(g => { const ss = onlyMain ? [] : subsOf(g.id).filter(x => x.status !== "done"); if (!ss.length) return it(g, false);
       return `<button class="row mitem tqmain" data-act="tqsub" data-v="${g.id}"><span class="t"><b>🎯 ${esc(g.title)}</b><small>메인 퀘스트 · 스테이지 ${ss.length}개${g.end ? " · " + dday(g.end) : ""}${ss.some(x => x.id === cur) ? ` · ${esc(S.projects[cur].title)} 선택됨` : ""}</small></span>${cur === g.id || ss.some(x => x.id === cur) ? `<span class="pick">✓</span>` : ""}<svg class="ntra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`; }).join("") + orphan.map(x => it(x, true)).join("");
     return sheetWrap(c.t || "어떤 퀘스트의 미션인가요?", "", `<div class="sheetlist mlist">${body || `<p class="empty-row">진행 중인 ${onlyMain ? "메인 " : ""}퀘스트가 없어요.</p>`}</div>${cur ? `<button class="btn sec full" data-act="tqset" data-v="">연결 안 함</button>` : ""}`); }
-  if (c.type === "ntexec"){ $("#overlay").innerHTML = ntExecSheet(c); return; }
   if (c.type === "ntpick"){ const it = (k, ic, l) => `<button class="ntkp" data-act="nt-kind" data-v="${k}">${nic(ic)}<b>${esc(l)}</b></button>`;
     $("#overlay").innerHTML = `<div class="ntqpop" data-act="sheet-close"><div class="ntqpop-in ntpickpop" data-act="dpstay" role="dialog" aria-label="서랍 고르기"><div class="ntqpop-h"><b>어떤 서랍에 담을까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div><div class="ntpgrid">${noteDrawers(S).filter(K => !K.hidden).map(K => it(K.k, K.ic, K.l)).join("")}${it("journal", "journal", "저널")}</div></div></div>`; return; }
   if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
@@ -3082,7 +3066,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     return sheetWrap("기한 연장", esc(p.title), `
       ${datePick(c, "end", "새 기한", false, true)}<button class="btn full" data-act="pext-go">연장하기</button>`); }
   if (c.type === "gedit"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p);
-    const gs = goalsOf(S.me).filter(g => g.status !== "done" || g.id === p.parentId);
     return sheetWrap(sp ? "스테이지 수정" : "메인 퀘스트 수정", "", `
     ${coverField(c)}
     <div class="field"><label class="lab" for="ge-title">이름 ${reqMark}</label><input type="text" id="ge-title" maxlength="80" value="${D("ge-title")}"${ia(c, "name")}>${fe(c, "name")}</div>
@@ -3690,7 +3673,7 @@ document.addEventListener("click", e => {
       if (d){ S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(d.id), date:dt, edit:true, ro:false}; S.drafts["pl-text"] = d.text || ""; }
       else { S.planner = {cond:70, emo:null, share:false, date:dt, edit:false}; S.drafts["pl-text"] = ""; }
       openSheet({type:"diary"}); return; }
-    case "nt-new": { ntKeys().forEach(k => delete S.drafts[k]); const DR = noteDrawers(S), cat = DR.some(d => d.k === S.ntCat && !d.hidden) ? S.ntCat : (DR.find(d => d.k === "memo" && !d.hidden) || DR.find(d => !d.hidden) || DR[0]).k; /* 전체에서 누르면 바로 메모(빈 화면)로 */
+    case "nt-new": { ntKeys().forEach(k => delete S.drafts[k]);
       { const pp = b.dataset.p && S.projects[b.dataset.p]; openSheet({type:"ntpick", p:pp ? (pp.parentId && S.projects[pp.parentId] ? pp.parentId : pp.id) : null}); } return; } /* 자료 추가: 서랍 고르기 팝업부터 */
     case "nt-edit": { S.lnMenu = null; const n = S.mine[id]; if (!n) return; const {cat, f} = ntN(n); ntKeys().forEach(k => delete S.drafts[k]);
       const vals = {}; Object.entries(f).forEach(([k, v]) => { if (k === "rating" || ["status","media","type"].includes(k)) vals[k] = v; else S.drafts["nf-" + k] = v || ""; });
@@ -3747,16 +3730,6 @@ document.addEventListener("click", e => {
     case "nt-qclose": c.drop = null; c.qexp = null; renderSheet(); return;
     case "nt-qset": preserveSheetDrafts(); c.projectId = b.dataset.v || null; c.drop = null; c.qexp = null; renderSheet(); return;
     case "nt-aset": { preserveSheetDrafts(); const a = ntAreas(c.area), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else if (v){ if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; c.drop = null; c.pk = null; if (LP && LP.c === c) bkSync(); renderSheet(); return; }
-    case "apick-set": { const par = S.parentSheet; if (par) par.area = b.dataset.v || null; closeSheet(); return; }
-    case "nt-exec": { /* 아이디어를 먼저 저장(보상 없음)하고 실행 시트를 연다 */ const title = pv("nf-title").trim(); if (!title && !pv("nf-body").trim()){ toast("먼저 아이디어를 적어 주세요"); return; } const pj = c.projectId || null;
-      saveNote(c, key => { c.noSave = true; S.drafts["nx-name"] = (S.mine[key] && S.mine[key].f && S.mine[key].f.next) || ""; openSheet({type:"ntexec", noteId:key, projectId:pj && S.projects[pj] ? pj : null, title, ek:"task", back:c}); }, true); return; }
-    case "nx-k": { const el = document.getElementById("nx-name"); if (el) S.drafts["nx-name"] = el.value; c.ek = b.dataset.v; renderSheet(); return; }
-    case "nx-go": { const el = document.getElementById("nx-name"), name = String(el ? el.value : S.drafts["nx-name"] || "").trim(); if (!name){ toast("첫 행동을 적어 주세요"); el && el.focus(); return; }
-      const key = c.noteId, pj = c.projectId, nt = S.mine[key]; delete S.drafts["nx-name"];
-      if (nt && nt.f && nt.f.next !== name) api.putMine(key, {...nt, f:{...nt.f, next:name}, updatedAt:Date.now()}).catch(() => {});
-      if (c.ek === "task"){ S.drafts["ta-name"] = name; openSheet({type:"taskadd", lv:"normal", due:today(), time:"", period:"", projectId:pj, area:pj ? areaUp(pj).slice(0, 2) : [], noteId:key}); return; }
-      S.drafts["ad-name"] = name; if (c.ek === "daily"){ openSheet({type:"add", kind:"daily", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], rpt:"", due:"", period:"", projectId:pj && !(S.projects[pj] || {}).parentId ? pj : null, parentId:null, unit:null, area:[], noteId:key}); return; }
-      openSheet({type:"add", kind:"big", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:null, unit:null, area:ntAreas((nt || {}).area), noteId:key}); return; }
     case "nt-mk": { const name = pv("nf-" + b.dataset.f).trim(); if (!name){ toast("먼저 실행할 일을 적어 주세요"); return; } const pj = c.projectId || null, v = b.dataset.v; c.drop = null;
       /* 자료를 먼저 저장하고(보상 없음) 고른 퀘스트 만들기 화면으로. 퀘스트를 실제로 만들면 그때 아이디어가 완성된다 */
       saveNote(c, key => { c.noSave = true; const p0 = pj && S.projects[pj] ? pj : null, nt = S.mine[key];
@@ -3839,7 +3812,7 @@ document.addEventListener("click", e => {
       run(() => api.editPost(c.pid, patch), () => { delete S.drafts["ep-text"]; delete S.drafts["ep-val"]; closeSheet(); toast("스토리를 수정했어요"); }); return; }
     case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const k = today(), was = !!(q.done||{})[k]; if (hbSkipped(q, k)){ setSkip(q, false); return; }
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const done = {...(cur.done||{})}; if (!!done[k] !== was){ end(); return; } if (was) delete done[k]; else done[k] = Date.now();
-        run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};const nx = was ? null : chainSort(todayHabits()).find(x => x.afterId === id && !(x.done||{})[k]);}).finally(end); };
+        run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};}).finally(end); };
       if (was) ask(undoAsk("habit", id, k), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "shareq": { const q = S.mine[id]; if (!q) return; openCompose({ref:habitSnap(q), fixed:true, title:`🔥 ${esc(q.name)}<br>${streakOf(q).cur}일째 해냈어요`}); return; }
     case "mcheck": { const m = S.mine[id]; if (!m || !S.canWrite) return; const nd = !m.done;
@@ -3957,7 +3930,7 @@ document.addEventListener("click", e => {
     case "submit-tedit": { const m = S.mine[c.id], name = String(fval("te-name")).trim(); if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return;
       const old = m.projectId, nm = {...m, name, ...readPlan(c, false), note:($("#te-note").value||"").trim(), lv:c.lv, area:(c.area||[]).slice(0,2), projectId:c.projectId || null, due:c.due || "", time:c.due ? (c.time||"") : "", etime:c.due && c.time && c.etime > c.time ? c.etime : "", period:c.due ? (c.period||"") : "", today:false};
       run(() => api.putMine(c.id, nm), () => { closeSheet(); toast("저장했어요"); if (old) syncProgress(old); if (nm.projectId && nm.projectId !== old) syncProgress(nm.projectId); }); return; }
-    case "tdel": { const tid = c.id; if (S.armed !== "td"+tid){ arm("td"+tid); renderSheet(); return; } S.armed = null; const pj = S.mine[tid].projectId, wasDone = !!S.mine[tid].done;
+    case "tdel": { const tid = c.id; if (S.armed !== "td"+tid){ arm("td"+tid); renderSheet(); return; } S.armed = null; const pj = S.mine[tid].projectId;
       run(() => api.delMine(tid), () => { closeSheet(); toast("미션을 삭제했어요"); if (pj) syncProgress(pj); }); return; }
     case "share-after": { const sh = c.share; closeSheet(); openCompose({ref:sh.ref, fixed:true, title:sh.title}); return; }
     case "rw-rep": preserveSheetDrafts(); c.repeat = c.repeat === "once" ? "repeat" : "once"; renderSheet(); return;

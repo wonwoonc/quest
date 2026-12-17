@@ -1,10 +1,10 @@
 /* 퀘스트라인 — 나: 캐릭터, 능력치, 휴식권, 보상 상점, 패스, 설정 */
 import {useState, useEffect} from "./vendor/hooks.js";
 import {html, I, Avatar, titleOf, openSheet, closeSheet, SheetHead, toast, Chip, Confirm, Empty} from "./ui.js";
-import {live, get, AREAS, AREA_KEYS, SHIELD, PRICES, streak, bestStreak, md, FREE} from "./logic.js";
+import {live, get, AREAS, AREA_KEYS, SHIELD, PRICES, streak, bestStreak, md} from "./logic.js";
 import {app, useApp, act, T, uid, pass, sum, LS, loadEnt, signedOut, event} from "./store.js";
 import {auth, store as cloud, api} from "./cloud.js";
-import {buy, buyShield, limits} from "./actions.js";
+import {buy, buyShield} from "./actions.js";
 import {pushState, enablePush, disablePush} from "./push.js";
 import {PERKS} from "./sheets.js";
 import {PREVIEW} from "./config.js";

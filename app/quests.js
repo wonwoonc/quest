@@ -2,11 +2,9 @@
 import {useState} from "./vendor/hooks.js";
 import {html, I, Row, Empty, openSheet, closeSheet, SheetHead, toast, Chip, Confirm} from "./ui.js";
 import {get, live, qProg, subsOf, ddayLabel, dayLabel, AREAS, AREA_KEYS, addD, addM, md, habitStreak, habitLog, ruleLabel, FREE} from "./logic.js";
-import {app, useApp, act, T, uid, pass, event} from "./store.js";
-import {api, auth} from "./cloud.js";
+import {app, useApp, act, T, uid, pass} from "./store.js";
 import {toggle, postpone, createQuest, achieve, reopen, giveUp, removeQuest, canAdd} from "./actions.js";
 import {QuickAdd, Paywall} from "./sheets.js";
-import {PREVIEW} from "./config.js";
 import {openItem} from "./today.js";
 
 const mainsOf = (S, status) => live(S, "quests").filter(q => !q.parent && (status === "active" ? q.status === "active" : status === "done" ? q.status === "done" : q.status === "gaveup")).sort((a, b) => status === "active" ? (a.order || 0) - (b.order || 0) : (b.doneAt || "").localeCompare(a.doneAt || ""));

@@ -1,7 +1,6 @@
 // 출시판(본판) 설정 > 정보에 들어가는 이용약관 · 개인정보 처리방침 · 문의 채널.
 // 서버 연결판 기준 초안이다. tbd("...")로 표시한 곳은 서버·로그인·운영자 정보가 정해지면 채운다.
 // 이 표시나 빈 문의 주소가 남아 있으면 tests/legal.test.mjs가 todo로 알린다.
-const tbd = label => `<mark class="tbd">${label}</mark>`;
 
 export const LEGAL_META = {
   operator: "(주)원운컴퍼니",

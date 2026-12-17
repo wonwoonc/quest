@@ -74,7 +74,6 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 /* character */
 .char{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .char .stage{width:84px;height:84px;border-radius:20px;background:var(--fill);display:grid;place-items:center;position:relative}
-.char .stage .sprite{animation:bob 2.4s ease-in-out infinite}
 /* 커뮤니티(목록·스레드·답글·스토리 쓰기)의 캐릭터: 프로필 카드처럼 내 색 그라데이션 둥근 네모. 크기는 그대로 */
 #app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av{border-radius:32%;background:var(--stage)}
 .obstage{display:grid;place-items:center;margin:0 auto 14px;width:168px;height:168px;border-radius:32px;background:var(--fill);position:relative;overflow:hidden}
@@ -83,7 +82,6 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 .facehint{font-size:12px;color:var(--muted);text-align:center;margin:0 0 16px;line-height:1.5}
 .char h2{font-size:20px;font-weight:800;margin:0;line-height:1.25;overflow-wrap:anywhere}
 .char p{margin:2px 0 8px;font-size:14px;color:var(--muted)}
-@keyframes bob{50%{transform:translateY(-3px)}}
 
 .pillLv{display:inline-block;background:var(--xp-soft);color:var(--xp);font-weight:700;font-size:12px;border-radius:6px;padding:0 6px;margin-left:5px;vertical-align:1px;line-height:18px;white-space:nowrap}
 .bar{display:block;height:8px;background:var(--track);border-radius:4px;overflow:hidden}
@@ -106,8 +104,6 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 .av{display:grid;place-items:center;border-radius:50%;background:var(--fill);overflow:hidden;flex:none;border:0;padding:0;position:relative}
 /* 커뮤니티 캐릭터: 프로필처럼 내 색 그라데이션 배경의 둥근 사각형(크기는 그대로) */
 #app[data-v="feed"] .av,#app[data-v="post"] .av,#app[data-v="write"] .av,#replybar .av,#overlay .ctx .av{border-radius:30%;background:var(--stage)}
-#app[data-v="feed"] .av .sprite,#app[data-v="post"] .av .sprite,#app[data-v="write"] .av .sprite,#replybar .av .sprite{width:74%;height:74%}
-.sprite{display:block}
 
 .btn{border:0;border-radius:14px;padding:14px 18px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink);white-space:nowrap;transition:transform .08s}
 .btn:active{transform:scale(.97)}
@@ -163,8 +159,6 @@ button.row:active,[role=button].row:active{background:var(--fill)}
 .addline input{flex:1;min-width:0;padding:10px 14px!important;font-size:15px!important}
 
 .segwrap{position:relative}
-.helpdot{position:absolute;top:-10px;right:-6px;z-index:2;width:24px;height:24px;border-radius:50%;border:0;background:var(--card);color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
-.helpdot svg{width:20px;height:20px}
 .helplist{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .helpitem{background:var(--fill);border-radius:14px;padding:13px 14px;border:1.5px solid transparent}
 .helpitem.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
@@ -268,7 +262,6 @@ button.row:active,[role=button].row:active{background:var(--fill)}
 .ring{padding:2.5px;border-radius:50%;background:conic-gradient(from 200deg,var(--accent),#7FD9B4,var(--xp),var(--accent));display:grid;place-items:center;position:relative}
 .ring.seen{background:var(--line)}
 .ring .av{border:2.5px solid var(--bg)}
-.sect{font-size:14px;font-weight:700;color:var(--accent);margin:6px 4px -2px}
 .caught{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:18px 10px;color:var(--muted);font-size:13px}
 .caught b{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--ink)}
 .caught b span{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
@@ -384,7 +377,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .scrim.pagemode{background:var(--card);padding:0;align-items:stretch;animation:none}
 .sheet.page{width:min(640px,100%);max-height:none;height:100%;border-radius:0;box-shadow:none;animation:none;padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}
 .sheet.page h2.pgh{justify-content:flex-start;align-items:center;gap:6px;font-size:19px;margin:0 0 16px;position:sticky;top:calc(-8px - env(safe-area-inset-top,0px));background:var(--card);z-index:2;padding:8px 0}
-.sheet.page h2.pgh button{color:var(--text);margin-left:-6px;display:flex}.sheet.page h2.pgh button.pgdel{margin-left:auto;margin-right:0;color:var(--warn)}.pgdel{border:0;background:none;color:var(--warn);font-weight:600;font-size:14px;padding:6px 2px 6px 10px;cursor:pointer}.sheet.page h2.pgh svg{width:24px;height:24px}
+.sheet.page h2.pgh button{color:var(--text);margin-left:-6px;display:flex}.sheet.page h2.pgh svg{width:24px;height:24px}
 .sheet h2{font-size:22px;font-weight:800;margin:0 0 6px;line-height:1.35;display:flex;justify-content:space-between;gap:12px}
 .sheet h2 button{border:0;background:none;padding:2px;color:var(--muted)}
 .sheet .desc{color:var(--muted);font-size:15px;margin:0 0 20px}
@@ -514,13 +507,11 @@ body.drawer{overflow:hidden}body.drawer .drw-bg{opacity:1;pointer-events:auto}bo
 .ntcats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:12px}.ntcats::-webkit-scrollbar{display:none}.ntcats .chip{flex:none}.ntcats .chip:not([aria-pressed="true"]){background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.ntcats .num{font-size:12px;opacity:.7;margin-left:2px}
 .ntgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
 .card.ntcard{padding:16px 18px;display:flex;flex-direction:column;gap:6px;cursor:pointer;min-width:0}.ntcard .nttop{display:flex;justify-content:space-between;align-items:center}.ntcat{font-size:12.5px;font-weight:700;color:var(--sub);background:var(--fill);border-radius:8px;padding:3px 8px}.ntcard .nttop small{color:var(--muted);font-size:12px}
-.ntcard h3{margin:2px 0 0;font-size:16px;line-height:1.35;word-break:break-word}.ntbody{margin:0;font-size:14px;line-height:1.5;color:var(--sub);white-space:pre-line;word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ntcard h3{margin:2px 0 0;font-size:16px;line-height:1.35;word-break:break-word}
 .ntmeta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted);margin-top:2px}.ntmeta span,.ntlink{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ntlink{color:var(--accent);text-decoration:none;font-weight:600}
-.sheet textarea[id^="nf-"]{resize:vertical}.ntkinds{margin-bottom:6px}
+.sheet textarea[id^="nf-"]{resize:vertical}
 .ntrate{display:flex;gap:4px}.ntrate button{border:0;background:none;line-height:0;padding:2px}.ntrate button[aria-pressed="true"]{color:#F5B301}
 .ntsub{margin:0;font-size:13px;color:var(--muted)}.ntstars{color:#F5B301;letter-spacing:1px}.ntstars i{font-style:normal;color:var(--line)}
-.ntq{margin:2px 0;padding:2px 0 2px 12px;border-left:3px solid var(--accent);font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-line;word-break:break-word}.ntq.big{font-size:16px;font-weight:600}
-/* 학습 상단 */
 /* 목차 노트 페이지 */
 .lnpage{background:var(--card);border-radius:var(--r);padding:18px 20px 22px;position:relative}
 .nted{position:relative;padding:2px 0 6px}
@@ -563,14 +554,12 @@ body.drawer{overflow:hidden}body.drawer .drw-bg{opacity:1;pointer-events:auto}bo
 .fchip{position:relative;display:inline-flex;align-items:center;gap:8px;max-width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:13.5px;color:var(--ink);text-align:left;min-width:0}
 .fchip b{flex:none;font-size:11px;font-weight:800;color:#fff;background:#D64545;border-radius:5px;padding:2px 5px}.fchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fchip small{flex:none;color:var(--muted);font-size:12px}
 .frm{position:absolute;top:4px;right:4px;box-shadow:0 0 0 2px var(--card);width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:14px;line-height:1;cursor:pointer}
-.fadd{border:1.5px dashed var(--line);background:none;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600;color:var(--sub)}
 .fview img{display:block;max-width:100%;max-height:70vh;margin:0 auto 12px;border-radius:12px}.ntmeta .aic{width:14px;height:14px;margin-right:3px;vertical-align:-2px}
 .nic{width:16px;height:16px;flex:none;vertical-align:-3px;margin-right:5px}.chip .nic,.ntcat .nic{margin-right:4px}.ntmeta .nic{width:14px;height:14px;margin-right:3px}
 .ntstars .nic{width:13px;height:13px;margin:0;vertical-align:-2px}.ntstars i .nic{color:var(--line)}.ntstars i{font-style:normal}
 .ntrate button .nic{width:30px;height:30px;margin:0}.ntrate button{color:var(--line)}
 .ntdone .nic,.ntrun .nic,.ntreward .nic{width:13px;height:13px;margin-right:3px;vertical-align:-2px}
 .dricons{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dricons button{border:0;background:var(--fill);border-radius:12px;aspect-ratio:1;display:grid;place-items:center;color:var(--sub)}.dricons button .nic{width:22px;height:22px;margin:0}.dricons button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
-.bdshow .nic{vertical-align:-3px}
 .ntreward{margin:6px 0 14px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:13.5px;color:var(--ink);line-height:1.5}.ntreward b{color:var(--accent)}.ntreward span{display:block;font-size:12.5px;color:var(--muted)}.ntreward.done{background:var(--fill);color:var(--sub)}
 .ntdone{font-size:12px;font-weight:700;color:var(--accent);margin-left:6px;margin-right:auto}.ntcard .nttop{gap:4px}
 .ntrun{font-size:11.5px;font-weight:700;color:var(--muted);background:var(--fill);border-radius:6px;padding:1px 6px;margin-left:4px}.ntrun.ok{color:var(--accent);background:var(--accent-soft)}
@@ -578,12 +567,11 @@ body.drawer{overflow:hidden}body.drawer .drw-bg{opacity:1;pointer-events:auto}bo
 .ntmng{color:var(--accent)!important;background:none!important;box-shadow:inset 0 0 0 1.5px var(--accent-soft)!important}
 .drlist{margin:0 0 14px}.drrow{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}.drrow .t{flex:1;min-width:0;display:grid;gap:2px}.drrow small{color:var(--muted);font-size:12.5px;line-height:1.4}.ntnext{margin:0;font-size:13px;font-weight:600;color:var(--sub)}
 input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0;border:0;background:none;color:#D64545;font-weight:600}
-.bdump .ch{display:flex;align-items:center;gap:8px}.bdump .ch h2{margin:0}.bdump .bdhelp{margin-left:auto;border:0;background:none;color:var(--muted);font-weight:600;font-size:13px;padding:4px 0}
+.bdump .ch{display:flex;align-items:center;gap:8px}.bdump .ch h2{margin:0}
 .bdq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;background:var(--accent-soft);border-radius:12px}.bdq .bdqn{font-size:12px;font-weight:700;color:var(--accent)}.bdqt{flex:1;min-width:180px;display:grid;gap:2px}.bdqt b{font-size:14px;color:var(--ink)}.bdqt small{font-size:12.5px;color:var(--muted)}.bdqa{display:flex;gap:6px;align-items:center}.bdq .bdback{display:inline-flex;align-items:center;gap:1px;border:0;background:var(--card);border-radius:999px;padding:3px 8px 3px 4px;font:inherit;font-size:12px;font-weight:700;color:var(--accent);cursor:pointer}.bdback svg{width:13px;height:13px}.bdq.end{background:var(--fill);font-size:13.5px;color:var(--sub)}.bdq.end span{flex:1;min-width:180px}
 .bdal{font-size:12.5px;color:var(--muted);align-self:center;margin-right:2px}
 @media (max-width:520px){.bdal{display:none}.bdact .btn.xs{padding:5px 9px}.bdqa .btn.xs{padding:6px 12px}}
 .sheet .bdact .bdal{display:block;width:100%;margin:6px 0 2px;font-size:13px}
-.bdshow{display:block;margin:0 auto;border:1px dashed var(--line);background:none;border-radius:14px;padding:10px 16px;font-weight:700;color:var(--muted);font-size:14px}
 .bdin{position:relative;margin-top:12px}.bdin input{width:100%;box-sizing:border-box;font-size:16px;padding-top:8px;padding-bottom:8px;padding-right:48px}.bdgo{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}.bdgo svg{width:20px;height:20px}
 .bdlist{display:grid;margin-top:8px}.bdr{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.bdr:last-child{border-bottom:0}.bdr span{flex:1;min-width:0;font-size:15px;line-height:1.4;word-break:break-word}.bdr .btn{flex:none}.bdx{flex:none;width:32px;height:32px;border:0;background:none;border-radius:9px;color:var(--muted);display:grid;place-items:center;margin-left:-4px}.bdx svg{width:18px;height:18px}.bdx:hover{background:var(--fill);color:#D64545}.bdr .bdxa{flex:none;background:#D64545;color:#fff}
 .bdtext{margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.4;word-break:break-word}
@@ -608,12 +596,11 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .strow .stn{border:0;background:none;padding:0;text-align:left;color:var(--ink);cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--muted) 60%,transparent);text-underline-offset:4px}
 .aihead{display:flex;align-items:center;gap:12px;margin:0 0 14px}.aihead .aidesc{margin:0;flex:1}.aiic{flex:none}.aiic{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.aiic .aic{width:22px;height:22px}.aihead b{font-size:26px;font-weight:800}
 .aidesc{margin:0 0 6px;font-size:15px;line-height:1.5}
-.stsum{margin:0 0 8px;font-size:13px;color:var(--muted)}.stsum b{color:var(--ink)}
 .wdp-cv[data-act="statsheet"]{cursor:pointer}
 .dqhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dqgrid{align-items:stretch;grid-auto-rows:1fr}.dqgrid > .dqc{gap:8px;height:100%}
 @media (min-width:1024px){.dqgrid > .dqc{padding:16px 18px}.dqgrid > .dqc h3{font-size:16px}}
-.tadd-pill svg{width:15px;height:15px}.tadd-pill em{font-style:normal;font-weight:600;opacity:.75;margin-left:2px}.dqstack > .card{margin:0;width:100%}
+.tadd-pill svg{width:15px;height:15px}.tadd-pill em{font-style:normal;font-weight:600;opacity:.75;margin-left:2px}
 @media (max-width:1023.98px){.wd-pcol > .wdp{display:none!important}}
 .gth{display:flex;align-items:flex-start;gap:8px}.gth h2{flex:1;min-width:0;font-size:20px}.gth .pmenu{flex:none;margin-top:2px}
 .thead .gth + .parentlink{margin:-2px 0 10px}
@@ -627,8 +614,7 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .plgrid.hsc > *{flex:0 0 260px;scroll-snap-align:start}
 @media (max-width:520px){.plgrid.hsc > *{flex-basis:78%}.plgrid.hsc > .pladdc{min-height:auto}}
 .pladdc{min-height:260px}
-.pladdc.dqadd{min-height:130px}
-@media (max-width:520px){.pladdc,.pladdc.dqadd{min-height:96px}}
+@media (max-width:520px){.pladdc{min-height:96px}}
 #app[data-v="qmanage"] .subhead{margin-top:10px}
 .plgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .qmgrid{align-items:start}.qmgrid > .card{margin:0}
@@ -724,7 +710,6 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .scomp .sact{display:flex;justify-content:space-between;gap:8px}
 .scomp.page{padding-left:10px}.scomp.page .srow{gap:8px}
 .scomp textarea.tall{min-height:120px;font-size:16px}
-.sentry{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--muted);padding:12px 16px}
 /* 커뮤니티 스토리 카드: 프로필처럼 캐릭터를 카드 왼쪽에 세로로 꽉 채운다(카드 크기는 그대로) */
 #app[data-v="feed"] > .feedcard,#app[data-v="post"] > .feedcard,#app[data-v="profile"] > .feedcard{overflow:hidden}
 /* 커뮤니티: 상자 색 없이 스토리 사이를 구분선으로만 나눈다 */
@@ -745,7 +730,6 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 #app[data-v="feed"] > .feedcard > .tp,#app[data-v="post"] > .feedcard > .tp{grid-template-columns:100px 1fr;column-gap:12px!important;padding-left:0!important}
 #app[data-v="feed"] > .feedcard > .tp > .rail,#app[data-v="post"] > .feedcard > .tp > .rail{align-items:stretch}
 #app[data-v="feed"] > .feedcard > .tp > .rail > .av,#app[data-v="post"] > .feedcard > .tp > .rail > .av{width:100px!important;height:125px!important;flex:none;margin:0;border-radius:var(--r)}
-#app[data-v="feed"] > .feedcard > .tp > .rail > .av .sprite,#app[data-v="post"] > .feedcard > .tp > .rail > .av .sprite{width:52px!important;height:52px!important}
 /* 커뮤니티 스토리: 윗줄은 캐릭터 타일 + (닉네임·퀘스트 칩), 글·사진·버튼은 그 아래 전체 폭으로 */
 #app[data-v="feed"] > .feedcard > .tp,#app[data-v="post"] > .feedcard > .tp{grid-template-rows:auto 1fr}
 #app[data-v="feed"] > .feedcard > .tp > .body,#app[data-v="post"] > .feedcard > .tp > .body{display:contents}
@@ -753,7 +737,6 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 #app[data-v="feed"] > .feedcard > .tp > .body > .ph,#app[data-v="post"] > .feedcard > .tp > .body > .ph{grid-column:2;grid-row:1}
 #app[data-v="feed"] > .feedcard > .tp > .body > .ref,#app[data-v="post"] > .feedcard > .tp > .body > .ref,#app[data-v="profile"] > .feedcard > .tp > .body > .ref{grid-column:2;grid-row:2;align-self:start}
 #app[data-v="feed"] > .feedcard > .tp > .body > :not(.ph):not(.ref),#app[data-v="post"] > .feedcard > .tp > .body > :not(.ph):not(.ref){grid-column:1 / -1;margin-left:36px}
-.sentry .sentry-t{flex:1;min-width:0;padding:10px 14px;border-radius:999px;background:var(--fill);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sentry .sentry-t.on{color:var(--ink)}
 .card.empty .emptybtn{display:inline-flex;margin:12px auto 0;text-decoration:none}
 
 .scomp .sbtns{display:flex;gap:8px;min-width:0;flex-wrap:wrap}
@@ -762,8 +745,6 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .qsel .btn{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qx{border:0;background:none;color:var(--muted);font-size:18px;padding:0 4px}
 .mitem .pick{color:var(--accent);font-weight:800;font-size:18px}
-.shophero{position:relative;margin-bottom:14px}
-.shophero > b{display:block;font-size:32px;font-weight:800;margin:4px 0 0;color:var(--ink)}
 .rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .rcard{background:var(--card);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;border:0;padding:0;text-align:left;color:inherit;font:inherit;position:relative}
 .rcard{aspect-ratio:1/1}
@@ -873,14 +854,6 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .ditem.story .dck{background:var(--line)}
 .dlabel{flex:1;min-width:0;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtag{flex:none;font-size:11px;font-weight:700;color:var(--muted);background:var(--card);border-radius:99px;padding:2px 8px}
-.dsched{margin-top:20px}
-.day-section{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
-.day-section h3,.day-group{font-size:15px;margin:4px 0 10px}
-.day-section h3 span{font-size:12px;color:var(--muted);margin-left:4px}
-.day-section .row{width:100%;text-align:left}
-.day-section .row .t{min-width:0}
-.day-section .row .t small{white-space:pre-wrap;overflow-wrap:anywhere}
-.day-group{margin-top:24px;color:var(--accent)}
 .day-unknown{margin-top:20px;color:var(--muted);font-size:13px}
 .journal-content{white-space:pre-wrap;overflow-wrap:anywhere}
 .mcell.out{opacity:.35}
@@ -984,7 +957,6 @@ body.reo-lock{touch-action:none;overscroll-behavior:none}
 .pcard{display:grid;grid-template-columns:clamp(92px,36vw,140px) minmax(0,1fr);padding:0;overflow:hidden;column-gap:0}
 .pcard .char{display:contents}
 .pcard .char .stage{grid-column:1;grid-row:1 / span 4;width:auto;height:auto;min-height:150px;border-radius:0 var(--r) var(--r) 0;align-self:stretch;background:var(--stage);display:grid;place-items:center}
-.pcard .char .stage .sprite{width:min(84px,22vw);height:min(84px,22vw)}
 @media (max-width:370px){.pcard > *:not(.char),.pcard .char > div:not(.stage){padding-left:12px;padding-right:12px}.pcard .counts{margin-left:12px;margin-right:12px}.pcard .counts span{font-size:12px}}
 .pcard > *:not(.char),.pcard .char > div:not(.stage){grid-column:2;padding-left:16px;padding-right:16px;margin-left:0;margin-right:0}
 .pcard .char > div:not(.stage){padding-top:16px}
@@ -1038,7 +1010,6 @@ body.reo-lock{touch-action:none;overscroll-behavior:none}
   body.navmini .nav .pcwr span{display:none}
 }
 
-
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);opacity:0;pointer-events:none;
   background:#2A302D;color:#fff;border-radius:14px;padding:13px 18px;font-weight:500;font-size:15px;transition:.25s;z-index:90;max-width:min(calc(100vw - 32px),440px);width:max-content;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.45}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -1054,10 +1025,8 @@ body.reo-lock{touch-action:none;overscroll-behavior:none}
 /* ===== dashboard ===== */
 .wdp{display:flex;flex-direction:column;gap:4px;overflow:hidden;padding-bottom:16px}
 .wdp-cv{margin:-22px -20px 6px;aspect-ratio:1/1;display:grid;place-items:center;position:relative}
-.wdp-fig .sprite{animation:bob 2.4s ease-in-out infinite}
 .wdp-name{display:flex;align-items:center;gap:8px}
 .wdp-name h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.4px}
-.wdp-lv{margin:0 0 2px;font-size:13px;color:var(--muted)}
 .wdp .bio{margin-top:2px;font-size:13px}
 .wdp .counts{margin-top:6px;padding:4px 0;background:color-mix(in srgb,var(--card) 70%,transparent)}
 /* PC 대시보드: 프로필 카드·퀘스트 카드 아래 정보 영역을 촘촘하게 */
@@ -1070,7 +1039,6 @@ body.reo-lock{touch-action:none;overscroll-behavior:none}
 }
 .wdp .bar{background:color-mix(in srgb,var(--card) 70%,transparent)}
 .wdp .editp{background:color-mix(in srgb,var(--card) 70%,transparent)}
-.lvup .lvup-msg{margin:0 0 12px;font-size:14px;color:var(--sub)}
 .welc-lead{margin:0 0 14px;font-size:15px;color:var(--sub);line-height:1.5}
 .welc-steps{list-style:none;margin:0;padding:0;counter-reset:w;display:grid;gap:10px}
 .welc-steps li{counter-increment:w;display:grid;grid-template-columns:28px 1fr;column-gap:10px;row-gap:2px;background:var(--fill);border-radius:14px;padding:12px 14px}
@@ -1096,7 +1064,6 @@ body:has(.lvup) #toast,body:has(.welc) #toast{visibility:hidden}
 .wd-tl{display:contents}
 .wd-bot > .wd-sec,.wd-tl > .wd-sec{margin-top:0;min-width:0}
 .wd-tl > .wd-sec{margin-top:0}
-.wd-logs .row{cursor:default}
 .jmo{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:14px 4px 8px;font:inherit;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer}
 .jmo em{font-style:normal;color:var(--muted);font-weight:600;margin-left:4px}
 .jmo .chev2 svg{width:16px;height:16px}
@@ -1113,7 +1080,7 @@ body:has(.lvup) #toast,body:has(.welc) #toast{visibility:hidden}
 .rc-t b{font-size:15px}
 .rc-t small{font-size:12.5px;color:var(--sub)}
 .rc-b{display:flex;gap:8px;justify-content:flex-end}
-@media (max-width:1023px){#app[data-v="feed"] > *,#app[data-v="write"] > *,#app[data-v="post"] > *,#app[data-v="profile"] > .feedcard,#app[data-v="profile"] > .pcard{margin-left:-12px;margin-right:-12px}#app[data-v="feed"] > .card,#app[data-v="write"] > .card{border-radius:14px}#app[data-v="feed"] > .sect{padding-left:16px}#app[data-v="feed"] .feedcard .txt{font-size:17px;font-weight:500;line-height:1.55}#app[data-v="feed"] > .feedcard .tp{padding:0 12px 0 8px;column-gap:6px}}
+@media (max-width:1023px){#app[data-v="feed"] > *,#app[data-v="write"] > *,#app[data-v="post"] > *,#app[data-v="profile"] > .feedcard,#app[data-v="profile"] > .pcard{margin-left:-12px;margin-right:-12px}#app[data-v="feed"] > .card,#app[data-v="write"] > .card{border-radius:14px}#app[data-v="feed"] .feedcard .txt{font-size:17px;font-weight:500;line-height:1.55}#app[data-v="feed"] > .feedcard .tp{padding:0 12px 0 8px;column-gap:6px}}
 /* 44px touch targets without changing visual size */
 .check,.qx,.editp,.dedit,.tadd-pill,.wchk,.wd-rnav{position:relative}
 .check::after,.pdots::after,.cvtog::after,.wd-rnav::after,.wd-cgear::after,.qx::after,.iconbtn::after{content:"";position:absolute;inset:-7px;border-radius:50%}
@@ -1136,17 +1103,6 @@ body:has(.lvup) #toast,body:has(.welc) #toast{visibility:hidden}
 .wdbar{display:flex;align-items:center;gap:10px}
 .wdbar .bar{flex:1;min-width:0}
 .wdbar > span.num{flex:none;font-size:12.5px;font-weight:700;color:var(--sub)}
-.wdm{background:var(--fill);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.wdm-t{display:flex;align-items:baseline;gap:5px;font-size:13px;height:22px;line-height:22px}
-.wdm-t .wdm-l{align-self:center;display:inline-grid;color:var(--accent)}
-.wdm-t .wdm-l svg{width:15px;height:15px}
-.wdm-t b{font-size:16px;font-weight:800}
-.wdm-t small{color:var(--sub);font-size:13px}
-.wdm-t em{margin-left:auto;font-style:normal;font-weight:800;color:var(--accent);font-size:13px}
-.wdm .bar{height:6px;background:var(--card)}
-.wdm.none .wdm-t b{font-size:14px;font-weight:700;color:var(--muted)}
-.wdm.none .wdm-l{color:var(--muted)}
-.wdm .bar i{background:var(--accent)}
 .wd-goals{display:flex;flex-direction:column}
 .wd-rnav{width:30px;height:30px;border:0;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
 .wd-rnav:disabled{opacity:.35;cursor:default}
@@ -1189,7 +1145,6 @@ body:has(.lvup) #toast,body:has(.welc) #toast{visibility:hidden}
 .wd-top .wd-stack:not(.wd-logst) > .card:last-child{flex:none}
 .wd-logst > .card{flex:none}
 .wd-logst > .card:last-child{flex:none}
-.wd-lognew .hint{margin:0 0 12px}
 .wd-logst textarea{height:88px!important;min-height:0!important}
 .wd-stack .qrow,.wd-fix .qrow{padding-top:8px;padding-bottom:8px;gap:12px}
 .wd-stack .qrow .t,.wd-fix .qrow .t{display:flex;align-items:center;gap:8px;min-width:0}
@@ -1316,7 +1271,6 @@ body.onboarding #app[data-v="login"]{max-width:440px;margin:clamp(24px,8vh,88px)
 .plan .planlead+.pchips{margin-top:2px}
 .pphint{margin:0 4px 10px;font-size:14px;color:var(--sub)}
 .ppin input{width:100%;box-sizing:border-box;border:0;background:var(--fill);border-radius:12px;padding:13px 14px;font:inherit;color:var(--ink);outline:none}
-.ppsub{display:block;font-size:12px;color:var(--sub);margin:14px 4px 6px}
 .pplist{max-height:220px;overflow:auto;display:grid;gap:4px}
 .ppbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .pmi{width:13px;height:13px;flex:none;vertical-align:-2px}
@@ -1332,7 +1286,6 @@ body.onboarding #app[data-v="login"]{max-width:440px;margin:clamp(24px,8vh,88px)
 .warn-t{color:var(--warn)}
 .setmode{gap:12px}.setmode .t{flex:none}.setmode .seg{flex:1;max-width:260px;margin-left:auto}
 a.row{color:inherit;text-decoration:none}
-.link.setdel{display:block;margin:20px auto 8px;color:var(--muted);font-size:13px;text-decoration:underline}
 /* 더보기 · 메뉴 순서 · 첫 게임 · 체험판 안내 · 백업 안내 */
 .field.rwrep{flex-direction:row;align-items:center;gap:12px}.rwrep .t{flex:1;min-width:0;display:flex;flex-direction:column}.rwrep b{font-size:15px;font-weight:700}.rwrep small{font-size:13px;color:var(--sub)}
 .navedit-hint{margin:0 0 12px;font-size:13px;color:var(--sub);line-height:1.5;word-break:keep-all}
@@ -1377,7 +1330,6 @@ a.row{color:inherit;text-decoration:none}
 .qmgrid > .pgc,.plgrid.hsc > .pgc,.wd-ggrid > .pgc.pgc{gap:6px!important;padding-bottom:14px!important}
 .qmgrid > .pgc .qcover,.plgrid.hsc > .pgc .qcover,.wd-ggrid > .pgc .qcover{margin-bottom:8px!important}
 @media (max-width:1023.98px){.wd-ggrid > .pgc.pgc{padding-top:14px!important}}
-.bdpage .bdgoq{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;text-decoration:none}
 .wrseg{margin-bottom:12px}
 /* D-day 지난 퀘스트: 카드 위 연장 / 달성 / 포기 */
 .pgc.isover{position:relative;overflow:hidden}
@@ -1393,7 +1345,6 @@ a.row{color:inherit;text-decoration:none}
 .st.cx{background:var(--fill);color:var(--muted)}
 .pgc:has(.st.cx){opacity:.72}
 .trophyline.cxline{color:var(--muted)}
-
 
 /* 일정(event): 파란 블록 · 체크·보상 없음 */
 .wti.wev{background:#E8EEFB;border-left:3px solid #3D7BE0;color:#24467F;cursor:pointer}.wti.wev .wtx span{color:#24467F;font-weight:700}
@@ -1464,7 +1415,6 @@ a.row{color:inherit;text-decoration:none}
 .tlempty.tlmore:hover{opacity:1}
 .wgc.cell .tlempty.tlmore{flex:1}
 
-/* 여러 시간에 걸친 미션·일정: 이어지는 칸은 흐리게. 미션 종료 시간 칩 */
 /* 합친 시간 칸: 시간 이름은 칸 높이에 맞춰 위에서부터 한 시간 간격으로 */
 .tlrow.merged{min-height:calc(var(--rows) * 37px)}
 .tlrow .tlh{display:flex;flex-direction:column}.tlrow.merged .tlh span{height:37px;flex:none}
@@ -1502,9 +1452,8 @@ a.row{color:inherit;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.xpfloat{animation:xpfl2 1.2s linear forwards}@keyframes xpfl2{0%,80%{opacity:1}100%{opacity:0}}}
 
 /* 일퀘 하루만 시간 바꾸기 */
-.hscope{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;flex-wrap:wrap}.hscope .hsx{color:var(--muted)}.hscope:empty{display:none}.hscope .hsl{margin:0;font-size:13px;color:var(--sub)}.hscope .seg2c{display:flex;gap:6px}.hscope .seg2c .chip{flex:1;justify-content:center}
+.hscope{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;flex-wrap:wrap}.hscope:empty{display:none}.hscope .hsl{margin:0;font-size:13px;color:var(--sub)}
 .hscope > .chip{justify-self:start}
-.tl .tlc .row .t small.hmoved,.qrow.hbq .hmoved{display:inline-block;font-size:11.5px;font-weight:700;color:#F08A24;background:color-mix(in srgb,#F08A24 12%,transparent);padding:1px 6px;border-radius:6px;margin-left:6px}
 .wti.habit.moved .wtx span::after{content:" 변경";font-size:10px;font-weight:700;color:#F08A24}
 
 /* 모바일 대시보드: 프로필을 퀘스트 줄 맨 앞에 퀘스트 카드 높이로(PC는 왼쪽 열 그대로) */
@@ -1515,7 +1464,6 @@ a.row{color:inherit;text-decoration:none}
 .wd-ggrid.hs > .wdp-m .wdp-fig{transform:scale(.92);transform-origin:center 60%}
 .wd-ggrid.hs > .wdp-m .wdp-name{gap:5px;min-width:0}
 .wd-ggrid.hs > .wdp-m .wdp-name{line-height:1.15}.wd-ggrid.hs > .wdp-m .bar{height:4px;margin:1px 0}.wd-ggrid.hs > .wdp-m .wdp-name h3{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.wd-ggrid.hs > .wdp-m .wdp-lvm{flex:none;font-size:11.5px;font-weight:800;color:var(--accent)}
 .wd-ggrid.hs > .wdp-m .barmeta{font-size:10.5px;line-height:1.1;margin-top:0;display:flex;justify-content:space-between}
 .wd-ggrid.hs > .wdp-m .barmeta .coinm{display:inline!important}
 }
@@ -1525,7 +1473,6 @@ a.row{color:inherit;text-decoration:none}
 .tw.twin .twinput.bad{border-color:#E5484D}
 .evtw .tw.twin,.tw2 .tw.twin{padding:10px 8px}
 .evtw .tw.twin .twinput,.tw2 .tw.twin .twinput{display:block;margin:0 auto;width:100%;max-width:132px;height:46px;font-size:22px}
-.wdp-name .wdp-lvm{flex:none;font-size:14px;font-weight:800;color:var(--accent)}
 .wdp-name .editp{margin-left:auto}
 .wdp-name + .bar{margin-top:6px}
 .tw.twin .twlist{width:132px;max-height:156px;overflow-y:auto;position:relative;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--line);scrollbar-width:thin;overscroll-behavior:contain}
@@ -1558,23 +1505,15 @@ a.row{color:inherit;text-decoration:none}
 /* 모바일 대시보드 퀘스트 카드: 위아래 회색 띠 */
 @media (max-width:1023.98px){.wd-ggrid.hs > .pgc.pgc{box-shadow:inset 0 16px 0 var(--seg),inset 0 -16px 0 var(--seg);padding-top:32px!important;padding-bottom:32px!important}}
 @media (max-width:1023.98px){.wd-ggrid.hs > .wdp.wdp-m{padding-bottom:11px!important;gap:4px!important}.wd-ggrid.hs > .wdp-m .wdp-cv{margin-bottom:5px!important}}
-/* 캘린더 퀘스트 제목 흐르기 */
-@keyframes mqslide{0%,15%{transform:translateX(0)}70%,85%{transform:translateX(var(--mqd))}100%{transform:translateX(0)}}
 /* 퀘스트 선택 팝업: 메인 → 스테이지 펼치기 */
 .mitem.tqmain{align-items:center}.mitem.tqmain .chev2{margin-left:6px;flex:none;color:var(--muted)}
-/* 메인 퀘스트 화면: 연결된 일일 퀘스트 */
 /* 확인창 체크 항목 */
 .cfchk{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 14px;padding:12px 14px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
 .cfchk i{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;background:var(--card)}
 .cfchk[aria-pressed="true"] i{background:var(--accent);border-color:var(--accent)}
 .cfchk[aria-pressed="true"] i::after{content:"";width:9px;height:5px;border:2.4px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
-/* 메인 퀘스트·스테이지 화면: 날짜별 미션 머리글 */
 /* 상점: 경험 / 아이템 / 획득 내역 */
 .shoptabs{margin:2px 0 12px}
-.slrow{display:flex;align-items:center;gap:12px}
-.slimg{width:40px;height:40px;border-radius:10px;background:var(--fill);display:grid;place-items:center;font-size:20px;overflow:hidden;flex:none}.slimg img{width:100%;height:100%;object-fit:cover}
-.slrow .t{flex:1;min-width:0}.slrow .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slcost{flex:none;font-size:13px;font-weight:800;color:var(--sub)}
 .field .chips .chip small{font-weight:500;color:var(--muted);margin-left:2px}
 /* 미션 날짜 칩: 전체 / 특정 날짜 */
 .gmchip{display:inline-flex;align-items:center;gap:2px;margin-left:8px;margin-right:auto;border:0;border-radius:999px;background:var(--fill);color:var(--sub);font:inherit;font-size:12.5px;font-weight:700;padding:4px 10px;cursor:pointer;line-height:1.3}
@@ -1632,7 +1571,6 @@ a.row{color:inherit;text-decoration:none}
 
 /* 자료 작성 화면 개편: 큰 제목 · 속성 줄 · 글 상자 · 자유 본문 */
 .sheet.page h2.pgh .pgright{margin-left:auto;display:flex;align-items:center;gap:4px}
-.sheet.page h2.pgh .pgright button.pgdel{margin:0}
 .sheet.page h2.pgh button.pgsave{margin:0;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
 .sheet.page h2.pgh button.pgsave[disabled]{opacity:.5}
 .sheet.page h2.pgh button.ntkind{margin-left:4px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 10px 6px 12px;font-size:14px;font-weight:700;background:var(--fill);color:var(--sub);cursor:pointer}
@@ -1665,8 +1603,7 @@ a.row{color:inherit;text-decoration:none}
 .ntbox.sum{background:#E7F0FD;color:#2F68C8}
 .ntbox.task{background:#FDEFE3;color:#C96A1F}
 .ntbox.task .nttask input{background:var(--card);border-radius:10px}
-.ntbody-in{width:100%;border:0;background:none;resize:none;font:16.5px/1.7 var(--f);color:var(--text);padding:0;outline:none;min-height:120px;overflow:hidden}
-.ntbody-in::placeholder,.ntblk textarea::placeholder,.ntbox textarea::placeholder{color:var(--muted);opacity:.75}
+.ntblk textarea::placeholder,.ntbox textarea::placeholder{color:var(--muted);opacity:.75}
 .ntsug{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#E7F0FD;font-size:13.5px;color:#2F68C8;font-weight:600}
 .ntsug .nic{width:15px;height:15px;margin-right:4px;vertical-align:-2px}.ntsug .ntpc{margin-left:auto;background:#2F68C8}
 .ntsug[hidden]{display:none}
@@ -1680,10 +1617,10 @@ a.row{color:inherit;text-decoration:none}
 .sheet.page h2.pgh button.ntkind.idea{background:#FDEFE3;color:#C96A1F}.sheet.page h2.pgh button.ntkind.ref{background:#E7F0FD;color:#2F68C8}.sheet.page h2.pgh button.ntkind.learn{background:var(--violet-soft);color:var(--violet)}.sheet.page h2.pgh button.ntkind.memo{color:var(--sub)}
 :root[data-theme="dark"] .sheet.page h2.pgh button.ntkind.idea{background:#3A2A1C;color:#F0A867}:root[data-theme="dark"] .sheet.page h2.pgh button.ntkind.ref{background:#1E2C42;color:#8DB4F2}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sheet.page h2.pgh button.ntkind.idea{background:#3A2A1C;color:#F0A867}:root:not([data-theme="light"]) .sheet.page h2.pgh button.ntkind.ref{background:#1E2C42;color:#8DB4F2}}
-.sheet input.ntpin,.sheet textarea.nttitle,.sheet textarea.ntbody-in,.sheet .ntblk textarea,.sheet .ntbox textarea{background:none;border-top:0;border-right:0;border-bottom:0;border-radius:0;resize:none;-webkit-appearance:none;appearance:none}
+.sheet input.ntpin,.sheet textarea.nttitle,.sheet .ntblk textarea,.sheet .ntbox textarea{background:none;border-top:0;border-right:0;border-bottom:0;border-radius:0;resize:none;-webkit-appearance:none;appearance:none}
 .sheet input.ntpin{border-left:0;padding:7px 0;font-size:15px}
-.sheet textarea.nttitle,.sheet textarea.ntbody-in,.sheet .ntbox textarea{border-left:0;padding-left:0;padding-right:0}
-.sheet input.ntpin:focus,.sheet textarea.nttitle:focus,.sheet textarea.ntbody-in:focus,.sheet .ntblk textarea:focus,.sheet .ntbox textarea:focus{background:none}
+.sheet textarea.nttitle,.sheet .ntbox textarea{border-left:0;padding-left:0;padding-right:0}
+.sheet input.ntpin:focus,.sheet textarea.nttitle:focus,.sheet .ntblk textarea:focus,.sheet .ntbox textarea:focus{background:none}
 .sheet .ntbox.task .nttask input{background:var(--card);border:0}
 .ntkp{min-height:48px}
 
@@ -1703,15 +1640,11 @@ a.row{color:inherit;text-decoration:none}
 .ntx{border:0;background:none;color:var(--muted);opacity:.55;width:24px;height:24px;border-radius:7px;display:inline-grid;place-items:center;flex:none;cursor:pointer;padding:0}
 .ntx:hover{opacity:1;background:var(--fill)}.ntx svg{width:14px;height:14px}
 .ntbl{display:flex;align-items:center;gap:4px}.ntbl .ntx{margin-left:auto}
-.ntrestore{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
 
 .sheet.page h2.pgh button.ntmenubtn{margin:0 -4px 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--sub)}
 .sheet.page h2.pgh button.ntmenubtn svg{width:20px;height:20px}
 .ntemenu{border:1px solid var(--line);border-radius:14px;margin:0 0 12px;overflow:hidden;box-shadow:var(--shadow,0 4px 16px rgba(0,0,0,.08))}
 .ntemenu .mitem b{display:flex;align-items:center;gap:8px;font-size:15px}.ntemenu .mitem .nic{width:17px;height:17px;margin:0}
-.nttbar{background:var(--fill);border-radius:14px;padding:10px 12px;margin:0 0 12px}
-.nttb-h{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.nttb-h b{font-size:14px;color:var(--text)}.nttb-h .ntpc{margin-left:auto}
-.nttb-r{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ntx{opacity:.8;color:var(--warn)}
 .sheet.page h2.pgh button.ntkind.uns{background:var(--fill);color:var(--sub);box-shadow:inset 0 0 0 1.5px var(--line)}
 .ntkpick{grid-template-columns:repeat(2,minmax(0,1fr))}.ntkp{height:48px;min-height:0;margin:0;box-sizing:border-box}.ntkp b{font-weight:700}
@@ -1732,40 +1665,19 @@ a.row{color:inherit;text-decoration:none}
 .lngoal{margin:8px 0 0}.lngoal p{margin:0;font-size:16px;line-height:1.65;padding:2px 0 2px 12px;border-left:3px solid var(--line);white-space:pre-wrap;color:var(--text)}
 .lnpv svg{width:16px;height:16px;flex:none}
 .ntlnote{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 0;padding:12px 14px;border:0;border-radius:14px;background:var(--violet-soft);color:var(--violet);text-align:left;cursor:pointer}.ntlnote .nic{width:20px;height:20px;margin:0;flex:none}.ntlnote span{flex:1;display:flex;flex-direction:column}.ntlnote b{font-size:15px}.ntlnote small{font-size:12.5px;opacity:.85}
-.ntprops.ntbottom{border-bottom:0;border-top:1px solid var(--line);margin:14px 0 0;padding:12px 0 0}
 .ntprops .ntpdiv{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:6px 0;height:0}
 /* 서랍 고르기: 한 줄(서랍이 많으면 옆으로 넘김) */
 .ntkpick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;grid-template-columns:none}.ntkpick::-webkit-scrollbar{display:none}
 .ntkpick .ntkp{flex:1 0 0;min-width:56px;height:auto;min-height:0;flex-direction:column;justify-content:center;gap:4px;padding:10px 4px;text-align:center}
 .ntkpick .ntkp b{font-size:13px;white-space:nowrap}
-.apk{display:flex;align-items:center;gap:10px}.apk svg{width:18px;height:18px;flex:none}
-.mitem .t b.apk{display:flex;align-items:center;gap:10px}.mitem .t b.apk svg{width:20px;height:20px}
-.nttbar{display:flex;flex-direction:column;gap:2px}.nttsw{display:flex;align-items:center;justify-content:space-between;padding:6px 2px;font-size:14.5px;font-weight:600;color:var(--text)}.nttbar .nttdone{align-self:flex-end;margin-top:6px}
 
 /* 퀘스트·영역 펼침 목록 */
 .ntpc .ntdc{width:13px;height:13px;margin-left:4px;vertical-align:-2px}
-.ntdrop{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 4px;max-height:280px;overflow-y:auto;background:var(--card)}
-.ntdi{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:11px 12px;font-size:14.5px;color:var(--text);text-align:left;cursor:pointer}
-.ntdi:first-child{border-top:0}.ntdi:hover{background:var(--fill)}
-.ntdi small{color:var(--muted);font-size:12px;font-weight:500;flex:none}
-.ntdi.sub{padding-left:28px;font-size:14px}
-.ntdi.on{background:var(--accent-soft);color:var(--accent);font-weight:700}.ntdi.on small{color:var(--accent)}
-.ntdi .apk{display:flex;align-items:center;gap:8px}.ntdi .apk svg{width:17px;height:17px}
 .nttbar2{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .ntpv .sw{margin-left:auto;flex:none}
 .ntpl.off{opacity:.5}.ntpv.off{justify-content:space-between}.ntoff{font-size:13px;color:var(--muted)}
 /* 작은 스위치(자료 정보 칸) · 펼침 목록 폭 줄이기 */
 .ntpv .sw{width:36px;height:22px;border-radius:11px}.ntpv .sw i{top:2px;left:2px;width:18px;height:18px}.ntpv .sw.on i{transform:translateX(14px)}
-.ntdrop{grid-column:2;width:100%;max-width:240px}
-.ntdi{padding:9px 11px;font-size:14px}.ntdi.sub{padding-left:22px;font-size:13.5px}
-.ntdi small{display:inline-flex;align-items:center;gap:2px}.ntdi small .ntdc{width:12px;height:12px}
-.ntdrop{width:max-content;max-width:100%;min-width:140px}.ntdi{white-space:nowrap}.ntdi>small{margin-left:14px}
-.ntdi2{display:flex;align-items:stretch;border-top:1px solid var(--line)}.ntdrop>.ntdi2:first-child{border-top:0}
-.ntdi2 .ntdm{flex:1;border:0;background:none;text-align:left;padding:9px 11px;font-size:14px;color:var(--text);cursor:pointer;white-space:nowrap}
-.ntdi2 .ntds{border:0;border-left:1px solid var(--line);background:none;padding:0 10px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:2px;cursor:pointer;white-space:nowrap}
-.ntdi2 .ntds .ntdc{width:12px;height:12px}.ntdi2 .ntds.has{color:var(--accent);font-weight:700}
-.ntdi2.on .ntdm{background:var(--accent-soft);color:var(--accent);font-weight:700}
-.ntdi2 .ntdm:hover,.ntdi2 .ntds:hover{background:var(--fill)}
 .nttpl{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;border:1.5px dashed var(--line);background:none;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:600;color:var(--sub);cursor:pointer}.nttpl .nic{width:16px;height:16px;margin:0}.nttpl[hidden]{display:none}
 /* 저널 작성 화면: 자료 작성 화면과 같은 모양 */
 .sheet.page h2.pgh .ntkind.journal{margin-left:4px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
@@ -1776,7 +1688,6 @@ a.row{color:inherit;text-decoration:none}
 .jpast{font-size:13px;color:var(--muted);margin:-2px 0 10px}
 .ntpv.jcond{display:flex;align-items:center;gap:10px;min-height:34px}.jcond input[type=range]{flex:0 1 200px;width:200px;min-width:0;margin:0}.jcond b{min-width:42px;text-align:left;font-size:14px;font-weight:700}
 .ntprops .ntpl.jtop{align-self:start;padding-top:3px}
-.sheet textarea#pl-text.ntbody-in{resize:none;margin:0;min-height:200px;line-height:1.7}
 .jemoin{display:inline-flex;gap:5px;align-items:center}.sheet .jemoin input{width:92px;padding:6px 10px;font-size:13px;border-radius:8px;min-height:0}
 /* 자료 작성: 퀘스트 연결 팝업 */
 .ntqpop{position:fixed;inset:0;z-index:80;background:rgb(0 0 0 / .35);display:grid;place-items:center;padding:16px}
@@ -1784,15 +1695,11 @@ a.row{color:inherit;text-decoration:none}
 .ntqpop-h{display:flex;align-items:center;gap:4px;margin:0 0 8px 6px;min-height:32px}.ntqpop-h b{flex:1;font-size:16px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ntqpop-h .iconbtn{color:var(--muted);flex:none}.ntqpop-h .iconbtn svg{width:20px;height:20px}.ntqpop-h .iconbtn:first-child{margin-left:-6px}
 .ntql{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
-.ntqr{display:flex;align-items:stretch;border-radius:12px}.ntqr .ntqi{flex:1;min-width:0}
 .ntqi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:none;border-radius:12px;padding:11px 12px;text-align:left;cursor:pointer;color:var(--text)}
 .ntqi>span{display:flex;flex-direction:column;gap:2px;min-width:0}.ntqi b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ntqi small{font-size:12.5px;color:var(--muted)}
-.ntqi:hover,.ntqs:hover{background:var(--fill)}
-.ntqi.on,.ntqr.on{background:var(--accent-soft)}.ntqi.on b,.ntqr.on b{color:var(--accent);font-weight:700}.ntqr.on small{color:var(--accent)}
-.ntqr.on .ntqi:hover,.ntqr.on .ntqs:hover,.ntqi.on:hover{background:none}
-.ntqck{width:18px;height:18px;color:var(--accent);flex:none}
-.ntqs{flex:none;display:flex;align-items:center;gap:2px;border:0;background:none;border-radius:12px;padding:0 8px 0 10px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}.ntqs svg{width:14px;height:14px}
-.ntqoff{margin-top:8px;border:0;border-top:1px solid var(--line);background:none;padding:12px 0 4px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.ntqi:hover{background:var(--fill)}
+.ntqi.on{background:var(--accent-soft)}.ntqi.on b{color:var(--accent);font-weight:700}
+.ntqi.on:hover{background:none}
 /* 자료 작성 본문 블록 편집기 */
 .nfedw{position:relative;margin:2px 0 8px}
 .nfed{min-height:140px;padding-bottom:40px;cursor:text}
@@ -1821,16 +1728,12 @@ a.row{color:inherit;text-decoration:none}
 .ntpickpop{width:min(100%,380px)}.ntpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px 4px 6px}
 .ntpgrid .ntkp{flex-direction:column;justify-content:center;gap:6px;padding:14px 4px;text-align:center;height:auto;min-height:0}.ntpgrid .ntkp b{font-size:13.5px;white-space:nowrap}.ntpgrid .ntkp .nic{width:22px;height:22px}
 /* 자료 작성: 템플릿 탭 */
-.nttabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:2px 16px}.nttabs::-webkit-scrollbar{display:none}
-.nttab{flex:none;border:0;border-radius:999px;padding:7px 12px;font:600 13.5px/1.2 var(--f);letter-spacing:0;background:var(--fill);color:var(--sub);cursor:pointer;white-space:nowrap}
-.nttab[aria-selected="true"]{background:var(--accent);color:#fff}
 .gth h2,.pgc .pgtl h3{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gth h2{font-size:20px}
 .nttplbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px dashed var(--line);background:none;border-radius:10px;padding:7px 10px;margin:2px 0 12px;font:600 13.5px/1.2 var(--f);letter-spacing:0;color:var(--sub);cursor:pointer}.nttplbtn .nic{width:16px;height:16px;margin:0}.nttplbtn>svg:last-child{width:14px;height:14px}.nttplbtn b{color:var(--accent)}
 /* 작성 화면(페이지 모드)은 스크롤 막대를 숨긴다(스크롤은 그대로) */
 .scrim.pagemode,.sheet.page,.sheet.page textarea{scrollbar-width:none;-ms-overflow-style:none}.scrim.pagemode::-webkit-scrollbar,.sheet.page::-webkit-scrollbar,.sheet.page textarea::-webkit-scrollbar{display:none;width:0;height:0}
 .ntdone{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);padding:0}.ntdone .nic{width:13px;height:13px;margin:0;vertical-align:0}
-.ntdi.off{color:var(--muted);font-weight:500}.ntdi .ntqck{width:16px;height:16px;margin-left:14px}.ntdhint{margin:0;padding:7px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 ::highlight(bksel){background-color:rgba(46,110,230,.28)}
 .jtoday[data-act]{cursor:pointer}
 /* 퀘스트 연결 시트 */
@@ -1847,18 +1750,6 @@ a.row{color:inherit;text-decoration:none}
 .qsh b{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qsh small{flex:none;font-size:12px;font-weight:700;color:var(--muted)}
 .qsoff{margin-top:12px;border:0;background:none;padding:10px 0 2px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-top:1px solid var(--line);flex:none}
 .cfpop{z-index:90}.cfpop .ntqpop-in{padding:20px 18px 16px;width:min(100%,340px)}.cfpop .cfbox h3{margin:0 0 6px;font-size:17px}.cfpop .cfbox p{margin:0 0 16px;font-size:14px;color:var(--sub)}.cfpop .btnrow{display:flex;gap:8px}.cfpop .btnrow .btn{flex:1}
-/* 영역·종류: 화면 폭에 맞춰 한 줄로 나누는 칩 */
-.ntaic{display:flex;gap:4px;width:100%;max-width:calc(var(--n,5) * 80px)}
-.ntai{flex:1 1 auto;min-width:0;border:0;border-radius:999px;padding:6px 5px;background:var(--fill);color:var(--sub);font:600 clamp(11px,3.4vw,13px)/1.2 var(--f);letter-spacing:-.3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center}
-.ntai svg{display:none}
-.ntai[aria-pressed="true"]{background:var(--accent);color:#fff}
-/* 아이디어 실행하기 */
-.ntexecw{position:sticky;bottom:0;padding:14px 0 4px;background:linear-gradient(transparent,var(--card) 35%);margin-top:16px;z-index:5}
-.ntexec{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:14px;background:var(--accent);color:#fff;font:700 15px/1.2 var(--f);letter-spacing:0;cursor:pointer}.ntexec svg{width:16px;height:16px}
-.ntrunl{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700}.ntrunl .nic{width:15px;height:15px;margin:0;flex:none}
-.ntexp{margin:-4px 0 12px;font-size:13px;color:var(--muted)}
-.ntexseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.ntexseg button{border:0;border-radius:10px;padding:10px 0;font:600 13.5px/1.2 var(--f);letter-spacing:0;background:var(--fill);color:var(--sub);cursor:pointer}.ntexseg button[aria-selected="true"]{background:var(--accent);color:#fff}
-.qsheet .ntexin{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;margin-bottom:12px;background:var(--card);color:var(--text)}
 .qsck{width:17px;height:17px;color:var(--accent);flex:none}.qsh[aria-pressed="true"] b{color:var(--accent)}
 /* 퀘스트 연결 시트: 단순한 목록. 메인은 굵게, 스테이지는 들여 쓰고 작게 */
 .qslist{gap:0}
@@ -1999,7 +1890,6 @@ a.row{color:inherit;text-decoration:none}
 .pgh span .nic{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
 /* 대시보드 맨 아래 캘린더 */
 .dcal{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
-.dcalh{font-size:18px;margin:0 0 12px}
 /* 캘린더 디자인(투두이스트·틱틱 참고): 한 줄 머리, 3일 주간, 지금 선, 연 보기 점 */
 .chead{display:flex;align-items:center;gap:2px;margin:2px 0 12px}
 .chead .ctt{display:inline-flex;align-items:center;gap:3px;border:0;background:none;font:inherit;font-size:19px;font-weight:800;color:var(--ink);padding:4px 4px 4px 2px;white-space:nowrap;cursor:pointer}
@@ -2110,9 +2000,6 @@ a.row{color:inherit;text-decoration:none}
 .rkme .rkv{color:var(--accent)}
 .pdh{display:flex;justify-content:space-between;align-items:baseline}
 .pdh small{font-size:12px;color:var(--muted);font-weight:500}
-.pdrow{display:flex;align-items:center;gap:12px}
-.pdt{width:34px;height:34px;flex:none;border-radius:10px;background:var(--xp-soft);color:var(--xp);display:grid;place-items:center}
-.pdt svg{width:19px;height:19px}
 .rwpub{display:flex;align-items:center;gap:10px;text-align:left;background:var(--fill);border-radius:14px;padding:12px 14px;margin:4px 0 14px}
 .rwpub .t{flex:1;display:flex;flex-direction:column;gap:2px}.rwpub b{font-size:14.5px}.rwpub small{font-size:12px;color:var(--muted)}
 .rwgate{display:block;margin-top:8px;color:var(--sub);font-size:13px}.reward .gain span+span{margin-left:8px}
@@ -2121,8 +2008,7 @@ a.row{color:inherit;text-decoration:none}
 .ferr{margin:4px 2px 10px;font-size:13px;line-height:1.45;color:#C62828}.authf.bad input,.authf.bad input:focus{border:2px solid #C62828}.agrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.agrow.bad .toggle{color:#C62828}.agview{white-space:nowrap;flex-shrink:0;font-size:13px;color:var(--sub);padding:11px 8px;min-height:44px;display:inline-flex;align-items:center}.aghint{margin:-4px 0 6px 30px;font-size:12px;color:var(--sub);line-height:1.5}.authfoot{margin:18px 0 0;text-align:center;font-size:12px;color:var(--sub)}.authfoot a{color:var(--sub);text-decoration:none;padding:11px 4px;display:inline-block}.authfoot b{color:var(--ink)}
 :root[data-theme="dark"] .ferr,.dark .ferr{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ferr{color:var(--warn)}}
 .feednew{width:fit-content;position:sticky;top:calc(env(safe-area-inset-top) + 64px);z-index:20;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.fgall{margin-left:auto;margin-right:6px;font-size:12px;color:var(--accent);font-weight:700}.fgrw{color:var(--accent);font-weight:700}
-.pbasis{display:block;margin-top:6px;font-size:12px;color:var(--muted);line-height:1.4}.pleft{display:block;margin-top:4px;font-size:12px;color:var(--sub)}.shoplog .slcost{display:flex;flex-direction:column;align-items:flex-end;font-weight:700}.shoplog .slcost small{font-weight:400;font-size:11px;color:var(--muted)}.shoplog .slcost.pos{color:var(--accent)}
+.pbasis{display:block;margin-top:6px;font-size:12px;color:var(--muted);line-height:1.4}.pleft{display:block;margin-top:4px;font-size:12px;color:var(--sub)}
 .fnote{flex-basis:100%;font-size:12px;color:var(--sub);margin:0 0 4px}.rktie{display:block;font-style:normal;font-size:10px;color:var(--sub);font-weight:600;line-height:1}
 .rpdesc{font-size:14px;color:var(--sub);line-height:1.6;margin:0 0 12px}.rpdesc a{color:var(--accent)}.rpreasons{border:0;margin:0 0 12px;padding:0}.rpopt{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;text-align:left;padding:8px 4px}.rpopt i{width:20px;height:20px;border-radius:50%;border:2px solid var(--chk);flex:none}.rpopt[aria-checked="true"] i{border:6px solid var(--accent)}.req{color:#C62828}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
@@ -2142,9 +2028,7 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .rcard .btn.done0{background:var(--fill);color:var(--sub);opacity:1}
 
 
-
-/* Q-M23 비공개 표시 · Q-M24 차단 빈 상태 */
-.privchip{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:var(--fill);color:var(--sub);font-size:12.5px;font-weight:700}.lockic{width:14px;height:14px}
+/* Q-M23 비공개 표시 · Q-M24 차단 빈 상태 */.lockic{width:14px;height:14px}
 .empty-row.nested{padding:10px 20px 14px;margin:0;color:var(--sub);font-size:14px}
 
 /* Q-M13 글자 수 */
@@ -2152,9 +2036,8 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 :root[data-theme="dark"] .fcnt.full{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fcnt.full{color:var(--warn)}}
 
 /* Q-M25 위험 구역 */
-.sect3.setgap{margin-top:32px}.danger-h{color:#C62828}.dangerzone{border:1.5px solid color-mix(in srgb,#C62828 35%,transparent)}.dzdesc{margin:0;padding:14px 20px 4px;font-size:13px;color:var(--sub)}
+.sect3.setgap{margin-top:32px}.danger-h{color:#C62828}.dangerzone{border:1.5px solid color-mix(in srgb,#C62828 35%,transparent)}
 :root[data-theme="dark"] .danger-h{color:var(--warn)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .danger-h{color:var(--warn)}}
-
 
 /* Q-M18 터치 영역 44px 이상(보이는 크기는 그대로 두고 누르는 범위만 넓힌 곳도 있음) · Q-M20 답글 버튼과 작성자 영역 간격 */
 .ab{min-height:44px;min-width:44px;padding:10px 12px;justify-content:center}
@@ -2222,19 +2105,6 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .qsr.qsmain .qsrt{font-weight:700}
 .qsr.qsmain::before{display:none}
 .pgtl>.st.done{flex:none;margin-top:2px;white-space:nowrap;font-size:12px}
-/* 상점 구매 내역 */
-.slsum{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:16px 4px}
-.slsum>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 12px}.slsum>div+div{border-left:1px solid var(--line)}
-.slsum small{font-size:12px;color:var(--sub);font-weight:600}.slsum b{font-size:22px;color:var(--ink)}.slsum span{font-size:12.5px;color:var(--sub)}
-.slday{margin:18px 4px 8px;font-size:13px;font-weight:700;color:var(--sub)}
-.shoplog .slrow{padding:12px 16px;gap:12px;min-height:64px}
-.shoplog .slimg{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);font-size:22px}
-.shoplog .slimg img{width:100%;height:100%;object-fit:cover}
-.shoplog .slrow .t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.shoplog .slrow .t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.shoplog .slrow .t small{font-size:12.5px;color:var(--sub)}
-.shoplog .slcost{display:inline-flex;flex-direction:row;align-items:baseline;gap:2px;padding:5px 10px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap}
-.shoplog .slcost small{font-size:11.5px;font-weight:600;color:var(--sub)}
 /* 좁은 화면 피드: 줄바꿈 허용은 본문 글만. 진행 숫자(1,760만원 / 2,000만원 72%)는 쪼개지 않고, 목표값이 길면 말줄임 */
 .feedcard .msim-t>*{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}.feedcard .msim-t small{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* 랭킹: 탭은 화면 폭에 맞게, 기간 줄은 작은 카드 */
@@ -2450,7 +2320,6 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .dswc.lock::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);right:-4px;white-space:nowrap;background:var(--ink);color:var(--card);font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:10px;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s}
 .dswc.lock.tipon::after{opacity:1}
 @media (hover:hover){.dswc.lock:hover::after{opacity:1}}
-/* 능력치 화면 캐릭터를 더 크게 */
 /* 캐릭터 배경은 모두 능력치 화면과 같은 단색으로 통일. 라이트 모드는 바탕과 구분되게 한 단계 진하게, 다크 모드는 위가 밝은 은은한 그러데이션 */
 :root{--charbg:#E7EBE9}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--charbg:#242A28}}
@@ -2517,7 +2386,7 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .wrapbn .wbt{flex:1;min-width:0}.wrapbn small{display:block;font-size:12.5px;font-weight:700;opacity:.85}.wrapbn b{font-size:15.5px}
 .wrapbn .btn{background:#fff;color:#0A7A56}.wrapbn .iconbtn{color:#fff;opacity:.85}
 .wrlink{border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-left:auto;padding:4px 0}
-.stcard2 .ch:has(.wrlink){display:flex;align-items:center}.wrlinks{margin-left:auto;display:flex;gap:12px}.wrlinks .wrlink{margin-left:0}
+.stcard2 .ch:has(.wrlink){display:flex;align-items:center}
 #overlay .sheet:has(.wrapc){background:transparent;box-shadow:none;padding:0;width:min(400px,100%)!important;max-width:400px!important;overflow:visible}
 #overlay .sheet:has(.wrapc) > h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .wrapc{position:relative;aspect-ratio:9/16;max-height:calc(100dvh - 40px);width:100%;border-radius:26px;overflow:hidden;color:#fff;background:radial-gradient(120% 80% at 30% 10%,#13A372 0%,#0A7A56 45%,#05402E 100%);display:flex;flex-direction:column;padding:22px 22px 18px;box-sizing:border-box}
@@ -2789,7 +2658,6 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .wdh-more{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
 .wdh-more svg{width:12px;height:12px;color:var(--muted)}
 @media (hover:hover){.wdh-t:hover{color:var(--accent)}.wdh-more:hover{border-color:var(--accent);color:var(--accent)}}
-/* 퀘스트 화면 맨 위 탭: 메인 퀘스트 | 일일 퀘스트 */
 /* 퀘스트 화면(시안 C): 위 "메인 | 일일"은 폭 가득, 아래 "진행·예정·달성"은 작은 칩 */
 .seg.qmtop{width:auto;margin:0 0 12px}
 #app[data-v="qmanage"] .seg.pltabs{display:flex;gap:6px;width:auto;background:none!important;border:0!important;padding:0;margin:0 0 -8px;box-shadow:none!important}
@@ -2830,9 +2698,6 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .shophero2 .shinfo{display:flex;flex-direction:column;gap:8px;min-width:0}
 .shophero2 .shlab{font-size:13px;font-weight:700;color:var(--muted)}
 .shophero2 .shbal{display:flex;align-items:center;gap:8px;font-size:34px;font-weight:800;line-height:1.1}.shophero2 .shbal svg,.shophero2 .shbal .ei{width:30px;height:30px;flex:none}
-.shophero2 .shbtns{display:flex;gap:8px;margin-top:6px}
-.shophero2 .shinv{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;font-size:14px}.shophero2 .shinv svg{width:18px;height:18px}.shophero2 .shinv b{color:var(--accent)}
-.shh{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 10px}.shh h2{margin:0;font-size:19px;font-weight:800}.shh .link{font-size:13.5px;font-weight:700;color:var(--muted)}
 #app[data-v="shop"] .rwchips{margin:0 0 12px}
 #app[data-v="shop"] .shopsoon{margin-top:0}
 @media (max-width:599px){
@@ -3530,7 +3395,7 @@ Object.assign(__exports,{NOTE_POOL,BASE_DRAWERS,NOTE_TPLS,userTpls,noteTpls,note
 "use strict";
 const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP} = __require("economy.js");
 const {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} = __require("notes.js");
-const {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, COIN_NOTICE, POLICY} = __require("legal.js");
+const {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} = __require("legal.js");
 const {eventsFromLedger} = __require("telemetry.js");
 const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2} = __require("avatar.js");
 const {qRepeat, occursOn} = __require("schedule.js");
@@ -4034,12 +3899,11 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   const ycur = document.querySelector(".ymon.ycur");
   if (ycur && S.yCenter){ S.yCenter = false; if (S.view.name === "cal") requestAnimationFrame(() => window.scrollTo(0, 0)); } // 연 보기는 맨 위(1월)부터
   if (S.toCal && S.view.name === "dash"){ S.toCal = false; const dc = document.querySelector(".dcal"); if (dc) setTimeout(() => { try { dc.scrollIntoView({block:"start"}); } catch (_) {} }, 80); }
-  let announced = false;
   if (S.me && S.lastXp != null){
     /* 이미 알려 준 알림은 다시 띄우지 않는다: 마지막으로 알린 시각을 기기에 저장하고, 처음엔 지금까지 온 알림을 모두 '알림 끝'으로 본다(서버 시계가 조금 빨라도 새로고침마다 뜨지 않게). */
     const acts = activityItems(); if (S.notifiedAt == null){ S.notifiedAt = Math.max(LS.get("notifiedAt", 0) || 0, Date.now(), ...acts.map(x => +x.at || 0)); LS.set("notifiedAt", S.notifiedAt); }
     const fresh = acts.filter(x => x.at > S.notifiedAt && x.at > seenAt());
-    if (fresh.length){ S.notifiedAt = Math.max(...fresh.map(x => x.at)); LS.set("notifiedAt", S.notifiedAt); toast(actText(fresh[0]) + (fresh.length > 1 ? ` 외 ${fresh.length-1}건` : "")); announced = true; }
+    if (fresh.length){ S.notifiedAt = Math.max(...fresh.map(x => x.at)); LS.set("notifiedAt", S.notifiedAt); toast(actText(fresh[0]) + (fresh.length > 1 ? ` 외 ${fresh.length-1}건` : "")); }
   }
   if (S.pop){ const pp = S.pop; if (Date.now() - pp.at > 2000) S.pop = null; else { const el = [...document.querySelectorAll(`.check.on[data-id="${pp.id}"]`)].find(x => x.offsetParent); if (el){ S.pop = null; el.classList.remove("bump"); requestAnimationFrame(() => el.classList.add("bump")); } } }
   if (MY && hasProfile()){
@@ -4057,7 +3921,7 @@ function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) 
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
   const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
-  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
+  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const sa = seenAt(), n = activityItems().filter(x => x.at > sa).length + followReqs().filter(x => !(x.at <= sa)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
     ${S.me && !TRIAL && v !== "settings" ? `<button class="iconbtn" data-act="go" data-v="activity" aria-label="알림"${v === "activity" ? ' aria-current="page"' : ""}>${I.bell}${n ? `<span class="dot num">${n>99?"99+":n}</span>` : ""}</button>` : ""}
@@ -4768,18 +4632,18 @@ function qNotes(p, subs, sp){
 }
 function ntCard(n){
   const {cat, f} = ntN(n), C = noteDrawer(S, cat), pj = n.projectId && S.projects[n.projectId], d = new Date(n.updatedAt || n.createdAt || Date.now());
-  const h3 = v => v ? `<h3>${esc(v)}</h3>` : "", p = v => v ? `<p class="ntbody">${esc(v)}</p>` : "", sub = (...xs) => { const l = xs.filter(Boolean); return l.length ? `<p class="ntsub">${l.join(" · ")}</p>` : ""; };
-  const ts = ntTasks(n), tdone = ts.length && ts.every(m => m.done), dq = mineOf("quest").find(q => q.noteId === n.id && q.active !== false);
+  const h3 = v => v ? `<h3>${esc(v)}</h3>` : "", sub = (...xs) => { const l = xs.filter(Boolean); return l.length ? `<p class="ntsub">${l.join(" · ")}</p>` : ""; };
+  const dq = mineOf("quest").find(q => q.noteId === n.id && q.active !== false);
   const rl = ntRunL(n), run0 = dq ? `<span class="ntrun ok">일일 진행 중 · 연속 ${streakOf(dq).cur}${streakUnit(dq)}</span>` : rl ? `<span class="ntrun ${rl === "실행함" ? "ok" : ""}">${rl === "실행함" ? nic("check") + rl : rl}</span>` : "";
   const runL = run0 ? `<p class="ntnext">${run0}</p>` : ""; /* 카드에는 템플릿·본문 내용을 보여 주지 않는다(제목과 정보만) */
   let mid = "";
   if (cat === "idea") mid = h3(f.title) + runL;
   else if (cat === "ref") mid = h3(f.title || (f.url && ntHost(f.url)) || (n.files && n.files[0] && n.files[0].name)) + (n.files && n.files.length ? `<div class="flist card-f">${n.files.map(x => fChip(x)).join("")}</div>` : "");
-  else if (cat === "learn"){ const first = (Array.isArray(n.blocks) ? n.blocks : noteBlocks(n)).find(x => !/^h|divider/.test(x.t) && bkText(x).trim());
+  else if (cat === "learn"){
     mid = h3(f.title) + sub(f.author && esc(f.author), stars(f.rating), f.status && `<b class="lnstb ${f.status === "완료" ? "ok" : ""}">${esc(f.status)}</b>`); }
   else if (cat === "memo") mid = h3(f.title || String(f.body || "").split("\n")[0].slice(0, 40)); /* 카드에는 본문을 보여 주지 않는다(제목이 없을 때만 첫 줄을 제목으로) */
   else mid = h3(f.title) + sub(f.status && esc(f.status), f.date && fmtD(f.date), stars(f.rating)) + runL;
-  const done = noteComplete(S, n), A = AREAS.find(a => a[0] === ntArea(n)[0]);
+  const done = noteComplete(S, n);
   return `<article class="card ntcard" data-act="nt-edit" data-id="${n.id}" role="button" tabindex="0"><div class="nttop"><span class="ntcat">${nic(C.ic)}${esc(C.l)}</span>${done ? `<span class="ntdone" title="완성" aria-label="완성">${nic("check")}</span>` : ""}<small class="num">${d.getMonth()+1}.${d.getDate()}</small><span class="ntmw"><button class="ntmore" data-act="nt-menu" data-id="${n.id}" aria-label="자료 메뉴" aria-expanded="${S.ntMenuOpen === n.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>${S.ntMenuOpen === n.id ? delDrop("nt-del", n.id, "nd" + n.id) : ""}</span></div>${mid}
     ${(f.url) || pj ? `<div class="ntmeta">${f.url ? (safeUrl(f.url) ? `<a class="ntlink" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener noreferrer">${nic("link")}${esc(ntHost(safeUrl(f.url)))}</a>` : `<span>${nic("link")}${esc(f.url)}</span>`) : ""}${pj ? `<span>${nic("target")}${esc(pj.title)}</span>` : ""}</div>` : ""}</article>`;
 }
@@ -4891,7 +4755,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const sub = r => all ? `달성 메인 퀘스트 ${fmt(r.done)}개` : `Lv ${lv(r.xp)}`;
   const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${rk[i]}${tie(i) ? `<em class="rktie">공동</em>` : ""}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
   const me = c.me, mi = rows.findIndex(r => r.uid === S.me), myRank = mi >= 0 ? rk[mi] : me && me.rank, myL = me ? lv(me.xp) : statsOf(S.me).L; let mine = "";
-  if (me){ const higher = all ? [] : rows.filter(r => r.score > me.score), nx = higher.length ? higher[higher.length - 1] : null, nxRank = nx ? rk[rows.indexOf(nx)] : 0, gap = nx ? nx.score - me.score : 0, ms = levelOf(me.xp);
+  if (me){
     mine = me.hidden ? head(`<span class="rknm col"><b>비공개 계정은 랭킹에 나오지 않아요</b></span>`, " none")
       : me.score > 0 ? `<div class="rkme rkst" role="status">${[["내 순위", fmt(myRank), "위"], all ? ["레벨", myL, "", "Lv "] : ["얻은 경험치", fmt(me.score), "XP"], ...(per ? [["마감까지", per.left ? per.left : "오늘", per.left ? "일" : ""]] : [])].map(([l, v, u, pre]) => `<div><small>${l}</small><b class="num">${pre ? `<i>${pre}</i>` : ""}${v}${u ? `<i>${u}</i>` : ""}</b></div>`).join("")}</div>`
       : head(`<span class="rknm"><b>아직 순위가 없어요</b></span>`, " none"); }
@@ -4902,7 +4766,6 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
     if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig">${fig(r.uid, i ? 84 : 108)}</span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
-/* 공개한 달성 퀘스트(프로필) */
 /* 등급: 1위 금+왕관, 2·3위 은·동+메달, 4~10위 초록+리본, 11~100위 회색(아이콘 없음). 주간·랭킹(전체) 같은 규칙 */
 function rkChip(k, r){ const t = r === 1 ? "t1" : r === 2 ? "t2" : r === 3 ? "t3" : r <= 10 ? "t10" : "tn", ic = r === 1 ? RK_CROWN : r <= 3 ? RK_MEDAL : r <= 10 ? RK_RIBBON : "";
   return `<button class="rkc ${t}" data-act="rk-go" data-v="${k}">${ic}${k === "week" ? "주간" : "랭킹"} ${fmt(r)}위</button>`; }
@@ -4982,7 +4845,6 @@ function noteSheet(c){
   const vals = c.vals || {}, tF = C.f.find(x => x.k === "title");
   const xb = x => true ? "" : `<button class="ntx" data-act="nt-hide" data-f="${x.k}" aria-label="${esc(x.l)} 칸 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
   const isProp = x => x.k !== "title" && !x.task && x.t !== "area" && !x.bottom;
-  const ckI2 = `<svg class="ntqck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
   /* 학습 '강사·저자'는 종류에 따라 짧은 이름으로(강의 강사 · 영상 채널 · 책·기타 저자): 모든 서랍의 제목 칸 폭을 3글자로 맞춘다 */
   const AU = {"강의":["강사","예: 김OO"], "영상":["채널","예: 유튜브 채널 이름"]};
   const prop = x0 => { const x = x0.k === "author" ? {...x0, ...(t => ({l:t[0], p:t[1]}))(AU[(c.vals || {}).type] || ["저자","예: 제임스 클리어"])} : x0; const off = hid.includes(x.k); if (!whenOk(x) || (off && !c.tedit)) return ""; const id = "nf-" + x.k, v = vals[x.k], tg = c.tedit ? sw("nt-tog", !off, `data-f="${x.k}" aria-label="${esc(x.l)}"`) : "";
@@ -5004,12 +4866,10 @@ function noteSheet(c){
   const pj = c.projectId && S.projects[c.projectId];
   /* 퀘스트·영역: 누르면 그 자리 아래로 목록이 펼쳐지고, 고르면 접힌다(팝업 없음) */
   const chev = up => `<svg class="ntdc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}"/></svg>`;
-  const qOpen = c.drop === "q", aOpen = c.drop === "a";
-  const mains = goalsOf(S.me).filter(g => g.status !== "done" && !isCx(g)).sort(gOrder);
+  const qOpen = c.drop === "q";
   /* 메인 퀘스트만 먼저. 스테이지가 있는 메인은 누르면 그 아래로 '메인 퀘스트에 연결' + 스테이지가 펼쳐진다 */
   const qList = qOpen ? questPop({title:"메인 퀘스트 연결", cur:c.projectId, onlyMain:true, center:true, sub:c.qexp, set:"nt-qset", subAct:"nt-qexp", close:"nt-qclose"}) : "";
   const qRow = gs.length || pj ? `<span class="ntpl">퀘스트</span><div class="ntpq">${pj ? `<button class="ntpc on" data-act="nt-drop" data-v="q" aria-expanded="${qOpen}">${esc(pj.title)}${chev(qOpen)}</button>` : `<button class="ntpc add" data-act="nt-drop" data-v="q" aria-expanded="${qOpen}">+ 연결${chev(qOpen)}</button>`}</div>${qList}` : "";
-  const aSel = c.area && AREAS.find(a => a[0] === c.area);
   /* 영역: 칩으로 바로 고르기. 고른 칩을 다시 누르면 해제 */
   /* 영역: 아이콘 한 줄, 누르면 바로 켜고 끈다(최대 2개) */
   const aOn = ntAreas(c.area);
@@ -5058,11 +4918,6 @@ function noteSheet(c){
 }
 /* 아이디어를 실제로 실행(미션·일일·메인 퀘스트로 만들기)하면 완성 */
 function markNoteSent(id){ const nt = id && S.mine[id]; if (nt && nt.kind === "note" && !nt.sent) api.putMine(id, {...nt, sent:true, updatedAt:Date.now()}).then(r => { schedule(); if (r && r.xp > 0) toast("자료 완성!"); }, () => {}); }
-function ntExecSheet(c){ const k = c.ek || "task", seg = [["task","미션"],["daily","일일 퀘스트"],["main","메인 퀘스트"]];
-  return `<div class="qsheet-bg" data-act="sheet-close"><div class="qsheet ntexs" data-act="dpstay" role="dialog" aria-label="실행하기"><div class="qsgrab" aria-hidden="true"></div><div class="qshd"><b>어떻게 실행할까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div>
-    <p class="ntexp">첫 행동을 정하면 바로 만들 수 있어요</p><div class="ntexseg" role="tablist">${seg.map(([v, l]) => `<button role="tab" data-act="nx-k" data-v="${v}" aria-selected="${k === v}">${l}</button>`).join("")}</div>
-    <input class="ntexin" id="nx-name" maxlength="80" placeholder="${k === "main" ? "예: 레이드 퀘스트 출시하기" : k === "daily" ? "예: 매일 아이디어 10분 다듬기" : "예: 비슷한 서비스 3개 찾아보기"}" value="${D("nx-name")}">
-    <button class="btn big full" data-act="nx-go">만들기</button></div></div>`; }
 function ntSendSheet(c){
   const daily = /매일|매주|아침마다|저녁마다|날마다|주\s*\d+\s*회|하루\s*\d+|꾸준히|습관/.test(c.name);
   const opt = (k, t, d, rec) => `<button class="ntsendo ${rec ? "rec" : ""}" data-act="nt-send" data-v="${k}"><b>${t}${rec ? `<span class="ntrec">추천</span>` : ""}</b><small>${d}</small></button>`;
@@ -5131,7 +4986,7 @@ const BK_TC = [["tc-r","빨강"],["tc-o","주황"],["tc-g","초록"],["tc-b","�
 const BK_SELBAR = id => `<div class="bksel" id="${id}" hidden><div class="bkrow"><button data-act="fmt" data-v="b" aria-label="굵게"><b>B</b></button><button data-act="fmt" data-v="i" aria-label="기울임"><i>I</i></button><button data-act="fmt" data-v="u" aria-label="밑줄"><u>U</u></button><i class="sep"></i><button class="bkpalb" data-act="fmtpal" aria-label="글자색·배경색" aria-expanded="false"><span class="bkA">A</span></button><i class="sep"></i><button data-act="fmt" data-v="clear" aria-label="서식 지우기">${nic("eraser")}</button><i class="sep msonly"></i><button class="msonly" data-act="bk-mscopy" aria-label="선택한 글 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="msonly" data-act="bk-msdel" aria-label="선택한 글 지우기">${nic("trash")}</button></div><div class="bkpal"><span class="bkpl">글자</span>${BK_TC.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 글자"><span class="tcc ${k}">A</span></button>`).join("")}<span class="bkpl">배경</span>${BK_HL.map(([k, l]) => `<button data-act="fmt" data-v="${k}" aria-label="${l} 배경"><span class="hlc ${k}"></span></button>`).join("")}</div></div>`;
 function viewLearn(){
   const n = S.mine[S.view.id]; if (!n || !hasProfile()) return viewNotes();
-  const {f} = ntN(n), pj = n.projectId && S.projects[n.projectId], A = AREAS.find(a => a[0] === ntArea(n)[0]), done = noteComplete(S, n), D0 = noteDrawer(S, "learn");
+  const {f} = ntN(n), pj = n.projectId && S.projects[n.projectId], A = AREAS.find(a => a[0] === ntArea(n)[0]), done = noteComplete(S, n);
   if (!LP || LP.id !== n.id) LP = {id:n.id, blocks:noteBlocks(n).map(bkNorm)};
   /* 머리 부분은 자료 작성 화면과 같은 모양: 종류 알약 · ⋯ 메뉴 · 큰 제목 · 속성 줄 · 학습 목표 글 상자 */
   const st = f.status || "예정", rd = !!S.lnRead, fs = S.lnFs || acctGet("lnFs", "m");
@@ -5619,7 +5474,7 @@ function viewSettings(){
 }
 function viewSettingsTrial(){
   if (!hasProfile()) return viewToday();
-  const st = getSet(), me = prof(S.me), th = LS.get("theme", "system");
+  const st = getSet(), th = LS.get("theme", "system");
   let h = `<p class="sect3">계정</p><section class="card tight">
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     </section>`;
@@ -5854,7 +5709,6 @@ function viewGoal(){
   const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트", par = sp && S.projects[p.parentId];
   const a = p.owner, mine = a === S.me && S.canWrite, pr = goalProgress(p), ids = famIds(p), subs = sp ? [] : subsOf(p.id);
   const posts = Object.values(S.feed).filter(x => x.ref && ids.includes(x.ref.id)).sort((x,y) => y.createdAt - x.createdAt); // 최신 스토리가 위로
-  const latest = valLatest(p.id);
   // 상단 표지는 접은 상태가 기본값. 펴 두면 이 기기에서 기억한다.
   const cvUp = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`, cvOpen = (LS.get("cvopen", [])).includes(p.id);
   let h = `<section class="card thead">
@@ -5999,7 +5853,7 @@ function viewWebDash(){
     const nav = WEB.matches && list.length ? `<button class="wd-rnav" data-act="wdgs" data-v="-1" aria-label="이전 ${nm}">${I.back}</button><button class="wd-rnav fwd" data-act="wdgs" data-v="1" aria-label="다음 ${nm}">${I.back}</button>` : "";
     return `${nav ? `<div class="wd-ovnav">${nav}</div>` : ""}
       ${(() => { const addc = `<button class="wd-addcard" data-act="sheet" data-k="add" data-v="${kind}" aria-label="${nm} 생성"><span class="wd-plus">+</span><b>${nm} 생성</b></button>`;
-        return `<div class="wd-ggrid hs">${WEB.matches ? "" : mobProfCard(uid)}${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x), tp = pr.total ? Math.round(pr.done/pr.total*100) : 0; const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
+        return `<div class="wd-ggrid hs">${WEB.matches ? "" : mobProfCard(uid)}${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x); const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
   const goals = `${strip(gs, "메인 퀘스트", "big")}
 `;
   let h = "";
@@ -6184,7 +6038,7 @@ function closeSheet(){ const nc = S.compose; if (nc && nc.type === "tpled"){ del
     const ok = saveNote(nc, (key, r, fresh) => { nc.noSave = true; closeSheet(); dumpDone(nc); if (r && fresh && r.xp > 0) toast("자료 완성!"); }, true);
     if (ok === false){ nc.noSave = true; closeSheet(); } else if (ok === undefined) nc.saving = false; else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
   closeSheet0(); }
-function closeSheet0(){ const wasDiary = S.compose && S.compose.type === "diary"; if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } /* 미션·일정·퀘스트 추가 창을 닫으면 적던 이름은 남기지 않는다 */ if (S.compose && (S.compose.type === "taskadd" || S.compose.type === "add")){ ["ad-name","ta-name","ev-note","ev-place"].forEach(k => delete S.drafts[k]); } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "apick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (wasDiary && !(S.compose && S.compose.type === "diary")){ if (S.planner && S.planner.date && S.planner.date !== today()){ S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; } render(); } /* 저널 창을 닫으면 대시보드 '오늘의 저널' 칸을 오늘 것으로 다시 그린다 */
+function closeSheet0(){ const wasDiary = S.compose && S.compose.type === "diary"; if (LP && LP.sheet && !(S.compose && S.compose.type === "confirm" && S.parentSheet && LP.c === S.parentSheet)){ bkMenuClose(); const sb = $("#nfbksel"); if (sb) sb.hidden = true; LP = null; } if (S.compose && S.compose.type === "note" && (S.compose.newFiles || []).length){ S.compose.newFiles.forEach(FDB.del); S.compose.newFiles = []; } /* 미션·일정·퀘스트 추가 창을 닫으면 적던 이름은 남기지 않는다 */ if (S.compose && (S.compose.type === "taskadd" || S.compose.type === "add")){ ["ad-name","ta-name","ev-note","ev-place"].forEach(k => delete S.drafts[k]); } if (S.compose && S.compose.dumpId){ delete S.drafts["ad-name"]; delete S.drafts["ta-name"]; delete S.drafts["nf-title"]; } if (S.compose && (S.compose.type === "nttask" || S.compose.type === "tqpick" || S.compose.type === "ppick" || S.compose.type === "confirm") && (S.parentSheet || S.compose.type === "confirm")){ S.compose = S.parentSheet; S.parentSheet = null; } else { S.compose = null; S.parentSheet = null; } renderSheet(); if (wasDiary && !(S.compose && S.compose.type === "diary")){ if (S.planner && S.planner.date && S.planner.date !== today()){ S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; } render(); } /* 저널 창을 닫으면 대시보드 '오늘의 저널' 칸을 오늘 것으로 다시 그린다 */
   if (!S.compose && S.pendLv){ const pl = S.pendLv; S.pendLv = null; openSheet({type:"levelup", ...pl}); } }
 const D = k => esc(S.drafts[k]||"");
 function difficultySelector(c,kind,field='lv') {
@@ -6435,7 +6289,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     ${m.done && m.projectId && S.projects[m.projectId] ? `<button class="btn soft full" style="margin-bottom:10px" data-act="sharem" data-id="${m.id}">커뮤니티에 공유하기</button>` : ""}
     <button class="btn big full" data-act="submit-tedit" ${S.busy?"disabled":""}>저장</button>
     <button class="btn full sec" style="margin-top:10px;color:var(--warn)" data-act="tdel">${S.armed === "td"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>`); }
-  if (c.type === "diary"){ const P = S.planner, dt = P.date || today(), d = S.mine["d-"+dt], x0 = pd(dt);
+  if (c.type === "diary"){ const P = S.planner, dt = P.date || today(), d = S.mine["d-"+dt];
     return sheetWrap(d && !c.fromNote ? `<span class="ntkind journal">${nic("journal")}저널</span>` : `<button class="ntkind journal" data-act="nt-kpick" aria-expanded="${!!c.kpick}">${nic("journal")}저널<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`, "", (c.kpick && (!d || c.fromNote) ? `<div class="ntkpick" role="group" aria-label="종류">${noteDrawers(S).filter(K => !K.hidden).map(K => `<button class="ntkp" data-act="dj-kind" data-v="${K.k}" aria-pressed="false">${nic(K.ic)}<b>${esc(K.l)}</b></button>`).join("")}<button class="ntkp" data-act="dj-kind" data-v="journal" aria-pressed="true">${nic("journal")}<b>저널</b></button></div>` : "") + diaryPage(d, P), `<span class="ntmw"><button class="ntmenubtn" data-act="nt-emenu" aria-label="메뉴" aria-expanded="${!!c.menu}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>${c.menu ? delDrop(d ? "ldel" : "", d ? "d-" + d.date : "", d ? "ldd-" + d.date : "", edFsRow()) : ""}</span>`); }
   if (c.type === "pmenu"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; } const mine = p.author === S.me, a = p.author, f = isFollowing(S.me, a);
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}" data-u="${esc(a)}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
@@ -6498,10 +6352,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
       <p class="sect3">${l} 영역 퀘스트</p><section class="card tight">${rows || `<p class="empty-row">아직 ${l} 영역을 붙인 퀘스트가 없어요.</p>`}</section>`); }
   if (c.type === "note") return noteSheet(c);
   if (c.type === "tpled") return tplEdSheet(c);
-  if (c.type === "apick"){ const cur = (S.parentSheet || {}).area;
-    return sheetWrap("영역", "", `<div class="sheetlist mlist">${AREAS.map(([k,,,l]) => `<button class="row mitem" data-act="apick-set" data-v="${k}"><span class="t"><b class="apk">${aIcon(k)}${l}</b></span>${cur === k ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div>${cur ? `<button class="btn sec full" data-act="apick-set" data-v="">선택 안 함</button>` : ""}`); }
-  if (c.type === "ntmenu"){ const n = S.mine[c.id]; if (!n) return sheetWrap("자료", "", `<p class="empty-row">삭제된 자료예요.</p>`); const {f} = ntN(n), t = f.title || String(f.body || "").split("\n")[0].slice(0, 40) || "자료", learn = ntN(n).cat === "learn";
-    return sheetWrap(esc(t), "", `<div class="sheetlist mlist ntmenu"><button class="row mitem" data-act="nt-edit" data-id="${n.id}"${learn ? ` data-info="1"` : ""}><span class="t"><b>${nic("memo")}수정</b></span></button><button class="row mitem danger" data-act="nt-del" data-id="${n.id}"><span class="t"><b>${nic("trash")}삭제</b></span></button></div>`); }
   if (c.type === "bdsort") return bdSortSheet(c);
   if (c.type === "fview") return sheetWrap(esc(c.name || "이미지"), "", `<div class="fview"><img data-fid="${c.id}" alt="${esc(c.name || "")}"></div>${c.back ? `<button class="btn sec big full" data-act="fv-back">돌아가기</button>` : ""}`);
   if (c.type === "ntsend") return ntSendSheet(c);
@@ -6596,7 +6446,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     const body = gs.map(g => { const ss = onlyMain ? [] : subsOf(g.id).filter(x => x.status !== "done"); if (!ss.length) return it(g, false);
       return `<button class="row mitem tqmain" data-act="tqsub" data-v="${g.id}"><span class="t"><b>🎯 ${esc(g.title)}</b><small>메인 퀘스트 · 스테이지 ${ss.length}개${g.end ? " · " + dday(g.end) : ""}${ss.some(x => x.id === cur) ? ` · ${esc(S.projects[cur].title)} 선택됨` : ""}</small></span>${cur === g.id || ss.some(x => x.id === cur) ? `<span class="pick">✓</span>` : ""}<svg class="ntra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`; }).join("") + orphan.map(x => it(x, true)).join("");
     return sheetWrap(c.t || "어떤 퀘스트의 미션인가요?", "", `<div class="sheetlist mlist">${body || `<p class="empty-row">진행 중인 ${onlyMain ? "메인 " : ""}퀘스트가 없어요.</p>`}</div>${cur ? `<button class="btn sec full" data-act="tqset" data-v="">연결 안 함</button>` : ""}`); }
-  if (c.type === "ntexec"){ $("#overlay").innerHTML = ntExecSheet(c); return; }
   if (c.type === "ntpick"){ const it = (k, ic, l) => `<button class="ntkp" data-act="nt-kind" data-v="${k}">${nic(ic)}<b>${esc(l)}</b></button>`;
     $("#overlay").innerHTML = `<div class="ntqpop" data-act="sheet-close"><div class="ntqpop-in ntpickpop" data-act="dpstay" role="dialog" aria-label="서랍 고르기"><div class="ntqpop-h"><b>어떤 서랍에 담을까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div><div class="ntpgrid">${noteDrawers(S).filter(K => !K.hidden).map(K => it(K.k, K.ic, K.l)).join("")}${it("journal", "journal", "저널")}</div></div></div>`; return; }
   if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
@@ -6612,7 +6461,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     return sheetWrap("기한 연장", esc(p.title), `
       ${datePick(c, "end", "새 기한", false, true)}<button class="btn full" data-act="pext-go">연장하기</button>`); }
   if (c.type === "gedit"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p);
-    const gs = goalsOf(S.me).filter(g => g.status !== "done" || g.id === p.parentId);
     return sheetWrap(sp ? "스테이지 수정" : "메인 퀘스트 수정", "", `
     ${coverField(c)}
     <div class="field"><label class="lab" for="ge-title">이름 ${reqMark}</label><input type="text" id="ge-title" maxlength="80" value="${D("ge-title")}"${ia(c, "name")}>${fe(c, "name")}</div>
@@ -7220,7 +7068,7 @@ document.addEventListener("click", e => {
       if (d){ S.planner = {cond:d.cond ?? 70, emo:d.emo || null, share:!!diaryPost(d.id), date:dt, edit:true, ro:false}; S.drafts["pl-text"] = d.text || ""; }
       else { S.planner = {cond:70, emo:null, share:false, date:dt, edit:false}; S.drafts["pl-text"] = ""; }
       openSheet({type:"diary"}); return; }
-    case "nt-new": { ntKeys().forEach(k => delete S.drafts[k]); const DR = noteDrawers(S), cat = DR.some(d => d.k === S.ntCat && !d.hidden) ? S.ntCat : (DR.find(d => d.k === "memo" && !d.hidden) || DR.find(d => !d.hidden) || DR[0]).k; /* 전체에서 누르면 바로 메모(빈 화면)로 */
+    case "nt-new": { ntKeys().forEach(k => delete S.drafts[k]);
       { const pp = b.dataset.p && S.projects[b.dataset.p]; openSheet({type:"ntpick", p:pp ? (pp.parentId && S.projects[pp.parentId] ? pp.parentId : pp.id) : null}); } return; } /* 자료 추가: 서랍 고르기 팝업부터 */
     case "nt-edit": { S.lnMenu = null; const n = S.mine[id]; if (!n) return; const {cat, f} = ntN(n); ntKeys().forEach(k => delete S.drafts[k]);
       const vals = {}; Object.entries(f).forEach(([k, v]) => { if (k === "rating" || ["status","media","type"].includes(k)) vals[k] = v; else S.drafts["nf-" + k] = v || ""; });
@@ -7277,16 +7125,6 @@ document.addEventListener("click", e => {
     case "nt-qclose": c.drop = null; c.qexp = null; renderSheet(); return;
     case "nt-qset": preserveSheetDrafts(); c.projectId = b.dataset.v || null; c.drop = null; c.qexp = null; renderSheet(); return;
     case "nt-aset": { preserveSheetDrafts(); const a = ntAreas(c.area), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else if (v){ if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; c.drop = null; c.pk = null; if (LP && LP.c === c) bkSync(); renderSheet(); return; }
-    case "apick-set": { const par = S.parentSheet; if (par) par.area = b.dataset.v || null; closeSheet(); return; }
-    case "nt-exec": { /* 아이디어를 먼저 저장(보상 없음)하고 실행 시트를 연다 */ const title = pv("nf-title").trim(); if (!title && !pv("nf-body").trim()){ toast("먼저 아이디어를 적어 주세요"); return; } const pj = c.projectId || null;
-      saveNote(c, key => { c.noSave = true; S.drafts["nx-name"] = (S.mine[key] && S.mine[key].f && S.mine[key].f.next) || ""; openSheet({type:"ntexec", noteId:key, projectId:pj && S.projects[pj] ? pj : null, title, ek:"task", back:c}); }, true); return; }
-    case "nx-k": { const el = document.getElementById("nx-name"); if (el) S.drafts["nx-name"] = el.value; c.ek = b.dataset.v; renderSheet(); return; }
-    case "nx-go": { const el = document.getElementById("nx-name"), name = String(el ? el.value : S.drafts["nx-name"] || "").trim(); if (!name){ toast("첫 행동을 적어 주세요"); el && el.focus(); return; }
-      const key = c.noteId, pj = c.projectId, nt = S.mine[key]; delete S.drafts["nx-name"];
-      if (nt && nt.f && nt.f.next !== name) api.putMine(key, {...nt, f:{...nt.f, next:name}, updatedAt:Date.now()}).catch(() => {});
-      if (c.ek === "task"){ S.drafts["ta-name"] = name; openSheet({type:"taskadd", lv:"normal", due:today(), time:"", period:"", projectId:pj, area:pj ? areaUp(pj).slice(0, 2) : [], noteId:key}); return; }
-      S.drafts["ad-name"] = name; if (c.ek === "daily"){ openSheet({type:"add", kind:"daily", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], rpt:"", due:"", period:"", projectId:pj && !(S.projects[pj] || {}).parentId ? pj : null, parentId:null, unit:null, area:[], noteId:key}); return; }
-      openSheet({type:"add", kind:"big", more:true, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:"", period:"", projectId:null, parentId:null, unit:null, area:ntAreas((nt || {}).area), noteId:key}); return; }
     case "nt-mk": { const name = pv("nf-" + b.dataset.f).trim(); if (!name){ toast("먼저 실행할 일을 적어 주세요"); return; } const pj = c.projectId || null, v = b.dataset.v; c.drop = null;
       /* 자료를 먼저 저장하고(보상 없음) 고른 퀘스트 만들기 화면으로. 퀘스트를 실제로 만들면 그때 아이디어가 완성된다 */
       saveNote(c, key => { c.noSave = true; const p0 = pj && S.projects[pj] ? pj : null, nt = S.mine[key];
@@ -7369,7 +7207,7 @@ document.addEventListener("click", e => {
       run(() => api.editPost(c.pid, patch), () => { delete S.drafts["ep-text"]; delete S.drafts["ep-val"]; closeSheet(); toast("스토리를 수정했어요"); }); return; }
     case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const k = today(), was = !!(q.done||{})[k]; if (hbSkipped(q, k)){ setSkip(q, false); return; }
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const done = {...(cur.done||{})}; if (!!done[k] !== was){ end(); return; } if (was) delete done[k]; else done[k] = Date.now();
-        run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};const nx = was ? null : chainSort(todayHabits()).find(x => x.afterId === id && !(x.done||{})[k]);}).finally(end); };
+        run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};}).finally(end); };
       if (was) ask(undoAsk("habit", id, k), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "shareq": { const q = S.mine[id]; if (!q) return; openCompose({ref:habitSnap(q), fixed:true, title:`🔥 ${esc(q.name)}<br>${streakOf(q).cur}일째 해냈어요`}); return; }
     case "mcheck": { const m = S.mine[id]; if (!m || !S.canWrite) return; const nd = !m.done;
@@ -7487,7 +7325,7 @@ document.addEventListener("click", e => {
     case "submit-tedit": { const m = S.mine[c.id], name = String(fval("te-name")).trim(); if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return;
       const old = m.projectId, nm = {...m, name, ...readPlan(c, false), note:($("#te-note").value||"").trim(), lv:c.lv, area:(c.area||[]).slice(0,2), projectId:c.projectId || null, due:c.due || "", time:c.due ? (c.time||"") : "", etime:c.due && c.time && c.etime > c.time ? c.etime : "", period:c.due ? (c.period||"") : "", today:false};
       run(() => api.putMine(c.id, nm), () => { closeSheet(); toast("저장했어요"); if (old) syncProgress(old); if (nm.projectId && nm.projectId !== old) syncProgress(nm.projectId); }); return; }
-    case "tdel": { const tid = c.id; if (S.armed !== "td"+tid){ arm("td"+tid); renderSheet(); return; } S.armed = null; const pj = S.mine[tid].projectId, wasDone = !!S.mine[tid].done;
+    case "tdel": { const tid = c.id; if (S.armed !== "td"+tid){ arm("td"+tid); renderSheet(); return; } S.armed = null; const pj = S.mine[tid].projectId;
       run(() => api.delMine(tid), () => { closeSheet(); toast("미션을 삭제했어요"); if (pj) syncProgress(pj); }); return; }
     case "share-after": { const sh = c.share; closeSheet(); openCompose({ref:sh.ref, fixed:true, title:sh.title}); return; }
     case "rw-rep": preserveSheetDrafts(); c.repeat = c.repeat === "once" ? "repeat" : "once"; renderSheet(); return;
@@ -7628,7 +7466,6 @@ Object.assign(__exports,{startLegacyApp});
 // 출시판(본판) 설정 > 정보에 들어가는 이용약관 · 개인정보 처리방침 · 문의 채널.
 // 서버 연결판 기준 초안이다. tbd("...")로 표시한 곳은 서버·로그인·운영자 정보가 정해지면 채운다.
 // 이 표시나 빈 문의 주소가 남아 있으면 tests/legal.test.mjs가 todo로 알린다.
-const tbd = label => `<mark class="tbd">${label}</mark>`;
 
 const LEGAL_META = {
   operator: "(주)원운컴퍼니",

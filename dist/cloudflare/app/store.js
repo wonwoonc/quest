@@ -2,7 +2,7 @@
  * 이 기기(localStorage)에 바로 저장하고, 로그인 상태면 잠시 뒤 서버와 항목 단위로 합쳐 올린다. */
 import {useEffect, useState} from "./vendor/hooks.js";
 import {blank, valid, merge, totals, COLS, dk, SHIELD} from "./logic.js";
-import {auth, store as cloud, api} from "./cloud.js";
+import {auth, store as cloud} from "./cloud.js";
 
 const LS = {get(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) { return null; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }};
 export {LS};

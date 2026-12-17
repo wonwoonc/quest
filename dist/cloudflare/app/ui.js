@@ -2,8 +2,8 @@
 import {h} from "./vendor/preact.js";
 import {useState, useEffect, useRef} from "./vendor/hooks.js";
 import htm from "./vendor/htm.js";
-import {levelOf, TITLES, tmFmt, dayLabel} from "./logic.js";
-import {app, T} from "./store.js";
+import {TITLES, tmFmt, dayLabel} from "./logic.js";
+import {T} from "./store.js";
 export const html = htm.bind(h);
 
 /* ── 아이콘(SVG) ── */
@@ -98,4 +98,3 @@ export const Empty = ({title, children, action}) => html`<div class="empty"><b>$
 export const Seg = ({value, options, onChange, label}) => html`<div class="seg" role="group" aria-label=${label}>${options.map(([v, l]) => html`<button type="button" aria-pressed=${value === v} onClick=${() => onChange(v)}>${l}</button>`)}</div>`;
 export const Chip = ({on, onClick, children, cls = ""}) => html`<button type="button" class="chip ${cls}" aria-pressed=${!!on} onClick=${onClick}>${children}</button>`;
 export function Confirm({label, sure, onYes, cls = "btn sec danger"}){ const [s, set] = useState(false); return html`<button type="button" class=${cls} onClick=${() => s ? onYes() : set(true)}>${s ? sure : label}</button>`; }
-export const levelInfo = () => { const t = levelOf(0); return t; };

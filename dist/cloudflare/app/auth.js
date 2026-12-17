@@ -3,7 +3,7 @@ import {useState} from "./vendor/hooks.js";
 import {html, I, Avatar, Chip} from "./ui.js";
 import {auth} from "./cloud.js";
 import {app, act, startUser, startGuest, T, uid, useApp, event} from "./store.js";
-import {EVERYDAY, AREAS, AREA_KEYS, addM} from "./logic.js";
+import {EVERYDAY, AREAS, addM} from "./logic.js";
 import {createQuest} from "./actions.js";
 import {APP, PREVIEW} from "./config.js";
 

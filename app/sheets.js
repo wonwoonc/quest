@@ -1,9 +1,9 @@
 /* 퀘스트라인 — 시트: 빠른 추가, 미션·일일 퀘스트·일정 편집, 축하 */
 import {useState, useMemo, useRef, useEffect} from "./vendor/hooks.js";
-import {html, I, SheetHead, closeSheet, openSheet, toast, Chip, Confirm, Avatar, ui, endParty, useUI, titleOf} from "./ui.js";
-import {get, live, LV, LV_KEYS, AREAS, AREA_KEYS, ruleLabel, dayLabel, tmFmt, md, WD, EVERYDAY, addD, habitStreak, bestStreak, occursOn, habitLog, pd, dk, pad, FREE, BONUS, qProg} from "./logic.js";
+import {html, I, SheetHead, closeSheet, openSheet, toast, Chip, Confirm, ui, endParty, useUI, titleOf} from "./ui.js";
+import {get, live, LV, LV_KEYS, AREAS, AREA_KEYS, ruleLabel, dayLabel, tmFmt, WD, EVERYDAY, addD, habitStreak, occursOn, habitLog, pd, FREE, BONUS, qProg} from "./logic.js";
 import {app, act, T, uid, pass, useApp} from "./store.js";
-import {addParsed, quickParse, canAdd, limits} from "./actions.js";
+import {addParsed, quickParse, limits} from "./actions.js";
 
 /* ── 빠른 추가: 한 줄(또는 여러 줄)로 미션·일일 퀘스트·일정 ── */
 export function QuickAdd({quest, date, type}){

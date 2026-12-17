@@ -1,7 +1,7 @@
 /* 퀘스트라인 — 오늘 화면 */
 import {useState} from "./vendor/hooks.js";
 import {html, I, Row, Empty, openSheet, Avatar, titleOf} from "./ui.js";
-import {get, live, todayItems, inbox, streak, qProg, ddayLabel, pd, WD, addD, habitStreak, rewardFor} from "./logic.js";
+import {get, live, todayItems, inbox, streak, qProg, ddayLabel, pd, WD, addD} from "./logic.js";
 import {app, useApp, T, sum} from "./store.js";
 import {toggle, postpone, bringLate, streakAtRisk, rest} from "./actions.js";
 import {QuickAdd, MissionEdit, HabitEdit, EventEdit} from "./sheets.js";
