@@ -2858,8 +2858,14 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
   .cside .mcal .mcd{height:36px}
   #app[data-v="cal"] .dcalpg .wg{grid-template-columns:52px repeat(7,minmax(72px,1fr))}
   .cpg{grid-template-columns:300px minmax(0,1fr)}.cside{order:-1}
-  .cpg:has(> .dcalpg > .tl) > .cside{margin-top:51px} /* 일 보기: 왼쪽 달력 상단을 타임라인 상단에 맞춘다 */
 }
+/* 캘린더 메뉴: 보기 칩은 왼쪽 맨 위, 캘린더 날짜 줄과 같은 높이. 메인 퀘스트 고르기는 "오늘" 옆 */
+.cside > .cflt{margin:0;flex-wrap:nowrap;align-items:center}
+.dcalpg .chead .cfpw{margin-left:6px}.dcalpg .chead .cfc.cfp{height:32px;font-size:13px;max-width:180px}
+.dcalpg .chead .cfp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (min-width:1024px){.cside > .cflt{height:var(--cal-chh,40px)}}
+@media (min-width:1024px){.cside > .cflt .cfpw{display:none}}
+@media (max-width:1023px){.dcalpg .chead .cfpw{display:none}.cside > .cflt .cfpw{margin-left:auto}.cside{display:contents}.cside > .cflt{order:-2;flex-wrap:wrap;margin-bottom:-2px}.cpg > .dcalpg{order:-1}}
 /* 캘린더 메뉴 타임라인(일·주)은 대시보드보다 길게: 12시간이 보인다 */
 #app[data-v="cal"] .dcalpg > .tl,#app[data-v="cal"] .dcalpg .wgrid{height:calc(38px + 12 * 39px)!important}
 </style>

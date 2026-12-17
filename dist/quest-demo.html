@@ -2858,8 +2858,14 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
   .cside .mcal .mcd{height:36px}
   #app[data-v="cal"] .dcalpg .wg{grid-template-columns:52px repeat(7,minmax(72px,1fr))}
   .cpg{grid-template-columns:300px minmax(0,1fr)}.cside{order:-1}
-  .cpg:has(> .dcalpg > .tl) > .cside{margin-top:51px} /* 일 보기: 왼쪽 달력 상단을 타임라인 상단에 맞춘다 */
 }
+/* 캘린더 메뉴: 보기 칩은 왼쪽 맨 위, 캘린더 날짜 줄과 같은 높이. 메인 퀘스트 고르기는 "오늘" 옆 */
+.cside > .cflt{margin:0;flex-wrap:nowrap;align-items:center}
+.dcalpg .chead .cfpw{margin-left:6px}.dcalpg .chead .cfc.cfp{height:32px;font-size:13px;max-width:180px}
+.dcalpg .chead .cfp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (min-width:1024px){.cside > .cflt{height:var(--cal-chh,40px)}}
+@media (min-width:1024px){.cside > .cflt .cfpw{display:none}}
+@media (max-width:1023px){.dcalpg .chead .cfpw{display:none}.cside > .cflt .cfpw{margin-left:auto}.cside{display:contents}.cside > .cflt{order:-2;flex-wrap:wrap;margin-bottom:-2px}.cpg > .dcalpg{order:-1}}
 /* 캘린더 메뉴 타임라인(일·주)은 대시보드보다 길게: 12시간이 보인다 */
 #app[data-v="cal"] .dcalpg > .tl,#app[data-v="cal"] .dcalpg .wgrid{height:calc(38px + 12 * 39px)!important}
 </style>
@@ -4607,7 +4613,7 @@ const CAL_FL = [["hb", "일일 퀘스트"], ["ms", "미션"], ["ev", "일정"]];
 function viewCalPage(){ if (!hasProfile()) return viewToday();
   const cal = viewCal(), C = S.cal, F = calF(), CF = calFilt(), d = C.date, t = today(), x = pd(d);
   const gl = goalsOf(S.me).filter(p => p.status !== "done" || p.id === F.pid), cur = F.pid && S.projects[F.pid];
-  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${gl.length ? `<span class="cfpw"><button class="cfc cfp" data-act="calfp" aria-expanded="${!!S.calFp}">${cur ? esc(cur.title) : "메인 퀘스트 전체"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${S.calFp ? `<span class="cfpl" role="menu"><button role="menuitem" data-act="calpid" data-v="" aria-pressed="${!F.pid}">전체</button>${gl.map(p => `<button role="menuitem" data-act="calpid" data-v="${esc(p.id)}" aria-pressed="${F.pid === p.id}">${esc(p.title)}</button>`).join("")}</span>` : ""}</span>` : ""}</div>`;
+  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${calPick()}</div>`;
   /* 고른 날 할 일(일 보기는 화면 자체가 그날 목록이라 작은 달력을 대신 둔다) */
   let side = "";
   if (C.mode === "day") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t);
@@ -4616,7 +4622,11 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
     side += `<section class="card cday" aria-label="고른 날 할 일"><div class="csh"><b>${x.getMonth()+1}월 ${x.getDate()}일 <span class="${x.getDay() === 6 ? "sat" : x.getDay() === 0 ? "sun" : ""}">${WD[x.getDay()]}</span></b>${d >= t ? `<button class="cadd" data-act="taskadd" data-ev="ms" data-d="${d}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>추가</button>` : `<button class="cadd" data-act="cdaystep" data-v="${d}">기록 보기</button>`}</div>${all.length ? all.map(v => v.h).join("") : `<p class="empty">할 일이 없어요</p>`}</section>`; }
   const und = mineOf("mission").filter(m => isOwnPrivateEntry(m, S.me) && !m.done && !m.period && !m.due && !isToday(m) && CF.inP(m));
   if (F.ms) side += `<section class="card cund" aria-label="날짜 없는 미션"><div class="csh"><b>날짜 없는 미션</b>${und.length ? `<small class="num">${und.length}</small>` : ""}</div>${und.length ? und.map(m => taskRow(m, true, false, {showTime:false, showDate:false})).join("") + `<p class="hint">달력으로 끌어다 놓으면 날짜가 정해져요</p>` : `<p class="empty">모든 미션에 날짜가 있어요</p>`}</section>`;
-  return `${flt}<div class="cpg"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section><aside class="cside">${side}</aside></div>`; }
+  return `<div class="cpg"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section><aside class="cside">${flt}${side}</aside></div>`; }
+/* 캘린더 메뉴: 메인 퀘스트 하나만 보기(날짜 줄 "오늘" 옆) */
+function calPick(){ const F = calF(), gl = goalsOf(S.me).filter(p => p.status !== "done" || p.id === F.pid), cur = F.pid && S.projects[F.pid];
+  if (!gl.length) return "";
+  return `<span class="cfpw"><button class="cfc cfp" data-act="calfp" aria-expanded="${!!S.calFp}">${cur ? esc(cur.title) : "메인 퀘스트 전체"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${S.calFp ? `<span class="cfpl" role="menu"><button role="menuitem" data-act="calpid" data-v="" aria-pressed="${!F.pid}">전체</button>${gl.map(p => `<button role="menuitem" data-act="calpid" data-v="${esc(p.id)}" aria-pressed="${F.pid === p.id}">${esc(p.title)}</button>`).join("")}</span>` : ""}</span>`; }
 function viewCal(){
   if (!hasProfile()) return viewToday();
   const C = S.cal || (S.cal = {mode:"day", date:today()}), mode = C.mode, date = C.date, t = today();
@@ -4629,7 +4639,7 @@ function viewCal(){
   const title = mode === "day" ? `${D0.getMonth()+1}월 ${D0.getDate()}일 <span class="${D0.getDay() === 6 ? "sat" : D0.getDay() === 0 ? "sun" : ""}">${WD[D0.getDay()]}</span>` : mode === "week" ? (() => { const a = pd(sunStart(date)), b2 = pd(addD(sunStart(date), 6)); return `${a.getMonth()+1}.${a.getDate()} – ${a.getMonth() === b2.getMonth() ? "" : b2.getMonth()+1 + "."}${b2.getDate()}`; })() : mode === "month" ? `${D0.getMonth()+1}월${D0.getFullYear() !== pd(t).getFullYear() ? ` <small>${D0.getFullYear()}</small>` : ""}` : `${D0.getFullYear()}년`;
   /* 한 줄 머리: 제목(누르면 한 단계 넓게: 일·주→월→연) ‹ › · 작은 보기 전환 · 오늘 (투두이스트·틱틱 참고) */
   let h = `<div class="chead"><b class="ctt">${title}</b><button class="iconbtn cst" data-act="cstep" data-v="-1" aria-label="이전">${I.back}</button><button class="iconbtn cst fwd" data-act="cstep" data-v="1" aria-label="다음">${I.back}</button><span class="csp"></span>
-    <div class="cvt" role="group" aria-label="보기">${[["day","일"],["week","주"],["month","월"],["year","연"]].map(([k,l]) => `<button data-act="cmode" data-v="${k}" aria-pressed="${mode===k}">${l}</button>`).join("")}</div><button class="ctoday" data-act="ctoday" ${date === t ? 'aria-current="date"' : ""}>오늘</button></div>`;
+    <div class="cvt" role="group" aria-label="보기">${[["day","일"],["week","주"],["month","월"],["year","연"]].map(([k,l]) => `<button data-act="cmode" data-v="${k}" aria-pressed="${mode===k}">${l}</button>`).join("")}</div><button class="ctoday" data-act="ctoday" ${date === t ? 'aria-current="date"' : ""}>오늘</button>${pg ? calPick() : ""}</div>`;
   const calTaskRow = m => taskRow(m, true, false, {showTime:false, showDate:false});
   const byTime = l => l.slice().sort((a,b) => (a.time||"99") < (b.time||"99") ? -1 : (a.time||"99") > (b.time||"99") ? 1 : a.done - b.done);
   if (mode === "day"){
