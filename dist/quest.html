@@ -2902,6 +2902,17 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
   #app > .dcal:has(> .mcal) > .tl{grid-column:2}
   #app > .dcal:has(> .mcal) > .mcal{grid-column:1;height:calc(38px + 9 * 39px)!important}
 }
+/* 하고 쉬기 한 줄: 작은 −/+ 상자 둘 + 쉬는 요일 칩(누르면 요일 고르기) */
+.rrrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.rstp{display:inline-flex;align-items:center;height:40px;border-radius:12px;background:var(--fill);flex:none}
+.rstp b{font-size:14px;font-weight:700;padding:0 4px;white-space:nowrap}
+.rstp button{width:30px;height:40px;border:0;background:none;font:inherit;font-size:18px;color:var(--muted);cursor:pointer;padding:0}
+.roffc{display:inline-flex;align-items:center;gap:3px;height:40px;padding:0 10px 0 12px;border:0;border-radius:12px;background:var(--fill);font:inherit;font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;flex:0 1 auto;min-width:0;cursor:pointer}
+.roffc svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.roffc[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}.roffc[aria-pressed="true"] svg{color:var(--accent)}
+.roffpop{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:10px;border-radius:14px;background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / .14)}
+.roffpop button{width:34px;height:34px;border:0;border-radius:10px;background:var(--fill);font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
+.roffpop button[aria-pressed="true"]{background:var(--accent);color:#fff}
 </style>
 <script>
 (function(){"use strict";
@@ -6291,7 +6302,10 @@ function repeatField(c){
     sub = (t === "monthn" ? `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"rmonths","개월마다")}</div></div>` : "") +
       `<div class="field"><span class="lab">날짜</span><div class="chips"><button class="chip" data-act="rdayopen" aria-haspopup="dialog">📅 ${c.rday}일</button></div></div>${c._rd ? rdayPopup(c) : ""}`;
   } else if (t === "runrest"){
-    sub = `<div class="field"><span class="lab">하는 날 · 쉬는 날</span><div class="chips">${stepRow(c,"ron","일 하기")}${stepRow(c,"roff","일 쉬기")}</div></div><div class="field"><span class="lab">쉬는 요일</span><div class="chips">${[1,2,3,4,5,6,0].map(i => `<button class="chip" data-act="roffd" data-v="${i}" aria-pressed="${(c.roffd || []).includes(i)}">${WD[i]}</button>`).join("")}</div></div>${datePick(c, "ranchor", "시작일", false, true)}<p class="hint rphint">${startLabel(c.ranchor)} ${clampN(c.ron || 2, 1, 13)}일 하고 ${clampN(c.roff || 1, 1, 13)}일 쉬어요${(c.roffd || []).length ? `. ${WDORD.filter(i => c.roffd.includes(i)).map(i => WD[i]).join("·")}요일은 늘 쉬어요` : ""}</p>`;
+    /* 하고 쉬기: 하는 날·쉬는 날·쉬는 요일을 한 줄에(시안 A). 쉬는 요일 칩을 누르면 아래에 요일 고르기 */
+    const stp = (k, unit) => { const v = clampN(c[k] || STEPDEF[k], STEPLIM[k][0], STEPLIM[k][1]); return `<span class="rstp"><button type="button" data-act="rstep" data-k="${k}" data-v="-1" aria-label="${unit} 줄이기">−</button><b aria-live="polite">${v}${unit}</b><button type="button" data-act="rstep" data-k="${k}" data-v="1" aria-label="${unit} 늘리기">+</button></span>`; };
+    const od = WDORD.filter(i => (c.roffd || []).includes(i));
+    sub = `<div class="field"><span class="lab">하는 날 · 쉬는 날</span><div class="rrrow">${stp("ron","일 하기")}${stp("roff","일 쉬기")}<button type="button" class="roffc" data-act="roffpop" aria-expanded="${!!c._roffp}" aria-pressed="${od.length > 0}">${od.length ? od.map(i => WD[i]).join("·") + " 쉼" : "쉬는 요일"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>${c._roffp ? `<div class="roffpop" role="group" aria-label="쉬는 요일">${[1,2,3,4,5,6,0].map(i => `<button type="button" data-act="roffd" data-v="${i}" aria-pressed="${od.includes(i)}">${WD[i]}</button>`).join("")}</div>` : ""}</div>${datePick(c, "ranchor", "시작일", false, true)}<p class="hint rphint">${startLabel(c.ranchor)} ${clampN(c.ron || 2, 1, 13)}일 하고 ${clampN(c.roff || 1, 1, 13)}일 쉬어요${(c.roffd || []).length ? `. ${WDORD.filter(i => c.roffd.includes(i)).map(i => WD[i]).join("·")}요일은 늘 쉬어요` : ""}</p>`;
   }
   const cur = t ? (RPTYPES.find(([k]) => k === t) || RPTYPES[0])[1] : "";
   const pop = c._rp ? `<div class="dppop" data-act="dpstay"><div class="dppop-in rppop" data-act="dpstay" role="dialog" aria-label="반복 선택"><div class="dppop-h"><b class="dppop-t">반복 선택</b><button class="iconbtn" data-act="rptopen" aria-label="닫기">${I.close}</button></div><div class="rplist">${RPTYPES.map(([k,l]) => `<button class="row rpitem" data-act="rpt" data-v="${k}" aria-pressed="${t===k}"><span class="t"><b>${l}</b></span>${t === k ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div></div></div>` : "";
@@ -7190,6 +7204,7 @@ document.addEventListener("click", e => {
     case "cset": { const f = b.dataset.f, toggle = f === "mood" || f === "projectId" || f === "parentId";
       if (f === "hlv" || f === "lv"){ preserveSheetDrafts(); c[f] = lvKey(b.dataset.v); renderSheet(); return; } c[f] = toggle && c[f] === b.dataset.v ? null : (b.dataset.v || null); if (f === "cost") c.cost = +b.dataset.v; renderSheet(); return; }
     case "cref": c.ref = b.dataset.v && !(c.ref && c.ref.id === b.dataset.v) ? {type:"project", id:b.dataset.v, label:S.projects[b.dataset.v].title} : null; renderSheet(); return;
+    case "roffpop": preserveSheetDrafts(); c._roffp = !c._roffp; renderSheet(); return;
     case "roffd": { const v = +b.dataset.v; if (!(v >= 0 && v <= 6)) return; preserveSheetDrafts(); const l = c.roffd || (c.roffd = []); const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else if (l.length < 6) l.push(v); renderSheet(); return; }
     case "qday": { if (!c.days) c.days = []; preserveSheetDrafts();
       if (b.dataset.v === "all") c.days = [0,1,2,3,4,5,6]; else { const i = +b.dataset.v; c.days = c.days.includes(i) ? c.days.filter(x => x !== i) : [...c.days, i]; }

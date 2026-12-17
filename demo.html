@@ -2902,6 +2902,17 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
   #app > .dcal:has(> .mcal) > .tl{grid-column:2}
   #app > .dcal:has(> .mcal) > .mcal{grid-column:1;height:calc(38px + 9 * 39px)!important}
 }
+/* 하고 쉬기 한 줄: 작은 −/+ 상자 둘 + 쉬는 요일 칩(누르면 요일 고르기) */
+.rrrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.rstp{display:inline-flex;align-items:center;height:40px;border-radius:12px;background:var(--fill);flex:none}
+.rstp b{font-size:14px;font-weight:700;padding:0 4px;white-space:nowrap}
+.rstp button{width:30px;height:40px;border:0;background:none;font:inherit;font-size:18px;color:var(--muted);cursor:pointer;padding:0}
+.roffc{display:inline-flex;align-items:center;gap:3px;height:40px;padding:0 10px 0 12px;border:0;border-radius:12px;background:var(--fill);font:inherit;font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;flex:0 1 auto;min-width:0;cursor:pointer}
+.roffc svg{width:14px;height:14px;flex:none;color:var(--muted)}
+.roffc[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}.roffc[aria-pressed="true"] svg{color:var(--accent)}
+.roffpop{display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:10px;border-radius:14px;background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / .14)}
+.roffpop button{width:34px;height:34px;border:0;border-radius:10px;background:var(--fill);font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;padding:0}
+.roffpop button[aria-pressed="true"]{background:var(--accent);color:#fff}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
