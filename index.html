@@ -2852,6 +2852,8 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 @media (pointer:fine){#app[data-v="cal"] .cside .bdr > span{cursor:grab}}
 .cside .cbd .bdin{margin:0 0 6px}.cside .cbd .bdlist{margin-top:4px}
 .cdragging{opacity:.35}
+/* 메뉴 편집: 숨긴 메뉴는 흐리게, 스위치는 화살표 왼쪽 */
+.navedit-row .sw{margin:0 6px 0 auto;flex:none}.navedit-row.off .nvic,.navedit-row.off .t{opacity:.4}.navedit-row .sw[disabled]{opacity:.5}
 /* 사이드바·서랍 메뉴 길게 눌러 순서 바꾸기 */
 #nav > a,#drawer .drw > button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .navdragging > *{transition:transform .12s}

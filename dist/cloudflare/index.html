@@ -2852,6 +2852,8 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 @media (pointer:fine){#app[data-v="cal"] .cside .bdr > span{cursor:grab}}
 .cside .cbd .bdin{margin:0 0 6px}.cside .cbd .bdlist{margin-top:4px}
 .cdragging{opacity:.35}
+/* 메뉴 편집: 숨긴 메뉴는 흐리게, 스위치는 화살표 왼쪽 */
+.navedit-row .sw{margin:0 6px 0 auto;flex:none}.navedit-row.off .nvic,.navedit-row.off .t{opacity:.4}.navedit-row .sw[disabled]{opacity:.5}
 /* 사이드바·서랍 메뉴 길게 눌러 순서 바꾸기 */
 #nav > a,#drawer .drw > button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .navdragging > *{transition:transform .12s}
@@ -4279,9 +4281,12 @@ const PLUS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PROFILE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20.2c.9-3.7 3.9-5.9 7.5-5.9s6.6 2.2 7.5 5.9"/></svg>`;
 const navOrder = () => { const saved = LS.get("navOrder", []), list = (Array.isArray(saved) ? saved : []).filter((h, i, a) => Object.hasOwn(NAV, h) && a.indexOf(h) === i);
   return [...list, ...NAV_DEFAULT.filter(h => !list.includes(h))]; };
+/* 메뉴 편집에서 숨긴 메뉴(대시보드는 숨길 수 없다). 사이드바·서랍·하단 메뉴는 숨기지 않은 것만 */
+const navHidden = () => { const v = LS.get("navHide", []); return new Set((Array.isArray(v) ? v : []).filter(h => Object.hasOwn(NAV, h) && h !== "#dash")); };
+const navShown = () => { const hd = navHidden(); return navOrder().filter(h => !hd.has(h)); };
 const MENU_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>`;
 function renderNav(){
-  const v = S.view.name, cur = c => c ? 'aria-current="page"' : "", order = navOrder();
+  const v = S.view.name, cur = c => c ? 'aria-current="page"' : "", order = navShown();
   // 휴대폰 하단: 앞의 두 메뉴 · 스토리 쓰기(+) · 다음 두 메뉴. PC 사이드바에서는 +를 숨긴다.
   const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="스토리 쓰기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
@@ -5801,7 +5806,7 @@ function viewSettings(){
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b></span>${I.chev}</button>` : ""}</section>`;
   h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
-    <button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
+    <button class="row" data-act="navedit"><span class="t"><b>메뉴 편집</b><small>${navShown().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
   h += notifSection(st) + privacySection(st, me);
   /* Q-M25: 데이터 카드에는 저장·불러오기만. 삭제·탈퇴는 맨 아래 따로(위험 구역) */
   h += `<p class="sect3 setgap">데이터</p><section class="card tight">
@@ -5824,7 +5829,7 @@ function viewSettingsTrial(){
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     </section>`;
   if (!TRIAL) h += `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
-  h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 순서</b><small>${navOrder().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
+  h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 편집</b><small>${navShown().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
   h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></section>`;
   if (!TRIAL) h += `<p class="sect3">개인정보 보호</p><section class="card tight">
     <button class="row" data-act="toggle" data-k="blk" aria-expanded="${!!S.openBlk}"><span class="t"><b>차단한 계정</b><small>${st.blocked.length ? `${st.blocked.length}명` : "없음"}</small></span><span class="chev2 ${S.openBlk?"open":""}">${I.chev}</span></button>
@@ -6678,10 +6683,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "replyedit"){ const r = S.replies[c.rid]; if (!r){ closeSheet(); return; }
     return sheetWrap("답글 수정", "", `<textarea id="re-text" rows="4" maxlength="500" placeholder="답글">${esc(S.drafts["re-text"] ?? r.text)}</textarea>
     <button class="btn big full" style="margin-top:12px" data-act="submit-replyedit" ${S.busy?"disabled":""}>저장하기</button>`); }
-  if (c.type === "navedit"){ const order = navOrder(), up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>`, dn = up.replace("M6 15l6-6 6 6", "M6 9l6 6 6-6");
-    const row = (h, i) => { const [l, svg] = NAV[h]; return `<div class="row navedit-row"><span class="nvic">${svg}</span><span class="t"><b>${l}</b></span><button class="iconbtn" data-act="nav-mv" data-v="${h}" data-d="-1" aria-label="${l} 위로" ${i ? "" : "disabled"}>${up}</button><button class="iconbtn" data-act="nav-mv" data-v="${h}" data-d="1" aria-label="${l} 아래로" ${i < order.length - 1 ? "" : "disabled"}>${dn}</button></div>`; };
-    return sheetWrap("메뉴 순서", "", `<p class="navedit-hint">화살표로 순서를 바꿔요. 휴대폰에서는 위의 ${NAV_BAR}개가 하단 메뉴에 보여요. 전체 메뉴는 왼쪽 위 메뉴 버튼에서 열 수 있어요.</p>
-      <div class="navedit"><p class="navedit-sec">하단 메뉴</p>${order.slice(0, NAV_BAR).map(row).join("")}<p class="navedit-sec">메뉴 버튼에만</p>${order.slice(NAV_BAR).map((h, i) => row(h, i + NAV_BAR)).join("")}</div>
+  if (c.type === "navedit"){ const order = navOrder(), hd = navHidden(), up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>`, dn = up.replace("M6 15l6-6 6 6", "M6 9l6 6 6-6");
+    let shown = 0;
+    const row = (h, i) => { const [l, svg] = NAV[h], off = hd.has(h), sec = !off ? (shown === 0 ? `<p class="navedit-sec">하단 메뉴</p>` : shown === NAV_BAR ? `<p class="navedit-sec">메뉴 버튼에만</p>` : "") : ""; if (!off) shown++;
+      return `${sec}<div class="row navedit-row${off ? " off" : ""}"><span class="nvic">${svg}</span><span class="t"><b>${l}</b></span>${sw("nav-hide", !off, `data-v="${h}" aria-label="${l} 보이기"${h === "#dash" ? " disabled" : ""}`)}<button class="iconbtn" data-act="nav-mv" data-v="${h}" data-d="-1" aria-label="${l} 위로" ${i ? "" : "disabled"}>${up}</button><button class="iconbtn" data-act="nav-mv" data-v="${h}" data-d="1" aria-label="${l} 아래로" ${i < order.length - 1 ? "" : "disabled"}>${dn}</button></div>`; };
+    return sheetWrap("메뉴 편집", "", `<p class="navedit-hint">화살표로 순서를 바꾸고, 스위치를 끄면 메뉴에서 숨겨요.</p>
+      <div class="navedit">${order.map(row).join("")}</div>
       <div class="btnrow"><button class="btn sec big" data-act="nav-reset">기본 순서로</button><button class="btn big" data-act="sheet-close">완료</button></div>`); }
   if (c.type === "bknudge") return sheetWrap("기록을 백업해 두세요", "", `<div class="bknudge"><p>체험판 기록은 이 기기의 이 브라우저에만 저장돼요. 브라우저의 방문 기록을 지우거나 다른 기기에서 열면 지금까지의 기록을 볼 수 없어요.</p><p>백업 파일을 저장해 두면 설정 › 데이터에서 언제든 다시 불러올 수 있어요.</p></div>
     <div class="btnrow"><button class="btn sec big" data-act="sheet-close">나중에</button><button class="btn big" data-act="bkexp">지금 백업하기</button></div>`);
@@ -7199,6 +7206,7 @@ document.addEventListener("click", e => {
     case "navgo": closeSheet(); document.body.classList.remove("drawer"); go(b.dataset.v); return;
     case "navedit": openSheet({type:"navedit"}); return;
     case "nav-mv": { const o = navOrder(), i = o.indexOf(b.dataset.v), j = i + +b.dataset.d; if (i < 0 || j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; LS.set("navOrder", o); renderNav(); renderSheet(); return; }
+    case "nav-hide": { const h = b.dataset.v, hd = navHidden(); if (!Object.hasOwn(NAV, h) || h === "#dash") return; hd.has(h) ? hd.delete(h) : hd.add(h); LS.set("navHide", [...hd]); renderNav(); renderSheet(); return; }
     case "nav-reset": LS.set("navOrder", []); renderNav(); renderSheet(); return;
     case "bkexp": if (c && (c.type === "bknudge" || c.type === "bkask")) closeSheet(); return;
     case "bkexp-ask": openSheet({type:"bkask"}); return;
