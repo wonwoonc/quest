@@ -1004,18 +1004,18 @@ test('existing rest days and old ticket ledger survive browsing/reload and still
   assert.deepEqual(h.snapshot().mine.oldTicket,initial.mine.oldTicket);
   assert.deepEqual(h.snapshot().economy.purchases,initial.economy.purchases);
 });
-test('shop: 캐릭터·코인·인벤토리 단추, 보상(하고 싶은 것 · 갖고 싶은 것), 아이템 (no style catalog, no tabs); legacy rewards count as 하고 싶은 것',async()=>{
+test('shop: 캐릭터·코인·인벤토리 단추, 보상(하고 싶은 것 · 갖고 싶은 것), 아이템 (no style catalog), 보상 | 아이템 탭; legacy rewards count as 하고 싶은 것',async()=>{
   const snap=(await profileUI()).snapshot();
   snap.mine.rDo={id:'rDo',kind:'reward',name:'영화 보기',cost:100,repeat:'repeat',createdAt:1};
   snap.mine.rGet={id:'rGet',kind:'reward',name:'새 운동화',cost:500,repeat:'once',rt:'get',createdAt:2};
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/class="card shophero2"[\s\S]*data-act="go" data-v="inv"[^>]*>[\s\S]*인벤토리[\s\S]*<h2>보상<\/h2>[\s\S]*<h2>아이템<\/h2>/,'상점: 캐릭터·코인·인벤토리 → 보상 → 아이템');assert.doesNotMatch(html,/data-act="shoptab"|구매 내역/,'탭·구매 내역 없음');
+  assert.match(html,/class="card shophero2"[\s\S]*data-act="go" data-v="inv"[^>]*>[\s\S]*인벤토리[\s\S]*data-act="shoptab" data-v="rw" aria-pressed="true">보상[\s\S]*data-v="item"[^>]*>아이템/,'상점: 캐릭터·코인·인벤토리 → 보상 | 아이템 탭');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
   assert.match(html,/data-act="rwsub" data-v="do" aria-pressed="true">하고 싶은 것/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('rwsub',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
-  assert.match(html,/아이템 상점은 곧 열려요/);
+  h.click('shoptab',{v:'item'});html=h.nodes.get('app').innerHTML;assert.match(html,/아이템 상점은 곧 열려요/);assert.doesNotMatch(html,/새 운동화/);
 });
 
 // Small markup tree reader: validates actual built output ancestry, not a source substring only.

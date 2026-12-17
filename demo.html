@@ -2942,6 +2942,13 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
   #app[data-v="shop"] .rrowh > .rcard{flex-basis:285px;height:88px}
   #app[data-v="shop"] .rrowh > .rcard .rimg{width:88px!important}
 }
+/* 상점 보상 | 아이템 탭: 탭은 폭 가득, 보상 카드는 여러 줄로(그림은 카드 높이에 꽉 차게) */
+#app[data-v="shop"] .seg.shoptabs{margin:14px 0 12px}
+.shrwbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.shrwbar .rwchips{margin:0!important}.shrwbar .link{font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+#app[data-v="shop"] .rgrid.rrowh{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))!important;overflow:visible;margin:0;padding:0}
+#app[data-v="shop"] .rrowh > .rcard{flex:none}
+#app[data-v="shop"] .rrowh > .rcard.radd{height:96px;flex-direction:row!important;gap:8px}
+@media (max-width:599px){#app[data-v="shop"] .rgrid.rrowh{grid-template-columns:1fr!important;gap:10px}#app[data-v="shop"] .rrowh > .rcard.radd{height:64px}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

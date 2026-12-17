@@ -2942,6 +2942,13 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
   #app[data-v="shop"] .rrowh > .rcard{flex-basis:285px;height:88px}
   #app[data-v="shop"] .rrowh > .rcard .rimg{width:88px!important}
 }
+/* 상점 보상 | 아이템 탭: 탭은 폭 가득, 보상 카드는 여러 줄로(그림은 카드 높이에 꽉 차게) */
+#app[data-v="shop"] .seg.shoptabs{margin:14px 0 12px}
+.shrwbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.shrwbar .rwchips{margin:0!important}.shrwbar .link{font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+#app[data-v="shop"] .rgrid.rrowh{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))!important;overflow:visible;margin:0;padding:0}
+#app[data-v="shop"] .rrowh > .rcard{flex:none}
+#app[data-v="shop"] .rrowh > .rcard.radd{height:96px;flex-direction:row!important;gap:8px}
+@media (max-width:599px){#app[data-v="shop"] .rgrid.rrowh{grid-template-columns:1fr!important;gap:10px}#app[data-v="shop"] .rrowh > .rcard.radd{height:64px}}
 </style>
 <script>
 (function(){"use strict";
@@ -5765,16 +5772,17 @@ function viewInv(){
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
   /* 상점(2026-12-17 새로 만듦): 맨 위 내 캐릭터·코인·인벤토리, 아래로 보상 → 아이템. 탭·구매 내역 없음(구매 기록은 그대로 저장) */
-  if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;}
-  const tab=S.rwSub==="get"?"get":"do", nInv=0;
+  if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;S.shopTab="rw";}
+  const top=S.shopTab==="item"?"item":"rw", tab=S.rwSub==="get"?"get":"do", nInv=0;
   let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(dollOf(S.me), 200)}</div><div class="shinfo"><span class="shlab">사용 가능 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b>
     <div class="shbtns"><button type="button" class="btn sec shinv" data-act="go" data-v="inv">${INV_SVG}인벤토리${nInv ? ` <b class="num">${nInv}</b>` : ""}</button></div></div></section>`;
-  h+=`<div class="shh"><h2>보상</h2><button type="button" class="link" data-act="sheet" data-k="reward" data-v="${tab}">+ 보상 추가</button></div>`;
-  h+=`<div class="rwchips" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
+  /* 보상 | 아이템 탭(2026-12-17): 위 캐릭터·코인 상자는 둘이 같이 쓴다 */
+  h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${[["rw","보상"],["item","아이템"]].map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;
+  if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
+  h+=`<div class="shrwbar"><div class="rwchips" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div></div>`; /* 보상 추가는 카드 목록 끝의 '+ 보상 추가' 카드로 */
 h+=`<div class="rgrid rrowh">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
     return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}"${img && posOk(r.imgPos) ? ` style="--pos:${posOk(r.imgPos)}"` : ""}>${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><div class="rrow"><small class="rprice">${COIN_SVG}<b class="num">${fmt(priceOf(r))}</b><i>코인</i>${num(r.dailyLimit)?`<em>일 ${num(r.dailyLimit)}회</em>`:''}${num(r.weeklyLimit)?`<em>주 ${num(r.weeklyLimit)}회</em>`:''}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div></div>`; })()}`).join('')}<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 보상 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button></div>`;
-  h+=`<div class="shh"><h2>아이템</h2></div><div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
   return h;
 }
 
