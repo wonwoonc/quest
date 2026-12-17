@@ -1011,7 +1011,7 @@ test('shop: 캐릭터·보유 코인, 보상(하고 싶은 것 · 갖고 싶은 
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/class="card shophero2"[\s\S]*보유 코인[\s\S]*data-act="shoptab" data-v="rw" aria-pressed="true">보상[\s\S]*data-v="item"[^>]*>아이템/,'상점: 캐릭터·보유 코인 → 보상 | 아이템 탭');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
+  assert.match(html,/class="card shophero2"[\s\S]*보유 코인[\s\S]*data-act="shoptab" data-v="rw" aria-pressed="true">리워드[\s\S]*data-v="item"[^>]*>아이템/,'상점: 캐릭터·보유 코인 → 보상 | 아이템 탭');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
   assert.match(html,/data-act="rwsub" data-v="do" aria-pressed="true">하고 싶은 것/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('rwsub',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
@@ -2128,7 +2128,7 @@ test('Q-M11: a level-up while another sheet is open waits and opens after that s
   seedXp(saved,toNext(saved,15)); // t1(10)로는 안 되고 t2에서 레벨 업
   const h=await profileUI(saved);
   h.click('mcheck',{id:'t1'});await h.settle();
-  h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
+  h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/리워드 추가/);
   h.click('mcheck',{id:'t2'});await h.settle();
   assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/class="lvup"/);
   h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv \d+ 달성!/);
