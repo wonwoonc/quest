@@ -26,7 +26,7 @@ export function planReminders(snap, now = Date.now(), lead = 10, days = 7){
     for (const [id, q] of Object.entries(mine)){
       if (!plain(q)) continue;
       if (q.kind === 'quest'){
-        if (q.active === false || (q.done || {})[d] || (q.skip || {})[d] || !occursOn(qRepeat(q), d)) continue;
+        if (q.active === false || (q.done || {})[d] || !occursOn(qRepeat(q), d)) continue;
         add(id, d, (q.timeOn || {})[d] || q.time, q.name, '일일 퀘스트');
       } else if (q.kind === 'mission'){
         if (!q.done && q.due === d && q.time) add(id, d, q.time, q.name, '미션');

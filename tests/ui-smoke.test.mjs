@@ -1105,22 +1105,21 @@ test('shop shows reward cards only (tap to edit); buying records the reward as u
   const ps=Object.values(h.snapshot().economy.purchases);assert.equal(ps.length,1);assert.equal(ps[0].state,'used');assert.equal(ps[0].rewardId,'rw');
   assert.equal(balances(h.snapshot()).gold,gold-5);
 });
-test('month view: daily quests show past completions, today with a checkbox, and only the next occurrence once today is done',async()=>{
+test('month view: daily quests show past completions/misses, today with a checkbox, and every future day',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), Y = kd(Date.now()-DAYMS), TM = kd(Date.now()+DAYMS), old = Date.now()-30*DAYMS;
   saved.mine.qa = {id:'qa',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:Date.now()-DAYMS},createdAt:old};
   saved.mine.qb = {id:'qb',kind:'quest',name:'한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[T]:Date.now()},createdAt:old};
   const h = await profileUI(saved); h.route('cal'); h.click('cpick',{v:T.slice(0,8)+'01',m:'month'});
   const html = noSide(h.nodes.get('app').innerHTML), cells = id => [...html.matchAll(new RegExp(`data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
-  const inMonth = d => d.slice(0,7) === T.slice(0,7);
-  assert.deepEqual(cells('qa'),[Y,T].filter(inMonth),'not done today: past record + today only');
-  assert.deepEqual(cells('qb'),[T,TM].filter(inMonth),'done today: today + next occurrence');
+  const inMonth = d => d.slice(0,7) === T.slice(0,7), fut = []; for (let d = TM; inMonth(d); d = kd(Date.parse(d+'T12:00:00+09:00')+DAYMS)) fut.push(d);
+  assert.deepEqual(cells('qa').filter(inMonth),[Y,T,...fut].filter(inMonth),'past record + today + every future day');
+  assert.deepEqual(cells('qb').filter(inMonth),[T,...fut].filter(inMonth),'done today: today + every future day (no need to finish today first)');
   assert.match(html,new RegExp(`data-id="qa" data-d="${T}"  aria-pressed="false"`));
   if (inMonth(Y)) assert.match(html,new RegExp(`data-id="qa" data-d="${Y}" disabled aria-pressed="true"`));
   h.click('hcheckd',{id:'qa',d:T}); await h.settle();
-  const after = h.nodes.get('app').innerHTML; assert.ok([...after.matchAll(/data-id="qa" data-d="([^"]+)"/g)].map(m => m[1]).includes(TM) || !inMonth(TM),'completing today adds the next one');
 });
-test('week view: daily quests follow the same today/next-occurrence rule as month',async()=>{
+test('week view: daily quests follow the same rule as month (future days always shown)',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), D2 = kd(Date.now()+2*DAYMS), old = Date.now()-30*DAYMS;
   saved.mine.qa = {id:'qa',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:old};
@@ -1128,7 +1127,7 @@ test('week view: daily quests follow the same today/next-occurrence rule as mont
   const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
   const html = h.nodes.get('app').innerHTML, ds = id => [...html.matchAll(new RegExp(`class="wchk (?:on)?" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
   const wk = d => html.includes(`data-v="${d}"`), miss = id => [...html.matchAll(new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
-  assert.deepEqual(ds('qa'),[T]); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
+  assert.deepEqual(ds('qa').filter(d => d <= T),[T]); assert.ok(ds('qa').filter(d => d > T).every(d => ds('qb').includes(d)),'future days shown whether or not today is done'); if (wk(TM)) assert.ok(ds('qa').includes(TM)); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
 });
 
 test('dashboard daily list shows (and sorts by) today\'s one-day time change',async()=>{
@@ -1142,16 +1141,6 @@ test('dashboard daily list shows (and sorts by) today\'s one-day time change',as
   assert.equal(h.snapshot().mine.qt1.time,'07:00','원래 시간은 그대로');
 });
 
-test('skipped today (못 함) still shows the next daily quest occurrence in the week view',async()=>{
-  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
-  const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), old = Date.now()-30*DAYMS;
-  saved.mine.qk = {id:'qk',kind:'quest',name:'못 함 다음',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},skip:{[T]:Date.now()},createdAt:old};
-  saved.mine.ql = {id:'ql',kind:'quest',name:'안 한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:old};
-  const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
-  const html = h.nodes.get('app').innerHTML; if (!html.includes(`data-v="${TM}"`)) return;
-  assert.match(html,new RegExp(`data-id="qk" data-d="${TM}"`),'못 함 → 내일 것이 보인다');
-  assert.doesNotMatch(html,new RegExp(`data-id="ql" data-d="${TM}"`),'아직 안 한(못 함도 아님) 것은 오늘이 끝나야 다음이 보인다');
-});
 
 test('week view uses a one-day time change (timeOn) for tomorrow, same as day view',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
@@ -1179,24 +1168,6 @@ test('missed daily quests: past days show a gray X with strike in day view, neve
 });
 
 
-test('오늘은 못 함: long-pressing the checkbox marks X today, breaks the streak, gives no reward; tapping the X cancels it',async()=>{
-  const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
-  const T = kd(Date.now()), Y = kd(Date.now()-DAYMS), Y2 = kd(Date.now()-2*DAYMS), old = Date.now()-30*DAYMS;
-  saved.mine.qs = {id:'qs',kind:'quest',name:'스킵 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[Y]:1,[Y2]:1},createdAt:old};
-  const h = await profileUI(saved); h.route('today'); await h.settle();
-  const ev0 = h.snapshot().economy.events.length;
-  assert.match(h.nodes.get('app').innerHTML,/data-hlp="qs"[\s\S]*?🔥 2/,'연속 2일');
-  h.click('hedit',{id:'qs',d:T}); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/오늘은 못 함/,'수정 창에는 못 함 버튼 없음'); h.click('sheet-close'); await h.settle();
-  assert.match(h.nodes.get('app').innerHTML,/<button data-hlp="qs" class="check hbck/,'체크 칸을 길게 누르는 대상');
-  for (const fn of h.events.contextmenu) fn({target:{closest:s => s === '[data-hlp]' ? {dataset:{hlp:'qs'}} : null},preventDefault(){}}); await h.settle(); /* 길게 누르기(PC는 오른쪽 클릭) */
-  assert.ok(h.snapshot().mine.qs.skip[T]); assert.ok(!(h.snapshot().mine.qs.done||{})[T]);
-  h.click('sheet-close'); await h.settle(); let app = h.nodes.get('app').innerHTML;
-  assert.match(app,/class="row qrow hbq miss"[^>]*data-id="qs"[\s\S]*?class="check hbck  miss" data-act="qcheck" data-id="qs"[\s\S]*?<b class="done">스킵 테스트<\/b>[\s\S]*?🔥 0/,'X·취소선·연속 0');
-  assert.equal(h.snapshot().economy.events.length, ev0, '보상 기록 없음');
-  h.click('qcheck',{id:'qs'}); await h.settle();
-  assert.deepEqual(h.snapshot().mine.qs.skip,{}); assert.ok(!(h.snapshot().mine.qs.done||{})[T],'X를 누르면 취소만, 완료는 아님');
-  assert.match(h.nodes.get('app').innerHTML,/data-hlp="qs"[\s\S]*?🔥 2/,'취소하면 연속 기록이 돌아온다');
-});
 test('daily quest undo uses the in-app confirm sheet (browser confirm is never called)',async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.mine.qz={id:'qz',kind:'quest',name:'취소 테스트',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:1};
   const h=await profileUI(saved);h.route('today');h.context.confirm=()=>{throw new Error('native confirm used');};const q=saved.mine.qz;

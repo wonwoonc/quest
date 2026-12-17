@@ -9,7 +9,6 @@ const snap = {mine:{
   q1:{kind:'quest', name:'영어 단어 30개', time:'09:00', days:[0,1,2,3,4,5,6]},
   q2:{kind:'quest', name:'달리기', time:'07:00', days:[0,1,2,3,4,5,6], timeOn:{'2026-11-26':'20:00'}},
   q3:{kind:'quest', name:'끝낸 일퀘', time:'10:00', days:[0,1,2,3,4,5,6], done:{'2026-11-26':1}},
-  q4:{kind:'quest', name:'못 함', time:'11:00', days:[0,1,2,3,4,5,6], skip:{'2026-11-26':1}},
   q5:{kind:'quest', name:'보관함', time:'12:00', days:[0,1,2,3,4,5,6], active:false},
   q6:{kind:'quest', name:'시간 없음', days:[0,1,2,3,4,5,6]},
   q7:{kind:'quest', name:'월요일만', time:'09:00', repeat:{type:'weekly', days:[1]}},
@@ -19,7 +18,7 @@ const snap = {mine:{
   e2:{kind:'event', name:'하루 종일', date:'2026-11-27', time:''},
   settings:{kind:'settings', push:true, pushLead:10}}};
 
-test('알림 목록: 오늘 할 시간 정한 일퀘·미션·일정만, 미리 알림만큼 먼저, 끝낸 것·못 함·보관·지난 시각은 빼기', () => {
+test('알림 목록: 오늘 할 시간 정한 일퀘·미션·일정만, 미리 알림만큼 먼저, 끝낸 것·보관·지난 시각은 빼기', () => {
   const rows = planReminders(snap, NOW, 10, 2), today = rows.filter(r => r.key.includes('2026-11-26'));
   assert.deepEqual(today.map(r => r.title), ['영어 단어 30개', '보고서 제출', '달리기']);
   assert.equal(today[0].fire_at, '2026-11-25T23:50:00.000Z', '09:00 KST - 10분');
