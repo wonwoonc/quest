@@ -2147,8 +2147,7 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 .pdz{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 2px 4px;margin:0 -2px 14px;scrollbar-width:none;overscroll-behavior-x:contain}.pdz::-webkit-scrollbar{display:none}
 .pdc{flex:none;width:132px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
 .pdc b{font-size:13.5px;font-weight:700;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
-.pdc .tro{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#FFF1BF,#FFD45C);color:#8A5A00}.pdc .tro svg{width:24px;height:24px}.pdc .tro.off{background:var(--fill);color:var(--muted)}
-.pdc small{font-size:11.5px;color:var(--muted)}
+.pdc .tro{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#FFF1BF,#FFD45C);color:#8A5A00}.pdc .tro svg{width:17px;height:17px}.pdc .tro.off{background:var(--fill);color:var(--muted)}
 .pdc .pub{border:0;border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:700;background:var(--fill);color:var(--sub);cursor:pointer}.pdc .pub.on{background:var(--accent-soft);color:var(--accent)}
 
 /* 프로필 순위 칩 등급 */
@@ -4785,13 +4784,13 @@ const RK_RIBBON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.
 const PD_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 function pdRow(items, n, sub = ""){ return `<div class="sect3 pdh"><span>달성 퀘스트 <b class="num">${n}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n > 3 ? `<span class="pdnav"><button data-act="pd-scroll" data-v="-1" aria-label="이전" class="l">${PD_ARROW}</button><button data-act="pd-scroll" data-v="1" aria-label="다음">${PD_ARROW}</button></span>` : ""}</div><div class="pdz">${items}</div>`; }
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
-  const dt = at => at ? `${fmtD(koreaDate(at))} 달성` : "달성", tro = on => `<span class="tro${on ? "" : " off"}">${RANK_SVG}</span>`; /* 트로피 진열장: 공개한 것은 금색, 비공개는 회색 */
+  const tro = on => `<span class="tro${on ? "" : " off"}">${RANK_SVG}</span>`; /* 트로피 진열장: 공개한 것은 금색, 비공개는 회색 */
   if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); if (!done.length) return "";
     const n = done.filter(p => p.pub).length;
-    return pdRow(done.map(p => `<div class="pdc">${tro(p.pub)}<b>${esc(p.title)}</b><small class="num">${dt(p.doneAt)}</small><button class="pub${p.pub ? " on" : ""}" data-act="pub-done" data-id="${esc(p.id)}" aria-pressed="${!!p.pub}" aria-label="${esc(p.title)} 프로필에 공개">${p.pub ? "공개" : "비공개"}</button></div>`).join(""), done.length, n ? `${n}개 공개` : "공개한 퀘스트 없음"); }
+    return pdRow(done.map(p => `<div class="pdc">${tro(p.pub)}<b>${esc(p.title)}</b><button class="pub${p.pub ? " on" : ""}" data-act="pub-done" data-id="${esc(p.id)}" aria-pressed="${!!p.pub}" aria-label="${esc(p.title)} 프로필에 공개">${p.pub ? "공개" : "비공개"}</button></div>`).join(""), done.length, n ? `${n}개 공개` : "공개한 퀘스트 없음"); }
   const c = S.pubDone[uid]; if (!c){ S.pubDone[uid] = {loading:true}; ranking.achievements(uid).then(l => { S.pubDone[uid] = {list:l}; if (S.view.name === "profile") render(); }, () => { S.pubDone[uid] = {list:[]}; }); return ""; }
   if (!c.list || !c.list.length) return "";
-  return pdRow(c.list.map(x => `<div class="pdc">${tro(true)}<b>${esc(x.t)}</b><small class="num">${dt(x.at)}</small></div>`).join(""), c.list.length); }
+  return pdRow(c.list.map(x => `<div class="pdc">${tro(true)}<b>${esc(x.t)}</b></div>`).join(""), c.list.length); }
 function viewNotes(){
   if (!hasProfile()) return viewToday();
   const DR = noteDrawers(S), all = mineOf("note").sort((a,b) => (b.updatedAt||b.createdAt||0) - (a.updatedAt||a.createdAt||0)), cat = S.ntCat === "journal" || DR.some(d => d.k === S.ntCat) ? S.ntCat : "all", q = (S.ntQ || "").trim().toLowerCase();
