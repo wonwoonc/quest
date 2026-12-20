@@ -1381,17 +1381,43 @@ function rkBest(uid, tag = "div", ov = false){ if (!ranking || TRIAL) return "";
 const RK_CROWN = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`;
 const RK_MEDAL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="3.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/></svg>`;
 const RK_RIBBON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.5L6 22l3.2-1.6L11 23l1-8.5zM15.5 13.5L18 22l-3.2-1.6L13 23l-1-8.5z" fill="currentColor" opacity=".6"/><circle cx="12" cy="9" r="7" fill="currentColor"/><circle cx="12" cy="9" r="4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/></svg>`;
-/* 달성 퀘스트: 가로로 넘기는 트로피 카드. 내 프로필은 카드를 누르면 공개/비공개(금색 트로피 = 공개) */
-const PD_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-function pdRow(items, n, sub = ""){ return `<div class="sect3 pdh"><span>달성 퀘스트 <b class="num">${n}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n > 3 ? `<span class="pdnav"><button data-act="pd-scroll" data-v="-1" aria-label="이전" class="l">${PD_ARROW}</button><button data-act="pd-scroll" data-v="1" aria-label="다음">${PD_ARROW}</button></span>` : ""}</div><div class="pdz">${items}</div>`; }
+/* 달성 퀘스트: 영역별 하이라이트(인스타 하이라이트처럼). 프로필에는 영역 아이콘 뱃지, 누르면 한 장씩 넘겨 본다.
+   내 프로필: 달성한 메인 퀘스트 전부(대표 사진이 있으면 사진), 각 장에서 프로필 공개/비공개.
+   다른 사람: 공개한 것만(서버 rank_pub_done, 영역 a가 없으면 '기타'). 사진은 보이지 않는다 */
+const HL = {}; /* uid → 영역 키 → 목록(뱃지를 누르면 연다) */
+const HL_ORDER = [...AREA_KEYS, "etc"];
+const hlLabel = k => k === "etc" ? "기타" : (AREAS.find(a => a[0] === k) || [])[3] || "기타";
+const hlIcon = k => k === "etc" ? RANK_SVG : aIcon(k);
+function hlGroups(uid, items){ const g = {}; for (const x of items){ const ks = (x.a || []).filter(k => AREA_KEYS.includes(k)); for (const k of ks.length ? ks : ["etc"]) (g[k] || (g[k] = [])).push(x); }
+  HL[uid] = g; return HL_ORDER.filter(k => g[k]); }
+function hlRow(uid, items, sub = ""){ const ks = hlGroups(uid, items);
+  return `<div class="sect3 pdh"><span>달성 퀘스트 <b class="num">${items.length}</b>${sub ? `<small>${sub}</small>` : ""}</span></div><div class="hlz">${ks.map(k => `<button class="hl" data-act="hl-open" data-u="${esc(uid)}" data-k="${k}" aria-label="${hlLabel(k)} 달성 퀘스트 ${HL[uid][k].length}개 보기"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${HL[uid][k].length}</small></b></button>`).join("")}</div>`; }
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
-  const tro = on => `<span class="tro${on ? "" : " off"}">${RANK_SVG}</span>`; /* 트로피 진열장: 공개한 것은 금색, 비공개는 회색 */
   if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); if (!done.length) return "";
     const n = done.filter(p => p.pub).length;
-    return pdRow(done.map(p => `<button class="pdc${p.pub ? "" : " off"}" data-act="pub-done" data-id="${esc(p.id)}" aria-pressed="${!!p.pub}" aria-label="${esc(p.title)} 프로필에 공개" title="눌러서 ${p.pub ? "비공개로" : "공개로"}">${tro(p.pub)}<b>${esc(p.title)}</b></button>`).join(""), done.length, n ? `${n}개 공개` : "공개한 퀘스트 없음"); }
+    return hlRow(uid, done.map(p => ({id:p.id, t:p.title, at:p.doneAt || 0, a:p.area || [], mine:true})), n ? `${n}개 공개` : "공개한 퀘스트 없음"); }
   const c = S.pubDone[uid]; if (!c){ S.pubDone[uid] = {loading:true}; ranking.achievements(uid).then(l => { S.pubDone[uid] = {list:l}; if (S.view.name === "profile") render(); }, () => { S.pubDone[uid] = {list:[]}; }); return ""; }
   if (!c.list || !c.list.length) return "";
-  return pdRow(c.list.map(x => `<div class="pdc">${tro(true)}<b>${esc(x.t)}</b></div>`).join(""), c.list.length); }
+  return hlRow(uid, c.list); }
+/* 하이라이트 보기: 위 막대가 5초마다 다음 장으로. 왼쪽 1/3을 누르면 앞 장, 나머지는 다음 장. PC는 양옆 화살표·←→·Esc */
+const HL_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+function hlOpen(uid, k){ const l = (HL[uid] || {})[k]; if (!l || !l.length) return; S.hl = {uid, k, i:0, list:l}; document.documentElement.classList.add("hlon"); hlDraw(); }
+function hlClose(){ S.hl = null; document.documentElement.classList.remove("hlon"); const v = $("#hlv"); if (v) v.remove(); }
+function hlGo(d){ const h = S.hl; if (!h) return; const i = h.i + d; if (i < 0) return; if (i >= h.list.length){ hlClose(); return; } h.i = i; hlDraw(); }
+function hlDraw(){ const h = S.hl; if (!h) return; let v = $("#hlv"); if (!v){ v = document.createElement("div"); v.id = "hlv"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); document.body.appendChild(v); }
+  const x = h.list[h.i], p = x.mine ? S.projects[x.id] : null, cv = p && p.cover, src = cv ? (cv.startsWith("data:") ? cv : mediaSrc(cv)) : "";
+  if (cv && !src && api && !S.mediaLoading.has(cv)){ S.mediaLoading.add(cv); api.getMedia(cv).then(u => { if (u){ S.media[cv] = u; if (S.hl) hlDraw(); } }).catch(() => {}); }
+  const ymd = x.at ? koreaDate(x.at).split("-").map(Number) : null, when = ymd ? `${ymd[0]}년 ${ymd[1]}월 ${ymd[2]}일 달성` : "달성";
+  v.setAttribute("aria-label", `${hlLabel(h.k)} 달성 퀘스트`);
+  v.innerHTML = `<div class="hlst${src ? " hasph" : ""}">${src ? `<div class="hlph"${posOk(p.coverPos) ? ` style="${posCss(p.coverPos)}"` : ""}><img src="${esc(src)}" alt=""></div>` : ""}
+    <div class="hlbars">${h.list.map((_, j) => `<i class="${j < h.i ? "past" : j === h.i ? "now" : ""}"><b></b></i>`).join("")}</div>
+    <div class="hlhd"><span class="a">${hlIcon(h.k)}</span>${hlLabel(h.k)} <small class="num">${h.i + 1}/${h.list.length}</small><button class="x" data-act="hl-close" aria-label="닫기">${I.close}</button></div>
+    <div class="hlbd${src ? " bot" : ""}">${src ? "" : `<span class="tr">${RANK_SVG}</span>`}<h3>${esc(x.t)}</h3><p>${when}</p>${p ? `<button class="hlpub${p.pub ? " on" : ""}" data-act="pub-done" data-id="${esc(p.id)}" aria-pressed="${!!p.pub}">${p.pub ? "프로필에 공개 중" : "비공개 · 눌러서 공개"}</button>` : ""}</div></div>
+    <button class="hlnav l" data-act="hl-go" data-v="-1" aria-label="이전"${h.i ? "" : " disabled"}>${HL_ARROW}</button><button class="hlnav r" data-act="hl-go" data-v="1" aria-label="다음">${HL_ARROW}</button>`;
+  const bar = v.querySelector(".hlbars .now b"); if (bar) bar.addEventListener("animationend", () => { if (S.hl === h) hlGo(1); }, {once:true}); }
+document.addEventListener("keydown", e => { if (!S.hl) return; if (e.key === "Escape"){ e.preventDefault(); hlClose(); } else if (e.key === "ArrowRight"){ e.preventDefault(); hlGo(1); } else if (e.key === "ArrowLeft"){ e.preventDefault(); hlGo(-1); } });
+document.addEventListener("click", e => { const v = e.target.closest && e.target.closest("#hlv"); if (!v || e.target.closest("[data-act]")) return; const st = v.querySelector(".hlst"); if (!st || !st.contains(e.target)){ hlClose(); return; } /* 바깥(PC 어두운 곳)을 누르면 닫기 */
+  const r = st.getBoundingClientRect(); hlGo(e.clientX - r.left < r.width / 3 ? -1 : 1); });
 function viewNotes(){
   if (!hasProfile()) return viewToday();
   const DR = noteDrawers(S), all = mineOf("note").sort((a,b) => (b.updatedAt||b.createdAt||0) - (a.updatedAt||a.createdAt||0)), cat = S.ntCat === "journal" || DR.some(d => d.k === S.ntCat) ? S.ntCat : "all", q = (S.ntQ || "").trim().toLowerCase();
@@ -3658,10 +3684,12 @@ document.addEventListener("click", e => {
     case "nt-cat": S.ntCat = b.dataset.v; S.ntVOpen = false; break;
     case "rk-tab": S.rkTab = rkTabOf(b.dataset.v); break;
     case "rk-go": S.rkTab = rkTabOf(b.dataset.v); go("rank"); return;
-    case "pd-scroll": { const hd = b.closest && b.closest(".pdh"), z = hd && hd.nextElementSibling; if (z && z.scrollBy) z.scrollBy({left:(+b.dataset.v || 1) * Math.max(160, z.clientWidth * .8), behavior:"smooth"}); return; }
+    case "hl-open": hlOpen(b.dataset.u, b.dataset.k); return;
+    case "hl-close": hlClose(); return;
+    case "hl-go": hlGo(+b.dataset.v || 1); return;
     case "rk-retry": rkLoad(rkTabOf(S.rkTab), true); break;
     case "pub-done": { const p = S.projects[b.dataset.id]; if (!p || p.owner !== S.me || p.status !== "done") return; const on0 = !p.pub;
-      run(() => api.putProject(p.id, {...p, pub:on0}), () => { toast(on0 ? "프로필에 공개했어요" : "공개를 껐어요"); if (S.compose && S.compose.type === "reward-got") renderSheet(); }); return; }
+      run(() => api.putProject(p.id, {...p, pub:on0}), () => { toast(on0 ? "프로필에 공개했어요" : "공개를 껐어요"); if (S.hl) hlDraw(); if (S.compose && S.compose.type === "reward-got") renderSheet(); }); return; }
     case "nt-vmenu": S.ntVOpen = !S.ntVOpen; break;
     case "nt-view": { const c = S.ntCat === "journal" || noteDrawers(S).some(d => d.k === S.ntCat) ? S.ntCat : "all"; S.ntVOpen = false; if (!ntVSet(c).includes(b.dataset.v)) break; S.ntView = {...S.ntView, [c]:b.dataset.v}; acctPut("ntView", S.ntView); break; }
     case "nt-sort": { const c = S.ntCat || "all", k = b.dataset.v, o = S.ntSort; S.ntSort = o && o.cat === c && o.k === k ? (o.dir > 0 ? {cat:c, k, dir:-1} : null) : {cat:c, k, dir:1}; break; }

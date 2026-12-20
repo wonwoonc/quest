@@ -1943,8 +1943,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   h.click('profile',{u:'demo-r5'}); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
   app = h.nodes.get('app').innerHTML;
   assert.match(app,/<div class="stage"><div class="pfrk rkov"><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위<\/button><\/div>/,'캐릭터 왼쪽 위에 높은 순위 칩 하나(같으면 랭킹)'); assert.equal((app.match(/class="pfrk/g)||[]).length, 1);
-  assert.match(app,/<span>달성 퀘스트 <b class="num">3<\/b><\/span>[\s\S]*?class="pdz"><div class="pdc"><span class="tro">[\s\S]*?<\/span><b>1년에 책 50권 읽기<\/b>/,'가로 트로피 카드'); assert.doesNotMatch(app,/공개한 달성 퀘스트/);
-  h.click('pd-scroll',{v:'1'});
+  assert.match(app,/<span>달성 퀘스트 <b class="num">3<\/b><\/span><\/div><div class="hlz"><button class="hl" data-act="hl-open" data-u="demo-r5" data-k="health"[\s\S]*?<b>건강 <small class="num">1<\/small><\/b>[\s\S]*?data-k="career"[\s\S]*?data-k="growth"[\s\S]*?<b>자기계발 <small class="num">2<\/small><\/b>/,'영역 뱃지(영역 순서, 두 영역이면 둘 다)'); assert.doesNotMatch(app,/공개한 달성 퀘스트|class="pdc"/);
   h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();
   assert.match(h.nodes.get('app').innerHTML,/data-act="rk-tab" data-v="all" aria-pressed="true"/,'칩을 누르면 해당 랭킹 탭');
 });

@@ -4,7 +4,9 @@ import {cleanProfile} from './community.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const K = k => k === 'week' || k === 'month' ? k : 'all';
 const int = v => Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : 0;
-const pubList = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x.t === 'string' && x.t.trim()).slice(0, 20).map(x => ({t:x.t.slice(0, 80), at:Number.isFinite(+x.at) ? +x.at : 0}));
+const AREA_KEYS = ['health', 'money', 'career', 'social', 'growth', 'leisure'];
+/* 공개한 달성 퀘스트: 제목·달성 시각·영역(a, 최대 2개, 아는 영역만) */
+const pubList = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x.t === 'string' && x.t.trim()).slice(0, 20).map(x => ({t:x.t.slice(0, 80), at:Number.isFinite(+x.at) ? +x.at : 0, a:(Array.isArray(x.a) ? x.a : []).filter(k => AREA_KEYS.includes(k)).slice(0, 2)}));
 
 export function createRanking({rest, me}){
   const rpc = (name, body) => rest('/rest/v1/rpc/' + name, {method:'POST', body});
@@ -26,8 +28,8 @@ export function demoRanking(){
   const colors = ['#3DBE8B','#5B8DEF','#F0A33A','#E5677D','#8E7CF0','#2BB3C0'];
   const ppl = names.map((n, i) => ({uid:'demo-r' + i, nick:n, color:colors[i % colors.length], week:Math.max(40, 2140 - i * 137 - (i % 3) * 41), month:Math.max(120, 7900 - i * 431 - (i % 4) * 97), xp:42000 - i * 2650 + (i % 4) * 300, done:Math.max(1, 14 - i)}));
   const prof = p => ({uid:p.uid, nick:p.nick, bio:'', color:p.color, private:false, stats:{xp:p.xp, gold:0}, face:null, faceV:null, avatarStyle:null});
-  const pub = {'demo-r5':[{t:'1년에 책 50권 읽기', at:Date.UTC(2026, 9, 30)}, {t:'하프 마라톤 완주', at:Date.UTC(2026, 5, 12)}, {t:'블로그 100개 글쓰기', at:Date.UTC(2026, 2, 2)}],
-    'demo-r0':[{t:'토익 900점 넘기기', at:Date.UTC(2026, 7, 21)}]};
+  const pub = {'demo-r5':[{t:'1년에 책 50권 읽기', at:Date.UTC(2026, 9, 30), a:['growth']}, {t:'하프 마라톤 완주', at:Date.UTC(2026, 5, 12), a:['health']}, {t:'블로그 100개 글쓰기', at:Date.UTC(2026, 2, 2), a:['growth', 'career']}],
+    'demo-r0':[{t:'토익 900점 넘기기', at:Date.UTC(2026, 7, 21), a:['career']}]};
   const wait = v => new Promise(r => setTimeout(() => r(v), 120));
   return {
     list:kind => { const sc = p => kind === 'week' ? p.week : kind === 'month' ? p.month : p.xp; return wait(ppl.slice().sort((a, b) => sc(b) - sc(a)).map(p => ({uid:p.uid, score:sc(p), xp:p.xp, done:p.done, profile:prof(p)}))); },

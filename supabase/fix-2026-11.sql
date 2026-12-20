@@ -93,7 +93,8 @@ begin
   tot := tot + coalesce((select base_xp from public.rank_stats where user_id = uid), 0);
   select count(*) into dm from jsonb_each(pj) x(k, p)
     where jsonb_typeof(p) = 'object' and p->>'status' = 'done' and coalesce(p->>'parentId', '') = '';
-  select coalesce(jsonb_agg(jsonb_build_object('t', left(coalesce(p->>'title', ''), 80), 'at', p->'doneAt') order by (p->>'doneAt') desc), '[]'::jsonb) into pub
+  select coalesce(jsonb_agg(jsonb_build_object('t', left(coalesce(p->>'title', ''), 80), 'at', p->'doneAt',
+      'a', case when jsonb_typeof(p->'area') = 'array' then p->'area' else '[]'::jsonb end) order by (p->>'doneAt') desc), '[]'::jsonb) into pub
     from (select p from jsonb_each(pj) x(k, p)
       where jsonb_typeof(p) = 'object' and p->>'status' = 'done' and coalesce(p->>'parentId', '') = '' and p->>'pub' = 'true'
       order by (p->>'doneAt') desc limit 20) q;
