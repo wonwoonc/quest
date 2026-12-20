@@ -2771,14 +2771,15 @@ html.hlon{overflow:hidden}
 /* 미션 체크(끝낸 것 포함)는 테마 색과 상관없이 초록 */
 .check:not(.evck):not(.hbck).on,.wgc .wti.wck:not(.wev):not(.habit) .wchk.on{--qtail:var(--mission);--done:var(--mission)}
 
-/* 캘린더 오늘·지금 표시(2026-12-20): 테마와 상관없이 무채색. 라이트=밝은 회색 동그라미+검정, 다크=어두운 회색 동그라미+흰색 */
-:root{--today-bg:#DCDCDF;--today-ink:#111111;--now-line:#111111}
-:root[data-theme="dark"]{--today-bg:#48484A;--today-ink:#FFFFFF;--now-line:#FFFFFF}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--today-bg:#48484A;--today-ink:#FFFFFF;--now-line:#FFFFFF}}
+/* 캘린더 오늘·지금 표시(2026-12-20): 오늘 동그라미는 테마 색으로 채우고, 지금 시각 선은 빨강 */
+:root{--today-bg:var(--accent);--today-ink:var(--accent-ink);--now-line:#E5484D}
+:root[data-theme="dark"]{--now-line:#F2555A}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--now-line:#F2555A}}
 .mcell.is-today .mn,.wgc.head.is-today b.num{background:var(--today-bg)!important;color:var(--today-ink)!important}
 .wgc.head.is-today b{color:var(--today-ink)}
-.wgc.cell.is-today{background:color-mix(in srgb,var(--today-bg) 22%,transparent)}
-.dpgrid button.tdy{color:var(--today-ink)}
+.wgc.cell.is-today{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.dpgrid button.tdy{color:var(--accent)}
+.mcell.is-today .activity-count{color:inherit;opacity:.75} /* 오늘 동그라미 안 기록 개수도 보이게 */
 .tlrow.now::after,.tlrow.now::before{background:var(--now-line)}
 .tlrow.now .tlh{color:var(--now-line)}
 /* 테마 색 배치: 주 버튼·체크·선택 날짜는 진하게(--accent), 선택 칩·작은 표시는 연하게(--accent-soft 바탕 + 본문 글자색) */
