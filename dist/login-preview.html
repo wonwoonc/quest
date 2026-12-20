@@ -10,19 +10,19 @@
    with a Threads-style social layer. Tabs: 오늘 · 성장 · 기록 · 피드 · 프로필. */
 :root{
   --bg:#F3F4F5; --card:#FFFFFF; --ink:#1B1E22; --sub:#4E545B; --muted:#646A71; --line:#E3E5E8; --fill:#F0F1F3; --seg:#E5E7EA;
-  --accent:#111111; --accent-ink:#FFFFFF; --accent-soft:#ECECEC; /* 기본 테마 색: Mono */ --mission:#0A7A56; /* 미션 체크는 테마와 상관없이 초록 */ --chart:#0A7A56; --chart-ink:#FFFFFF; --chart-soft:#DDF1E8; /* 그래프(진행 막대·원·능력치·기록 칸)도 테마와 상관없이 초록 */
-  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#111111; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
+  --accent:#3A3A3C; --accent-ink:#FFFFFF; --accent-soft:#EDEDEE; /* 기본 테마 색: Mono(짙은 회색) */ --mission:#0A7A56; /* 미션 체크는 테마와 상관없이 초록 */ --chart:#0A7A56; --chart-ink:#FFFFFF; --chart-soft:#DDF1E8; /* 그래프(진행 막대·원·능력치·기록 칸)도 테마와 상관없이 초록 */
+  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#3A3A3C; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
   --f:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --r:22px; --chk:#848A91; --track:#E4E6E9; --sbt:#D3D7DB; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#F2F2F2; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
+  --accent:#D6D6D8; --accent-ink:#111111; --accent-soft:#2C2C2E; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#D6D6D8; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#F2F2F2; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
+  --accent:#D6D6D8; --accent-ink:#111111; --accent-soft:#2C2C2E; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#D6D6D8; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
 
 *{box-sizing:border-box}
 .difficulty-selector .opt .e{display:flex;align-items:center;flex:none}
@@ -3833,7 +3833,7 @@ const valLatest = id => { const h = valHist(id); return h.length ? h[h.length-1]
 const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && !hiddenHit(r.text)));
 const feedSorted = () => Object.values(S.feed).filter(canSee).sort((a,b) => b.createdAt - a.createdAt);
 /* 테마 색(설정 > 화면): 계정에 저장. 기본(Mono) 외에는 <html data-accent>로 CSS 색 값을 바꾼다 */
-const ACCENTS = [["mono","Mono","#111111"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
+const ACCENTS = [["mono","Mono","#3A3A3C"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
 const accentNow = () => { const v = acctGet("accent", "mono"); return ACCENTS.some(a => a[0] === v) ? v : "mono"; };
 let ACC_ON = null; /* 바뀔 때만 속성을 건드린다(그릴 때마다 불림) */
 function applyAccent(){ const v = accentNow(), el = document.documentElement; if (v === ACC_ON) return; ACC_ON = v; if (v === "mono") el.removeAttribute("data-accent"); else el.setAttribute("data-accent", v); }
