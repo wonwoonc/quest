@@ -6407,7 +6407,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}" data-u="${esc(a)}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
     return sheetWrap(mine ? "내 스토리" : esc(nameOf(a)) + "님의 스토리", "", `<div class="sheetlist mlist">${mine
       ? item("editpost", "수정", "") + item("ptoggle-only", p.onlyMe ? "공개로 바꾸기" : "비공개로 바꾸기", "") + item("ptoggle-reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기", "") + item("ptoggle-likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기", "") + item("delpost", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)
-      : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "커뮤니티에서 다시 보이지 않아요") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "", true) + (TRIAL ? "" : item("preport", "신고", "", true))}</div>`); }
+      : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "", true) + (TRIAL ? "" : item("preport", "신고", "", true))}</div>`); }
   if (c.type === "doll" && c.step === "gender"){
     // 새 캐릭터: 꾸미기 전에 성별부터 고른다(한 번 고르면 다음부터는 바로 꾸미기. 얼굴형 탭에서 바꿀 수 있다)
     const card = v => `<button class="dgen" data-act="doll-gender" data-v="${v}"><span class="dgen-fig">${dollFig(cleanDoll({gender:v}), 150)}</span><b>${PART_NAMES.gender[v]}</b></button>`;
@@ -6566,7 +6566,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
       <div class="btnrow" style="margin-top:20px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
-    return sheetWrap(kind, "", `<div class="sheetlist mlist">${item("gedit", "수정", "")}${p.status !== "done" ? item("pstat", isPlanned(p) ? "진행 시작하기" : "예정으로 돌리기", isPlanned(p) ? "진행 중으로 바꿔요" : "아직 시작하지 않은 퀘스트로 표시해요") : ""}${p.status !== "done" ? item("compose", "스토리 쓰기", "") : ""}${item("pdel", S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)}</div>`); }
+    return sheetWrap(kind, "", `<div class="sheetlist mlist">${item("gedit", "수정", "")}${p.status !== "done" ? item("pstat", isPlanned(p) ? "진행 시작하기" : "예정으로 돌리기", "") : ""}${p.status !== "done" ? item("compose", "스토리 쓰기", "") : ""}${item("pdel", S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)}</div>`); }
   if (c.type === "pdue"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; }
     return sheetWrap("기한 연장", esc(p.title), `
       ${datePick(c, "end", "새 기한", false, true)}<button class="btn full" data-act="pext-go">연장하기</button>`); }
