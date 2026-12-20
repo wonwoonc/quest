@@ -1381,17 +1381,17 @@ function rkBest(uid, tag = "div", ov = false){ if (!ranking || TRIAL) return "";
 const RK_CROWN = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`;
 const RK_MEDAL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="3.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/></svg>`;
 const RK_RIBBON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.5L6 22l3.2-1.6L11 23l1-8.5zM15.5 13.5L18 22l-3.2-1.6L13 23l-1-8.5z" fill="currentColor" opacity=".6"/><circle cx="12" cy="9" r="7" fill="currentColor"/><circle cx="12" cy="9" r="4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/></svg>`;
-/* 달성 퀘스트: 가로로 넘기는 작은 카드(높이 고정). 내 프로필은 카드마다 공개 스위치 */
+/* 달성 퀘스트: 가로로 넘기는 트로피 카드. 내 프로필은 카드마다 공개/비공개 칩 */
 const PD_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 function pdRow(items, n, sub = ""){ return `<div class="sect3 pdh"><span>달성 퀘스트 <b class="num">${n}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n > 3 ? `<span class="pdnav"><button data-act="pd-scroll" data-v="-1" aria-label="이전" class="l">${PD_ARROW}</button><button data-act="pd-scroll" data-v="1" aria-label="다음">${PD_ARROW}</button></span>` : ""}</div><div class="pdz">${items}</div>`; }
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
-  const dt = at => at ? `${RANK_SVG}${fmtD(koreaDate(at))}` : `${RANK_SVG}달성`;
+  const dt = at => at ? `${fmtD(koreaDate(at))} 달성` : "달성", tro = on => `<span class="tro${on ? "" : " off"}">${RANK_SVG}</span>`; /* 트로피 진열장: 공개한 것은 금색, 비공개는 회색 */
   if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); if (!done.length) return "";
     const n = done.filter(p => p.pub).length;
-    return pdRow(done.map(p => `<div class="pdc"><b>${esc(p.title)}</b><span class="pdf"><small class="num">${dt(p.doneAt)}</small>${sw("pub-done", !!p.pub, `data-id="${esc(p.id)}" aria-label="${esc(p.title)} 프로필에 공개"`)}</span></div>`).join(""), done.length, n ? `${n}개 공개` : "공개한 퀘스트 없음"); }
+    return pdRow(done.map(p => `<div class="pdc">${tro(p.pub)}<b>${esc(p.title)}</b><small class="num">${dt(p.doneAt)}</small><button class="pub${p.pub ? " on" : ""}" data-act="pub-done" data-id="${esc(p.id)}" aria-pressed="${!!p.pub}" aria-label="${esc(p.title)} 프로필에 공개">${p.pub ? "공개" : "비공개"}</button></div>`).join(""), done.length, n ? `${n}개 공개` : "공개한 퀘스트 없음"); }
   const c = S.pubDone[uid]; if (!c){ S.pubDone[uid] = {loading:true}; ranking.achievements(uid).then(l => { S.pubDone[uid] = {list:l}; if (S.view.name === "profile") render(); }, () => { S.pubDone[uid] = {list:[]}; }); return ""; }
   if (!c.list || !c.list.length) return "";
-  return pdRow(c.list.map(x => `<div class="pdc"><b>${esc(x.t)}</b><span class="pdf"><small class="num">${dt(x.at)}</small></span></div>`).join(""), c.list.length); }
+  return pdRow(c.list.map(x => `<div class="pdc">${tro(true)}<b>${esc(x.t)}</b><small class="num">${dt(x.at)}</small></div>`).join(""), c.list.length); }
 function viewNotes(){
   if (!hasProfile()) return viewToday();
   const DR = noteDrawers(S), all = mineOf("note").sort((a,b) => (b.updatedAt||b.createdAt||0) - (a.updatedAt||a.createdAt||0)), cat = S.ntCat === "journal" || DR.some(d => d.k === S.ntCat) ? S.ntCat : "all", q = (S.ntQ || "").trim().toLowerCase();
