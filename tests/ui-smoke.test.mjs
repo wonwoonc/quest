@@ -591,7 +591,7 @@ test('legacy completion stays undated after edits; new task and goal toggles per
   assert.equal(h.snapshot().mine.planned.done,true); assert.equal(typeof h.snapshot().mine.planned.doneAt,'number');
   const base = await profileUI(), saved = base.snapshot();
   saved.projects = {main:{id:'main',owner:'me',title:'수동 완료',status:'active',end:'2099-11-03'}};
-  const goal = await profileUI(saved); goal.click('pdone',{p:'main'}); goal.click('pdone',{p:'main'}); await goal.settle();
+  const goal = await profileUI(saved); goal.click('pdone',{p:'main'}); await goal.settle();
   assert.equal(goal.snapshot().projects.main.status,'done'); assert.equal(typeof goal.snapshot().projects.main.doneAt,'number');
 });
 const visibleText = html => html.replace(/<[^>]*>/g,'');
@@ -964,8 +964,8 @@ test('completion UI uses approved amounts, confirmation protects undo, manual go
   assert.doesNotMatch(h.nodes.get('toast').innerHTML,/완료를 취소했어요|XP|코인/,'완료 취소 알림도 없다');
   h.click('project',{p:'main'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/활동일·주간 횟수 제한 없음|지금 완료 시|같은 목표는 평생 한 번만 지급/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/XP|코인/);
   h.click('pdone',{p:'main'});await h.settle();assert.notEqual(h.snapshot().projects.main.status,'done','open stage/missions block 달성');
-  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
-  h.click('pdone',{p:'main'});h.click('pdone',{p:'main'});await h.settle();
+  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
+  h.click('pdone',{p:'main'});await h.settle();
   assert.equal(h.snapshot().projects.main.status,'done');
   const claim=h.snapshot().economy.claims[JSON.stringify(['goal','main'])];assert.equal(claim.xp,40);assert.equal(claim.coins,25000);
 });
@@ -1664,7 +1664,7 @@ test('overdue quest: card overlay (dashboard + quest screen), extend, give up (a
   h.route('qmanage'); assert.doesNotMatch(app(),/지난 메인/); h.click('pl-tab',{v:'done'}); assert.match(app(),/포기 <span class="num">1<\/span>/); assert.match(app(),/st cx">포기/);
   h.click('project',{p:'m'}); assert.match(app(),/포기한 메인 퀘스트예요/); h.click('prestore',{p:'m'}); await h.settle();
   assert.equal(h.snapshot().projects.m.status,'active');
-  h.click('pdone2',{p:'m'}); h.click('cfok'); await h.settle(); assert.equal(h.snapshot().projects.m.status,'done');
+  h.click('pdone2',{p:'m'}); await h.settle(); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/달성할까요/,'바로 달성'); assert.equal(h.snapshot().projects.m.status,'done');
   const xp0=h.snapshot().economy?.claims?.['goal:m']; 
   h.click('project',{p:'m'}); assert.match(app(),/data-act="pundone" data-p="m">달성 취소/); h.click('pundone',{p:'m'}); assert.match(ov(),/메인 퀘스트 달성을 취소할까요/); assert.match(ov(),/진행 중으로 돌아가요/); assert.doesNotMatch(ov(),/경험치|코인|회수/);
   h.click('cfok'); await h.settle(); const s2=h.snapshot(); assert.equal(s2.projects.m.status,'active'); assert.ok(!s2.projects.m.doneAt);
@@ -1987,7 +1987,7 @@ test('Q-B03: achieving an empty main quest shows the no-reward notice and pays n
   const base=await profileUI(),saved=base.snapshot();saved.projects.eg={id:'eg',owner:base.snapshot().me||Object.keys(saved.profiles)[0],title:'빈 퀘스트',end:'2099-12-31',status:'active',start:'2026-01-01',createdAt:1};
   const h=await profileUI(saved);
   const xp0=h.snapshot().economy.events.reduce((n,x)=>n+x.xp,0);
-  h.click('pdone',{p:'eg'});h.click('pdone',{p:'eg'});await h.settle();
+  h.click('pdone',{p:'eg'});await h.settle();
   assert.equal(h.snapshot().projects.eg.status,'done');
   assert.equal(h.snapshot().economy.events.reduce((n,x)=>n+x.xp,0),xp0,'no XP for an empty achievement');
   assert.match(h.nodes.get('overlay').innerHTML,/보상 조건 전이라 보상은 없어요/);
