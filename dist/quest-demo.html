@@ -2788,6 +2788,14 @@ html.hlon{overflow:hidden}
 .acsw button{--c:var(--cl)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .acsw button{--c:var(--cd)}}
 :root[data-theme="dark"] .acsw button{--c:var(--cd)}
+/* PC 답글 화면 폭: 커뮤니티(스토리)와 같은 600px, 같은 자리. 아래 답글 입력창도 같은 폭(2026-12-20) */
+@media (min-width:1024px){
+  #app[data-v="post"]{max-width:600px!important}
+  body:not(.navmini):has(#app[data-v="post"]){padding-left:clamp(124px,calc(1144px - 100vw),284px)!important}
+  body:has(#app[data-v="post"]) .rbbox{max-width:600px}
+  body:has(#app[data-v="post"]) .replybar{left:0;padding-left:clamp(124px,calc(1144px - 100vw),284px);padding-right:40px}
+  body.navmini:has(#app[data-v="post"]) .replybar{padding-left:124px}
+}
 </style>
 <script>
 (function(){"use strict";
@@ -3976,7 +3984,7 @@ function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) 
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
   const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
-  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"스레드", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
+  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"답글", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const sa = seenAt(), n = activityItems().filter(x => x.at > sa).length + followReqs().filter(x => !(x.at <= sa)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
     ${S.me && !TRIAL && v !== "settings" ? `<button class="iconbtn" data-act="go" data-v="activity" aria-label="알림"${v === "activity" ? ' aria-current="page"' : ""}>${I.bell}${n ? `<span class="dot num">${n>99?"99+":n}</span>` : ""}</button>` : ""}

@@ -2788,6 +2788,14 @@ html.hlon{overflow:hidden}
 .acsw button{--c:var(--cl)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .acsw button{--c:var(--cd)}}
 :root[data-theme="dark"] .acsw button{--c:var(--cd)}
+/* PC 답글 화면 폭: 커뮤니티(스토리)와 같은 600px, 같은 자리. 아래 답글 입력창도 같은 폭(2026-12-20) */
+@media (min-width:1024px){
+  #app[data-v="post"]{max-width:600px!important}
+  body:not(.navmini):has(#app[data-v="post"]){padding-left:clamp(124px,calc(1144px - 100vw),284px)!important}
+  body:has(#app[data-v="post"]) .rbbox{max-width:600px}
+  body:has(#app[data-v="post"]) .replybar{left:0;padding-left:clamp(124px,calc(1144px - 100vw),284px);padding-right:40px}
+  body.navmini:has(#app[data-v="post"]) .replybar{padding-left:124px}
+}
 </style>
 <!--APP_ENTRY-->
 </body></html>
