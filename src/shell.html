@@ -2815,9 +2815,9 @@ html.hlon{overflow:hidden}
 /* 스토리 수정: 사진 칸(2026-12-20) */
 .epthumbs{margin-bottom:10px}
 /* 휴대폰 하이라이트 뱃지: 7개가 한 줄에 다 보이게 작게(시안 A, 2026-12-20). 아주 좁은 폰은 옆으로 민다 */
-@media (max-width:600px){.hlz{gap:3px;justify-content:space-between}.hl{width:48px;gap:5px}.hl .ring{width:48px;height:48px}.hl .in{border-width:2px}.hl .in svg{width:21px;height:21px}.hl b{font-size:11px}.hl b small{font-size:10px}}
-/* 달성 퀘스트가 있는 뱃지: 옅은 초록 그라데이션 테두리(시안 A, 2026-12-20). 없는 뱃지는 흐린 회색 그대로 */
-.hl:not(.off) .ring{background:conic-gradient(from 200deg,color-mix(in srgb,var(--mission) 55%,var(--card)),color-mix(in srgb,var(--mission) 25%,var(--card)),color-mix(in srgb,var(--mission) 55%,var(--card)));padding:2px}
+@media (max-width:600px){.hlz{gap:14px;justify-content:flex-start;margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px;border-bottom:0;background:linear-gradient(var(--line),var(--line)) center bottom/calc(100% - 32px) 1px no-repeat}.hl{width:48px;gap:5px}.hl .ring{width:48px;height:48px}.hl .in{border-width:2px}.hl .in svg{width:21px;height:21px}.hl b{font-size:11px}.hl b small{font-size:10px}}
+/* 달성 퀘스트가 있는 뱃지: 회색 그라데이션 테두리(2026-12-20). 없는 뱃지는 흐린 회색 그대로 */
+.hl:not(.off) .ring{background:conic-gradient(from 200deg,color-mix(in srgb,var(--ink) 45%,var(--card)),color-mix(in srgb,var(--ink) 12%,var(--card)),color-mix(in srgb,var(--ink) 45%,var(--card)));padding:2px}
 /* 메인 퀘스트 미니 달력·저널 월 보기의 오늘도 캘린더와 같게: 숫자에 옅은 바탕 + 요일 색(2026-12-20) */
 .gmd.today b{text-decoration:none;background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:999px;padding:0 6px;font-weight:800}
 .gmd.today.sun b{background:color-mix(in srgb,#E5484D 14%,transparent)}
