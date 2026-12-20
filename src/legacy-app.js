@@ -2572,7 +2572,7 @@ function loginScreen(){
     <p class="facehint login-note">두 버튼 모두 계정 생성 없이 캐릭터 만들기로 이동해요.</p>`}</section>`;
 }
 function onboarding(){
-  return `<h1 class="hello">캐릭터 만들기</h1><p class="setup-copy">어떤 모험가로 시작할까요?</p>
+  return `<h1 class="hello">캐릭터 만들기</h1>
     <section class="card" aria-label="캐릭터 만들기"><form data-form="profile">
       ${faceBlock(S.ob.face, S.ob.making, S.swatch, S.ob)}
       <div class="field"><label class="lab" for="nick">이름</label><input type="text" id="nick" maxlength="20" data-cnt="20" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/20</p></div>
@@ -3137,7 +3137,6 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     ${p.ref ? `<div style="margin-bottom:12px">${refHtml(p)}</div>` : ""}
     ${typeof p.value === "number" && pj && pj.metric ? `<div class="field"><label class="lab" for="ep-val">수치 기록</label><div class="numrow"><input type="text" inputmode="decimal" id="ep-val" value="${D("ep-val")}"><span>${esc(pj.metric.unit)}</span></div></div>` : ""}
     <div class="field"><textarea id="ep-text" rows="6" maxlength="1000" aria-label="내용">${D("ep-text")}</textarea></div>
-    ${p.imgs ? `<p class="hint" style="margin:-4px 0 14px">사진 ${p.imgs}장은 그대로 유지돼요.</p>` : ""}
     <button class="btn big full" data-act="submit-postedit" ${S.busy?"disabled":""}>저장</button>`); }
   if (c.type === "archive"){ const qs = mineOf("quest").filter(q => q.active === false).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
     return sheetWrap(`보관한 일일 퀘스트${qs.length ? ` <span class="num" style="color:var(--accent)">${qs.length}</span>` : ""}`, "", qs.length ? `<div class="sheetlist">${qs.map(q => { const st = streakOf(q); return `<div class="row"><span class="t tap" data-act="hedit" data-id="${esc(q.id)}" role="button" tabindex="0"><b>${esc(q.name)}</b><small>${repeatLabel(q)} · 최장 ${st.best}${streakUnit(q)} · 총 ${st.total}회</small></span><button class="btn soft sm" data-act="unarch" data-id="${esc(q.id)}">보관 해제</button></div>`; }).join("")}</div>` : `<p class="empty-row" style="padding:4px 0 16px">보관한 일일 퀘스트가 없어요.<br>일일 퀘스트를 눌러 '보관'하면 여기로 옮겨져요.</p>`); }
