@@ -10,18 +10,18 @@
    with a Threads-style social layer. Tabs: 오늘 · 성장 · 기록 · 피드 · 프로필. */
 :root{
   --bg:#F3F4F5; --card:#FFFFFF; --ink:#1B1E22; --sub:#4E545B; --muted:#646A71; --line:#E3E5E8; --fill:#F0F1F3; --seg:#E5E7EA;
-  --accent:#111111; --accent-ink:#FFFFFF; --accent-soft:#ECECEC; /* 기본 테마 색: Mono */ --mission:#0A7A56; /* 미션 체크는 테마와 상관없이 초록 */
+  --accent:#111111; --accent-ink:#FFFFFF; --accent-soft:#ECECEC; /* 기본 테마 색: Mono */ --mission:#0A7A56; /* 미션 체크는 테마와 상관없이 초록 */ --chart:#0A7A56; --chart-ink:#FFFFFF; --chart-soft:#DDF1E8; /* 그래프(진행 막대·원·능력치·기록 칸)도 테마와 상관없이 초록 */
   --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#111111; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
   --f:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --r:22px; --chk:#848A91; --track:#E4E6E9; --sbt:#D3D7DB; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E;
+  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
   --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#F2F2F2; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E;
+  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
   --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#F2F2F2; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
 
 *{box-sizing:border-box}
@@ -86,17 +86,17 @@ html,*{scrollbar-color:var(--sbt) var(--card)}
 .pillLv{display:inline-block;background:var(--xp-soft);color:var(--xp);font-weight:700;font-size:12px;border-radius:6px;padding:0 6px;margin-left:5px;vertical-align:1px;line-height:18px;white-space:nowrap}
 .bar{display:block;height:8px;background:var(--track);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--xp);border-radius:4px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
-.bar.green i{background:var(--done)}
+.bar.green i{background:var(--chart)}
 .msim{display:block;margin-top:10px}
 .msim-t{display:flex;align-items:baseline;gap:2px}
 .ref.noq .ri{opacity:.6}.ref.hasm .msim.none .msim-t{min-height:23.9px;align-items:flex-end}.ref.hasm{flex-wrap:wrap}.ref.hasm > .msim{flex:1 0 100%;margin:4px 0 2px}.ref.hasm .msim-t b{font-size:15px}.ref.hasm .msim-t small,.ref.hasm .msim-t span{font-size:12.5px}.ref.hasm .msim-t em{font-size:13.5px}.ref.hasm .msim .bar{background:color-mix(in srgb,var(--muted) 22%,transparent)}
 .msim-t b{font-size:17px;font-weight:800}
 .msim-t span{font-size:13px;font-weight:700}
 .msim-t small{font-size:13px;color:var(--muted);margin-left:5px}
-.msim-t em{margin-left:auto;font-style:normal;font-size:15px;font-weight:800;color:var(--accent)}
+.msim-t em{margin-left:auto;font-style:normal;font-size:15px;font-weight:800;color:var(--chart)}
 .msim .bar{height:6px;margin-top:6px}
 .msim.none .msim-t small{margin-left:0}
-.msim-t .spark{margin-left:auto;align-self:center;color:var(--accent)}
+.msim-t .spark{margin-left:auto;align-self:center;color:var(--chart)}
 .msim-t .spark + em{margin-left:10px}
 .btnrow{display:flex;gap:8px;margin-top:18px}
 .btnrow .btn{flex:1}
@@ -252,7 +252,7 @@ button.row:active,[role=button].row:active{background:var(--fill)}
 .metric .mv em{font-style:normal;font-size:13px;font-weight:700;margin-left:6px;border-radius:6px;padding:1px 6px}
 .metric .mv em.good{color:var(--done);background:var(--accent-soft)}
 .metric .mv em.bad{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
-.metric .spark{grid-row:1/3;grid-column:2;color:var(--accent)}
+.metric .spark{grid-row:1/3;grid-column:2;color:var(--chart)}
 .metric small{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin-top:4px}
 .metric small b{color:var(--accent)}
 
@@ -459,9 +459,9 @@ body.drawer{overflow:hidden}body.drawer .drw-bg{opacity:1;pointer-events:auto}bo
 .ymon .ymini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:100%;align-self:stretch;margin-top:2px}
 .ymon .ymini i{aspect-ratio:1;border-radius:3px;background:none;font-style:normal;font-size:10px;line-height:1;display:grid;min-width:0;overflow:hidden;place-items:center;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums}
 .ymon .ymini i.e{background:none}
-.ymon .ymini i.l1{background:color-mix(in srgb,var(--accent) 30%,var(--fill))}
-.ymon .ymini i.l2{background:color-mix(in srgb,var(--accent) 60%,var(--fill))}
-.ymon .ymini i.l3{background:var(--accent);color:var(--accent-ink)}
+.ymon .ymini i.l1{background:color-mix(in srgb,var(--chart) 30%,var(--fill))}
+.ymon .ymini i.l2{background:color-mix(in srgb,var(--chart) 60%,var(--fill))}
+.ymon .ymini i.l3{background:var(--chart);color:var(--chart-ink)}
 .ymon .ymini i.l2{color:#fff}
 .ymon .ymini i.t{outline:1.5px solid var(--accent);color:var(--accent);font-weight:800}
 .ymon{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;align-content:start;row-gap:6px}
@@ -838,7 +838,7 @@ input[type=date]#nf-date{max-width:220px}.ntdel{display:block;margin:14px auto 0
 .dsec{margin-top:20px}.dsec h3{font-size:14px;margin:0 0 8px;color:var(--sub)}.dsec h3 span{color:var(--muted);font-size:12px;margin-left:2px}
 .djour{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;border:0;background:var(--seg);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:inherit}
 .djtop{display:flex;align-items:center;gap:8px}.djtop b{font-size:14px;white-space:nowrap}.djtop small{font-size:12px;color:var(--muted)}
-.djbar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.djbar i{display:block;height:100%;background:var(--done);border-radius:99px}
+.djbar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.djbar i{display:block;height:100%;background:var(--chart);border-radius:99px}
 .djtext{font-size:13.5px;color:var(--sub);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .dlist{display:flex;flex-direction:column;border-radius:14px;background:var(--seg);overflow:hidden}
 .ditem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:11px 14px;color:inherit;min-width:0}
@@ -1291,7 +1291,7 @@ a.row{color:inherit;text-decoration:none}
 .fgh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .fgh b{font-size:16px;font-weight:800}.fgh .num{font-size:13px;color:var(--accent);font-weight:700}
 .fgh .fgx{margin-left:auto;width:32px;height:32px;color:var(--muted)}.fgh .fgx svg{width:18px;height:18px}
-.fgame .bar{margin-bottom:10px}.fgame .bar i{background:var(--accent)}
+.fgame .bar{margin-bottom:10px}.fgame .bar i{background:var(--chart)}
 .login-copy{word-break:keep-all}
 .fgl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .fgl li{display:flex;align-items:center;gap:10px;padding:7px 0;color:var(--muted)}
@@ -1826,9 +1826,9 @@ a.row{color:inherit;text-decoration:none}
 .jmc{aspect-ratio:1;border:0;border-radius:10px;background:var(--fill);color:var(--sub);font:inherit;font-size:13px;display:grid;place-items:center;cursor:pointer;padding:0}
 .jmc.pad{background:none}
 .jmc:disabled{background:none;color:var(--muted);opacity:.5;cursor:default}
-.jmc.lv1,.jmleg .lv1{background:var(--accent-soft);color:var(--ink)}
-.jmc.lv2,.jmleg .lv2{background:color-mix(in srgb,var(--accent) 50%,var(--accent-soft));color:var(--ink)}
-.jmc.lv3,.jmleg .lv3{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.jmc.lv1,.jmleg .lv1{background:var(--chart-soft);color:var(--ink)}
+.jmc.lv2,.jmleg .lv2{background:color-mix(in srgb,var(--chart) 50%,var(--chart-soft));color:var(--ink)}
+.jmc.lv3,.jmleg .lv3{background:var(--chart);color:var(--chart-ink);font-weight:700}
 .jmc.today{box-shadow:inset 0 0 0 2px var(--ink)}
 .jmleg{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:12px;color:var(--muted);margin-top:10px}
 .jmleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
@@ -1920,7 +1920,7 @@ a.row{color:inherit;text-decoration:none}
 /* 연: 칠하기 대신 점, 오늘은 초록 원, 이번 달 테두리 */
 .ymon.ycur{box-shadow:inset 0 0 0 2px var(--accent)}
 .ymon .ymini i.l1,.ymon .ymini i.l2,.ymon .ymini i.l3{background:none;color:var(--sub);position:relative}
-.ymon .ymini i.l1::after,.ymon .ymini i.l2::after,.ymon .ymini i.l3::after{content:"";position:absolute;left:50%;bottom:0;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--accent)}
+.ymon .ymini i.l1::after,.ymon .ymini i.l2::after,.ymon .ymini i.l3::after{content:"";position:absolute;left:50%;bottom:0;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--chart)}
 .ymon .ymini i.l1::after{opacity:.45}
 .ymon .ymini i.t{outline:0;background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:50%}
 .ymon .ymini i.t::after{display:none}
@@ -4114,7 +4114,7 @@ function taskRow(m, showGoal = true, nested = false, {showTime = true, showDate 
 }
 function ring(done, total){
   const r = 26, C = 2*Math.PI*r, pct = total ? done/total : 0;
-  return `<svg class="pring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--track)" stroke-width="7"/>${pct > 0 ? `<circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ""}</svg>`;
+  return `<svg class="pring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--track)" stroke-width="7"/>${pct > 0 ? `<circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--chart)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>` : ""}</svg>`;
 }
 const myEmos = () => [...new Set([...mineOf("diary").map(d => d.emo).filter(e => e && !EMOI[e]), ...(S.planner.extra||[])])].slice(0, 8);
 /* 저널 날짜 바꾸기: 그 날 저널이 있으면 불러와 수정, 없으면 새로 쓰기 (오늘 이후는 막음) */
@@ -4297,7 +4297,7 @@ function radarSvg(lv, size = 200){
   const pt = (i, f) => [cx + Math.cos(ang(i)) * R * f, cy + Math.sin(ang(i)) * R * f].map(v => v.toFixed(1)).join(",");
   const rings = [0.25, 0.5, 0.75, 1].map(f => `<polygon points="${AREAS.map((_, i) => pt(i, f)).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join("");
   const axes = AREAS.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i,1).split(",")[0]}" y2="${pt(i,1).split(",")[1]}" stroke="var(--line)" stroke-width="1"/>`).join("");
-  const shape = `<polygon points="${AREAS.map((_, i) => pt(i, Math.max(0.04, lv[i] / mx))).join(" ")}" fill="color-mix(in srgb,var(--accent) 28%,transparent)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  const shape = `<polygon points="${AREAS.map((_, i) => pt(i, Math.max(0.04, lv[i] / mx))).join(" ")}" fill="color-mix(in srgb,var(--chart) 28%,transparent)" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round"/>`;
   const dots = AREAS.map((_, i) => { const [x,y] = pt(i, Math.max(0.04, lv[i] / mx)).split(","); return `<circle cx="${x}" cy="${y}" r="3" fill="var(--accent)"/>`; }).join("");
   const labels = AREAS.map(([k,n0], i) => { const [x,y] = pt(i, 1.28).split(","); return `<text x="${x}" y="${(+y + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sub)">${n0}</text>`; }).join("");
   return `<svg class="radar" viewBox="-26 -4 ${size + 52} ${size + 8}" role="img" aria-label="능력치 ${AREAS.map(([k,n0], i) => `${n0} ${lv[i]}`).join(", ")}">${rings}${axes}${shape}${dots}${labels}</svg>`;
