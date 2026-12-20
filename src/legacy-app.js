@@ -1390,34 +1390,38 @@ const hlLabel = k => k === "etc" ? "기타" : (AREAS.find(a => a[0] === k) || []
 const hlIcon = k => k === "etc" ? RANK_SVG : aIcon(k);
 function hlGroups(uid, items){ const g = {}; for (const x of items){ const ks = (x.a || []).filter(k => AREA_KEYS.includes(k)); for (const k of ks.length ? ks : ["etc"]) (g[k] || (g[k] = [])).push(x); }
   HL[uid] = g; return HL_ORDER.filter(k => g[k]); }
-function hlRow(uid, items, sub = ""){ const ks = hlGroups(uid, items);
-  return `<div class="sect3 pdh"><span>달성 퀘스트 <b class="num">${items.length}</b>${sub ? `<small>${sub}</small>` : ""}</span></div><div class="hlz">${ks.map(k => `<button class="hl" data-act="hl-open" data-u="${esc(uid)}" data-k="${k}" aria-label="${hlLabel(k)} 달성 퀘스트 ${HL[uid][k].length}개 보기"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${HL[uid][k].length}</small></b></button>`).join("")}</div>`; }
+function hlRow(uid, items){ const ks = hlGroups(uid, items);
+  return `<div class="sect3 pdh"><span>달성 퀘스트</span></div><div class="hlz">${ks.map(k => `<button class="hl" data-act="hl-open" data-u="${esc(uid)}" data-k="${k}" aria-label="${hlLabel(k)} 달성 퀘스트 ${HL[uid][k].length}개 보기"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${HL[uid][k].length}</small></b></button>`).join("")}</div>`; }
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
   if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); if (!done.length) return "";
-    const n = done.filter(p => p.pub).length;
-    return hlRow(uid, done.map(p => ({id:p.id, t:p.title, at:p.doneAt || 0, a:p.area || [], mine:true})), n ? `${n}개 공개` : "공개한 퀘스트 없음"); }
+    return hlRow(uid, done.map(p => ({id:p.id, t:p.title, at:p.doneAt || 0, a:p.area || [], mine:true}))); }
   const c = S.pubDone[uid]; if (!c){ S.pubDone[uid] = {loading:true}; ranking.achievements(uid).then(l => { S.pubDone[uid] = {list:l}; if (S.view.name === "profile") render(); }, () => { S.pubDone[uid] = {list:[]}; }); return ""; }
   if (!c.list || !c.list.length) return "";
   return hlRow(uid, c.list); }
-/* 하이라이트 보기: 위 막대가 5초마다 다음 장으로. 왼쪽 1/3을 누르면 앞 장, 나머지는 다음 장. PC는 양옆 화살표·←→·Esc */
+/* 하이라이트 보기: 위 막대가 5초마다 다음 장으로. 화면을 한 번 누르면 멈춤/다시 재생, 옆으로 밀면 앞·다음 장. PC는 양옆 화살표·←→·스페이스·Esc */
 const HL_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 function hlOpen(uid, k){ const l = (HL[uid] || {})[k]; if (!l || !l.length) return; S.hl = {uid, k, i:0, list:l}; document.documentElement.classList.add("hlon"); hlDraw(); }
 function hlClose(){ S.hl = null; document.documentElement.classList.remove("hlon"); const v = $("#hlv"); if (v) v.remove(); }
-function hlGo(d){ const h = S.hl; if (!h) return; const i = h.i + d; if (i < 0) return; if (i >= h.list.length){ hlClose(); return; } h.i = i; hlDraw(); }
+function hlGo(d){ const h = S.hl; if (!h) return; const i = h.i + d; if (i < 0) return; if (i >= h.list.length){ hlClose(); return; } h.i = i; h.paused = false; hlDraw(); }
+function hlPause(){ const h = S.hl, v = $("#hlv"); if (!h || !v) return; h.paused = !h.paused; v.classList.toggle("paused", h.paused); }
 function hlDraw(){ const h = S.hl; if (!h) return; let v = $("#hlv"); if (!v){ v = document.createElement("div"); v.id = "hlv"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); document.body.appendChild(v); }
   const x = h.list[h.i], p = x.mine ? S.projects[x.id] : null, cv = p && p.cover, src = cv ? (cv.startsWith("data:") ? cv : mediaSrc(cv)) : "";
   if (cv && !src && api && !S.mediaLoading.has(cv)){ S.mediaLoading.add(cv); api.getMedia(cv).then(u => { if (u){ S.media[cv] = u; if (S.hl) hlDraw(); } }).catch(() => {}); }
   const ymd = x.at ? koreaDate(x.at).split("-").map(Number) : null, when = ymd ? `${ymd[0]}년 ${ymd[1]}월 ${ymd[2]}일 달성` : "달성";
-  v.setAttribute("aria-label", `${hlLabel(h.k)} 달성 퀘스트`);
+  v.setAttribute("aria-label", `${hlLabel(h.k)} 달성 퀘스트`); v.classList.toggle("paused", !!h.paused);
   v.innerHTML = `<div class="hlst${src ? " hasph" : ""}">${src ? `<div class="hlph"${posOk(p.coverPos) ? ` style="${posCss(p.coverPos)}"` : ""}><img src="${esc(src)}" alt=""></div>` : ""}
     <div class="hlbars">${h.list.map((_, j) => `<i class="${j < h.i ? "past" : j === h.i ? "now" : ""}"><b></b></i>`).join("")}</div>
-    <div class="hlhd"><span class="a">${hlIcon(h.k)}</span>${hlLabel(h.k)} <small class="num">${h.i + 1}/${h.list.length}</small><button class="x" data-act="hl-close" aria-label="닫기">${I.close}</button></div>
-    <div class="hlbd${src ? " bot" : ""}">${src ? "" : `<span class="tr">${RANK_SVG}</span>`}<h3>${esc(x.t)}</h3><p>${when}</p>${p ? `<button class="hlpub${p.pub ? " on" : ""}" data-act="pub-done" data-id="${esc(p.id)}" aria-pressed="${!!p.pub}">${p.pub ? "프로필에 공개 중" : "비공개 · 눌러서 공개"}</button>` : ""}</div></div>
+    <div class="hlhd"><span class="a">${hlIcon(h.k)}</span>${hlLabel(h.k)} <small class="num">${h.i + 1}/${h.list.length}</small><span class="hlpz" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span><button class="x" data-act="hl-close" aria-label="닫기">${I.close}</button></div>
+    <div class="hlbd${src ? " bot" : ""}">${src ? "" : `<span class="tr">${RANK_SVG}</span>`}<h3>${esc(x.t)}</h3><p>${when}</p>${p ? `<button class="hlpub${p.pub ? " on" : ""}" data-act="pub-done" data-id="${esc(p.id)}" aria-pressed="${!!p.pub}">${p.pub ? "공개" : "비공개"}</button>` : ""}</div></div>
     <button class="hlnav l" data-act="hl-go" data-v="-1" aria-label="이전"${h.i ? "" : " disabled"}>${HL_ARROW}</button><button class="hlnav r" data-act="hl-go" data-v="1" aria-label="다음">${HL_ARROW}</button>`;
   const bar = v.querySelector(".hlbars .now b"); if (bar) bar.addEventListener("animationend", () => { if (S.hl === h) hlGo(1); }, {once:true}); }
-document.addEventListener("keydown", e => { if (!S.hl) return; if (e.key === "Escape"){ e.preventDefault(); hlClose(); } else if (e.key === "ArrowRight"){ e.preventDefault(); hlGo(1); } else if (e.key === "ArrowLeft"){ e.preventDefault(); hlGo(-1); } });
+document.addEventListener("keydown", e => { if (!S.hl) return; if (e.key === " " && !(e.target.closest && e.target.closest("button"))){ e.preventDefault(); hlPause(); } else if (e.key === "Escape"){ e.preventDefault(); hlClose(); } else if (e.key === "ArrowRight"){ e.preventDefault(); hlGo(1); } else if (e.key === "ArrowLeft"){ e.preventDefault(); hlGo(-1); } });
+let hlSx = null; /* 밀기: 손가락을 뗀 곳까지 가로로 50px 넘게 움직이면 앞·다음 장 */
+document.addEventListener("pointerdown", e => { hlSx = S.hl && e.target.closest && e.target.closest(".hlst") ? {x:e.clientX, y:e.clientY} : null; });
 document.addEventListener("click", e => { const v = e.target.closest && e.target.closest("#hlv"); if (!v || e.target.closest("[data-act]")) return; const st = v.querySelector(".hlst"); if (!st || !st.contains(e.target)){ hlClose(); return; } /* 바깥(PC 어두운 곳)을 누르면 닫기 */
-  const r = st.getBoundingClientRect(); hlGo(e.clientX - r.left < r.width / 3 ? -1 : 1); });
+  const dx = hlSx ? e.clientX - hlSx.x : 0, dy = hlSx ? e.clientY - hlSx.y : 0; hlSx = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){ hlGo(dx < 0 ? 1 : -1); return; }
+  hlPause(); });
 function viewNotes(){
   if (!hasProfile()) return viewToday();
   const DR = noteDrawers(S), all = mineOf("note").sort((a,b) => (b.updatedAt||b.createdAt||0) - (a.updatedAt||a.createdAt||0)), cat = S.ntCat === "journal" || DR.some(d => d.k === S.ntCat) ? S.ntCat : "all", q = (S.ntQ || "").trim().toLowerCase();
