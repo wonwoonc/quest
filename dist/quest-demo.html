@@ -2146,7 +2146,7 @@ label.hint small{font-size:11px;margin-left:4px;opacity:.85}
 @media (min-width:900px) and (hover:hover){.pdnav{display:flex}}
 .pdz{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 2px 4px;margin:0 -2px 14px;scrollbar-width:none;overscroll-behavior-x:contain}.pdz::-webkit-scrollbar{display:none}
 .pdc{flex:none;width:108px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 8px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px}
-.pdc b{font-size:12.5px;font-weight:700;line-height:1.3;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.pdc b{font-size:12.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
 .pdc .tro{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#FFF1BF,#FFD45C);color:#8A5A00}.pdc .tro svg{width:13px;height:13px}.pdc .tro.off{background:var(--fill);color:var(--muted)}
 .pdc .pub{border:0;border-radius:999px;padding:3px 9px;font:inherit;font-size:11px;font-weight:700;background:var(--fill);color:var(--sub);cursor:pointer}.pdc .pub.on{background:var(--accent-soft);color:var(--accent)}
 
@@ -2742,6 +2742,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 /* 사진 확대: 정한 위치를 중심으로 키운다(퀘스트 대표 사진, 리워드 이미지가 보이는 모든 곳) */
 .cvbox img,.cvbox span[data-k] img,.qcimg img,.rimg img,.bimg img{transform:scale(var(--zoom,1));transform-origin:var(--pos,50% 50%)}
 .zmrow{display:flex;align-items:center;gap:10px;margin:10px 0 2px}.zmrow button{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--fill);display:grid;place-items:center;color:var(--ink);cursor:pointer}.zmrow input{flex:1;min-width:0;accent-color:var(--accent)}.zmrow b{width:46px;text-align:right;font-size:13px;color:var(--sub)}
+/* 달성 퀘스트 카드: 제목 바로 아래 공개 칩(카드 높이는 내용만큼) */
+.pdz{align-items:flex-start}
 </style>
 <script>
 (function(){"use strict";
