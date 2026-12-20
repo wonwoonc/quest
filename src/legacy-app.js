@@ -1416,7 +1416,7 @@ function hlDraw(){ const h = S.hl; if (!h) return; let v = $("#hlv"); if (!v){ v
     <div class="hlhd"><span class="a">${hlIcon(h.k)}</span>${hlLabel(h.k)} <small class="num">${h.i + 1}/${h.list.length}</small><span class="hlpz" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span>${p ? `<button class="x" data-act="hl-menu" aria-label="메뉴" aria-expanded="${!!h.menu}">${HL_MORE}</button>` : ""}</div>
     <div class="hlbd${src ? " bot" : ""}">${src ? "" : `<span class="tr">${RANK_SVG}</span>`}<h3>${esc(x.t)}</h3><p>${when}</p></div>
     ${p && h.menu ? `<div class="hlmenu" role="menu"><div class="hlmrow"><b>프로필에 공개</b>${sw("pub-done", !!p.pub, `data-id="${esc(p.id)}" aria-label="프로필에 공개"`)}</div>
-      <button data-act="hl-view" role="menuitem">퀘스트 보기</button><button class="cl" data-act="hl-menu">닫기</button></div>` : ""}</div>
+      <button data-act="hl-view" role="menuitem">퀘스트 보기</button></div>` : ""}</div>
     <button class="hlnav l" data-act="hl-go" data-v="-1" aria-label="이전"${h.i ? "" : " disabled"}>${HL_ARROW}</button><button class="hlnav r" data-act="hl-go" data-v="1" aria-label="다음">${HL_ARROW}</button>`;
   const bar = v.querySelector(".hlbars .now b"); if (bar) bar.addEventListener("animationend", () => { if (S.hl === h) hlGo(1); }, {once:true}); }
 document.addEventListener("keydown", e => { if (!S.hl) return; if (e.key === " " && !(e.target.closest && e.target.closest("button"))){ e.preventDefault(); hlPause(); } else if (e.key === "Escape"){ e.preventDefault(); hlClose(); } else if (e.key === "ArrowRight"){ e.preventDefault(); hlGo(1); } else if (e.key === "ArrowLeft"){ e.preventDefault(); hlGo(-1); } });
