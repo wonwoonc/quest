@@ -1119,6 +1119,15 @@ test('month view: daily quests show past completions/misses, today with a checkb
   if (inMonth(Y)) assert.match(html,new RegExp(`data-id="qa" data-d="${Y}" disabled aria-pressed="true"`));
   h.click('hcheckd',{id:'qa',d:T}); await h.settle();
 });
+test('photo zoom: saved position may carry a zoom (1~3) that every reward image uses; bad values fall back',async()=>{
+  const saved=(await profileUI()).snapshot();
+  saved.mine.rz={id:'rz',kind:'reward',name:'줌 리워드',cost:5,repeat:'repeat',img:'data:image/png;base64,AAAA',imgPos:'20% 30% 1.5'};
+  saved.mine.rb={id:'rb',kind:'reward',name:'나쁜 줌',cost:6,repeat:'repeat',img:'data:image/png;base64,BBBB',imgPos:'20% 30% 9'};
+  const h=await profileUI(saved);h.route('shop');const html=h.nodes.get('app').innerHTML;
+  assert.match(html,/style="--pos:20% 30%;--zoom:1.5"><img src="data:image\/png;base64,AAAA"/);
+  assert.doesNotMatch(html,/--zoom:9/,'범위 밖 배율은 무시');
+  h.click('redit',{id:'rz'});h.click('cvmenu');h.click('cvadj');assert.match(h.nodes.get('overlay').innerHTML,/id="cvzoom" min="100" max="300" step="5" value="150"/);
+});
 test('week view: daily quests follow the same today/next-occurrence rule as month',async()=>{
   const base = await profileUI(), saved = base.snapshot(), DAYMS = 86400000, kd = t => new Date(t+9*3600000).toISOString().slice(0,10);
   const T = kd(Date.now()), TM = kd(Date.now()+DAYMS), D2 = kd(Date.now()+2*DAYMS), old = Date.now()-30*DAYMS;

@@ -2740,6 +2740,9 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .shrwbar .tadd-pill{margin:0;flex:none}
 /* 폰 캘린더: 브레인 덤프는 필터 칩 아래·달력 위, 폭은 달력·타임라인과 같게 */
 @media (max-width:1023px){#app[data-v="cal"] .cside > .cbd{order:-2;margin-left:-8px;margin-right:-8px}}
+/* 사진 확대: 정한 위치를 중심으로 키운다(퀘스트 대표 사진, 리워드 이미지가 보이는 모든 곳) */
+.cvbox img,.cvbox span[data-k] img,.qcimg img,.rimg img,.bimg img{transform:scale(var(--zoom,1));transform-origin:var(--pos,50% 50%)}
+.zmrow{display:flex;align-items:center;gap:10px;margin:10px 0 2px}.zmrow button{width:34px;height:34px;flex:none;border-radius:50%;border:0;background:var(--fill);display:grid;place-items:center;color:var(--ink);cursor:pointer}.zmrow input{flex:1;min-width:0;accent-color:var(--accent)}.zmrow b{width:46px;text-align:right;font-size:13px;color:var(--sub)}
 </style>
 <!--APP_ENTRY-->
 </body></html>
