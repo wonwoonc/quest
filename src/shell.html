@@ -2801,6 +2801,8 @@ html.hlon{overflow:hidden}
 .hl.off{cursor:default;opacity:.45}
 /* 로고(Q 표시 + "퀘스트")는 테마 색과 상관없이 처음 색(초록)으로 고정(2026-12-20). 미션 체크와 같은 초록 */
 .login-brand{color:var(--mission)}
+/* 휴대폰 내 프로필: '프로필 편집'은 카드 오른쪽 위 모서리(2026-12-20) */
+@media (max-width:1023px){.pcard .editp.pedit{position:absolute;top:12px;right:12px;margin:0;z-index:1}.pcard .cname:has(.pedit){padding-right:84px}}
 </style>
 <!--APP_ENTRY-->
 </body></html>

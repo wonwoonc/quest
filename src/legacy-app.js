@@ -2474,7 +2474,7 @@ function viewWrite(){ const m = S.wrMode === "dump" ? "dump" : "story";
 function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSorted().filter(x => x.author === uid);
   const followers = Object.values(S.follows).filter(f => f.to === uid).length, following = Object.values(S.follows).filter(f => f.from === uid).length;
   const can = !mine && hasProfile() && S.canWrite, f = isFollowing(S.me, uid), bl = isBlocked(uid);
-  const side = mine ? (S.canWrite ? `<button class="editp" data-act="sheet" data-k="profile">프로필 편집</button>` : "") : (can && !bl ? `<button class="editp fbtn ${f || pendingTo(uid) ? "" : "on"}" data-act="follow" data-u="${esc(uid)}">${folLabel(uid)}</button>` : can && bl ? `<button class="editp" data-act="unblock" data-u="${esc(uid)}">차단 해제</button>` : "");
+  const side = mine ? (S.canWrite ? `<button class="editp pedit" data-act="sheet" data-k="profile">프로필 편집</button>` : "") : (can && !bl ? `<button class="editp fbtn ${f || pendingTo(uid) ? "" : "on"}" data-act="follow" data-u="${esc(uid)}">${folLabel(uid)}</button>` : can && bl ? `<button class="editp" data-act="unblock" data-u="${esc(uid)}">차단 해제</button>` : "");
   const dots = can ? `<button class="pdots" data-act="umenu" data-u="${esc(uid)}" aria-label="더보기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>` : "";
   /* Q-M23: 비공개 계정은 내 프로필·남의 프로필 모두에 잠금 표시 */
   /* 비공개는 이름 줄의 자물쇠(줄이 늘지 않게), 숫자는 오른쪽 칸에 '스토리 1 팔로워 3 팔로우 0', 소개는 박스 맨 아래 */
