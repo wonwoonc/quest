@@ -2,7 +2,7 @@
 import {h} from "./vendor/preact.js";
 import {useState, useEffect, useRef} from "./vendor/hooks.js";
 import htm from "./vendor/htm.js";
-import {TITLES, tmFmt, dayLabel} from "./logic.js";
+import {tmFmt, dayLabel} from "./logic.js";
 import {T} from "./store.js";
 export const html = htm.bind(h);
 
@@ -58,7 +58,6 @@ addEventListener("pointerdown", e => { pt = {x:e.clientX, y:e.clientY}; }, true)
 export function float(text, kind){ const d = document.createElement("div"); d.className = "xpf " + (kind || ""); d.textContent = text; d.style.left = pt.x + "px"; d.style.top = (pt.y - 18) + "px"; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); try { navigator.vibrate && navigator.vibrate(10); } catch (_) {} }
 
 /* ── 캐릭터 ── */
-export const titleOf = L => TITLES.reduce((a, [l, t]) => L >= l ? t : a, TITLES[0][1]);
 export function Avatar({size = 76, L = 1, hue = 152}){
   const body = `hsl(${hue} 62% 38%)`, soft = `hsl(${hue} 50% 88%)`;
   return html`<svg viewBox="0 0 100 100" width=${size} height=${size} aria-hidden="true" class="avatar">

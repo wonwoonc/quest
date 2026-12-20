@@ -1,6 +1,6 @@
 /* 퀘스트라인 — 시트: 빠른 추가, 미션·일일 퀘스트·일정 편집, 축하 */
 import {useState, useMemo, useRef, useEffect} from "./vendor/hooks.js";
-import {html, I, SheetHead, closeSheet, openSheet, toast, Chip, Confirm, ui, endParty, useUI, titleOf} from "./ui.js";
+import {html, I, SheetHead, closeSheet, openSheet, toast, Chip, Confirm, ui, endParty, useUI} from "./ui.js";
 import {get, live, LV, LV_KEYS, AREAS, AREA_KEYS, ruleLabel, dayLabel, tmFmt, WD, EVERYDAY, addD, habitStreak, occursOn, habitLog, pd, FREE, BONUS, qProg} from "./logic.js";
 import {app, act, T, uid, pass, useApp} from "./store.js";
 import {addParsed, quickParse, limits} from "./actions.js";
@@ -142,7 +142,7 @@ export function PartyHost(){
   useEffect(() => { if (p && ref.current) ref.current.focus(); }, [p]);
   if (!p) return null;
   const S = app.S, L = p.L;
-  const body = p.kind === "level" ? html`<div class="ring"><div><span><small>LEVEL</small><b>${L}</b></span></div></div><h3>레벨 ${L} 달성</h3><p>${titleOf(L) !== titleOf(L - 1) ? `새 칭호 '${titleOf(L)}'` : `보너스 코인 ${L * 10}개`}${[5, 10, 15, 20, 30].includes(L) ? " · 캐릭터에 새 장식이 생겼어요" : ""}</p>`
+  const body = p.kind === "level" ? html`<div class="ring"><div><span><small>LEVEL</small><b>${L}</b></span></div></div><h3>레벨 ${L} 달성</h3><p>보너스 코인 ${L * 10}개${[5, 10, 15, 20, 30].includes(L) ? " · 캐릭터에 새 장식이 생겼어요" : ""}</p>`
     : p.kind === "clear" ? html`<div class="burst"><${I.trophy}/></div><h3>오늘 할 일 클리어</h3><p>보너스 +${BONUS.clear.xp} XP · ${BONUS.clear.c}코인</p>`
     : html`<div class="burst"><${I.flag}/></div><h3>메인 퀘스트 달성</h3><p class="qt">${p.q && p.q.title}</p>${p.q && recap(S, p.q)}<p>보너스 +${BONUS.main.xp} XP · ${BONUS.main.c}코인</p>`;
   return html`<div class="lvup" onClick=${e => e.target === e.currentTarget && endParty()}><div class="box" role="dialog" aria-modal="true" aria-label="축하">${confetti()}${body}<button class="btn" ref=${ref} onClick=${endParty}>좋아요</button></div></div>`;

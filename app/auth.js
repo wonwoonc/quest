@@ -50,10 +50,10 @@ export function Auth({recovery}){
 const HABITS = [["물 한 잔 마시기", "health", "07:30"], ["10분 걷기", "health", ""], ["책 10쪽 읽기", "growth", "22:00"], ["영어 단어 10개", "growth", ""], ["가계부 쓰기", "money", "21:30"], ["부모님께 안부 연락", "social", ""]];
 const GOALS = [["5kg 감량하기", "health"], ["토익 850점", "growth"], ["비상금 300만 원 모으기", "money"], ["포트폴리오 완성", "career"], ["책 12권 읽기", "growth"]];
 export function Onboarding(){
-  useApp(); const S = app.S, [step, setStep] = useState(0), [name, setName] = useState(S.profile.name === "모험가" ? "" : S.profile.name), [picks, setPicks] = useState([]), [goal, setGoal] = useState(""), [garea, setGarea] = useState([]);
+  useApp(); const S = app.S, [step, setStep] = useState(0), [name, setName] = useState(S.profile.name === "모험가" ? "" : S.profile.name) /* 예전 기본 이름은 빈칸으로 */, [picks, setPicks] = useState([]), [goal, setGoal] = useState(""), [garea, setGarea] = useState([]);
   const finish = () => {
     const now = Date.now();
-    act(d => { d.profile({name:(name.trim() || "모험가").slice(0, 12), onboarded:true}); picks.slice(0, 3).forEach((i, k) => { const [t, a, tm] = HABITS[i]; d.put("habits", {id:uid() + k, title:t, rule:EVERYDAY(), time:tm, lv:"easy", area:[a], start:T(), createdAt:now + k}); }); });
+    act(d => { d.profile({name:name.trim().slice(0, 12), onboarded:true}); picks.slice(0, 3).forEach((i, k) => { const [t, a, tm] = HABITS[i]; d.put("habits", {id:uid() + k, title:t, rule:EVERYDAY(), time:tm, lv:"easy", area:[a], start:T(), createdAt:now + k}); }); });
     if (goal.trim()) createQuest({title:goal.trim(), due:addM(T(), 3), area:garea});
     event("onboarded"); location.hash = goal.trim() ? "" : "";
   };
@@ -61,8 +61,8 @@ export function Onboarding(){
     <div class="steps" aria-label=${`${step + 1}/3단계`}>${[0, 1, 2].map(i => html`<i class=${i <= step ? "on" : ""}></i>`)}</div>
     ${step === 0 && html`<h1>뭐라고 불러 드릴까요?</h1><p>캐릭터 이름이 돼요. 나중에 바꿀 수 있어요.</p>
       <div class="hero-art"><${Avatar} L=${1} hue=${S.profile.hue} size=${120}/></div>
-      <input class="title-in" autofocus maxlength="12" value=${name} onInput=${e => setName(e.target.value)} placeholder="이름 또는 별명" onKeyDown=${e => e.key === "Enter" && !e.isComposing && setStep(1)}/>
-      <button class="btn" onClick=${() => setStep(1)}>다음</button>`}
+      <input class="title-in" autofocus maxlength="12" value=${name} onInput=${e => setName(e.target.value)} placeholder="이름 또는 별명" onKeyDown=${e => e.key === "Enter" && !e.isComposing && name.trim() && setStep(1)}/>
+      <button class="btn" disabled=${!name.trim()} onClick=${() => name.trim() && setStep(1)}>다음</button>`}
     ${step === 1 && html`<h1>매일 할 작은 일 하나</h1><p>일일 퀘스트는 매일 체크하는 습관이에요. 너무 쉬워 보이는 걸 고르는 게 비결이에요. (최대 3개)</p>
       <div class="pickgrid">${HABITS.map(([t, a], i) => html`<button aria-pressed=${picks.includes(i)} onClick=${() => setPicks(picks.includes(i) ? picks.filter(x => x !== i) : [...picks, i].slice(-3))}><b>${t}</b><small>${AREAS[a].name}</small></button>`)}</div>
       <button class="btn" onClick=${() => setStep(2)}>${picks.length ? `${picks.length}개로 다음` : "나중에 정할게요"}</button>`}

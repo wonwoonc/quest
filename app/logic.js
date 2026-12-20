@@ -58,14 +58,13 @@ export const AREA_KEYS = Object.keys(AREAS);
 export const FREE = {quests:1, habits:3};
 export const SHIELD = {cost:150, freePerMonth:1, passPerMonth:4, max:8};
 export const PRICES = {year:49000, month:7900};
-export const TITLES = [[1,"새내기 모험가"],[5,"견습 모험가"],[10,"숙련 모험가"],[20,"베테랑"],[30,"영웅"],[50,"전설"]];
 
 /* ───── 컬렉션 ───── */
 export const COLS = ["quests","missions","habits","logs","events","rewards","buys","marks"];
 export const live = (S, c) => Object.values(S[c] || {}).filter(x => !x.del);
 export const get = (S, c, id) => { const x = (S[c] || {})[id]; return x && !x.del ? x : null; };
 export function blank(name, now = Date.now()){
-  const S = {v:2, profile:{name:name || "모험가", hue:152, onboarded:false, remindAt:"08:30", eveningAt:"21:30", seenLevel:1, createdAt:now, u:now}};
+  const S = {v:2, profile:{name:name || "", hue:152, onboarded:false, remindAt:"08:30", eveningAt:"21:30", seenLevel:1, createdAt:now, u:now}};
   COLS.forEach(c => S[c] = {});
   S.rewards.r1 = {id:"r1", name:"보고 싶던 영화 보기", cost:120, type:"do", u:now};
   S.rewards.r2 = {id:"r2", name:"좋아하는 디저트", cost:60, type:"get", u:now};

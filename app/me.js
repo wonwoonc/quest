@@ -1,6 +1,6 @@
 /* 퀘스트라인 — 나: 캐릭터, 능력치, 휴식권, 보상 상점, 패스, 설정 */
 import {useState, useEffect} from "./vendor/hooks.js";
-import {html, I, Avatar, titleOf, openSheet, closeSheet, SheetHead, toast, Chip, Confirm, Empty} from "./ui.js";
+import {html, I, Avatar, openSheet, closeSheet, SheetHead, toast, Chip, Confirm, Empty} from "./ui.js";
 import {live, get, AREAS, AREA_KEYS, SHIELD, PRICES, streak, bestStreak, md} from "./logic.js";
 import {app, useApp, act, T, uid, pass, sum, LS, loadEnt, signedOut, event} from "./store.js";
 import {auth, store as cloud, api} from "./cloud.js";
@@ -16,7 +16,7 @@ export function Me({sub}){
   const e = app.ent;
   return html`<header class="top"><h1>나</h1><button class="ib" onClick=${() => openSheet(Settings)} aria-label="설정"><${I.more}/></button></header>
     <div class="card me"><div class="av"><${Avatar} L=${s.level.L} hue=${S.profile.hue} size=${110}/></div>
-      <div><div class="nm"><b>${S.profile.name}</b><span class="lv">Lv${s.level.L}</span></div><small class="ttl">${titleOf(s.level.L)}</small>
+      <div><div class="nm"><b>${S.profile.name}</b><span class="lv">Lv${s.level.L}</span></div>
         <div class="bar"><i style=${`width:${s.level.pct}%`}></i></div><small class="num muted">다음 레벨까지 ${s.level.need - s.level.rest} XP</small>
         <div class="stats"><span><${I.fire}/><b>${streak(S, t)}</b>일 연속</span><span>최고 <b>${bestStreak(S)}</b>일</span></div></div></div>
     <div class="sect"><h2>능력치</h2><span class="c">완료한 일의 영역에 따라 자라요</span></div>

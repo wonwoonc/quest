@@ -1,6 +1,6 @@
 /* 퀘스트라인 — 오늘 화면 */
 import {useState} from "./vendor/hooks.js";
-import {html, I, Row, Empty, openSheet, Avatar, titleOf} from "./ui.js";
+import {html, I, Row, Empty, openSheet, Avatar} from "./ui.js";
 import {get, live, todayItems, inbox, streak, qProg, ddayLabel, pd, WD, addD} from "./logic.js";
 import {app, useApp, T, sum} from "./store.js";
 import {toggle, postpone, bringLate, streakAtRisk, rest} from "./actions.js";
@@ -13,7 +13,7 @@ export function Hero({compact}){
   const S = app.S, s = sum(), t = T(), st = streak(S, t);
   return html`<a class="card hero" href="#me">
     <div class="av"><${Avatar} L=${s.level.L} hue=${S.profile.hue} size=${76}/></div>
-    <div><div class="nm"><b>${S.profile.name}</b><span class="lv">Lv${s.level.L}</span>${!compact && html`<small class="ttl">${titleOf(s.level.L)}</small>`}</div>
+    <div><div class="nm"><b>${S.profile.name}</b><span class="lv">Lv${s.level.L}</span></div>
       <div class="bar" role="progressbar" aria-valuenow=${s.level.pct} aria-valuemin="0" aria-valuemax="100" aria-label="다음 레벨까지"><i style=${`width:${s.level.pct}%`}></i></div>
       <div class="stats"><span title="연속 기록"><${I.fire}/><b>${st}</b>일</span><span title="코인"><${I.coin}/><b>${s.coins}</b></span><span title="휴식권"><${I.shield}/><b>${s.shields}</b></span><span class="xpn num">${s.level.rest}/${s.level.need} XP</span></div></div>
   </a>`;
