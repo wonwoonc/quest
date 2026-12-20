@@ -1344,11 +1344,11 @@ test('settings shows an open-source license notice for Noto Sans KR (OFL)',async
   const h=await profileUI();h.route('settings');assert.match(h.nodes.get('app').innerHTML,/data-k="oss"[\s\S]*오픈소스 라이선스/);
   h.click('sheet',{k:'oss'});assert.match(h.nodes.get('overlay').innerHTML,/Noto Sans KR[\s\S]*SIL Open Font License, Version 1\.1/);
 });
-test('settings: theme color picker (6 colors) saves to the account and marks the chosen one',async()=>{
+test('settings: theme color picker (5 colors, Moss is the default) saves to the account and marks the chosen one',async()=>{
   const h=await profileUI();h.route('settings');let app=h.nodes.get('app').innerHTML;
-  assert.equal((app.match(/data-act="accent" data-v="/g)||[]).length,6);assert.match(app,/data-act="accent" data-v="base" aria-pressed="true"/);
+  assert.equal((app.match(/data-act="accent" data-v="/g)||[]).length,5);assert.match(app,/data-act="accent" data-v="moss" aria-pressed="true"/);
   h.click('accent',{v:'slate'});await h.settle();app=h.nodes.get('app').innerHTML;
-  assert.match(app,/data-act="accent" data-v="slate" aria-pressed="true"/);assert.match(app,/<b>테마 색<\/b><small>슬레이트<\/small>/);
+  assert.match(app,/data-act="accent" data-v="slate" aria-pressed="true"/);assert.match(app,/<b>테마 색<\/b><small>Slate<\/small>/);
   assert.equal(h.snapshot().mine.settings.pref.accent,'slate','계정에 저장');
   h.click('accent',{v:'neon'});assert.equal(h.snapshot().mine.settings.pref.accent,'slate','모르는 색은 무시');
 });
