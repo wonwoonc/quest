@@ -660,7 +660,7 @@ function charCard(uid, extra = "", nameExtra = "", under = ""){
   const s = statsOf(uid);
   return `<section class="card pcard">
     <div class="char"><div class="stage">${fig(uid, 80, 60)}</div>
-      <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>${handleOf(uid) ? `<p class="hnd">${esc(handleOf(uid))}</p>` : ""}
+      <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>${handleOf(uid) ? `<p class="hnd">${esc(handleOf(uid))}${nameExtra.includes('class="editp pedit"') ? `<button class="editp pedit-m" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</p>` : ""}
         <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
         <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>${under}</div></div>
     ${extra}</section>`;
