@@ -2784,6 +2784,10 @@ html.hlon{overflow:hidden}
 .tlrow.now .tlh{color:var(--now-line)}
 /* 테마 색 배치: 주 버튼·체크·선택 날짜는 진하게(--accent), 선택 칩·작은 표시는 연하게(--accent-soft 바탕 + 본문 글자색) */
 .editp.fbtn.on,.gmchip.gmv.on,.ntpc[aria-pressed="true"],.ntpc.on,.roffpop button[aria-pressed="true"],.wd-plus:hover,.tadd-pill:hover,.welc-steps li::before{background:var(--accent-soft);color:var(--ink);font-weight:700}
+/* 테마 색 동그라미: 라이트/다크에서 실제로 쓰이는 색을 보여 준다 */
+.acsw button{--c:var(--cl)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .acsw button{--c:var(--cd)}}
+:root[data-theme="dark"] .acsw button{--c:var(--cd)}
 </style>
 <script>
 (function(){"use strict";
@@ -3849,7 +3853,7 @@ const valLatest = id => { const h = valHist(id); return h.length ? h[h.length-1]
 const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && !hiddenHit(r.text)));
 const feedSorted = () => Object.values(S.feed).filter(canSee).sort((a,b) => b.createdAt - a.createdAt);
 /* 테마 색(설정 > 화면): 계정에 저장. 기본(Mono) 외에는 <html data-accent>로 CSS 색 값을 바꾼다 */
-const ACCENTS = [["mono","Mono","#222224"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
+const ACCENTS = [["mono","Mono","#222224","#E8E8EA"],["forest","Forest","#1E6B52","#6CC7A0"],["slate","Slate","#46566A","#A9B8CB"]]; /* [키, 이름, 라이트 색, 다크 색] */ /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
 const accentNow = () => { const v = acctGet("accent", "mono"); return ACCENTS.some(a => a[0] === v) ? v : "mono"; };
 let ACC_ON = null; /* 바뀔 때만 속성을 건드린다(그릴 때마다 불림) */
 function applyAccent(){ const v = accentNow(), el = document.documentElement; if (v === ACC_ON) return; ACC_ON = v; if (v === "mono") el.removeAttribute("data-accent"); else el.setAttribute("data-accent", v); }
@@ -5537,7 +5541,7 @@ function viewSettings(){
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b></span>${I.chev}</button>` : ""}</section>`;
   h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
-    <div class="row setacc"><span class="t"><b>테마 색</b><small>${ACCENTS.find(a => a[0] === accentNow())[1]}</small></span><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--c:${c}"></button>`).join("")}</div></div>
+    <div class="row setacc"><span class="t"><b>테마 색</b><small>${ACCENTS.find(a => a[0] === accentNow())[1]}</small></span><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c, cd]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--cl:${c};--cd:${cd}"></button>`).join("")}</div></div>
     <button class="row" data-act="navedit"><span class="t"><b>메뉴 편집</b><small>${navShown().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
   h += notifSection(st) + privacySection(st, me);
   /* Q-M25: 데이터 카드에는 저장·불러오기만. 삭제·탈퇴는 맨 아래 따로(위험 구역) */
@@ -5562,7 +5566,7 @@ function viewSettingsTrial(){
     </section>`;
   if (!TRIAL) h += `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
   h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 편집</b><small>${navShown().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
-  h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div><div class="ch" style="margin:16px 0 10px"><h2 style="font-size:16px">테마 색</h2></div><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--c:${c}"></button>`).join("")}</div></section>`;
+  h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div><div class="ch" style="margin:16px 0 10px"><h2 style="font-size:16px">테마 색</h2></div><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c, cd]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--cl:${c};--cd:${cd}"></button>`).join("")}</div></section>`;
   if (!TRIAL) h += `<p class="sect3">개인정보 보호</p><section class="card tight">
     <button class="row" data-act="toggle" data-k="blk" aria-expanded="${!!S.openBlk}"><span class="t"><b>차단한 계정</b><small>${st.blocked.length ? `${st.blocked.length}명` : "없음"}</small></span><span class="chev2 ${S.openBlk?"open":""}">${I.chev}</span></button>
     ${S.openBlk ? blkRows(st) : ""}

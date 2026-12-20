@@ -2784,6 +2784,10 @@ html.hlon{overflow:hidden}
 .tlrow.now .tlh{color:var(--now-line)}
 /* 테마 색 배치: 주 버튼·체크·선택 날짜는 진하게(--accent), 선택 칩·작은 표시는 연하게(--accent-soft 바탕 + 본문 글자색) */
 .editp.fbtn.on,.gmchip.gmv.on,.ntpc[aria-pressed="true"],.ntpc.on,.roffpop button[aria-pressed="true"],.wd-plus:hover,.tadd-pill:hover,.welc-steps li::before{background:var(--accent-soft);color:var(--ink);font-weight:700}
+/* 테마 색 동그라미: 라이트/다크에서 실제로 쓰이는 색을 보여 준다 */
+.acsw button{--c:var(--cl)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .acsw button{--c:var(--cd)}}
+:root[data-theme="dark"] .acsw button{--c:var(--cd)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
