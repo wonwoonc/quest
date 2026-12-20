@@ -2848,6 +2848,11 @@ html.hlon{overflow:hidden}
   .wdh-t{display:inline-flex;align-items:center;gap:6px;font-size:20px}
   .wdh-t::after{content:"";width:9px;height:9px;border-right:2.6px solid currentColor;border-top:2.6px solid currentColor;transform:rotate(45deg);margin-left:2px}
 }
+/* 기한 지남 덮개(2026-12-21): 버튼은 연장·포기 두 개, 글자·아이콘은 분홍 대신 빨강 */
+.pgc .ovlay .ovbtns{grid-template-columns:repeat(2,1fr);max-width:200px}
+.pgc .ovlay small,.pgc .ovlay .ovi{color:#DC2626}
+:root[data-theme="dark"] .pgc .ovlay small,:root[data-theme="dark"] .pgc .ovlay .ovi{color:#F04438}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pgc .ovlay small,:root:not([data-theme="light"]) .pgc .ovlay .ovi{color:#F04438}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
