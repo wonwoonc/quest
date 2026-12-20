@@ -2816,6 +2816,15 @@ html.hlon{overflow:hidden}
 .epthumbs{margin-bottom:10px}
 /* 휴대폰 하이라이트 뱃지: 7개가 한 줄에 다 보이게 작게(시안 A, 2026-12-20). 아주 좁은 폰은 옆으로 민다 */
 @media (max-width:600px){.hlz{gap:6px;justify-content:space-between}.hl{width:44px;gap:5px}.hl .ring{width:42px;height:42px}.hl .in{border-width:2px}.hl .in svg{width:19px;height:19px}.hl b{font-size:10.5px}.hl b small{font-size:10px}}
+/* 메인 퀘스트 미니 달력·저널 월 보기의 오늘도 캘린더와 같게: 숫자에 옅은 바탕 + 요일 색(2026-12-20) */
+.gmd.today b{text-decoration:none;background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:999px;padding:0 6px;font-weight:800}
+.gmd.today.sun b{background:color-mix(in srgb,#E5484D 14%,transparent)}
+.gmd.today.sat b{background:color-mix(in srgb,#3D7BE0 14%,transparent)}
+.gmd.today.on b{background:color-mix(in srgb,var(--accent-ink) 22%,transparent)}
+.jmc.today{box-shadow:none}
+.jmc.today .num{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);border-radius:999px;padding:1px 6px;font-weight:800}
+.jmc.today.sun .num{background:color-mix(in srgb,#E5484D 14%,transparent);color:#E5484D}
+.jmc.today.sat .num{background:color-mix(in srgb,#3D7BE0 14%,transparent);color:#3D7BE0}
 </style>
 <script>
 (function(){"use strict";
@@ -4809,7 +4818,7 @@ function jMonthView(jAll){
   const lv = c => c == null ? 2 : c < 40 ? 1 : c < 70 ? 2 : 3;
   let cells = ""; for (let i = 0; i < lead; i++) cells += `<span class="jmc pad"></span>`;
   for (let i = 1; i <= days; i++){ const dt = `${ym}-${String(i).padStart(2,"0")}`, d = by[dt], fut = dt > t0;
-    cells += `<button class="jmc${d ? " lv" + lv(d.cond) : ""}${dt === t0 ? " today" : ""}" data-act="j-day" data-v="${dt}" ${fut ? "disabled" : ""} aria-label="${M}월 ${i}일${d ? ` 저널 · 컨디션 ${esc(d.cond ?? "-")}%` : fut ? "" : " 저널 쓰기"}"><span class="num">${i}</span></button>`; }
+    cells += `<button class="jmc${d ? " lv" + lv(d.cond) : ""}${dt === t0 ? " today" + (pd(dt).getDay() === 0 ? " sun" : pd(dt).getDay() === 6 ? " sat" : "") : ""}" data-act="j-day" data-v="${dt}" ${fut ? "disabled" : ""} aria-label="${M}월 ${i}일${d ? ` 저널 · 컨디션 ${esc(d.cond ?? "-")}%` : fut ? "" : " 저널 쓰기"}"><span class="num">${i}</span></button>`; }
   const ds = Object.values(by), cs = ds.map(d => d.cond).filter(c => typeof c === "number"), avg = cs.length ? Math.round(cs.reduce((a,b) => a+b, 0) / cs.length) : null;
   const ec = {}; ds.forEach(d => { if (d.emo) ec[d.emo] = (ec[d.emo] || 0) + 1; }); const top = Object.entries(ec).sort((a,b) => b[1] - a[1])[0];
   const chev = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;

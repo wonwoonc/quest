@@ -1326,7 +1326,7 @@ function jMonthView(jAll){
   const lv = c => c == null ? 2 : c < 40 ? 1 : c < 70 ? 2 : 3;
   let cells = ""; for (let i = 0; i < lead; i++) cells += `<span class="jmc pad"></span>`;
   for (let i = 1; i <= days; i++){ const dt = `${ym}-${String(i).padStart(2,"0")}`, d = by[dt], fut = dt > t0;
-    cells += `<button class="jmc${d ? " lv" + lv(d.cond) : ""}${dt === t0 ? " today" : ""}" data-act="j-day" data-v="${dt}" ${fut ? "disabled" : ""} aria-label="${M}월 ${i}일${d ? ` 저널 · 컨디션 ${esc(d.cond ?? "-")}%` : fut ? "" : " 저널 쓰기"}"><span class="num">${i}</span></button>`; }
+    cells += `<button class="jmc${d ? " lv" + lv(d.cond) : ""}${dt === t0 ? " today" + (pd(dt).getDay() === 0 ? " sun" : pd(dt).getDay() === 6 ? " sat" : "") : ""}" data-act="j-day" data-v="${dt}" ${fut ? "disabled" : ""} aria-label="${M}월 ${i}일${d ? ` 저널 · 컨디션 ${esc(d.cond ?? "-")}%` : fut ? "" : " 저널 쓰기"}"><span class="num">${i}</span></button>`; }
   const ds = Object.values(by), cs = ds.map(d => d.cond).filter(c => typeof c === "number"), avg = cs.length ? Math.round(cs.reduce((a,b) => a+b, 0) / cs.length) : null;
   const ec = {}; ds.forEach(d => { if (d.emo) ec[d.emo] = (ec[d.emo] || 0) + 1; }); const top = Object.entries(ec).sort((a,b) => b[1] - a[1])[0];
   const chev = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;

@@ -2816,6 +2816,15 @@ html.hlon{overflow:hidden}
 .epthumbs{margin-bottom:10px}
 /* 휴대폰 하이라이트 뱃지: 7개가 한 줄에 다 보이게 작게(시안 A, 2026-12-20). 아주 좁은 폰은 옆으로 민다 */
 @media (max-width:600px){.hlz{gap:6px;justify-content:space-between}.hl{width:44px;gap:5px}.hl .ring{width:42px;height:42px}.hl .in{border-width:2px}.hl .in svg{width:19px;height:19px}.hl b{font-size:10.5px}.hl b small{font-size:10px}}
+/* 메인 퀘스트 미니 달력·저널 월 보기의 오늘도 캘린더와 같게: 숫자에 옅은 바탕 + 요일 색(2026-12-20) */
+.gmd.today b{text-decoration:none;background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:999px;padding:0 6px;font-weight:800}
+.gmd.today.sun b{background:color-mix(in srgb,#E5484D 14%,transparent)}
+.gmd.today.sat b{background:color-mix(in srgb,#3D7BE0 14%,transparent)}
+.gmd.today.on b{background:color-mix(in srgb,var(--accent-ink) 22%,transparent)}
+.jmc.today{box-shadow:none}
+.jmc.today .num{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);border-radius:999px;padding:1px 6px;font-weight:800}
+.jmc.today.sun .num{background:color-mix(in srgb,#E5484D 14%,transparent);color:#E5484D}
+.jmc.today.sat .num{background:color-mix(in srgb,#3D7BE0 14%,transparent);color:#3D7BE0}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
