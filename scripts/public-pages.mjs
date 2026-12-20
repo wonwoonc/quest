@@ -7,8 +7,8 @@ const page = (title, body) => `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · 퀘스트</title><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><meta name="robots" content="index,follow">
 <style>
-:root{--bg:#F2F4F3;--card:#fff;--ink:#18201C;--sub:#4E5853;--muted:#5F6964;--line:#E4E8E6;--accent:#3A3A3C;--fill:#F2F4F3;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1211;--card:#1B201E;--ink:#EDF1EF;--sub:#B5BEB9;--muted:#909B96;--line:#2A312E;--accent:#D6D6D8;--fill:#252B28;color-scheme:dark}}
+:root{--bg:#F2F4F3;--card:#fff;--ink:#18201C;--sub:#4E5853;--muted:#5F6964;--line:#E4E8E6;--accent:#222224;--fill:#F2F4F3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1211;--card:#1B201E;--ink:#EDF1EF;--sub:#B5BEB9;--muted:#909B96;--line:#2A312E;--accent:#E8E8EA;--fill:#252B28;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:0 16px 48px;word-break:keep-all}
 main{max-width:720px;margin:0 auto}header{padding:32px 4px 8px}header a{color:var(--accent);font-weight:800;font-size:20px;text-decoration:none}
 h1{font-size:28px;line-height:1.35;margin:12px 0 4px}.meta{color:var(--muted);font-size:14px;margin:0 0 20px}

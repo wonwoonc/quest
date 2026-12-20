@@ -408,7 +408,7 @@ const valLatest = id => { const h = valHist(id); return h.length ? h[h.length-1]
 const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && !hiddenHit(r.text)));
 const feedSorted = () => Object.values(S.feed).filter(canSee).sort((a,b) => b.createdAt - a.createdAt);
 /* 테마 색(설정 > 화면): 계정에 저장. 기본(Mono) 외에는 <html data-accent>로 CSS 색 값을 바꾼다 */
-const ACCENTS = [["mono","Mono","#3A3A3C"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
+const ACCENTS = [["mono","Mono","#222224"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
 const accentNow = () => { const v = acctGet("accent", "mono"); return ACCENTS.some(a => a[0] === v) ? v : "mono"; };
 let ACC_ON = null; /* 바뀔 때만 속성을 건드린다(그릴 때마다 불림) */
 function applyAccent(){ const v = accentNow(), el = document.documentElement; if (v === ACC_ON) return; ACC_ON = v; if (v === "mono") el.removeAttribute("data-accent"); else el.setAttribute("data-accent", v); }

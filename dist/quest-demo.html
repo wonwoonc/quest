@@ -10,19 +10,19 @@
    with a Threads-style social layer. Tabs: 오늘 · 성장 · 기록 · 피드 · 프로필. */
 :root{
   --bg:#F3F4F5; --card:#FFFFFF; --ink:#1B1E22; --sub:#4E545B; --muted:#646A71; --line:#E3E5E8; --fill:#F0F1F3; --seg:#E5E7EA;
-  --accent:#3A3A3C; --accent-ink:#FFFFFF; --accent-soft:#EDEDEE; /* 기본 테마 색: Mono(짙은 회색) */ --mission:#0A7A56; /* 미션 체크는 테마와 상관없이 초록 */ --chart:#0A7A56; --chart-ink:#FFFFFF; --chart-soft:#DDF1E8; /* 그래프(진행 막대·원·능력치·기록 칸)도 테마와 상관없이 초록 */
-  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#3A3A3C; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
+  --accent:#222224; --accent-ink:#FFFFFF; --accent-soft:#ECECEE; /* 기본 테마 색: Mono. 주 버튼은 검정에 가까운 색, 선택 칩은 밝은 회색(--accent-soft)+검정 글자 */ --mission:#0A7A56; /* 미션 체크는 테마와 상관없이 초록 */ --chart:#0A7A56; --chart-ink:#FFFFFF; --chart-soft:#DDF1E8; /* 그래프(진행 막대·원·능력치·기록 칸)도 테마와 상관없이 초록 */
+  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#222224; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
   --f:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --r:22px; --chk:#848A91; --track:#E4E6E9; --sbt:#D3D7DB; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#D6D6D8; --accent-ink:#111111; --accent-soft:#2C2C2E; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#D6D6D8; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
+  --accent:#E8E8EA; --accent-ink:#111111; --accent-soft:#333336; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#E8E8EA; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#D6D6D8; --accent-ink:#111111; --accent-soft:#2C2C2E; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#D6D6D8; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
+  --accent:#E8E8EA; --accent-ink:#111111; --accent-soft:#333336; --mission:#2FC08E; --chart:#2FC08E; --chart-ink:#04231A; --chart-soft:#163A2E;
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#E8E8EA; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
 
 *{box-sizing:border-box}
 .difficulty-selector .opt .e{display:flex;align-items:center;flex:none}
@@ -2771,6 +2771,19 @@ html.hlon{overflow:hidden}
 .setacc{flex-wrap:wrap;row-gap:10px}.acsw{display:flex;gap:10px;flex-wrap:wrap}.acsw button{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--c);cursor:pointer;box-shadow:0 0 0 2px var(--card),0 0 0 3px transparent}.acsw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
 /* 미션 체크(끝낸 것 포함)는 테마 색과 상관없이 초록 */
 .check:not(.evck):not(.hbck).on,.wgc .wti.wck:not(.wev):not(.habit) .wchk.on{--qtail:var(--mission);--done:var(--mission)}
+
+/* 캘린더 오늘·지금 표시(2026-12-20): 테마와 상관없이 무채색. 라이트=밝은 회색 동그라미+검정, 다크=어두운 회색 동그라미+흰색 */
+:root{--today-bg:#DCDCDF;--today-ink:#111111;--now-line:#111111}
+:root[data-theme="dark"]{--today-bg:#48484A;--today-ink:#FFFFFF;--now-line:#FFFFFF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--today-bg:#48484A;--today-ink:#FFFFFF;--now-line:#FFFFFF}}
+.mcell.is-today .mn,.wgc.head.is-today b.num{background:var(--today-bg)!important;color:var(--today-ink)!important}
+.wgc.head.is-today b{color:var(--today-ink)}
+.wgc.cell.is-today{background:color-mix(in srgb,var(--today-bg) 22%,transparent)}
+.dpgrid button.tdy{color:var(--today-ink)}
+.tlrow.now::after,.tlrow.now::before{background:var(--now-line)}
+.tlrow.now .tlh{color:var(--now-line)}
+/* 테마 색 배치: 주 버튼·체크·선택 날짜는 진하게(--accent), 선택 칩·작은 표시는 연하게(--accent-soft 바탕 + 본문 글자색) */
+.editp.fbtn.on,.gmchip.gmv.on,.ntpc[aria-pressed="true"],.ntpc.on,.roffpop button[aria-pressed="true"],.wd-plus:hover,.tadd-pill:hover,.welc-steps li::before{background:var(--accent-soft);color:var(--ink);font-weight:700}
 </style>
 <script>
 (function(){"use strict";
@@ -3836,7 +3849,7 @@ const valLatest = id => { const h = valHist(id); return h.length ? h[h.length-1]
 const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && !hiddenHit(r.text)));
 const feedSorted = () => Object.values(S.feed).filter(canSee).sort((a,b) => b.createdAt - a.createdAt);
 /* 테마 색(설정 > 화면): 계정에 저장. 기본(Mono) 외에는 <html data-accent>로 CSS 색 값을 바꾼다 */
-const ACCENTS = [["mono","Mono","#3A3A3C"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
+const ACCENTS = [["mono","Mono","#222224"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
 const accentNow = () => { const v = acctGet("accent", "mono"); return ACCENTS.some(a => a[0] === v) ? v : "mono"; };
 let ACC_ON = null; /* 바뀔 때만 속성을 건드린다(그릴 때마다 불림) */
 function applyAccent(){ const v = accentNow(), el = document.documentElement; if (v === ACC_ON) return; ACC_ON = v; if (v === "mono") el.removeAttribute("data-accent"); else el.setAttribute("data-accent", v); }
