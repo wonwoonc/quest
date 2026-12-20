@@ -484,10 +484,10 @@ body.drawer{overflow:hidden}body.drawer .drw-bg{opacity:1;pointer-events:auto}bo
 .dtext.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
 .dtext.muted{color:var(--muted);font-size:14px}
 .dmore{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--muted)}
-.sw{flex:none;width:50px;height:30px;border-radius:15px;border:0;background:var(--seg);position:relative;transition:background .2s;padding:0}
-.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw{flex:none;width:38px;height:22px;border-radius:11px;border:0;background:var(--seg);position:relative;transition:background .2s;padding:0}
+.sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .sw.on{background:var(--mission)} /* 스위치는 테마 색과 상관없이 초록(켜짐이 한눈에 보이게) */
-.sw.on i{transform:translateX(20px)}
+.sw.on i{transform:translateX(16px)} /* 모든 스위치 같은 크기(38×22) */
 .pmenu{margin-left:auto;border:0;background:none;padding:4px;color:var(--muted);display:flex;flex:none}
 .pmenu svg{width:20px;height:20px}
 .ph .fol + .pmenu{margin-left:2px}
@@ -1669,7 +1669,7 @@ a.row{color:inherit;text-decoration:none}
 .ntpv .sw{margin-left:auto;flex:none}
 .ntpl.off{opacity:.5}.ntpv.off{justify-content:space-between}.ntoff{font-size:13px;color:var(--muted)}
 /* 작은 스위치(자료 정보 칸) · 펼침 목록 폭 줄이기 */
-.ntpv .sw{width:36px;height:22px;border-radius:11px}.ntpv .sw i{top:2px;left:2px;width:18px;height:18px}.ntpv .sw.on i{transform:translateX(14px)}
+
 .nttpl{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;border:1.5px dashed var(--line);background:none;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:600;color:var(--sub);cursor:pointer}.nttpl .nic{width:16px;height:16px;margin:0}.nttpl[hidden]{display:none}
 /* 저널 작성 화면: 자료 작성 화면과 같은 모양 */
 .sheet.page h2.pgh .ntkind.journal{margin-left:4px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
@@ -2541,7 +2541,6 @@ h1,h2,h3,.sheet h2{text-wrap:balance}
 @media (min-width:1024px){
   .sheet input[type=text],.sheet input[type=number],.sheet .numrow input{height:48px!important;font-size:16px!important}
   .sheet .numrow{justify-content:flex-start}.sheet .numrow input{width:180px!important;flex:none!important}
-  .sheet .rwrep .sw{transform:scale(.8);transform-origin:right center}
   .sheet .btn.big{height:48px!important;min-height:0!important;font-size:15px!important;border-radius:14px!important}
 }
 /* 팝업 사진 칸 작게: 비어 있으면 낮은 칸, 사진이 있으면 카드와 같은 16:10 비율로 폭 360px까지 */
@@ -2576,9 +2575,6 @@ p,small,.hint,.empty,.empty-row,.card.empty,.cfbox p,.helpitem li{word-break:nor
 }
 /* PC 설정 화면 스위치 작게(50×30 → 40×24)(2026-12-14) */
 @media (min-width:1024px){
-  #app[data-v="settings"] .sw{width:40px;height:24px;border-radius:12px}
-  #app[data-v="settings"] .sw i{top:3px;left:3px;width:18px;height:18px}
-  #app[data-v="settings"] .sw.on i{transform:translateX(16px)}
 }
 /* 캘린더 메뉴 화면: 대시보드 캘린더와 같은 모양, 위 구분선 없음 */
 .dcal.dcalpg{margin-top:0;padding-top:0;border-top:0}
@@ -2757,11 +2753,11 @@ html.hlon{overflow:hidden}
 /* 하이라이트 ⋯ 메뉴(내 것만): 버튼 바로 아래 작은 창 */
 .hlmenu{position:absolute;right:10px;top:calc(62px + env(safe-area-inset-top));z-index:2;width:210px;background:var(--card);color:var(--ink);border-radius:14px;padding:4px;display:flex;flex-direction:column;box-shadow:0 8px 30px rgb(0 0 0 / .35)}
 .hlmenu > button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-align:left;padding:11px 12px;border-radius:10px;cursor:pointer}.hlmenu > button:hover{background:var(--fill)}
-.hlmrow{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 12px}.hlmrow b{font-size:14px;font-weight:600}.hlmrow .sw{transform:scale(.8);transform-origin:right center}
+.hlmrow{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 12px}.hlmrow b{font-size:14px;font-weight:600}
 .hlnav{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border:0;border-radius:50%;background:rgb(255 255 255 / .9);color:#222;display:grid;place-items:center;cursor:pointer}.hlnav svg{width:22px;height:22px}.hlnav.l{left:calc(50% - 264px)}.hlnav.l svg{transform:scaleX(-1)}.hlnav.r{left:calc(50% + 220px)}.hlnav:disabled{opacity:.3}
 @media (max-width:599px){.hlnav{display:none}}
 /* 달성 팝업의 프로필 공개 스위치는 작게 */
-.rwpub .sw{transform:scale(.75);transform-origin:right center;margin-left:-8px}.rwpub{padding:8px 12px}.rwpub b{font-size:13.5px}
+.rwpub{padding:8px 12px}.rwpub b{font-size:13.5px}
 /* 하이라이트 멈춤: 막대가 멈추고 위에 멈춤 표시 */
 #hlv.paused .hlbars i.now b{animation-play-state:paused}.hlpz{display:none;width:22px;height:22px;opacity:.85}.hlpz svg{width:100%;height:100%}#hlv.paused .hlpz{display:block}
 .hlst{touch-action:pan-y;user-select:none;-webkit-user-select:none}
