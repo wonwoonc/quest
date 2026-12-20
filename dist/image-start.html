@@ -2795,6 +2795,9 @@ html.hlon{overflow:hidden}
   body:has(#app[data-v="post"]) .replybar{left:0;padding-left:clamp(124px,calc(1144px - 100vw),284px);padding-right:40px}
   body.navmini:has(#app[data-v="post"]) .replybar{padding-left:124px}
 }
+/* 달성 퀘스트 하이라이트: 영역 뱃지 모두 표시(없는 영역은 흐리게), 아래 구분선 한 줄(2026-12-20) */
+.hlz{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:12px}
+.hl.off{cursor:default;opacity:.45}
 </style>
 <script>
 (function(){"use strict";
@@ -4843,15 +4846,14 @@ const HL_ORDER = [...AREA_KEYS, "etc"];
 const hlLabel = k => k === "etc" ? "기타" : (AREAS.find(a => a[0] === k) || [])[3] || "기타";
 const hlIcon = k => k === "etc" ? RANK_SVG : aIcon(k);
 function hlGroups(uid, items){ const g = {}; for (const x of items){ const ks = (x.a || []).filter(k => AREA_KEYS.includes(k)); for (const k of ks.length ? ks : ["etc"]) (g[k] || (g[k] = [])).push(x); }
-  HL[uid] = g; return HL_ORDER.filter(k => g[k]); }
+  HL[uid] = g; return HL_ORDER.filter(k => g[k] || k !== "etc"); } /* 영역 뱃지는 모두 보인다(달성 없으면 흐리게). 기타는 있을 때만 */
 function hlRow(uid, items){ const ks = hlGroups(uid, items);
-  return `<div class="sect3 pdh"><span>달성 퀘스트</span></div><div class="hlz">${ks.map(k => `<button class="hl" data-act="hl-open" data-u="${esc(uid)}" data-k="${k}" aria-label="${hlLabel(k)} 달성 퀘스트 ${HL[uid][k].length}개 보기"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${HL[uid][k].length}</small></b></button>`).join("")}</div>`; }
+  return `<div class="sect3 pdh"><span>달성 퀘스트</span></div><div class="hlz">${ks.map(k => { const n = (HL[uid][k] || []).length; return `<button class="hl${n ? "" : " off"}" ${n ? `data-act="hl-open" data-u="${esc(uid)}" data-k="${k}"` : "disabled"} aria-label="${hlLabel(k)} 달성 퀘스트 ${n}개${n ? " 보기" : ""}"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${n}</small></b></button>`; }).join("")}</div>`; }
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
-  if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); if (!done.length) return "";
+  if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
     return hlRow(uid, done.map(p => ({id:p.id, t:p.title, at:p.doneAt || 0, a:p.area || [], mine:true}))); }
   const c = S.pubDone[uid]; if (!c){ S.pubDone[uid] = {loading:true}; ranking.achievements(uid).then(l => { S.pubDone[uid] = {list:l}; if (S.view.name === "profile") render(); }, () => { S.pubDone[uid] = {list:[]}; }); return ""; }
-  if (!c.list || !c.list.length) return "";
-  return hlRow(uid, c.list); }
+  return hlRow(uid, c.list || []); }
 /* 하이라이트 보기: 위 막대가 5초마다 다음 장으로. 화면을 한 번 누르면 멈춤/다시 재생, 옆으로 밀면 앞·다음 장, 아래로 밀면 닫기.
    PC는 양옆 화살표·←→·스페이스·Esc·바깥 누르기. 내 것은 오른쪽 위 ⋯ 메뉴(공개/비공개, 퀘스트 보기) */
 const HL_MORE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
