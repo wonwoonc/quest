@@ -2,7 +2,7 @@
 // 이메일은 밖으로 나가지 않는다. 어떤 이유로 실패해도 같은 문구로 답한다(어떤 ID가 있는지 알 수 없게).
 // 필요한 Cloudflare 환경 변수: SUPABASE_SECRET_KEY(Supabase 'secret API key', sb_secret_…).
 // Supabase Authentication → Rate Limits 에서 'Sb-Forwarded-For' 사용을 켜야 로그인 횟수 제한이 사용자마다 따로 걸린다.
-import {SUPABASE_URL} from '../../../server/app-lib.js';
+const SUPABASE_URL = 'https://rqoghflmyxpoqrhydgce.supabase.co';
 import {normHandle, handleError} from '../../../src/handle.js';
 
 const FAIL = {error:'ID 또는 비밀번호가 맞지 않아요.'};
