@@ -1395,7 +1395,7 @@ const HL_ORDER = [...AREA_KEYS, "etc"];
 const hlLabel = k => k === "etc" ? "기타" : (AREAS.find(a => a[0] === k) || [])[3] || "기타";
 const hlIcon = k => k === "etc" ? RANK_SVG : aIcon(k);
 function hlGroups(uid, items){ const g = {}; for (const x of items){ const ks = (x.a || []).filter(k => AREA_KEYS.includes(k)); for (const k of ks.length ? ks : ["etc"]) (g[k] || (g[k] = [])).push(x); }
-  HL[uid] = g; return HL_ORDER.filter(k => g[k] || k !== "etc"); } /* 영역 뱃지는 모두 보인다(달성 없으면 흐리게). 기타는 있을 때만 */
+  HL[uid] = g; return HL_ORDER.slice(); } /* 영역 6개 + 기타(영역을 고르지 않은 달성 퀘스트)를 늘 보인다. 달성 없으면 흐리게 */
 function hlRow(uid, items){ const ks = hlGroups(uid, items);
   return `<div class="sect3 pdh"><span>달성 퀘스트</span></div><div class="hlz">${ks.map(k => { const n = (HL[uid][k] || []).length; return `<button class="hl${n ? "" : " off"}" ${n ? `data-act="hl-open" data-u="${esc(uid)}" data-k="${k}"` : "disabled"} aria-label="${hlLabel(k)} 달성 퀘스트 ${n}개${n ? " 보기" : ""}"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${n}</small></b></button>`; }).join("")}</div>`; }
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
