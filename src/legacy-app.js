@@ -531,7 +531,8 @@ const isMine = () => S.view.name === "profile" && S.view.uid === S.me;
 function alignTop(){ const tb = $("#topbar"), app = $("#app"); if (!tb || !app) return; try { const ref = app.dataset.v === "cal" && app.querySelector(":scope > .seg") || app, mw = WEB.matches ? getComputedStyle(ref).maxWidth : "none"; tb.style.maxWidth = mw && mw !== "none" ? mw : ""; } catch (_) {} }
 try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
-  const v = S.view.name, sub = v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
+  if (S.fromDash && S.view.name !== S.fromDash) S.fromDash = null; /* 대시보드 제목으로 들어온 화면을 벗어나면 뒤로 표시를 끈다 */
+  const v = S.view.name, sub = (S.fromDash === v) || v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
   const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"답글", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const sa = seenAt(), n = activityItems().filter(x => x.at > sa).length + followReqs().filter(x => !(x.at <= sa)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
@@ -3278,6 +3279,8 @@ function burstAt(el){ if (!el) return; const t = (el.parentElement && el.parentE
 
 /* ================= navigation ================= */
 function go(name){ location.hash = "#"+name; }
+/* 대시보드의 퀘스트·캘린더 제목을 누르면 그 화면 위쪽에 뒤로 버튼을 보인다 */
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("#app .wdh a[href^='#']"); if (a && S.view.name === "dash") S.fromDash = a.getAttribute("href").slice(1); }, true);
 const viewKey = () => S.view.name + (S.view.uid ? ":"+S.view.uid : "") + (S.view.pid ? ":"+S.view.pid : "");
 function push(view, hash){ if (LP && view.name !== "learn") { bkSave(true); LP = null; } if (view.name === "learn" && LP && LP.id !== view.id) LP = null; S.scrolls[viewKey()] = scrollY; const prevView = S.view; S.view = view;
   if (location.hash !== hash) location.hash = hash; else if (PARAMV[hash] && HS && JSON.stringify(prevView) !== JSON.stringify(view)) try { HS.pushState({}, ""); } catch(e){}
@@ -3509,7 +3512,8 @@ document.addEventListener("click", e => {
       const fb = document.createElement("button"); fb.hidden = true; Object.assign(fb.dataset, P.data, {confirmed:"1"}); document.body.appendChild(fb); fb.click(); fb.remove(); return; }
     case "cfno": closeSheet(); return;
     case "cfalt": { const cb = c && c.altCb; S.compose = S.parentSheet; S.parentSheet = null; renderSheet(); if (cb) cb(); return; }
-    case "back": if (S.vstack && S.vstack.length){ if (HS){ HS.back(); return; } S.view = S.vstack.pop(); schedule(); scrollTo(0,0); return; } history.length > 1 ? history.back() : go("today"); return;
+    case "back": if (S.fromDash && S.fromDash === S.view.name){ S.fromDash = null; if (history.length > 1) history.back(); else go("dash"); return; } /* 대시보드 제목(퀘스트·캘린더)으로 들어왔으면 대시보드로 */
+      if (S.vstack && S.vstack.length){ if (HS){ HS.back(); return; } S.view = S.vstack.pop(); schedule(); scrollTo(0,0); return; } history.length > 1 ? history.back() : go("today"); return;
     case "go": go(b.dataset.v); return;
     case "feednew": S.feedFreeze = null; render(); try { window.scrollTo(0, 0); } catch (e2) {} return;
     case "drawer": drawer(!document.body.classList.contains("drawer")); return;

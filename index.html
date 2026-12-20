@@ -2840,6 +2840,14 @@ html.hlon{overflow:hidden}
 .mcal .mcd.inwk{background:var(--accent-soft)!important;border-radius:0}
 .mcal .mcd.inwk.wks{border-radius:999px 0 0 999px}
 .mcal .mcd.inwk.wke{border-radius:0 999px 999px 0}
+/* 휴대폰 대시보드(2026-12-21): 캐릭터 칸 조금 넓게, 퀘스트·캘린더 제목은 크게 + 바로 옆 > (누르면 전체 보기). '전체 보기' 버튼은 뺀다 */
+@media (max-width:1023px){
+  .wd-ggrid.hs > .wdp.wdp-m{flex:0 0 clamp(104px,41vw,160px)!important}
+  .wdh{justify-content:flex-start}
+  .wdh .wdh-more{display:none}
+  .wdh-t{display:inline-flex;align-items:center;gap:6px;font-size:20px}
+  .wdh-t::after{content:"";width:9px;height:9px;border-right:2.6px solid currentColor;border-top:2.6px solid currentColor;transform:rotate(45deg);margin-left:2px}
+}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
