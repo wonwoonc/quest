@@ -2836,6 +2836,10 @@ html.hlon{overflow:hidden}
 #tour .tour-btns span{display:flex;gap:8px}
 #tour .tour-skip{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:8px 0;cursor:pointer}
 #tour .tour-btns .btn{width:auto;padding:8px 16px}
+/* 주 보기 작은 달력: 보고 있는 주를 옅은 띠로(2026-12-20) */
+.mcal .mcd.inwk{background:var(--accent-soft)!important;border-radius:0}
+.mcal .mcd.inwk.wks{border-radius:999px 0 0 999px}
+.mcal .mcd.inwk.wke{border-radius:0 999px 999px 0}
 </style>
 <script>
 (function(){"use strict";
@@ -4586,14 +4590,15 @@ function habitView(){ const t = today(), actQ = mineOf("quest").filter(q => q.ac
     : d === t ? habitsOn(t)
     : actQ.filter(q => nextOf.get(q.id) === d).map(q => ({...q, doneHabit:false, ...ov(q, d)})); } /* 앞날: 다음 회차 하나만. 오늘 것을 했는지와 상관없이 보인다 */
 /* PC 일 보기 오른쪽 작은 월 달력: 날짜를 누르면 그날 일 보기, 점은 미션·일정이 있는 날(매일 하는 일일 퀘스트는 점 없음) */
-function dayMiniCal(date, by, evs, t){ if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = t;
+function dayMiniCal(date, by, evs, t, week = false){ if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) date = t;
+  const wk0 = week ? (x => dk(new Date(x.getFullYear(), x.getMonth(), x.getDate() - x.getDay()).getTime()))(pd(date)) : "", wk6 = week ? (x => dk(new Date(x.getFullYear(), x.getMonth(), x.getDate() + 6).getTime()))(pd(wk0)) : "";
   const ym = (S.cal.mm && /^\d{4}-\d{2}$/.test(S.cal.mm)) ? S.cal.mm : date.slice(0, 7), [Y, M] = ym.split("-").map(Number);
   const first = new Date(Y, M - 1, 1), start = new Date(Y, M - 1, 1 - first.getDay()), WDS = ["일","월","화","수","목","금","토"];
   let g = WDS.map((w, i) => `<span class="mcw${i === 0 ? " sun" : i === 6 ? " sat" : ""}">${w}</span>`).join("");
   for (let i = 0; i < 42; i++){ const x = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), d = dk(x.getTime()), out = x.getMonth() !== M - 1;
     if (i >= 35 && out) break;
     const has = (by[d] || []).some(m => !m._ghost) || (evs[d] || []).length;
-    g += `<button class="mcd${out ? " o" : ""}${x.getDay() === 0 ? " sun" : x.getDay() === 6 ? " sat" : ""}${d === t ? " tdy" : ""}${d === date ? " sel" : ""}" data-act="mcday" data-v="${d}" aria-label="${x.getMonth()+1}월 ${x.getDate()}일${has ? ", 할 일 있음" : ""}"${d === date ? ' aria-current="date"' : ""}><span>${x.getDate()}</span>${has ? "<i></i>" : ""}</button>`; }
+    g += `<button class="mcd${out ? " o" : ""}${x.getDay() === 0 ? " sun" : x.getDay() === 6 ? " sat" : ""}${d === t ? " tdy" : ""}${week ? (d >= wk0 && d <= wk6 ? " inwk" + (d === wk0 ? " wks" : "") + (d === wk6 ? " wke" : "") : "") : d === date ? " sel" : ""}" data-act="mcday" data-v="${d}" aria-label="${x.getMonth()+1}월 ${x.getDate()}일${has ? ", 할 일 있음" : ""}"${d === date ? ' aria-current="date"' : ""}><span>${x.getDate()}</span>${has ? "<i></i>" : ""}</button>`; }
   return `<aside class="card mcal" aria-label="작은 월 달력"><div class="mch"><b>${Y}년 ${M}월</b><span><button class="iconbtn" data-act="mcnav" data-v="-1" aria-label="이전 달">${I.back}</button><button class="iconbtn fwd" data-act="mcnav" data-v="1" aria-label="다음 달">${I.back}</button></span></div><div class="mcg">${g}</div></aside>`; }
 const habitsOn0 = d => habitsOn(d), habitView0 = () => habitView();
 /* 캘린더 메뉴 보기 필터: S.calF = {hb, ms, ev, pid}. 기기에 기억한다 */
@@ -4606,7 +4611,7 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
   const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}</div>`;
   /* 일 보기는 작은 달력을 둔다. 주·월·연 보기는 날짜별 할 일 목록 없이 브레인 덤프만 */
   let side = "";
-  if (C.mode === "day") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t);
+  if (C.mode === "day" || C.mode === "week") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t, C.mode === "week"); /* 주 보기도 작은 달력(그 주를 띠로 표시) */
   /* 브레인 덤프: 적어 둔 생각을 달력으로 끌어다 놓으면 그날 미션으로 만든다 */
   if (BD_ON){ const bd = mineOf("dump").sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
     side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}</div>
@@ -7083,7 +7088,7 @@ document.addEventListener("click", e => {
     case "acct-delete": if (account) ask({t:"정말 탈퇴할까요?", d:"계정과 서버에 저장된 모든 기록(캐릭터, 퀘스트, 미션, 저널, 자료실, 상점)이 지워지고 되돌릴 수 없어요. 필요하면 먼저 설정 → 기록 파일로 저장으로 내려받아 두세요. 이것은 ‘기록 전체 삭제’와 달라요. 탈퇴하면 같은 이메일로도 기존 기록을 되살릴 수 없어요.", ok:"탈퇴하기"}, () => { toast("탈퇴를 처리하고 있어요…", 20000); account.deleteAccount().catch(e => toast(esc(e.message || "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요."))); }); return;
     case "dpane": { if (!["daily", "mission", "journal"].includes(b.dataset.v)) return; S.dashPane = b.dataset.v; render(); return; }
     case "cdaystep": { const v = b.dataset.v; if (activityDate(v) !== v || v >= today()) return; S.view = {name:"calday", date:v}; rememberView(S.view, "#calday"); render(); window.scrollTo?.(0, 0); return; }
-    case "mcday": { const v = b.dataset.v; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; S.cal.mode = "day"; S.cal.date = v; S.cal.mm = null; S.tlTop = null; schedule(); return; }
+    case "mcday": { const v = b.dataset.v; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; if (S.cal.mode !== "week") S.cal.mode = "day"; /* 주 보기에서는 그 날짜의 주로 옮긴다 */ S.cal.date = v; S.cal.mm = null; S.tlTop = null; schedule(); return; }
     case "mcnav": { const base = (S.cal.mm || String(S.cal.date || today()).slice(0, 7)).split("-").map(Number), x = new Date(base[0], base[1] - 1 + (+b.dataset.v), 1); S.cal.mm = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2, "0")}`; schedule(); return; }
     case "cdate": { const v = b.dataset.v; if (activityDate(v) !== v) return;
       if (S.view.name === "cal" && S.cal && S.cal.mode !== "day" && v >= today() && !navPC()){ S.cal.date = v; break; } /* 캘린더 메뉴 주·월 보기(폰): 오늘·앞날은 날짜만 고른다. PC는 그날 일 보기로. 지난 날은 기록 화면 */
