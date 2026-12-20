@@ -2780,7 +2780,13 @@ html.hlon{overflow:hidden}
 .mcell.sun.is-today .mn,.wgc.head.sun.is-today b.num{background:color-mix(in srgb,#E5484D 14%,transparent)!important;color:#E5484D!important}
 .mcell.sat.is-today .mn,.wgc.head.sat.is-today b.num{background:color-mix(in srgb,#3D7BE0 14%,transparent)!important;color:#3D7BE0!important}
 .wgc.cell.is-today{background:color-mix(in srgb,var(--accent) 4%,transparent)}
-.dpgrid button.tdy{color:var(--accent)}
+/* 작은 달력(캘린더 옆·일 보기·날짜 고르기)의 오늘도 같은 방식: 옅은 바탕 + 요일 색 */
+.mcal .mcd.tdy span{background:var(--accent-soft);color:var(--ink);font-weight:800}
+.mcal .mcd.sun.tdy span{background:color-mix(in srgb,#E5484D 14%,transparent);color:#E5484D}
+.mcal .mcd.sat.tdy span{background:color-mix(in srgb,#3D7BE0 14%,transparent);color:#3D7BE0}
+.dpgrid button.tdy:not(.sel){background:var(--accent-soft);color:var(--ink);font-weight:800}
+.dpgrid button.sun.tdy:not(.sel){background:color-mix(in srgb,#E5484D 14%,transparent);color:#E5484D}
+.dpgrid button.sat.tdy:not(.sel){background:color-mix(in srgb,#3D7BE0 14%,transparent);color:#3D7BE0}
 .mcell.is-today .activity-count{color:inherit;opacity:.75} /* 오늘 동그라미 안 기록 개수도 보이게 */
 .tlrow.now::after,.tlrow.now::before{background:var(--now-line)}
 .tlrow.now .tlh{color:var(--now-line)}
