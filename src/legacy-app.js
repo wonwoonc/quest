@@ -407,11 +407,11 @@ const valHist = id => IX().vb.get(id) || [];
 const valLatest = id => { const h = valHist(id); return h.length ? h[h.length-1] : undefined; };
 const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && !hiddenHit(r.text)));
 const feedSorted = () => Object.values(S.feed).filter(canSee).sort((a,b) => b.createdAt - a.createdAt);
-/* 테마 색(설정 > 화면): 계정에 저장. 기본(Forest) 외에는 <html data-accent>로 CSS 색 값을 바꾼다 */
-const ACCENTS = [["forest","Forest","#1E6B52"],["indigo","Indigo","#3B5998"],["teal","Teal","#17707A"],["plum","Plum","#764A8A"],["slate","Slate","#46566A"],["mono","Mono","#111111"]]; /* 첫 번째(Forest)가 기본. 예전에 고른 색 이름은 Forest로 */
-const accentNow = () => { const v = acctGet("accent", "forest"); return ACCENTS.some(a => a[0] === v) ? v : "forest"; };
+/* 테마 색(설정 > 화면): 계정에 저장. 기본(Mono) 외에는 <html data-accent>로 CSS 색 값을 바꾼다 */
+const ACCENTS = [["mono","Mono","#111111"],["forest","Forest","#1E6B52"],["slate","Slate","#46566A"]]; /* 첫 번째(Mono)가 기본. 예전에 고른 다른 색은 Mono로 */
+const accentNow = () => { const v = acctGet("accent", "mono"); return ACCENTS.some(a => a[0] === v) ? v : "mono"; };
 let ACC_ON = null; /* 바뀔 때만 속성을 건드린다(그릴 때마다 불림) */
-function applyAccent(){ const v = accentNow(), el = document.documentElement; if (v === ACC_ON) return; ACC_ON = v; if (v === "forest") el.removeAttribute("data-accent"); else el.setAttribute("data-accent", v); }
+function applyAccent(){ const v = accentNow(), el = document.documentElement; if (v === ACC_ON) return; ACC_ON = v; if (v === "mono") el.removeAttribute("data-accent"); else el.setAttribute("data-accent", v); }
 function applyTheme(){ const t = LS.get("theme", "system"), el = document.documentElement; if (t === "system") el.removeAttribute("data-theme"); else el.setAttribute("data-theme", t); }
 function goalProgress(p){
   if (p.owner === S.me){ const ids = famIds(p), ms = mineOf("mission").filter(m => ids.includes(m.projectId)); return {done:ms.filter(m => m.done).length, total:ms.length}; }

@@ -10,19 +10,19 @@
    with a Threads-style social layer. Tabs: 오늘 · 성장 · 기록 · 피드 · 프로필. */
 :root{
   --bg:#F3F4F5; --card:#FFFFFF; --ink:#1B1E22; --sub:#4E545B; --muted:#646A71; --line:#E3E5E8; --fill:#F0F1F3; --seg:#E5E7EA;
-  --accent:#1E6B52; --accent-ink:#FFFFFF; --accent-soft:#E2F1EA; /* 기본 테마 색: Forest */
-  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#1E6B52; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
+  --accent:#111111; --accent-ink:#FFFFFF; --accent-soft:#ECECEC; /* 기본 테마 색: Mono */ --mission:#0A7A56; /* 미션 체크는 테마와 상관없이 초록 */
+  --xp:#E28B00; --xp-soft:#FFF3DC; --gold:#C98A00; --heart:#F0445E; --done:#111111; --warn:#C62828; --violet:#7B5BD6; --violet-soft:#EFEAFD;
   --f:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --r:22px; --chk:#848A91; --track:#E4E6E9; --sbt:#D3D7DB; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#6CC7A0; --accent-ink:#0B1F17; --accent-soft:#15302A;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#6CC7A0; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
+  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E;
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#F2F2F2; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F1211; --card:#1B201E; --ink:#EDF1EF; --sub:#B5BEB9; --muted:#909B96; --line:#2A312E; --fill:#252B28; --seg:#232926;
-  --accent:#6CC7A0; --accent-ink:#0B1F17; --accent-soft:#15302A;
-  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#6CC7A0; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
+  --accent:#F2F2F2; --accent-ink:#111111; --accent-soft:#2A2A2A; --mission:#2FC08E;
+  --xp:#FFB23F; --xp-soft:#33280F; --gold:#FFC861; --heart:#FF5C74; --done:#F2F2F2; --warn:#FF7A62; --violet:#A98CFF; --violet-soft:#2A2340; --chk:#707A75; --track:#2E3532; --sbt:#3A423E; color-scheme:dark}
 
 *{box-sizing:border-box}
 .difficulty-selector .opt .e{display:flex;align-items:center;flex:none}
@@ -1398,7 +1398,7 @@ a.row{color:inherit;text-decoration:none}
 /* 일 보기: 일정 시간은 이름 오른쪽에. 미션은 초록(월 보기와 같은 색) — 일·주 보기 공통 */
 .tl .qrow .t{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
 .tl .qrow.evq .task-meta{margin:0}
-.tl .qrow:not(.evq):not(.hbq):not(.ghost) .check{border-color:var(--accent)}
+.tl .qrow:not(.evq):not(.hbq):not(.ghost) .check{border-color:var(--mission)}
 .tl .qrow:not(.evq):not(.hbq):not(.ghost) .t b:not(.done){color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
 .wgc .wti.wck:not(.wev):not(.habit):not(.ghost) .wchk{border-color:var(--accent)}
 .wgc .wti.wck:not(.wev):not(.habit):not(.ghost):not(.done) .wtx span{color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
@@ -1424,9 +1424,9 @@ a.row{color:inherit;text-decoration:none}
 .check,.wchk{--qtail:var(--chk)}
 .check.on,.wchk.on{--qtail:var(--done)}
 /* 대시보드 등 어디서나 캘린더와 같은 색: 미션 초록, 일퀘 주황(일정 파랑은 아래) */
-.check:not(.evck):not(.hbck){--qtail:var(--accent)}
+.check:not(.evck):not(.hbck){--qtail:var(--mission)}
 .check.hbck{--qtail:#F08A24}
-.tl .qrow:not(.evq):not(.hbq):not(.ghost) .check,.wgc .wti.wck:not(.wev):not(.habit):not(.ghost) .wchk{--qtail:var(--accent)}
+.tl .qrow:not(.evq):not(.hbq):not(.ghost) .check,.wgc .wti.wck:not(.wev):not(.habit):not(.ghost) .wchk{--qtail:var(--mission)}
 .qrow.evq .check.evck,.wgc .wti.wev .wchk{--qtail:#3D7BE0}
 .qrow.hbq .check.hbck,.wgc .wti.habit .wchk{--qtail:#F08A24}
 .wchk{--qtail:var(--muted)}.wchk.on{--qtail:var(--accent)}
@@ -2765,23 +2765,16 @@ html.hlon{overflow:hidden}
 /* 하이라이트 멈춤: 막대가 멈추고 위에 멈춤 표시 */
 #hlv.paused .hlbars i.now b{animation-play-state:paused}.hlpz{display:none;width:22px;height:22px;opacity:.85}.hlpz svg{width:100%;height:100%}#hlv.paused .hlpz{display:block}
 .hlst{touch-action:pan-y;user-select:none;-webkit-user-select:none}
-/* 테마 색(설정 > 화면 > 테마 색). 기본은 Forest(:root). 바탕은 모두 같은 밝은 회색, 강조색만 바뀐다. 다크는 같은 계열의 밝은 색 */
-:root[data-accent="indigo"]{--accent:#3B5998;--accent-ink:#FFFFFF;--accent-soft:#E7ECF7;--done:#3B5998}
-@media (prefers-color-scheme: dark){:root[data-accent="indigo"]:not([data-theme="light"]){--accent:#9AB2EC;--accent-ink:#0E1528;--accent-soft:#1E2742;--done:#9AB2EC}}
-:root[data-accent="indigo"][data-theme="dark"]{--accent:#9AB2EC;--accent-ink:#0E1528;--accent-soft:#1E2742;--done:#9AB2EC}
-:root[data-accent="teal"]{--accent:#17707A;--accent-ink:#FFFFFF;--accent-soft:#E0F1F2;--done:#17707A}
-@media (prefers-color-scheme: dark){:root[data-accent="teal"]:not([data-theme="light"]){--accent:#5CC3CC;--accent-ink:#08201F;--accent-soft:#133234;--done:#5CC3CC}}
-:root[data-accent="teal"][data-theme="dark"]{--accent:#5CC3CC;--accent-ink:#08201F;--accent-soft:#133234;--done:#5CC3CC}
+/* 테마 색(설정 > 화면 > 테마 색). 기본은 Mono(:root, 검정·흰색). 바탕은 모두 같은 밝은 회색, 강조색만 바뀐다. 다크는 같은 계열의 밝은 색 */
+:root[data-accent="forest"]{--accent:#1E6B52;--accent-ink:#FFFFFF;--accent-soft:#E2F1EA;--done:#1E6B52}
+@media (prefers-color-scheme: dark){:root[data-accent="forest"]:not([data-theme="light"]){--accent:#6CC7A0;--accent-ink:#0B1F17;--accent-soft:#15302A;--done:#6CC7A0}}
+:root[data-accent="forest"][data-theme="dark"]{--accent:#6CC7A0;--accent-ink:#0B1F17;--accent-soft:#15302A;--done:#6CC7A0}
 :root[data-accent="slate"]{--accent:#46566A;--accent-ink:#FFFFFF;--accent-soft:#E8ECF1;--done:#46566A}
 @media (prefers-color-scheme: dark){:root[data-accent="slate"]:not([data-theme="light"]){--accent:#A9B8CB;--accent-ink:#111821;--accent-soft:#222A35;--done:#A9B8CB}}
 :root[data-accent="slate"][data-theme="dark"]{--accent:#A9B8CB;--accent-ink:#111821;--accent-soft:#222A35;--done:#A9B8CB}
-:root[data-accent="mono"]{--accent:#111111;--accent-ink:#FFFFFF;--accent-soft:#ECECEC;--done:#111111}
-@media (prefers-color-scheme: dark){:root[data-accent="mono"]:not([data-theme="light"]){--accent:#F2F2F2;--accent-ink:#111111;--accent-soft:#2A2A2A;--done:#F2F2F2}}
-:root[data-accent="mono"][data-theme="dark"]{--accent:#F2F2F2;--accent-ink:#111111;--accent-soft:#2A2A2A;--done:#F2F2F2}
-:root[data-accent="plum"]{--accent:#764A8A;--accent-ink:#FFFFFF;--accent-soft:#F1E9F5;--done:#764A8A}
-@media (prefers-color-scheme: dark){:root[data-accent="plum"]:not([data-theme="light"]){--accent:#C9A2DB;--accent-ink:#1E1226;--accent-soft:#2E2236;--done:#C9A2DB}}
-:root[data-accent="plum"][data-theme="dark"]{--accent:#C9A2DB;--accent-ink:#1E1226;--accent-soft:#2E2236;--done:#C9A2DB}
 .setacc{flex-wrap:wrap;row-gap:10px}.acsw{display:flex;gap:10px;flex-wrap:wrap}.acsw button{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--c);cursor:pointer;box-shadow:0 0 0 2px var(--card),0 0 0 3px transparent}.acsw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+/* 미션 체크(끝낸 것 포함)는 테마 색과 상관없이 초록 */
+.check:not(.evck):not(.hbck).on,.wgc .wti.wck:not(.wev):not(.habit) .wchk.on{--qtail:var(--mission);--done:var(--mission)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

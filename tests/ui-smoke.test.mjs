@@ -1344,13 +1344,13 @@ test('settings shows an open-source license notice for Noto Sans KR (OFL)',async
   const h=await profileUI();h.route('settings');assert.match(h.nodes.get('app').innerHTML,/data-k="oss"[\s\S]*오픈소스 라이선스/);
   h.click('sheet',{k:'oss'});assert.match(h.nodes.get('overlay').innerHTML,/Noto Sans KR[\s\S]*SIL Open Font License, Version 1\.1/);
 });
-test('settings: theme color picker (6 colors, Forest is the default) saves to the account and marks the chosen one',async()=>{
+test('settings: theme color picker (Mono default + Forest + Slate) saves to the account and marks the chosen one',async()=>{
   const h=await profileUI();h.route('settings');let app=h.nodes.get('app').innerHTML;
-  assert.equal((app.match(/data-act="accent" data-v="/g)||[]).length,6);assert.match(app,/data-act="accent" data-v="forest" aria-pressed="true"/);
-  h.click('accent',{v:'teal'});await h.settle();app=h.nodes.get('app').innerHTML;
-  assert.match(app,/data-act="accent" data-v="teal" aria-pressed="true"/);assert.match(app,/<b>테마 색<\/b><small>Teal<\/small>/);
-  assert.equal(h.snapshot().mine.settings.pref.accent,'teal','계정에 저장');
-  h.click('accent',{v:'neon'});assert.equal(h.snapshot().mine.settings.pref.accent,'teal','모르는 색은 무시');
+  assert.equal((app.match(/data-act="accent" data-v="/g)||[]).length,3);assert.match(app,/data-act="accent" data-v="mono" aria-pressed="true"/);
+  h.click('accent',{v:'slate'});await h.settle();app=h.nodes.get('app').innerHTML;
+  assert.match(app,/data-act="accent" data-v="slate" aria-pressed="true"/);assert.match(app,/<b>테마 색<\/b><small>Slate<\/small>/);
+  assert.equal(h.snapshot().mine.settings.pref.accent,'slate','계정에 저장');
+  h.click('accent',{v:'neon'});assert.equal(h.snapshot().mine.settings.pref.accent,'slate','모르는 색은 무시');
 });
 test('plan: place on tasks, place + after-habit on dailies, chained next-habit prompt',async()=>{
   const h = await profileUI();
