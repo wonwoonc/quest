@@ -5042,8 +5042,10 @@ function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
    PC는 양옆 화살표·←→·스페이스·Esc·바깥 누르기. 내 것은 오른쪽 위 ⋯ 메뉴(공개/비공개, 퀘스트 보기) */
 const HL_MORE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
 const HL_ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-function hlOpen(uid, k){ const l = (HL[uid] || {})[k]; if (!l || !l.length) return; S.hl = {uid, k, i:0, list:l}; document.documentElement.classList.add("hlon"); hlDraw(); }
-function hlClose(){ S.hl = null; document.documentElement.classList.remove("hlon"); const v = $("#hlv"); if (v) v.remove(); }
+function hlOpen(uid, k){ const l = (HL[uid] || {})[k]; if (!l || !l.length) return; S.hl = {uid, k, i:0, list:l}; document.documentElement.classList.add("hlon"); hlDraw();
+  /* 뒤로가기로 닫히게 기록을 하나 쌓는다(팝업과 같은 방식) */ if (typeof history !== "undefined" && history.pushState) try { history.pushState({qhl:1}, ""); } catch(e){} }
+function hlClose(fromPop){ if (!S.hl) return; S.hl = null; document.documentElement.classList.remove("hlon"); const v = $("#hlv"); if (v) v.remove();
+  /* 버튼·밀기로 닫으면 쌓아 둔 기록도 하나 지운다. 뒤로가기로 닫힌 때(fromPop)와 다른 화면으로 가는 때("keep")는 그대로 */ if (!fromPop && typeof history !== "undefined" && history.state && history.state.qhl){ popSkip = true; history.back(); } }
 function hlGo(d){ const h = S.hl; if (!h || h.menu) return; const i = h.i + d; if (i < 0) return; if (i >= h.list.length){ hlClose(); return; } h.i = i; h.paused = false; hlDraw(); }
 function hlPause(){ const h = S.hl, v = $("#hlv"); if (!h || !v) return; if (h.menu){ h.menu = false; hlDraw(); return; } h.paused = !h.paused; v.classList.toggle("paused", h.paused); }
 function hlDraw(){ const h = S.hl; if (!h) return; let v = $("#hlv"); if (!v){ v = document.createElement("div"); v.id = "hlv"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); document.body.appendChild(v); }
@@ -6497,8 +6499,9 @@ function syncSheetHist(){
 }
 if (HS) window.addEventListener("popstate", e => {
   if (popSkip){ popSkip = false; return; }
+  if (S.hl){ hlClose(true); return; } /* 하이라이트 보기: 뒤로가기는 하이라이트만 닫는다 */
   if (S.compose){ sheetHist = false; closeSheet(); return; }
-  if (e.state && e.state.qsheet){ HS.back(); return; }
+  if (e.state && (e.state.qsheet || e.state.qhl)){ HS.back(); return; }
   // 같은 주소 안에서 보던 대상만 바뀐 기록(스테이지 → 메인 퀘스트, 다른 스토리 등)으로 돌아올 때
   const name = PARAMV[location.hash]; if (!name || S.view.name !== name) return; const q = e.state && e.state.qv;
   if (location.hash === "#goal" && S.vstack && S.vstack.length) S.view = S.vstack.pop(); else if (q && q.name === name && JSON.stringify(q) !== JSON.stringify(S.view)) S.view = {...q}; else return;
@@ -7336,7 +7339,7 @@ document.addEventListener("click", e => {
     case "rk-go": S.rkTab = rkTabOf(b.dataset.v); go("rank"); return;
     case "hl-open": hlOpen(b.dataset.u, b.dataset.k); return;
     case "hl-menu": if (S.hl){ S.hl.menu = !S.hl.menu; hlDraw(); } return;
-    case "hl-view": { const h = S.hl, x = h && h.list[h.i]; if (!x || !S.projects[x.id]) return; hlClose(); openGoal(x.id); return; } /* 달성한 메인 퀘스트 화면으로 */
+    case "hl-view": { const h = S.hl, x = h && h.list[h.i]; if (!x || !S.projects[x.id]) return; hlClose("keep"); openGoal(x.id); return; } /* 달성한 메인 퀘스트 화면으로 */
     case "hl-go": hlGo(+b.dataset.v || 1); return;
     case "rk-retry": rkLoad(rkTabOf(S.rkTab), true); break;
     case "pub-done": { const p = S.projects[b.dataset.id]; if (!p || p.owner !== S.me || p.status !== "done") return; const on0 = !p.pub;
