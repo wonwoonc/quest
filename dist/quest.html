@@ -3816,7 +3816,7 @@ function statsOf(uid){
   return {xp:s.xp||0, gold:s.gold||0, best:s.best||0, md:s.md||0, pd:s.pd||0, ...levelOf(s.xp||0)};
 }
 const prof = id => S.profiles[id] || {};
-const nameOf = id => prof(id).nick || S.names[id] || "이름 없는 모험가";
+const nameOf = id => prof(id).nick || S.names[id] || "이름 없는 플레이어";
 const hasProfile = () => !!(S.me && S.profiles[S.me]);
 const canAct = () => S.canWrite && hasProfile();
 const pendingTo = u => !!(S.followPending && S.followPending[u]);
@@ -4411,7 +4411,7 @@ function mainTab(){
 }
 function viewToday(){
   if (!S.me) return `<div class="card empty"><strong>로컬 프로필이 필요해요</strong>로컬 개발 모드에서 테스트 캐릭터를 만들어 주세요.</div>`;
-  if (!hasProfile()) return S.canWrite ? onboarding() : `<div class="card empty"><strong>보기 전용이에요</strong>커뮤니티에서 다른 모험가의 기록을 볼 수 있어요.</div>`;
+  if (!hasProfile()) return S.canWrite ? onboarding() : `<div class="card empty"><strong>보기 전용이에요</strong>커뮤니티에서 다른 플레이어의 기록을 볼 수 있어요.</div>`;
   const k = today();
   const hs = todayHabits();
   const items = hs.map(q => ({q, done:!!(q.done||{})[k], xp:HLV[lvKey(q.lv)].xp}));
@@ -5731,7 +5731,7 @@ function personRow(u){
 function suggestCard(){
   if (!hasProfile()) return "";
   const people = Object.keys(S.profiles).filter(u => u !== S.me && !isFollowing(S.me, u)).sort((a,b) => statsOf(b).xp - statsOf(a).xp).slice(0, 4);
-  return people.length ? `<section class="card tight" aria-label="추천 모험가"><div class="ch"><h2>함께 성장할 모험가</h2></div>${people.map(personRow).join("")}</section>` : "";
+  return people.length ? `<section class="card tight" aria-label="추천 플레이어"><div class="ch"><h2>함께 성장할 플레이어</h2></div>${people.map(personRow).join("")}</section>` : "";
 }
 function viewPost(){
   const p = S.feed[S.view.pid];

@@ -48,7 +48,7 @@ export function cleanPost(d){
 const FACEV = /^[a-z0-9]{1,16}$/, STYLES = new Set(['photo', 'fullbody']);
 // 다른 사람의 프로필 사진은 'rf~<계정 id>' 키로 가리키고, 실제 주소는 서명된 임시 주소(remote)로 받는다.
 export const cleanProfile = (uid, priv, d) => { const p = plain(d) ? d : {}, face = FACEV.test(p.face || '') ? p.face : '';
-  return {uid, nick:str(p.nick, 40) || '모험가', bio:str(p.bio, 300), color:COLOR.test(p.color || '') ? p.color : '#3DBE8B', private:!!priv, stats:{xp:time(p.xp), gold:time(p.gold)},
+  return {uid, nick:str(p.nick, 40) || '플레이어', bio:str(p.bio, 300), color:COLOR.test(p.color || '') ? p.color : '#3DBE8B', private:!!priv, stats:{xp:time(p.xp), gold:time(p.gold)},
     face:face ? 'rf~' + uid : null, faceV:face || null, avatarStyle:face && STYLES.has(p.avatarStyle) ? p.avatarStyle : p.avatarStyle === 'doll' && cleanDoll(p.doll) ? 'doll' : null, doll:cleanDoll(p.doll), handle:typeof p.handle === 'string' && !handleError(p.handle) ? p.handle : ''}; }; /* handle: ID(서버가 채운다) · doll: 꾸민 캐릭터 설정값(그림 아님) */
 export const facePath = (uid, v) => `${uid}/p/face-${v}`;
 export const photoPath = (uid, postId, i) => `${uid}/s/${postId}~${i}`;
