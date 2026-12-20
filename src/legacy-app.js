@@ -2107,7 +2107,7 @@ function viewSettings(){
     <button class="row" data-act="bkimp"><span class="t"><b>파일에서 기록 불러오기</b><small>${account ? "계정의 기록이 파일 내용으로 바뀌어요" : "지금 기록이 파일 내용으로 바뀌어요"}</small></span>${I.chev}</button></section>`;
   h += `<p class="sect3">정보</p><section class="card tight"><div class="row"><span class="t"><b>앱 버전</b><small>${APP_VERSION}</small></span></div>
     <button class="row" data-act="sheet" data-k="terms"><span class="t"><b>이용약관</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="privacy"><span class="t"><b>개인정보 처리방침</b></span>${I.chev}</button><button class="row" data-act="sheet" data-k="policy"><span class="t"><b>커뮤니티 운영정책</b></span>${I.chev}</button>
-    <button class="row" data-act="sheet" data-k="help"><span class="t"><b>도움말</b></span>${I.chev}</button><button class="row" data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기</b></span>${I.chev}</button>
+    <button class="row" data-act="sheet" data-k="help"><span class="t"><b>도움말</b></span>${I.chev}</button><button class="row" data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기</b></span>${I.chev}</button><button class="row" data-act="tour-again"><span class="t"><b>튜토리얼 다시 보기</b></span>${I.chev}</button>
     ${contact ? `<a class="row" href="${esc(contact)}" target="_blank" rel="noopener noreferrer"><span class="t"><b>문의하기</b></span>${I.chev}</a>` : `<a class="row" href="mailto:${esc(LEGAL_META.email)}"><span class="t"><b>문의하기</b><small>${esc(LEGAL_META.email)}</small></span>${I.chev}</a>`}
     <button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b></span>${I.chev}</button></section>`;
   h += `<p class="sect3 setgap danger-h">데이터 삭제</p><section class="card tight dangerzone">
@@ -2697,7 +2697,31 @@ $("#fileIn").addEventListener("change", async e => { const files = [...e.target.
 /* ================= sheets ================= */
 function openSheet(c){ if (c) delete S.drafts["pp-in"]; S.compose = c; renderSheet(); }
 /* 자료 작성 화면은 완료 버튼 없이 닫을 때(뒤로) 자동 저장한다. 아무것도 안 적었으면 그냥 닫는다 */
-function closeSheet(){ const nc = S.compose; if (nc && nc.type === "tpled"){ delete S.drafts["tp-l"]; const back = nc.back; closeSheet0(); if (back){ back.tplOpen = true; openSheet(back); } return; } if (nc && nc.type === "diary" && !nc.noSave && !nc.saving){ nc.saving = true; const ok = saveDiary(true, () => { nc.noSave = true; closeSheet(); });
+/* 처음 쓰는 사람을 위한 튜토리얼: 대시보드의 실제 화면을 어둡게 덮고 한 곳씩 밝혀 설명한다(시안 A, 2026-12-20).
+   환영 창을 닫으면 한 번 나오고, 설정의 '튜토리얼 다시 보기'로 다시 볼 수 있다. 짚을 곳은 폰·PC에서 보이는 것을 차례로 찾는다 */
+const TOUR = [
+  {t:"메인 퀘스트", d:"이루고 싶은 큰 목표예요. 스테이지와 미션으로 나눠서 하나씩 깨 나가요.", q:[".wd-ggrid > .pgc", ".wd-goals"]},
+  {t:"오늘 할 일", d:"일일 퀘스트·미션·저널을 여기서 체크해요. 끝낼 때마다 경험치와 코인이 쌓여요.", q:[".wd-chips", ".wd-bot"]},
+  {t:"남기기", d:"스토리나 떠오른 생각(브레인 덤프)을 바로 적어요.", q:["#nav .nwr", "#nav .pcwr"]},
+  {t:"캘린더", d:"날짜별로 미션과 일정을 한눈에 봐요.", q:[".dcal"]},
+  {t:"상점", d:"모은 코인으로 내가 정한 리워드를 사요.", q:['#nav a[href="#shop"]']}
+];
+const tourEl = i => { for (const q of TOUR[i].q){ const e = [...document.querySelectorAll(q)].find(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); if (e) return e; } return null; };
+let tourT = null;
+function tourStart(){ if (!hasProfile() || S.compose) return; if (S.view.name !== "dash"){ go("dash"); setTimeout(tourStart, 400); return; } S.tour = {i:0}; tourGo(0); }
+function tourGo(d){ const T = S.tour; if (!T) return; let i = T.i + d; while (i >= 0 && i < TOUR.length && !tourEl(i)) i += d || 1; if (i >= TOUR.length){ tourEnd(); return; } if (i < 0) return; T.i = i;
+  const el = tourEl(i); const fixed = !!el.closest("#nav"); if (!fixed) el.scrollIntoView({block:"center", behavior:"smooth"}); clearTimeout(tourT); tourT = setTimeout(tourDraw, fixed ? 0 : 380); tourDraw(); }
+function tourDraw(){ const T = S.tour; if (!T) return; const el = tourEl(T.i); if (!el){ tourEnd(); return; } const r0 = el.getBoundingClientRect(), L = Math.max(6, r0.left), R = Math.min(innerWidth - 6, r0.right), r = {left:L, right:R, width:R - L, top:r0.top, bottom:r0.bottom, height:r0.height} /* 옆으로 넘기는 줄은 화면 안쪽만 밝힌다 */, pad = 6, st = TOUR[T.i], n = TOUR.length, last = T.i === n - 1;
+  let box = document.getElementById("tour"); if (!box){ box = document.createElement("div"); box.id = "tour"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "튜토리얼"); document.body.appendChild(box); document.documentElement.classList.add("touron"); }
+  const below = innerHeight - r.bottom > 210 || r.top < 210, W = Math.min(360, innerWidth - 32), left = Math.max(16, Math.min(innerWidth - W - 16, r.left + r.width / 2 - W / 2));
+  box.innerHTML = `<div class="tour-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>
+    <div class="tour-bub" style="left:${left}px;width:${W}px;${below ? `top:${Math.min(innerHeight - 200, r.bottom + pad + 12)}px` : `bottom:${innerHeight - r.top + pad + 12}px`}"><small class="num">${T.i + 1} / ${n}</small><b>${st.t}</b><p>${st.d}</p>
+    <div class="tour-btns"><button class="tour-skip" data-act="tour-skip">${last ? "" : "건너뛰기"}</button><span>${T.i ? `<button class="btn sec sm" data-act="tour-prev">이전</button>` : ""}<button class="btn sm" data-act="tour-next">${last ? "시작하기" : "다음"}</button></span></div></div>`; }
+function tourEnd(){ S.tour = null; clearTimeout(tourT); LS.set("tourDone", 1); const box = document.getElementById("tour"); if (box) box.remove(); document.documentElement.classList.remove("touron"); }
+window.addEventListener("resize", () => { if (S.tour) tourDraw(); });
+window.addEventListener("scroll", () => { if (S.tour) tourDraw(); }, {passive:true});
+document.addEventListener("keydown", e => { if (!S.tour) return; if (e.key === "Escape") tourEnd(); else if (e.key === "ArrowRight") tourGo(1); else if (e.key === "ArrowLeft") tourGo(-1); });
+function closeSheet(){ const nc = S.compose; if (nc && nc.type === "welcome" && !LS.get("tourDone", 0)) setTimeout(tourStart, 450); /* 환영 창을 닫으면 튜토리얼 시작 */ if (nc && nc.type === "tpled"){ delete S.drafts["tp-l"]; const back = nc.back; closeSheet0(); if (back){ back.tplOpen = true; openSheet(back); } return; } if (nc && nc.type === "diary" && !nc.noSave && !nc.saving){ nc.saving = true; const ok = saveDiary(true, () => { nc.noSave = true; closeSheet(); });
     if (!ok){ nc.noSave = true; closeSheet(); } else Promise.resolve(ok).then(() => { if (!nc.noSave) nc.saving = false; }); return; }
   if (nc && nc.type === "note" && !nc.noSave && !nc.saving){ nc.saving = true; preserveSheetDrafts();
     const ok = saveNote(nc, (key, r, fresh) => { nc.noSave = true; closeSheet(); dumpDone(nc); if (r && fresh && r.xp > 0) toast("자료 완성!"); }, true);
@@ -3499,6 +3523,10 @@ document.addEventListener("click", e => {
     case "bkreset-ask": delete S.drafts["rs-word"]; openSheet({type:"resetask"}); return;
     case "bkreset": if (c && c.type === "resetask") closeSheet(); return;
     case "fg-off": LS.set("fgOff", 1); saveSet({fgOff:true}); break;
+    case "tour-again": go("dash"); setTimeout(tourStart, 500); return;
+    case "tour-next": tourGo(1); return;
+    case "tour-prev": tourGo(-1); return;
+    case "tour-skip": tourEnd(); return;
     case "fg-on": LS.set("fgOff", 0); saveSet({fgOff:false}); S.fgOpen = true; go("dash"); toast("시작 가이드를 다시 보여 드려요"); return;
     case "inphoto": choosePhotos(true, list => { S.inPhotos = (S.inPhotos || []).concat(list).slice(0, MAX_IMGS); schedule(); }); return;
     case "inunphoto": S.inPhotos.splice(+b.dataset.i, 1); break;

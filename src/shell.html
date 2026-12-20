@@ -2825,6 +2825,17 @@ html.hlon{overflow:hidden}
 .jmc.today .num{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);border-radius:999px;padding:1px 6px;font-weight:800}
 .jmc.today.sun .num{background:color-mix(in srgb,#E5484D 14%,transparent);color:#E5484D}
 .jmc.today.sat .num{background:color-mix(in srgb,#3D7BE0 14%,transparent);color:#3D7BE0}
+/* 튜토리얼(화면 짚어 주기, 2026-12-20): 바깥은 어둡게, 설명하는 곳만 밝게 */
+#tour{position:fixed;inset:0;z-index:450}
+#tour .tour-hole{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgb(0 0 0 / .55);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
+#tour .tour-bub{position:fixed;background:var(--card);color:var(--ink);border-radius:18px;padding:16px 18px 14px;box-shadow:0 10px 30px rgb(0 0 0 / .25);box-sizing:border-box}
+#tour .tour-bub small{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+#tour .tour-bub b{display:block;font-size:16px;margin-bottom:4px}
+#tour .tour-bub p{margin:0;color:var(--sub);font-size:14px;line-height:1.5}
+#tour .tour-btns{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+#tour .tour-btns span{display:flex;gap:8px}
+#tour .tour-skip{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:8px 0;cursor:pointer}
+#tour .tour-btns .btn{width:auto;padding:8px 16px}
 </style>
 <!--APP_ENTRY-->
 </body></html>
