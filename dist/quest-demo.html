@@ -2726,8 +2726,8 @@ body.cdrag-on,body.cdrag-on *{cursor:grabbing!important}
 .hdwrap .hdx{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--muted);color:var(--card);cursor:pointer;box-shadow:0 0 0 2px var(--card)}.hdwrap .hdx svg{width:12px;height:12px}
 /* 리워드 구매 확인: 리워드 사진이 있으면 선물 아이콘 대신 팝업 폭에 가득 찬 사진 */
 .reward .bimg{width:auto;height:190px;margin:-2px 0 16px;border-radius:18px;overflow:hidden;background:var(--fill)}.reward .bimg img{width:100%;height:100%;object-fit:cover;object-position:var(--pos,50% 50%);display:block}
-/* PC 리워드 구매 팝업은 폭 340 */
-@media (min-width:1024px){#overlay .sheet:has(.rbuy){width:340px!important;max-width:340px!important}}
+/* PC 리워드 구매·달성(보상) 팝업은 폭 340 */
+@media (min-width:1024px){#overlay .sheet:has(.rbuy),#overlay .sheet:has(.rsm){width:340px!important;max-width:340px!important}}
 /* 상점: '+ 리워드 추가'는 종류 칩 줄 오른쪽 끝 */
 .shrwbar .tadd-pill{margin:0;flex:none}
 /* 폰 캘린더: 브레인 덤프는 필터 칩 아래·달력 위, 폭은 달력·타임라인과 같게 */
@@ -2757,6 +2757,8 @@ html.hlon{overflow:hidden}
 .hlpub{margin-top:6px;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;background:rgb(255 255 255 / .16);color:#fff;cursor:pointer}.hlpub.on{background:#fff;color:#1A1D1C}
 .hlnav{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border:0;border-radius:50%;background:rgb(255 255 255 / .9);color:#222;display:grid;place-items:center;cursor:pointer}.hlnav svg{width:22px;height:22px}.hlnav.l{left:calc(50% - 264px)}.hlnav.l svg{transform:scaleX(-1)}.hlnav.r{left:calc(50% + 220px)}.hlnav:disabled{opacity:.3}
 @media (max-width:599px){.hlnav{display:none}}
+/* 달성 팝업의 프로필 공개 스위치는 작게 */
+.rwpub .sw{transform:scale(.75);transform-origin:right center;margin-left:-8px}.rwpub{padding:8px 12px}.rwpub b{font-size:13.5px}
 </style>
 <script>
 (function(){"use strict";
@@ -6540,7 +6542,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     <button class="btn big full" data-act="submit-postedit" ${S.busy?"disabled":""}>저장</button>`); }
   if (c.type === "archive"){ const qs = mineOf("quest").filter(q => q.active === false).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
     return sheetWrap(`보관한 일일 퀘스트${qs.length ? ` <span class="num" style="color:var(--accent)">${qs.length}</span>` : ""}`, "", qs.length ? `<div class="sheetlist">${qs.map(q => { const st = streakOf(q); return `<div class="row"><span class="t tap" data-act="hedit" data-id="${esc(q.id)}" role="button" tabindex="0"><b>${esc(q.name)}</b><small>${repeatLabel(q)} · 최장 ${st.best}${streakUnit(q)} · 총 ${st.total}회</small></span><button class="btn soft sm" data-act="unarch" data-id="${esc(q.id)}">보관 해제</button></div>`; }).join("")}</div>` : `<p class="empty-row" style="padding:4px 0 16px">보관한 일일 퀘스트가 없어요.<br>일일 퀘스트를 눌러 '보관'하면 여기로 옮겨져요.</p>`); }
-  if (c.type === "reward-got") return sheetWrap("", "", `<div class="reward"><div class="big">${c.emoji}</div><h2 style="justify-content:center">${c.title}</h2><p class="desc" style="margin:0">${c.desc}</p>
+  if (c.type === "reward-got") return sheetWrap("", "", `<div class="reward rsm"><div class="big">${c.emoji}</div><h2 style="justify-content:center">${c.title}</h2><p class="desc" style="margin:0">${c.desc}</p>
     <div class="gain">${c.xp ? `<span class="num">${c.xp > 0 ? "+" : "−"}${fmt(Math.abs(c.xp))} XP</span>` : ""}${c.g ? `<span class="num">${c.g > 0 ? "+" : "−"}${fmt(Math.abs(c.g))} 코인</span>` : ""}</div>
     ${c.pubPid && S.projects[c.pubPid] ? `<div class="rwpub"><span class="t"><b>프로필에 공개</b></span>${sw("pub-done", !!S.projects[c.pubPid].pub, `data-id="${esc(c.pubPid)}" aria-label="프로필에 공개"`)}</div>` : ""}
     ${c.share ? `<button class="btn big full" data-act="share-after">커뮤니티에 공유하기</button><button class="link" style="margin-top:14px" data-act="sheet-close">다음에 할게요</button>` : `<button class="btn big full" data-act="sheet-close">확인</button>`}</div>`);
