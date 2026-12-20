@@ -3,6 +3,7 @@
  * Transactions cover one API call, not multiple UI calls or multiple browser tabs.
  */
 import {clone} from './storage.js';
+import {imgKey} from './post-media.js';
 import {migrateEconomy, processEconomy, redeemPersonal, purchaseStyle, purchaseAction, equipStyle, chooseMilestone, balances} from './economy.js';
 // 퀘스트가 붙은 스토리에는 다른 회원도 볼 수 있게 퀘스트 정보를 함께 담는다(다른 회원은 내 퀘스트를 갖고 있지 않다).
 // 스테이지 여부(sp)·상위 메인 퀘스트 이름(pt)·마감일(end), 수치 기록이 있으면 시작값(ms)·목표(mt)·단위(mu).
@@ -53,6 +54,10 @@ export function createAPI({state, storage, id, now = Date.now, color = '#3DBE8B'
       const key = id(); photos.forEach((src, i) => { s.media[key+'~'+i] = src; });
       s.feed[key] = metricSnap(s, {...clone(post), id:key, author:me, imgs:photos.length, reactions:{}, joiners:{}, createdAt:now()});
     }),
+    // 스토리 사진 바꾸기: 판 번호를 올리고 새 열쇠로 다시 담는다(예전 사진 열쇠는 지운다)
+    setPostPhotos:write((s, key, photos = []) => { const p = doc(s.feed, key);
+      for (const k of Object.keys(s.media)) if (k.startsWith(key+'~')) delete s.media[k];
+      const np = {...p, imgs:photos.length, pv:(p.pv || 0) + 1}; photos.forEach((src, i) => { s.media[imgKey(np, i)] = src; }); s.feed[key] = np; }),
     delPost:write((s, key) => {
       delete s.feed[key];
       // Exact prefix (including ~): deleting a must never delete ab~0 or another workspace.

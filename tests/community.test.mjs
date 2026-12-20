@@ -224,3 +224,20 @@ test('스토리 나만 보기: onlyMe 값은 true일 때만 남고, 서버 읽�
   assert.match(sql, /create policy "posts read"[\s\S]*author = \(select auth\.uid\(\)\) or \(not hidden and \(data->>'onlyMe'\) is distinct from 'true'/);
   assert.match(sql, /media_visible[\s\S]*\(p\.data->>'onlyMe'\) is distinct from 'true'/);
 });
+test('스토리 수정으로 사진을 바꾸면 새 판 경로로 올리고 예전 판 사진은 지운다', async () => {
+  const JPG = 'data:image/jpeg;base64,' + Buffer.from('jpeg-bytes').toString('base64');
+  const calls = [], ups = [];
+  const rest = async (path, o = {}) => { calls.push({m:o.method || 'GET', path, body:o.body}); return []; };
+  const c = createCommunity({rest, me:() => A, now:() => 0, setTimer:fn => { fn(); return 1; }, clearTimer:() => {}, sign:async paths => paths.map(p => ({path:p, url:'u'})), upload:async path => { ups.push(path); }});
+  const base = {...emptySnapshot(), profiles:{me:{uid:'me', nick:'나'}}};
+  const view = await c.fetchView(); const snap = mergeView(base, view); c.ready(view, snap); await c.flush();
+  const s1 = structuredClone(snap); s1.feed.e1 = {id:'e1', author:ME, text:'사진 글', imgs:2, reactions:{}, joiners:{}, createdAt:5}; s1.media['e1~0'] = JPG; s1.media['e1~1'] = JPG;
+  c.change(s1); await c.flush();
+  assert.deepEqual(ups, [A + '/s/e1~0', A + '/s/e1~1']);
+  const s2 = structuredClone(s1); s2.feed.e1 = {...s2.feed.e1, imgs:1, pv:1}; delete s2.media['e1~0']; delete s2.media['e1~1']; s2.media['e1~v1_0'] = JPG;
+  calls.length = 0; ups.length = 0; c.change(s2); await c.flush();
+  assert.deepEqual(ups, [A + '/s/e1~v1_0'], 'new photo goes to a new path');
+  const del = calls.find(x => x.m === 'DELETE' && x.path === '/storage/v1/object/media');
+  assert.deepEqual(del && del.body.prefixes, [A + '/s/e1~0', A + '/s/e1~1'], 'old photos are removed');
+  assert.equal(cleanPost({text:'a', imgs:1, pv:3}).pv, 3);
+});

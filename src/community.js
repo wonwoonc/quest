@@ -6,6 +6,7 @@ import {handleError} from './handle.js';
  * - 남이 쓴 내용은 그대로 믿지 않고 앱이 쓰는 필드만 골라 담는다(cleanPost 등). */
 import {balances} from './economy.js';
 import {cleanDoll} from './avatar.js';
+import {imgKey} from './post-media.js';
 
 export const ME = 'me';
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -43,6 +44,7 @@ export function cleanPost(d){
   if (p.hideLikes === true) out.hideLikes = true;
   if (p.onlyMe === true) out.onlyMe = true; /* 나만 보기: 서버(RLS)가 다른 사람에게 보내지 않는다 */
   if (Number.isInteger(p.imgs) && p.imgs > 0) out.imgs = Math.min(p.imgs, 4);
+  if (Number.isInteger(p.pv) && p.pv > 0 && p.pv < 1e6) out.pv = p.pv; /* 사진 판 번호(수정으로 사진을 바꾸면 +1) */
   return out;
 }
 const FACEV = /^[a-z0-9]{1,16}$/, STYLES = new Set(['photo', 'fullbody']);
@@ -51,11 +53,11 @@ export const cleanProfile = (uid, priv, d) => { const p = plain(d) ? d : {}, fac
   return {uid, nick:str(p.nick, 40) || '플레이어', bio:str(p.bio, 300), color:COLOR.test(p.color || '') ? p.color : '#3DBE8B', private:!!priv, stats:{xp:time(p.xp), gold:time(p.gold)},
     face:face ? 'rf~' + uid : null, faceV:face || null, avatarStyle:face && STYLES.has(p.avatarStyle) ? p.avatarStyle : p.avatarStyle === 'doll' && cleanDoll(p.doll) ? 'doll' : null, doll:cleanDoll(p.doll), handle:typeof p.handle === 'string' && !handleError(p.handle) ? p.handle : ''}; }; /* handle: ID(서버가 채운다) · doll: 꾸민 캐릭터 설정값(그림 아님) */
 export const facePath = (uid, v) => `${uid}/p/face-${v}`;
-export const photoPath = (uid, postId, i) => `${uid}/s/${postId}~${i}`;
+export const photoPath = (uid, post, i) => `${uid}/s/${imgKey(post, i)}`; /* post = {id, pv} */
 // 볼 사진 목록: 남의 스토리 사진과 프로필 사진(내 것은 이 기기 기록에 있다)
 export function mediaPaths(me, view, rows){
   const out = [], authors = new Map((rows || []).map(r => [r.id, r.author]));
-  for (const p of Object.values(view.feed)) if (p.author !== ME && p.imgs) for (let i = 0; i < p.imgs; i++) out.push({key:`${p.id}~${i}`, path:photoPath(authors.get(p.id) || p.author, p.id, i)});
+  for (const p of Object.values(view.feed)) if (p.author !== ME && p.imgs) for (let i = 0; i < p.imgs; i++) out.push({key:imgKey(p, i), path:photoPath(authors.get(p.id) || p.author, p, i)});
   for (const p of Object.values(view.profiles)) if (p.faceV) out.push({key:p.face, path:facePath(p.uid, p.faceV)});
   return out;
 }
@@ -169,7 +171,10 @@ export function diff(a, b, me){
   if (delReplies.length) ops.push({method:'DELETE', path:`/rest/v1/replies?author=eq.${me}&id=${inList(delReplies)}`});
   if (delPosts.length) ops.push({method:'DELETE', path:`/rest/v1/posts?author=eq.${me}&id=${inList(delPosts)}`});
   // 지운 스토리의 사진, 바뀌기 전 프로필 사진은 저장소에서도 지운다.
-  const files = delPosts.flatMap(id => { const n = (JSON.parse(a.posts[id]).data || {}).imgs || 0; return Array.from({length:n}, (_, i) => photoPath(me, id, i)); });
+  const oldFiles = id => { const d = JSON.parse(a.posts[id]).data || {}; return Array.from({length:d.imgs || 0}, (_, i) => photoPath(me, {id, pv:d.pv}, i)); };
+  const files = delPosts.flatMap(oldFiles);
+  // 수정으로 사진을 바꾼 스토리(판 번호가 바뀜)는 예전 판 사진을 지운다. 새 사진은 위 POST 때 먼저 올라간다.
+  for (const id of posts) if (id in a.posts && ((JSON.parse(a.posts[id]).data || {}).pv || 0) !== ((JSON.parse(b.posts[id]).data || {}).pv || 0)) files.push(...oldFiles(id));
   const oldFace = a.profile ? (JSON.parse(a.profile).data || {}).face : '', newFace = b.profile ? (JSON.parse(b.profile).data || {}).face : '';
   if (oldFace && oldFace !== newFace && b.profile) files.push(facePath(me, oldFace));
   if (files.length) ops.push({method:'DELETE', path:'/storage/v1/object/media', body:{prefixes:files}});
@@ -208,7 +213,7 @@ export function createCommunity({rest, me, sign = async () => [], upload = async
   // 스토리·프로필을 올리기 전에 그 사진부터 올린다.
   async function uploadsFor(op, snap){
     if (!snap) return;
-    if (op.method === 'POST' && op.path.startsWith('/rest/v1/posts?')) for (const p of op.body) for (let i = 0; i < (p.data.imgs || 0); i++) await put(photoPath(me(), p.id, i), (snap.media || {})[`${p.id}~${i}`], true);
+    if (op.method === 'POST' && op.path.startsWith('/rest/v1/posts?')) for (const p of op.body) for (let i = 0; i < (p.data.imgs || 0); i++){ const pp = {id:p.id, pv:p.data.pv}; await put(photoPath(me(), pp, i), (snap.media || {})[imgKey(pp, i)], true); }
     if (op.method === 'POST' && op.path.startsWith('/rest/v1/profiles_pub?') && op.body.data && op.body.data.face) await put(facePath(me(), op.body.data.face), faceData(snap, (snap.profiles || {})[ME]));
   }
   const q = (path, o) => rest(path, o);

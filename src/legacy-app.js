@@ -4,6 +4,7 @@ import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
 import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2} from './avatar.js';
 import {qRepeat, occursOn} from './schedule.js';
+import {imgKey} from './post-media.js';
 import {handleError, normHandle, HANDLE_MAX} from './handle.js';
 import {activityDate, isOwnPrivateEntry, buildDayActivityIndex, selectDayActivities} from './day-activities.js';
 export function startLegacyApp({runtime, storage, seed = null, account = null, community = null, ranking = null, telemetry = null}) {
@@ -2232,7 +2233,7 @@ function postRow(p, o = {}){
       ${p.modHidden && a === S.me ? `<p class="modnote">운영자가 숨긴 스토리예요. 지금은 나에게만 보여요.</p>` : ""}${refHtml(p) || (o.noFree ? "" : `<div class="ref noq hasm"><span class="ri">💬</span><span class="rt"><b>자유 스토리</b><small>연결된 퀘스트 없음</small></span>${EMPTY_MSIM}</div>`)}
 
       ${p.text ? `<div class="txtwrap"><p class="txt${o.focus || (S.openPosts && S.openPosts[p.id]) ? "" : " pclamp"}" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}>${esc(p.text)}</p><button class="tmore" data-act="pmore" data-p="${p.id}" hidden>더보기</button><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
-      ${imgs ? `<div class="media" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}><div class="car ${imgs>1?"multi":""}">${Array.from({length:imgs}, (_,i) => { const k = p.id+"~"+i; return `<div class="pimg" data-k="${k}">${mediaSrc(k)?`<img src="${esc(mediaSrc(k))}" alt="" draggable="false">`:""}</div>`; }).join("")}</div><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
+      ${imgs ? `<div class="media" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}><div class="car ${imgs>1?"multi":""}">${Array.from({length:imgs}, (_,i) => { const k = imgKey(p, i); return `<div class="pimg" data-k="${k}">${mediaSrc(k)?`<img src="${esc(mediaSrc(k))}" alt="" draggable="false">`:""}</div>`; }).join("")}</div><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
       <div class="acts">
         <button class="ab ${lk?"on":""}" data-act="like" data-p="${p.id}" ${canAct() && a !== S.me ? "" : "disabled"} aria-pressed="${lk}" aria-label="공감">${lk ? I.heartOn : I.heart}${n?`<span class="num">${n}</span>`:""}</button>
         <button class="ab" data-act="${o.focus && !p.noReply ? "reply" : "open"}" data-p="${p.id}" aria-label="답글" ${o.focus && p.noReply ? "disabled" : ""}>${I.reply}${reps.length?`<span class="num">${reps.length}</span>`:""}</button>
@@ -2684,6 +2685,8 @@ function compress(file){
   });
 }
 let pickCb = null;
+/* 이미 올라간 사진(주소)을 다시 올릴 수 있게 data: 주소로 바꾼다 */
+async function asDataUrl(src){ if (!src || String(src).startsWith("data:")) return src; const r = await fetch(src); if (!r.ok) throw new Error("사진을 불러오지 못했어요. 잠시 후 다시 해 주세요"); const bl = await r.blob(); return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => no(new Error("사진을 불러오지 못했어요")); fr.readAsDataURL(bl); }); }
 function choosePhotos(multiple, cb){ const f = $("#fileIn"); f.multiple = multiple; f.value = ""; pickCb = cb; f.click(); }
 $("#fileIn").addEventListener("change", async e => { const files = [...e.target.files], cb = pickCb; pickCb = null; if (!files.length || !cb) return;
   /* 큰 사진은 줄이는 데 시간이 걸린다: 0.3초가 넘으면 '사진 준비 중' 알림을 띄우고, 끝나면 내린다 */
@@ -3134,11 +3137,14 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     ${sp ? parentPick(c) : ""}
     <button class="btn big full" data-act="submit-gedit" ${S.busy?"disabled":""}>저장</button>
     <button class="btn full sec" style="margin-top:10px;color:var(--warn)" data-act="pdel" data-p="${p.id}">${S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : sp ? "스테이지 삭제" : "메인 퀘스트 삭제"}</button>`); }
-  if (c.type === "postedit"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; } const pj = p.ref && S.projects[p.ref.id];
+  if (c.type === "postedit"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; }
+    /* 스토리 수정: 글·사진·퀘스트 연결·수치 기록. 퀘스트 연결은 메인 퀘스트·스테이지만 바꿀 수 있다(일일 퀘스트·저널 공유 글은 연결을 그대로 둔다) */
+    const refFixed = p.ref && p.ref.type !== "project", pj = refFixed ? null : c.ref && S.projects[c.ref.id], ph = c.photos || [];
     return sheetWrap("스토리 수정", "", `
-    ${p.ref ? `<div style="margin-bottom:12px">${refHtml(p)}</div>` : ""}
-    ${typeof p.value === "number" && pj && pj.metric ? `<div class="field"><label class="lab" for="ep-val">수치 기록</label><div class="numrow"><input type="text" inputmode="decimal" id="ep-val" value="${D("ep-val")}"><span>${esc(pj.metric.unit)}</span></div></div>` : ""}
+    ${refFixed ? `<div style="margin-bottom:12px">${refHtml(p)}</div>` : refPick(c)}
+    ${pj && pj.metric ? `<div class="field"><label class="lab" for="ep-val">수치 기록</label><div class="numrow"><input type="text" inputmode="decimal" id="ep-val" value="${D("ep-val")}"><span>${esc(pj.metric.unit)}</span></div></div>` : ""}
     <div class="field"><textarea id="ep-text" rows="6" maxlength="1000" aria-label="내용">${D("ep-text")}</textarea></div>
+    <div class="field"><span class="lab">사진</span>${ph.length ? `<div class="thumbs epthumbs">${ph.map((src, i) => `<div>${src ? `<img src="${esc(src)}" alt="사진 ${i + 1}">` : ""}<button data-act="ep-rmph" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")}</div>` : ""}<button class="btn sec sm ibtn" data-act="ep-addph" ${ph.length >= MAX_IMGS ? "disabled" : ""}>${I.camera}사진${ph.length ? ` ${ph.length}/${MAX_IMGS}` : ""}</button></div>
     <button class="btn big full" data-act="submit-postedit" ${S.busy?"disabled":""}>저장</button>`); }
   if (c.type === "archive"){ const qs = mineOf("quest").filter(q => q.active === false).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
     return sheetWrap(`보관한 일일 퀘스트${qs.length ? ` <span class="num" style="color:var(--accent)">${qs.length}</span>` : ""}`, "", qs.length ? `<div class="sheetlist">${qs.map(q => { const st = streakOf(q); return `<div class="row"><span class="t tap" data-act="hedit" data-id="${esc(q.id)}" role="button" tabindex="0"><b>${esc(q.name)}</b><small>${repeatLabel(q)} · 최장 ${st.best}${streakUnit(q)} · 총 ${st.total}회</small></span><button class="btn soft sm" data-act="unarch" data-id="${esc(q.id)}">보관 해제</button></div>`; }).join("")}</div>` : `<p class="empty-row" style="padding:4px 0 16px">보관한 일일 퀘스트가 없어요.<br>일일 퀘스트를 눌러 '보관'하면 여기로 옮겨져요.</p>`); }
@@ -3605,7 +3611,7 @@ document.addEventListener("click", e => {
     case "sheet-close": closeSheet(); return;
     case "cset": { const f = b.dataset.f, toggle = f === "mood" || f === "projectId" || f === "parentId";
       if (f === "hlv" || f === "lv"){ preserveSheetDrafts(); c[f] = lvKey(b.dataset.v); renderSheet(); return; } c[f] = toggle && c[f] === b.dataset.v ? null : (b.dataset.v || null); if (f === "cost") c.cost = +b.dataset.v; renderSheet(); return; }
-    case "cref": c.ref = b.dataset.v && !(c.ref && c.ref.id === b.dataset.v) ? {type:"project", id:b.dataset.v, label:S.projects[b.dataset.v].title} : null; renderSheet(); return;
+    case "cref": preserveSheetDrafts(); c.ref = b.dataset.v && !(c.ref && c.ref.id === b.dataset.v) ? {type:"project", id:b.dataset.v, label:S.projects[b.dataset.v].title} : null; renderSheet(); return;
     case "roffpop": preserveSheetDrafts(); c._roffp = !c._roffp; renderSheet(); return;
     case "roffd": { const v = +b.dataset.v; if (!(v >= 0 && v <= 6)) return; preserveSheetDrafts(); const l = c.roffd || (c.roffd = []); const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else if (l.length < 6) l.push(v); renderSheet(); return; }
     case "qday": { if (!c.days) c.days = []; preserveSheetDrafts();
@@ -3847,12 +3853,19 @@ document.addEventListener("click", e => {
     case "ptoggle-only": { const p = S.feed[pid]; run(() => api.editPost(pid, {onlyMe:!p.onlyMe}), () => { closeSheet(); toast(p.onlyMe ? "공개로 바꿨어요" : "비공개로 바꿨어요"); }); return; }
     case "ptoggle-likes": { const p = S.feed[pid]; run(() => api.editPost(pid, {hideLikes:!p.hideLikes}), () => { closeSheet(); toast(p.hideLikes ? "공감 수를 다시 보여줘요" : "공감 수를 숨겼어요"); }); return; }
     case "phide": ask({t:"이 스토리를 숨길까요?", d:"커뮤니티와 프로필에서 이 스토리가 더 이상 보이지 않아요.", ok:"숨기기"}, () => { const st = getSet(); run(() => api.putMine("settings", {kind:"settings", ...st, hidePosts:[...st.hidePosts, pid].slice(-500)}), () => { closeSheet(); toast("스토리를 숨겼어요"); if (S.view.name === "post") history.back(); }); }); return;
-    case "editpost": { e.stopPropagation(); const p = S.feed[pid]; if (!p) return; S.drafts["ep-text"] = p.text || ""; if (typeof p.value === "number") S.drafts["ep-val"] = String(p.value); else delete S.drafts["ep-val"]; openSheet({type:"postedit", pid}); return; }
+    case "editpost": { e.stopPropagation(); const p = S.feed[pid]; if (!p) return; S.drafts["ep-text"] = p.text || ""; if (typeof p.value === "number") S.drafts["ep-val"] = String(p.value); else delete S.drafts["ep-val"]; openSheet({type:"postedit", pid, ref:p.ref && p.ref.type === "project" ? {type:"project", id:p.ref.id, label:p.ref.label} : null, photos:Array.from({length:p.imgs || 0}, (_, i) => mediaSrc(imgKey(p, i))), phChanged:false}); return; }
+    case "ep-addph": preserveSheetDrafts(); choosePhotos(true, list => { const cc = S.compose; if (!cc || cc.type !== "postedit") return; cc.photos = (cc.photos || []).concat(list).slice(0, MAX_IMGS); cc.phChanged = true; renderSheet(); }); return;
+    case "ep-rmph": preserveSheetDrafts(); c.photos.splice(+b.dataset.i, 1); c.phChanged = true; renderSheet(); return;
     case "submit-postedit": { const p = S.feed[c.pid]; if (!p) return closeSheet(); const text = ($("#ep-text").value||"").trim(), patch = {text}, vEl = $("#ep-val");
-      if (vEl){ const v = vEl.value.trim(); if (v){ const n = parseNum(v); if (n == null){ toast("숫자만 넣어 주세요"); return; } patch.value = n; } }
-      if (!text && !(p.imgs) && patch.value === undefined && !p.ref){ toast("내용을 넣어 주세요"); return; }
+      const refFixed = p.ref && p.ref.type !== "project", oldId = p.ref && p.ref.type === "project" ? p.ref.id : null, newId = refFixed ? oldId : (c.ref && c.ref.id) || null;
+      if (!refFixed && newId !== oldId){ patch.ref = newId ? {type:"project", id:newId, label:S.projects[newId].title} : null; patch.value = null; }
+      if (vEl){ const v = vEl.value.trim(); if (v){ const n = parseNum(v); if (n == null){ toast("숫자만 넣어 주세요"); return; } patch.value = n; } else patch.value = null; }
+      const ph = c.phChanged ? c.photos : null, nImg = ph ? ph.length : (p.imgs || 0), hasRef = refFixed || !!newId;
+      if (!text && !nImg && typeof patch.value !== "number" && !hasRef){ toast("내용을 넣어 주세요"); return; }
+      if (ph && ph.some(x => !x)){ toast("사진을 아직 불러오는 중이에요. 잠시 후 다시 눌러 주세요"); return; }
       patch.editedAt = Date.now();
-      run(() => api.editPost(c.pid, patch), () => { delete S.drafts["ep-text"]; delete S.drafts["ep-val"]; closeSheet(); toast("스토리를 수정했어요"); }); return; }
+      run(async () => { if (ph){ const list = []; for (const src of ph) list.push(await asDataUrl(src)); await api.setPostPhotos(c.pid, list); } await api.editPost(c.pid, patch); },
+        () => { delete S.drafts["ep-text"]; delete S.drafts["ep-val"]; closeSheet(); toast("스토리를 수정했어요"); }); return; }
     case "qcheck": { const q = S.mine[id]; if (!q || !S.canWrite) return; const k = today(), was = !!(q.done||{})[k];
       const go0 = end => { const cur = S.mine[id]; if (!cur){ end(); return; } const done = {...(cur.done||{})}; if (!!done[k] !== was){ end(); return; } if (was) delete done[k]; else done[k] = Date.now();
         run(() => api.putMine(id, {...cur, done}), r => { doneToast(!was, r); if(!was)S.pop={id,at:Date.now()};}).finally(end); };
