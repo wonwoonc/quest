@@ -407,6 +407,11 @@ const valHist = id => IX().vb.get(id) || [];
 const valLatest = id => { const h = valHist(id); return h.length ? h[h.length-1] : undefined; };
 const repliesOf = pid => (IX().rb.get(pid) || []).filter(r => r.author === S.me || (!isBlocked(r.author) && !hiddenHit(r.text)));
 const feedSorted = () => Object.values(S.feed).filter(canSee).sort((a,b) => b.createdAt - a.createdAt);
+/* 테마 색(설정 > 화면): 계정에 저장. 기본 초록 외에는 <html data-accent>로 CSS 색 값을 바꾼다 */
+const ACCENTS = [["base","기본 초록","#0A7A56"],["moss","이끼 그린","#3F5E52"],["slate","슬레이트","#4A5A6E"],["taupe","토프","#6B5B4E"],["charcoal","차콜","#33383B"],["mauve","모브","#6A5868"]];
+const accentNow = () => { const v = acctGet("accent", "base"); return ACCENTS.some(a => a[0] === v) ? v : "base"; };
+let ACC_ON = null; /* 바뀔 때만 속성을 건드린다(그릴 때마다 불림) */
+function applyAccent(){ const v = accentNow(), el = document.documentElement; if (v === ACC_ON) return; ACC_ON = v; if (v === "base") el.removeAttribute("data-accent"); else el.setAttribute("data-accent", v); }
 function applyTheme(){ const t = LS.get("theme", "system"), el = document.documentElement; if (t === "system") el.removeAttribute("data-theme"); else el.setAttribute("data-theme", t); }
 function goalProgress(p){
   if (p.owner === S.me){ const ids = famIds(p), ms = mineOf("mission").filter(m => ids.includes(m.projectId)); return {done:ms.filter(m => m.done).length, total:ms.length}; }
@@ -442,7 +447,7 @@ let imeOn = false, imePend = false;
 document.addEventListener("compositionstart", () => { imeOn = true; });
 document.addEventListener("compositionend", () => { imeOn = false; if (imePend){ imePend = false; setTimeout(render, 0); } });
 function render(){ { const a = document.activeElement; if (imeOn && a && a.closest && a.closest("#app")){ imePend = true; return; } } requestAnimationFrame(fitTitles); { const a = document.activeElement; if (S.view.name === "learn" && a && a.closest && a.closest("#nted")){ S.lpPending = true; return; } } IXC = null;
-  try { syncPrefs(); } catch {}
+  try { syncPrefs(); applyAccent(); } catch {}
   MY = S.me ? computeMine() : null;
   /* ID가 없으면(새 회원·기존 회원 모두) 한 번 정하게 한다 */
   if (handleCan() && S.me && !entryScreen){
@@ -2091,6 +2096,7 @@ function viewSettings(){
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b></span>${I.chev}</button>` : ""}</section>`;
   h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
+    <div class="row setacc"><span class="t"><b>테마 색</b><small>${ACCENTS.find(a => a[0] === accentNow())[1]}</small></span><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--c:${c}"></button>`).join("")}</div></div>
     <button class="row" data-act="navedit"><span class="t"><b>메뉴 편집</b><small>${navShown().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
   h += notifSection(st) + privacySection(st, me);
   /* Q-M25: 데이터 카드에는 저장·불러오기만. 삭제·탈퇴는 맨 아래 따로(위험 구역) */
@@ -2115,7 +2121,7 @@ function viewSettingsTrial(){
     </section>`;
   if (!TRIAL) h += `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
   h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 편집</b><small>${navShown().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
-  h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></section>`;
+  h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div><div class="ch" style="margin:16px 0 10px"><h2 style="font-size:16px">테마 색</h2></div><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--c:${c}"></button>`).join("")}</div></section>`;
   if (!TRIAL) h += `<p class="sect3">개인정보 보호</p><section class="card tight">
     <button class="row" data-act="toggle" data-k="blk" aria-expanded="${!!S.openBlk}"><span class="t"><b>차단한 계정</b><small>${st.blocked.length ? `${st.blocked.length}명` : "없음"}</small></span><span class="chev2 ${S.openBlk?"open":""}">${I.chev}</span></button>
     ${S.openBlk ? blkRows(st) : ""}
@@ -3550,6 +3556,7 @@ document.addEventListener("click", e => {
     case "day-project": if (S.projects[pid]?.owner === S.me){ closeSheet(); openGoal(pid); } return;
     case "dopen": S.openDiary = S.openDiary === id ? null : id; if (S.compose && S.compose.type === "logs") renderSheet(); break;
     case "theme": LS.set("theme", b.dataset.v); applyTheme(); break;
+    case "accent": { const v = b.dataset.v; if (!ACCENTS.some(x => x[0] === v)) return; acctPut("accent", v); applyAccent(); break; }
     case "pushtog": { const st = getSet(); run(() => api.putMine("settings", {kind:"settings", ...st, push:!st.push})); return; }
     case "setn": { const st = getSet(); st.notif[b.dataset.k] = !st.notif[b.dataset.k]; run(() => api.putMine("settings", {kind:"settings", ...st})); return; }
     case "block": { if (S.armed !== "bl"+u){ arm("bl"+u); if (S.compose) renderSheet(); return; } S.armed = null; const st = getSet(); if (S.compose && (S.compose.type === "pmenu" || S.compose.type === "umenu" || S.compose.type === "rmenu")) closeSheet();
