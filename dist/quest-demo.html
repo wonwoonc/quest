@@ -2947,6 +2947,12 @@ span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:
 /* 커뮤니티: 연결된 퀘스트가 없는 글은 글이 닉네임 바로 아래에서 시작(사진 칸 높이만큼 비우지 않는다) */
 #app[data-v="feed"] > .feedcard > .tp:not(:has(> .body > .ref)),#app[data-v="post"] > .feedcard > .tp:not(:has(> .body > .ref)){grid-template-rows:auto}
 #app[data-v="feed"] > .feedcard > .tp:not(:has(> .body > .ref)) > .body > :not(.ph),#app[data-v="post"] > .feedcard > .tp:not(:has(> .body > .ref)) > .body > :not(.ph){grid-column:2;margin-left:0}
+/* 카드 구분(시안 C, 2026-12-21): 흰 바탕에서 카드는 아주 옅은 선 + 부드러운 그림자. 어두운 화면은 선만 */
+.sxi{background:var(--card);border-radius:18px;padding:12px;border:1px solid var(--line)}
+.sxim{border-radius:12px}
+@media (max-width:760px){.sxls{display:flex!important;flex-direction:column;gap:10px;margin-top:14px!important}.sxi{border-bottom:1px solid var(--line)!important;padding:12px!important}}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .card,:root:not([data-theme="dark"]) .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}}
+:root[data-theme="light"] .card,:root[data-theme="light"] .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}
 </style>
 <script>
 (function(){"use strict";
