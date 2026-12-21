@@ -3379,7 +3379,8 @@ const DAY_MS = 86400000, dnum = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''))
 function goalSpan(s, p, at = Date.now()) {
   let first = NaN; for (const c of Object.values(s.economy?.claims || {})) if (c.active && !c.baseline && c.kind === 'task' && c.projects?.includes(p.id)) { const n = dnum(c.date); if (n < first || Number.isNaN(first)) first = n; }
   const start = !Number.isNaN(first) ? first : !Number.isNaN(dnum(p.start)) ? dnum(p.start) : Number.isFinite(p.createdAt) ? dnum(koreaDate(p.createdAt)) : dnum(koreaDate(at));
-  let end = dnum(koreaDate(at)); const dl = dnum(p.end); if (!Number.isNaN(dl) && dl < end) end = dl;
+  /* 마감일은 처음 정한 날(경제 기록에 남긴 값)을 기준으로 한다. 마감일을 늘려도 보상은 늘지 않는다(2026-12-22). 앞당기면 앞당긴 날 */
+  let end = dnum(koreaDate(at)); const end0 = s.economy?.seenGoals?.[key('end', p.id)], dl = Math.min(...[dnum(p.end), dnum(end0)].filter(n => !Number.isNaN(n))); if (Number.isFinite(dl) && dl < end) end = dl;
   return Math.max(1, end - start + 1);
 }
 const CREATE_REWARD = {main:{xp:4,coins:1000}, sub:{xp:2,coins:500}};
@@ -3388,7 +3389,7 @@ const FIRST_DONE_COINS = 1000;
 const WEEKLY_BONUS = []; // 주간 활동 보너스 없음(2026-11-23)
 const COINS_PER_1000_WON = 100;
 /* 하루(한국 시간) 보상 개수 한도. 넘으면 완료는 되지만 보상은 0 */
-const DAILY_CAPS = {habit:10, task:15, subDone:2, mainDone:3}; // 메인 퀘스트 하루 3개(2026-12-22)
+const DAILY_CAPS = {habit:10, task:15, subDone:3, mainDone:3}; // 메인 퀘스트·스테이지 하루 3개(2026-12-22)
 const CAP_NAMES = {habit:'일일 퀘스트', task:'미션', subDone:'스테이지', mainDone:'메인 퀘스트'};
 /* 능력치: 영역을 고른 활동에서 받은 경험치 20마다 1(Lv99 약 6만 XP에서 영역당 평균 약 600) */
 const STAT_PER_XP = 1/20;
@@ -3562,6 +3563,7 @@ function processEconomy(s,before,at,me='me') {
     if(p.status==='done'&&old?.status!=='done'){const q=goalEligibility(s,p,at,me),src=key('goal',id);
       if(e.claims[src]||q.gate||!q.eligible){claim(s,src,p.parentId?'subDone':'mainDone',{xp:q.xp,coins:q.coins},at,{eligible:q.eligible,date:koreaDate(at)});}
       else event(e,at,'gate',src,0,0,{rule:'gate_failed',note:'보상 조건 전이라 보상 없음'});}
+    if(!e.seenGoals[key('end',id)]&&/^\d{4}-\d{2}-\d{2}$/.test(String(p.end||'')))e.seenGoals[key('end',id)]=p.end; // 처음 정한 마감일(늘려도 보상 기간은 그대로)
     const completed=e.claims[key('goal',id)];if(completed&&!completed.goalFingerprint)completed.goalFingerprint=fp;
     if(p.status!=='done'&&old?.status==='done'){reverse(s,key('goal',id),at);if(e.claims[key('create',id)]?.viaGoal)reverse(s,key('create',id),at);}
     e.seenGoals[fp]=true;

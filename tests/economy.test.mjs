@@ -122,14 +122,22 @@ test('manual goal completion without activity pays 0; after real activity it pay
   delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(3).xp,M(3).coins);
   assert.equal(h.state.economy.events.filter(r=>r.type==='issue'&&r.source===JSON.stringify(['goal','g'])).length,1);
 });
-test('daily caps: stages pay 2 and main quests 3 per Korean day; the next day pays again',async()=>{
+test('daily caps: stages and main quests pay 3 each per Korean day; the next day pays again',async()=>{
   const h=setup();for(const g of ['g','g2','g3','g4','g5'])await h.api.putProject(g,goal(g));
-  for(let i=0;i<4;i++)await h.api.putProject('s'+i,goal('s'+i,'g'));
-  for(let i=0;i<4;i++)await putTask(h,'t'+i,'tiny','s'+i);for(const g of ['g2','g3','g4','g5'])await putTask(h,'o'+g,'tiny',g);
-  for(let i=0;i<3;i++)delta(await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'}),i<2?SB(1).xp:0,i<2?SB(1).coins:0);
+  for(let i=0;i<5;i++)await h.api.putProject('s'+i,goal('s'+i,'g'));
+  for(let i=0;i<5;i++)await putTask(h,'t'+i,'tiny','s'+i);for(const g of ['g2','g3','g4','g5'])await putTask(h,'o'+g,'tiny',g);
+  for(let i=0;i<4;i++)delta(await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'}),i<3?SB(1).xp:0,i<3?SB(1).coins:0);
   for(const g of ['g','g2','g3'])delta(await h.api.putProject(g,{...h.state.projects[g],status:'done'}),M(1).xp,M(1).coins);
   delta(await h.api.putProject('g4',{...h.state.projects.g4,status:'done'}),0,0);
-  h.at('2026-11-03');delta(await h.api.putProject('s3',{...h.state.projects.s3,status:'done'}),SB(2).xp,SB(2).coins);delta(await h.api.putProject('g5',{...h.state.projects.g5,status:'done'}),M(2).xp,M(2).coins);
+  h.at('2026-11-03');delta(await h.api.putProject('s4',{...h.state.projects.s4,status:'done'}),SB(2).xp,SB(2).coins);delta(await h.api.putProject('g5',{...h.state.projects.g5,status:'done'}),M(2).xp,M(2).coins);
+});
+test('extending the deadline never grows the reward: the span stops at the first deadline (shortening still counts)',async()=>{
+  const h=setup();h.at('2026-10-01');await h.api.putProject('g',{...goal('g'),end:'2026-10-14'});await putTask(h,'t','tiny','g');
+  await h.api.putProject('g',{...h.state.projects.g,end:'2026-12-31'}); // 연장
+  h.at('2026-11-30');assert.equal(goalSpan(h.state,h.state.projects.g,Date.parse('2026-11-30T03:00:00Z')),14,'처음 마감일(10-14)까지만');
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(14).xp,M(14).coins);
+  const k=setup();k.at('2026-10-01');await k.api.putProject('n',{...goal('n'),end:'2026-12-31'});await putTask(k,'t','tiny','n');await k.api.putProject('n',{...k.state.projects.n,end:'2026-10-10'}); // 앞당김
+  assert.equal(goalSpan(k.state,k.state.projects.n,Date.parse('2026-11-30T03:00:00Z')),10);
 });
 test('no weekly activity bonus (removed 2026-11-23): 5 active days pay only the missions; an old weekly claim is kept, never reversed',async()=>{
   const h=setup();for(let i=0;i<5;i++){h.at(`2026-11-0${i+2}`);delta(await putTask(h,'t'+i,'tiny'),2,TC[0]+(i===0?F:0));}
