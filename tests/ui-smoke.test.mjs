@@ -1947,7 +1947,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   h.route('rank'); await new Promise(r => setTimeout(r, 160)); await h.settle(); /* 대시보드에서 먼저 시작한 랭킹 목록 불러오기(가상 지연)를 기다린다 */
   let app = h.nodes.get('app').innerHTML;
   assert.match(app,/data-act="rk-tab" data-v="week"[^>]*>주간 랭킹/);assert.doesNotMatch(app,/월간 랭킹|data-act="rk-tab" data-v="month"/);assert.match(app,/data-v="all"[^>]*>전체 랭킹/); assert.match(app,/class="rkpd/); assert.match(app,/class="rkrow/);
-  assert.match(app,/class="rkme/); assert.doesNotMatch(app,/이번 달 경험치|이번 주 경험치/); assert.doesNotMatch(app,/class="rkbar|\d+:\d+ 기준/,'날짜 줄 없이 한 줄'); assert.match(app,/class="rkpd/); assert.match(app,/<small>내 순위<\/small><b class="num">214<i>위<\/i>/); assert.match(app,/<small>얻은 경험치<\/small><b class="num">240<i>XP/); assert.match(app,/<small>마감까지<\/small><b class="num">(?:\d+<i>일|오늘)/); assert.doesNotMatch(app,/더 모으면/); assert.doesNotMatch(app,/위까지 \d/,'다음 순위 문구 없음');
+  assert.match(app,/class="rkme/); assert.doesNotMatch(app,/이번 달 경험치|이번 주 경험치/); assert.doesNotMatch(app,/class="rkbar|\d+:\d+ 기준/,'날짜 줄 없이 한 줄'); assert.match(app,/class="rkpd/); assert.match(app,/<small>내 순위<\/small><b class="num">214<i>위<\/i>/); assert.doesNotMatch(app,/얻은 경험치|\d XP|<small> XP/,'랭킹에는 경험치 숫자를 보이지 않는다');assert.match(app,/<small>레벨<\/small>/); assert.match(app,/<small>마감까지<\/small><b class="num">(?:\d+<i>일|오늘)/); assert.doesNotMatch(app,/더 모으면/); assert.doesNotMatch(app,/위까지 \d/,'다음 순위 문구 없음');
   h.click('rk-tab',{v:'all'}); await new Promise(r => setTimeout(r, 20)); await h.settle();
   app = h.nodes.get('app').innerHTML; assert.doesNotMatch(app,/class="rkpd/); assert.doesNotMatch(app,/class=\"rkleft/,'전체 탭은 남은 일수 없음'); assert.match(app,/class="rkme/); assert.doesNotMatch(app,/class="rkhow/); assert.match(app,/<span class="rkv num"><small>Lv <\/small>\d+<\/span>/,'전체 탭 값은 레벨'); assert.doesNotMatch(app.slice(app.indexOf('rklist')),/<small> XP<\/small>/,'목록 값에 XP 없음');
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
@@ -2025,13 +2025,13 @@ test('Q-H02: main and stage number records never overwrite each other; stage gai
   h.click('mlog',{p:'mm'});assert.match(h.nodes.get('overlay').innerHTML,/지난 기록 200개[\s\S]*|스테이지에 남긴 \+50개는 따로 더해져요/);
 });
 
-test('Q-H05: tied scores share a rank with 공동, banner rank equals the list, all rows use XP',async () => {
+test('Q-H05: tied scores share a rank with 공동, banner rank equals the list; ranking shows no XP numbers',async () => {
   const h = harness(), html = await readFile(root+'/dist/quest-demo.html','utf8');
   h.context.setTimeout = (f) => { setImmediate(f); return 1; };
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
   h.route('rank'); await new Promise(r => setTimeout(r, 160)); await h.settle(); /* 대시보드에서 먼저 시작한 랭킹 목록 불러오기(가상 지연)를 기다린다 */
   const app = h.nodes.get('app').innerHTML;
-  assert.match(app,/rkpd p1[\s\S]*?\+[\d,]+ XP/,'podium shows XP unit');assert.match(app,/rkrow[\s\S]*?\+[\d,]+<small> XP<\/small>/,'rows show the same unit');
+  assert.match(app,/rkpd p1[\s\S]*?<small class="num">Lv \d+/,'podium shows level');assert.doesNotMatch(app,/XP/,'no XP numbers anywhere in the ranking');
   assert.doesNotMatch(app,/이번 주 월요일\(한국 시간\)부터/);
 });
 test('Q-H06: journals count in 전체, show up in 전체 search, and have a row in drawer management',async()=>{

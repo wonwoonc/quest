@@ -1356,7 +1356,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const seg = `<div class="seg rkseg" role="group" aria-label="랭킹 종류" data-swipe>${[["week","주간 랭킹"],["all","전체 랭킹"]].map(([k, l]) => `<button data-act="rk-tab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const ws = (() => { const d = new Date(koreaDate() + "T00:00:00"), w = (d.getDay() + 6) % 7, a = new Date(d - w * 864e5), b = new Date(+a + 6 * 864e5); return {a, left:6 - w, txt:`${a.getMonth()+1}.${a.getDate()} – ${b.getMonth()+1}.${b.getDate()}`}; })();
   const ms0 = (() => { const t = koreaDate(), [y, m, d] = t.split("-").map(Number), last = new Date(y, m, 0).getDate(); return {txt:`${m}월`, left:last - d}; })(), per = tab === "week" ? ws : tab === "month" ? ms0 : null;
-  /* 내 순위 한 줄 카드: 순위 · 경험치 · 다음 순위까지, 맨 뒤에 남은 일수 */
+  /* 내 순위 한 줄 카드: 순위 · 레벨, 맨 뒤에 남은 일수 */
   const chip = per ? `<em class="rkleft${per.left ? "" : " last"}">${per.left ? per.left + "일 남음" : "오늘 마감"}</em>` : "";
   const head = (inner, cls = "") => `<div class="rkme rkhd${cls}" role="status">${inner}${chip}</div>`;
   const note = head(`<span class="rknm"><b>${tab === "week" ? "이번 주 랭킹" : tab === "month" ? "이번 달 랭킹" : "전체 랭킹"}</b></span>`, " none");
@@ -1367,19 +1367,20 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   const lv = x => levelOf(x).L, all = tab === "all", rows = all ? [...c.rows].sort((a, b) => lv(b.xp) - lv(a.xp) || b.score - a.score) : c.rows, key = r => all ? lv(r.xp) + ":" + r.score : r.score, rk = [];
   rows.forEach((r, i) => { rk[i] = i && key(rows[i - 1]) === key(r) ? rk[i - 1] : i + 1; });
   const tie = i => rows.some((r, j) => j !== i && key(r) === key(rows[i]));
-  const val = r => all ? `<small>Lv </small>${lv(r.xp)}` : `+${fmt(r.score)}<small> XP</small>`;
+  /* 랭킹에는 경험치 숫자를 보이지 않는다(2026-12-21). 주간은 순위만, 전체는 레벨 */
+  const val = r => all ? `<small>Lv </small>${lv(r.xp)}` : "";
   const sub = r => all ? `달성 메인 퀘스트 ${fmt(r.done)}개` : `Lv ${lv(r.xp)}`;
   const row = (r, i) => `<button class="rkrow${r.uid === S.me ? " me" : ""}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkn num">${rk[i]}${tie(i) ? `<em class="rktie">공동</em>` : ""}</span>${av(r.uid, 36, false)}<span class="rknm"><b>${esc(nameOf(r.uid))}${r.uid === S.me ? " (나)" : ""}</b><small>${sub(r)}</small></span><span class="rkv num">${val(r)}</span></button>`;
   const me = c.me, mi = rows.findIndex(r => r.uid === S.me), myRank = mi >= 0 ? rk[mi] : me && me.rank, myL = me ? lv(me.xp) : statsOf(S.me).L; let mine = "";
   if (me){
     mine = me.hidden ? head(`<span class="rknm col"><b>비공개 계정은 랭킹에 나오지 않아요</b></span>`, " none")
-      : me.score > 0 ? `<div class="rkme rkst" role="status">${[["내 순위", fmt(myRank), "위"], all ? ["레벨", myL, "", "Lv "] : ["얻은 경험치", fmt(me.score), "XP"], ...(per ? [["마감까지", per.left ? per.left : "오늘", per.left ? "일" : ""]] : [])].map(([l, v, u, pre]) => `<div><small>${l}</small><b class="num">${pre ? `<i>${pre}</i>` : ""}${v}${u ? `<i>${u}</i>` : ""}</b></div>`).join("")}</div>`
+      : me.score > 0 ? `<div class="rkme rkst" role="status">${[["내 순위", fmt(myRank), "위"], ["레벨", myL, "", "Lv "], ...(per ? [["마감까지", per.left ? per.left : "오늘", per.left ? "일" : ""]] : [])].map(([l, v, u, pre]) => `<div><small>${l}</small><b class="num">${pre ? `<i>${pre}</i>` : ""}${v}${u ? `<i>${u}</i>` : ""}</b></div>`).join("")}</div>`
       : head(`<span class="rknm"><b>아직 순위가 없어요</b></span>`, " none"); }
   else mine = note;
   let h = seg + mine;
-  if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
+  if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>${tab === "week" ? "미션·일일 퀘스트·저널·학습 자료를 하면 순위에 올라요." : "퀘스트를 해내면 순위에 올라요."}</div>`;
   else { const top = all ? [] : rows.slice(0, 3);
-    if (top.length) h += `<div class="rkpod">${[1, 0, 2].map(i => { const r = top[i]; /* 2·3위가 없어도 단상은 그대로 두고 비워 둔다 */ if (!r) return `<div class="rkpd p${i + 1} empty" aria-hidden="true"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px"></span></span><span class="rkblk"><span class="rkrk num">${i + 1}</span><b>&nbsp;</b><small>&nbsp;</small></span></div>`; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px">${face(r.uid)}</span></span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
+    if (top.length) h += `<div class="rkpod">${[1, 0, 2].map(i => { const r = top[i]; /* 2·3위가 없어도 단상은 그대로 두고 비워 둔다 */ if (!r) return `<div class="rkpd p${i + 1} empty" aria-hidden="true"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px"></span></span><span class="rkblk"><span class="rkrk num">${i + 1}</span><b>&nbsp;</b><small>&nbsp;</small></span></div>`; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px">${face(r.uid)}</span></span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">Lv ${lv(r.xp)}${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
 /* 등급: 1위 금+왕관, 2·3위 은·동+메달, 4~10위 초록+리본, 11~100위 회색(아이콘 없음). 주간·랭킹(전체) 같은 규칙 */

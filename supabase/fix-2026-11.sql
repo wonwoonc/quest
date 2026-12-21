@@ -1,3 +1,4 @@
+-- 주의(2026-12-21): 이 파일 뒤에 rank-weekly-activity.sql을 실행했다면, 이 파일을 다시 실행한 뒤 rank-weekly-activity.sql도 다시 실행한다.
 -- 2026-11 서버 보강 세 가지: ① 사용 통계 저장  ② 랭킹·레벨 조작 막기  ③ 기록 이전 버전 보관과 되돌리기
 -- Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여 넣고 Run. 여러 번 실행해도 안전하다.
 -- 먼저 setup.sql · community.sql · ranking.sql · events.sql 이 실행돼 있어야 한다.
