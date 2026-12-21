@@ -6,7 +6,7 @@ import {TIERS,activityReward,balances,economySummary,koreaDate,weekOf,levelStart
 assert.deepEqual(WEEKLY_BONUS,[],'주간 활동 보너스 없음');
 // Shop catalog is intentionally empty in the product; these fixture items exercise the purchase engine.
 const FIXTURES=[{id:'frame-leaf',type:'frame',name:'테스트 테두리',cost:30,style:'leaf'},{id:'bg-night',type:'background',name:'테스트 배경',cost:500,style:'night'},{id:'frame-level',type:'frame',name:'성장 테두리',style:'growth'}];
-const withFixtures = fn => async () => { CATALOG.splice(0, CATALOG.length, ...FIXTURES); try { await fn(); } finally { CATALOG.length = 0; } };
+const withFixtures = fn => async () => { const keep = CATALOG.slice(); CATALOG.splice(0, CATALOG.length, ...FIXTURES); try { await fn(); } finally { CATALOG.splice(0, CATALOG.length, ...keep); } };
 function setup({xp=0,gold=0,state=emptySnapshot(),guide=false}={}){
   let time=Date.parse('2026-11-02T03:00:00Z'),i=0;const map=new Map();let fail=false;
   const driver={getItem:k=>map.get(k)??null,setItem:(k,v)=>{if(fail)throw new Error('quota');map.set(k,v);},removeItem:k=>map.delete(k)};

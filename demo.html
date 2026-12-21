@@ -2869,6 +2869,22 @@ html.hlon{overflow:hidden}
 .ymon b{font-size:clamp(14px,7.4cqi,21px)}
 .ymon small{font-size:clamp(12px,5.6cqi,15px)}
 .ymon .ymini{row-gap:clamp(1px,1.2cqi,6px)}
+/* 캐릭터 옷·소품 카드(상점 아이템 탭·인벤토리, 2026-12-21) */
+.itchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px 0 12px;padding-bottom:2px}.itchips::-webkit-scrollbar{display:none}
+.itchips button{flex:none}
+.itbar{display:flex;align-items:center;gap:10px}.itbar .itchips{flex:1;min-width:0}.itbar .tadd-pill{flex:none;margin:0 0 10px}
+.itgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.itcard{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--cardline);padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer}
+.itcard.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.itfig{width:100%;aspect-ratio:1;border-radius:12px;background:var(--charbg);display:grid;place-items:center;overflow:hidden}
+.itfig img{max-width:78%;max-height:78%;object-fit:contain}
+.itcard b{font-size:13.5px;font-weight:700;line-height:1.3}
+.itbtn{margin-top:auto;width:100%;min-height:36px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.itbtn:disabled{opacity:.4;cursor:default}
+.itown,.itstate{margin-top:auto;font-size:13px;font-weight:700;color:var(--muted);min-height:36px;display:grid;place-items:center}
+.itstate.on{color:var(--ink)}
+.itonly{margin:0 0 10px;font-size:13px;color:var(--muted)}
+@media (max-width:760px){.itgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.itcard{padding:8px}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

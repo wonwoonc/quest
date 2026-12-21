@@ -1,3 +1,4 @@
+import {WEAR_CATALOG} from './wardrobe.js';
 /** Local, deterministic economy. All mutations run inside storage.commit, never in render.
  * This is an audit trail, NOT a trusted server ledger. JSON imports/device time are untrusted.
  */
@@ -40,7 +41,7 @@ export const CAP_NAMES = {habit:'일일 퀘스트', task:'미션', subDone:'스�
 export const STAT_PER_XP = 1/20;
 // 기존 배경·테두리·칭호·카드 꾸미기 상품은 전부 제거했다.
 // 새 아이템은 {id,type,name,cost,style} 형태로 이 배열에 추가한다.
-export const CATALOG = [];
+export const CATALOG = [...WEAR_CATALOG];
 
 /* Called once per day per habit while walking streaks (hundreds of thousands of calls on a long history), so the
    formatted date is remembered per Korean calendar day instead of building a Date and an ISO string every time. */
@@ -226,7 +227,9 @@ export function purchaseAction(s,id,action,at){const e=s.economy,p=e.purchases[i
   else if(p.state!=='planned'||p.legacy)throw new Error('사용 예정 보상만 환불할 수 있어요.');
   p.state='cancelled';event(e,at,'refund',key('purchase',id),0,p.cost);
 }else throw new Error('알 수 없는 구매 명령입니다.');if(s.mine[id])s.mine[id]={...s.mine[id],state:p.state};}
-export function equipStyle(s,itemId){const e=s.economy,item=CATALOG.find(x=>x.id===itemId);if(!item||!e.inventory[itemId])throw new Error('보유하지 않은 꾸미기입니다.');if(e.equipped[item.type]===itemId)delete e.equipped[item.type];else e.equipped[item.type]=itemId;}
+export function equipStyle(s,itemId){const e=s.economy,item=CATALOG.find(x=>x.id===itemId);if(!item||!e.inventory[itemId])throw new Error('보유하지 않은 꾸미기입니다.');if(e.equipped[item.type]===itemId)delete e.equipped[item.type];else{e.equipped[item.type]=itemId;
+  /* 원피스류는 상의·하의와 함께 못 입는다(반대도 같다) */
+  if(item.type==='onepiece'){delete e.equipped.top;delete e.equipped.bottom;}else if(item.type==='top'||item.type==='bottom')delete e.equipped.onepiece;}}
 export function chooseMilestone(s,L,itemId,at){const e=s.economy,m=e.milestones[key(L)],item=CATALOG.find(x=>x.id===itemId);if(!m?.choice||m.selected||!item||e.inventory[itemId])throw new Error('선택 가능한 성장 보상이 아닙니다.');m.selected=itemId;e.inventory[itemId]={source:'level',level:L};event(e,at,'selection',key(L),0,0,{item:itemId});}
 export function economySummary(s,at=Date.now()){const date=koreaDate(at),week=weekOf(date),rows=Object.values(s.economy?.claims||{}).filter(c=>c.daily&&c.date===date&&!c.baseline);return {...balances(s),dailyXP:rows.reduce((n,c)=>n+(c.active?c.xp:0),0),dailyCoins:rows.reduce((n,c)=>n+(c.active?c.coins:0),0),weeklyDays:activityDays(s,week).length};}
 // New-completion base preview only. Never claims rewards or includes first/weekly extras.
