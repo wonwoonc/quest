@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStorage,emptySnapshot,clone,parseBackup} from '../src/storage.js';
 import {createAPI} from '../src/runtime.js';
-import {TIERS,activityReward,balances,economySummary,koreaDate,weekOf,levelStart,levelNeed,economyLevel,goalEligibility,CATALOG,migrateEconomy,GUIDE_REWARDS,DAILY_COINS as DC,TASK_COINS as TC,GOAL_REWARD as GR,CREATE_REWARD as CR,JOURNAL_REWARD as JR,FIRST_DONE_COINS as F,WEEKLY_BONUS} from '../src/economy.js';
+import {TIERS,activityReward,balances,economySummary,koreaDate,weekOf,levelStart,levelNeed,economyLevel,goalEligibility,CATALOG,migrateEconomy,GUIDE_REWARDS,DAILY_COINS as DC,TASK_COINS as TC,goalReward,goalSpan,GOAL_SPAN,CREATE_REWARD as CR,JOURNAL_REWARD as JR,FIRST_DONE_COINS as F,WEEKLY_BONUS} from '../src/economy.js';
 assert.deepEqual(WEEKLY_BONUS,[],'주간 활동 보너스 없음');
 // Shop catalog is intentionally empty in the product; these fixture items exercise the purchase engine.
 const FIXTURES=[{id:'frame-leaf',type:'frame',name:'테스트 테두리',cost:30,style:'leaf'},{id:'bg-night',type:'background',name:'테스트 배경',cost:500,style:'night'},{id:'frame-level',type:'frame',name:'성장 테두리',style:'growth'}];
@@ -20,6 +20,7 @@ function setup({xp=0,gold=0,state=emptySnapshot(),guide=false}={}){
 const putTask=(h,id,lv='normal',projectId=null,done=true)=>h.api.putMine(id,{kind:'mission',name:id,lv,projectId,done});
 const goal=(id,parentId=null)=>({owner:'me',title:id,end:'2027-01-01',status:'active',...(parentId?{parentId}:{})});
 const delta=(r,xp,coins)=>{assert.equal(r.xp,xp);assert.equal(r.coins,coins);};
+const M=d=>goalReward('main',d),SB=d=>goalReward('sub',d);
 test('Korean midnight, Monday weekly anchor and level thresholds',()=>{
   assert.equal(koreaDate(Date.parse('2026-11-01T14:59:59Z')),'2026-11-01');
   assert.equal(koreaDate(Date.parse('2026-11-01T15:00:00Z')),'2026-11-02');
@@ -39,7 +40,7 @@ test('daily caps (policy 3): 15 missions and 10 daily quests pay per Korean day,
   assert.equal(h.state.economy.events.at(-1).rule,'daily_cap');
   delta(await h.api.putMine('journal',{kind:'diary',date:'2026-11-02'}),2,JR.coins);
   const q=economySummary(h.state,Date.parse('2026-11-02T03:00:00Z'));assert.equal(q.dailyXP,15*10+10*5+2);assert.equal(q.dailyCoins,15*TC[4]+10*DC[4]+JR.coins);assert.equal(q.gold,15*TC[4]+10*DC[4]+JR.coins+F);
-  assert.ok(q.dailyCoins+GR.main.coins+2*GR.sub.coins>=90000,'한도를 모두 가장 어렵게 채운 날은 약 10만 코인');
+  assert.ok(q.dailyCoins>=55000,'한도를 모두 가장 어렵게 채운 날의 활동 코인');
   delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:false}),-10,-(TC[4]+F));
   delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:true,lv:'tiny'}),10,TC[4]+F);
   delta(await h.api.putMine('epic5',{...h.state.mine.epic5,done:false}),-10,-TC[4]);
@@ -78,9 +79,9 @@ test('main quest creation pays only for the very first main quest (immediately);
   await h.api.delProject('main');h.at('2026-11-09');delta(await h.api.putProject('recreated',goal('main')),0,0);
   delta(await h.api.putProject('fresh',goal('fresh')),0,0); // 첫 메인 퀘스트를 지워도 다시 받지 않는다
   await h.api.putProject('st',goal('st','fresh'));await putTask(h,'tf','tiny','st');
-  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),12,GR.sub.coins);
-  delta(await h.api.putProject('st',{...h.state.projects.st,status:'active'}),-12,-GR.sub.coins);
-  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),12,GR.sub.coins);
+  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),SB(1).xp,SB(1).coins);
+  delta(await h.api.putProject('st',{...h.state.projects.st,status:'active'}),-SB(1).xp,-SB(1).coins);
+  delta(await h.api.putProject('st',{...h.state.projects.st,status:'done'}),SB(1).xp,SB(1).coins);
 });
 test('deleting the first main quest takes its creation reward back; stages deleted before completion pay and take nothing',async()=>{
   const h=setup();delta(await h.api.putProject('main',goal('main')),4,CR.main.coins);delta(await h.api.putProject('sub',goal('sub','main')),0,0);
@@ -96,7 +97,7 @@ test('Q-B03: an empty main quest or empty stage can be marked achieved but pays 
   for(let i=0;i<10;i++){await h.api.putProject('g',{...h.state.projects.g,status:'active'});delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),0,0);}
   assert.equal(balances(h.state).xp,base,'achieve loops never grow XP');
   await h.api.putProject('g',{...h.state.projects.g,status:'active'});await putTask(h,'t','tiny','g');
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins);
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(1).xp,M(1).coins);
 });
 test('invalid creation has zero payout, existing/imported goals never get creation reward on edit',async()=>{
   const state=emptySnapshot();state.projects.old={id:'old',...goal('old')};const h=setup({state});
@@ -110,24 +111,24 @@ test('goal activity history tracks distinct task and metric dates without gating
   h.at('2026-11-03');await h.api.putMine('ml',{kind:'mlog',projectId:'g',logs:[{v:0,at:1}]});assert.equal(goalEligibility(h.state,h.state.projects.g).days,1);
   await h.api.putMine('ml',{kind:'mlog',projectId:'g',logs:[{v:0,at:1},{v:1,at:2},{v:1,at:3}]});assert.equal(goalEligibility(h.state,h.state.projects.g).days,2);
   h.at('2026-11-04');await h.api.addPost({ref:{id:'s'},value:2,text:'metric'});assert.equal(goalEligibility(h.state,h.state.projects.g).days,3);
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins);
-  await h.api.putProject('g',{...h.state.projects.g,status:'active'});delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins); // restore, not a new lifetime issue
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(3).xp,M(3).coins);
+  await h.api.putProject('g',{...h.state.projects.g,status:'active'});delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(3).xp,M(3).coins); // restore, not a new lifetime issue
   assert.equal(h.state.economy.events.filter(r=>r.type==='issue'&&r.source===JSON.stringify(['goal','g'])).length,1);
 });
 test('manual goal completion without activity pays 0; after real activity it pays once and repeat transitions restore the original claim',async()=>{
   const h=setup();await h.api.putProject('g',goal('g'));assert.equal(goalEligibility(h.state,h.state.projects.g).eligible,true);assert.equal(goalEligibility(h.state,h.state.projects.g).gate,false);
   delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),0,0);assert.equal(h.state.projects.g.status,'done');
   await h.api.putProject('g',{...h.state.projects.g,status:'active'});for(const [i,d] of ['2026-11-02','2026-11-03','2026-11-04'].entries()){h.at(d);await putTask(h,'t'+i,'tiny','g');}
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins);
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(3).xp,M(3).coins);
   assert.equal(h.state.economy.events.filter(r=>r.type==='issue'&&r.source===JSON.stringify(['goal','g'])).length,1);
 });
 test('daily caps (policy 3): stages pay 2 and main quests 1 per Korean day; the next day pays again',async()=>{
   const h=setup();await h.api.putProject('g',goal('g'));await h.api.putProject('g2',goal('g2'));await h.api.putProject('g3',goal('g3'));
   for(let i=0;i<4;i++)await h.api.putProject('s'+i,goal('s'+i,'g'));
   for(let i=0;i<4;i++)await putTask(h,'t'+i,'tiny','s'+i);await putTask(h,'o2','tiny','g2');await putTask(h,'o3','tiny','g3');
-  for(let i=0;i<3;i++)delta(await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'}),i<2?12:0,i<2?GR.sub.coins:0);
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins);delta(await h.api.putProject('g2',{...h.state.projects.g2,status:'done'}),0,0);
-  h.at('2026-11-03');delta(await h.api.putProject('s3',{...h.state.projects.s3,status:'done'}),12,GR.sub.coins);delta(await h.api.putProject('g3',{...h.state.projects.g3,status:'done'}),40,GR.main.coins);
+  for(let i=0;i<3;i++)delta(await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'}),i<2?SB(1).xp:0,i<2?SB(1).coins:0);
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(1).xp,M(1).coins);delta(await h.api.putProject('g2',{...h.state.projects.g2,status:'done'}),0,0);
+  h.at('2026-11-03');delta(await h.api.putProject('s3',{...h.state.projects.s3,status:'done'}),SB(2).xp,SB(2).coins);delta(await h.api.putProject('g3',{...h.state.projects.g3,status:'done'}),M(2).xp,M(2).coins);
 });
 test('no weekly activity bonus (removed 2026-11-23): 5 active days pay only the missions; an old weekly claim is kept, never reversed',async()=>{
   const h=setup();for(let i=0;i<5;i++){h.at(`2026-11-0${i+2}`);delta(await putTask(h,'t'+i,'tiny'),2,TC[0]+(i===0?F:0));}
@@ -240,16 +241,16 @@ test('version 1 ledger amounts including partial and zero claims survive import,
   }
   delta(await putTask(h,'new','normal'),6,TC[2]);
   assert.deepEqual(h.state.economy.events.slice(0,prefix.length),prefix);
-  assert.equal(h.state.economy.claims['["task","new"]'].policyVersion,3);
+  assert.equal(h.state.economy.claims['["task","new"]'].policyVersion,4);
   assert.equal(h.state.economy.version,1);
 });
 test('goal lifetime dedupe survives deletion, rename, duplicate IDs and repeated undo',async()=>{
   const h=setup();await h.api.putProject('g',goal('Target'));await h.api.putProject('duplicate',goal(' Target '));await putTask(h,'tg','tiny','g');await putTask(h,'td','tiny','duplicate');
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins);
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(1).xp,M(1).coins);
   delta(await h.api.putProject('duplicate',{...h.state.projects.duplicate,status:'done'}),0,0);
   for(let i=0;i<3;i++){
-    delta(await h.api.putProject('g',{...h.state.projects.g,status:'active'}),-40,-GR.main.coins);
-    delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),40,GR.main.coins);
+    delta(await h.api.putProject('g',{...h.state.projects.g,status:'active'}),-M(1).xp,-M(1).coins);
+    delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(1).xp,M(1).coins);
   }
   await h.api.putProject('g',{...h.state.projects.g,title:'Renamed'});await h.api.delProject('g');
   delta(await h.api.putProject('recreated',{...goal('Target'),status:'done'}),0,0);
@@ -291,4 +292,18 @@ test('first-game steps: each pays once by difficulty, all six pay a completion b
   assert.equal(GUIDE_REWARDS.all.xp,10);
   const st=emptySnapshot();st.mine.old={id:'old',kind:'mission',done:false};const h2=setup({state:st,guide:true});
   delta(await h2.api.putMine('q',{kind:'quest',name:'q',lv:'tiny',done:{}}),2,GUIDE_REWARDS.daily.coins);assert.equal(h2.state.economy.guide.mission,'pre','mission step done before the rule is not paid');
+});
+test('policy 4: goal rewards scale with the span from the first mission to completion (capped at the deadline)',async()=>{
+  // 표: 메인 1주 40 XP·3,500코인, 스테이지는 같은 기간의 30%, 1년 +50% 끈기 보너스
+  assert.deepEqual([M(7).xp,M(7).coins],[40,3500]);assert.deepEqual([M(28).xp,M(28).coins],[165,14400]);assert.deepEqual([M(364).xp,M(364).coins],[3120,273000]);
+  assert.deepEqual(M(500),{...M(364),days:500},'최대 1년');assert.equal(M(13).xp,M(7).xp,'메인은 1주 단위');assert.ok(M(2).xp<M(7).xp,'최소 기간보다 짧으면 날 수만큼만');
+  assert.deepEqual([SB(3).xp,SB(3).coins],[5,450]);assert.deepEqual([SB(28).xp,SB(28).coins],[49,4300]);assert.deepEqual(SB(40),{...SB(28),days:40},'스테이지 최대 4주');
+  for(let d=1;d<=28;d++){assert.ok(SB(d).coins<M(d).coins&&SB(d).xp<=M(d).xp,'같은 기간이면 스테이지 < 메인');}
+  assert.ok(4*M(7).coins<=M(28).coins&&4*M(7).xp<=M(28).xp,'짧게 쪼개도 이득 없음');
+  const h=setup();h.at('2026-10-01');await h.api.putProject('g',{...goal('g'),start:'2026-10-01',end:'2026-12-31'});await h.api.putProject('s',{...goal('s','g'),end:'2026-10-20'});
+  h.at('2026-10-05');await putTask(h,'t1','tiny','s');assert.equal(goalSpan(h.state,h.state.projects.g,Date.parse('2026-10-05T03:00:00Z')),1,'시작일은 첫 미션 완료일');
+  h.at('2026-11-02');delta(await h.api.putProject('s',{...h.state.projects.s,status:'done'}),SB(16).xp,SB(16).coins); // 10-05~10-20(마감일)
+  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(29).xp,M(29).coins); // 10-05~11-02 = 29일 → 4주
+  const e=setup();e.at('2026-11-02');await e.api.putProject('n',{...goal('n'),start:'2026-10-20'});await e.api.putProject('ns',goal('ns','n'));
+  assert.equal(goalSpan(e.state,e.state.projects.n,Date.parse('2026-11-02T03:00:00Z')),14,'미션이 없으면 등록한 시작일');
 });

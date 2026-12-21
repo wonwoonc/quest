@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {root} from '../scripts/build.mjs';
-import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, LABELS, activityReward, balances, economyLevel, levelStart} from '../src/economy.js';
+import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, LABELS, activityReward, balances, economyLevel, levelStart, goalReward, goalSpan} from '../src/economy.js';
 function harness(snapshot, search = '', {trial = false} = {}) {
   const nodes = new Map(), events = {}, winEvents = {}, frames = [], alerts = [], data = new Map();
   if (snapshot) data.set('quest:foundation:empty:v2',JSON.stringify(snapshot));
@@ -970,7 +970,7 @@ test('completion UI uses approved amounts, confirmation protects undo, manual go
   await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
   h.click('pdone',{p:'main'});await h.settle();
   assert.equal(h.snapshot().projects.main.status,'done');
-  const claim=h.snapshot().economy.claims[JSON.stringify(['goal','main'])];assert.equal(claim.xp,40);assert.equal(claim.coins,25000);
+  const claim=h.snapshot().economy.claims[JSON.stringify(['goal','main'])];const span=goalSpan(h.snapshot(),h.snapshot().projects.main,Date.now()),pay=goalReward('main',span);assert.equal(claim.xp,pay.xp);assert.equal(claim.coins,pay.coins);assert.ok(pay.xp>0);
 });
 for(const xp of [60639,60640,60640+1000000])test(`level UI stays finite at XP ${xp} on dashboard and profile`,async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.economy.events[0].xp=xp;saved.profiles.me.stats={...saved.profiles.me.stats,xp};
