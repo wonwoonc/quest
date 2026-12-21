@@ -3008,6 +3008,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .wd-goals .wd-ggrid .pgc .msim{margin-top:0!important}
 @media (min-width:1024px){.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{height:170px!important;flex:none!important}}
 @media (max-width:1023.98px){.wd-goals .wd-ggrid .pgc > .cvwrap.dbar{margin:0 -20px 14px!important}.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{display:block!important;aspect-ratio:16/10!important;height:auto!important}}
+/* 표지 띠 C안(2026-12-21): 편 상태는 사진 위에 옅어지는 그림자 + 흰 화살표, 접은 상태는 투명 검정 띠 */
+.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .cvbar{background:rgb(0 0 0/.35);border-bottom:0;color:#fff}
+.wd-goals .wd-ggrid .pgc > .cvwrap.dbar:not(.shut) .cvbar{position:absolute;top:0;left:0;right:0;z-index:2;height:30px;align-items:flex-start;padding-top:5px;background:linear-gradient(rgb(0 0 0/.45),rgb(0 0 0/0))}
+.wd-goals .wd-ggrid .pgc > .cvwrap.dbar:not(.shut) .cvbar::after{top:0;bottom:0}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
