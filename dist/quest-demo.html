@@ -6233,7 +6233,7 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
   /* 비공개는 이름 줄의 자물쇠(줄이 늘지 않게), 숫자는 오른쪽 칸에 '스토리 1 팔로워 3 팔로우 0', 소개는 박스 맨 아래 */
   const lock = p.private ? `<span class="plock" role="img" aria-label="비공개 계정" title="비공개 계정">${LOCK}</span>` : "";
   const cnt = `<div class="pcnt"><button data-act="dstory" data-u="${esc(uid)}"><span>스토리</span><b class="num">${posts.length}</b></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><span>팔로워</span><b class="num">${followers}</b></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><span>팔로우</span><b class="num">${following}</b></button></div>`;
-  return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace(/(<span class="pillLv num">Lv\d+<\/span>)/, (m0) => m0 + rkBest(uid, "span"));
+  return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace('<div class="stage pf">', () => '<div class="stage pf">' + rkBest(uid, "div", true)); /* 랭킹 칩: 사진 왼쪽 위에 작게(2026-12-22) */
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
 /* 대시보드 프로필 칸은 없앴다(2026-12-21). 아래 두 함수는 쓰지 않는다 */
