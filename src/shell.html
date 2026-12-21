@@ -2863,6 +2863,12 @@ html.hlon{overflow:hidden}
 .ymon .ymini i.t{background:var(--accent-soft)!important;color:var(--ink)!important;font-weight:800}
 .ymon .ymini i.t:nth-child(7n+1){background:color-mix(in srgb,#E5484D 14%,transparent)!important;color:#E5484D!important}
 .ymon .ymini i.t:nth-child(7n){background:color-mix(in srgb,#3D7BE0 14%,transparent)!important;color:#3D7BE0!important}
+/* 연 보기 글자 크기: 달 칸 폭에 맞춰 커진다(큰 화면에서 날짜가 너무 작지 않게, 2026-12-21) */
+.ymon{container-type:inline-size}
+.ymon .ymini i{font-size:clamp(9.5px,6.8cqi,18px)}
+.ymon b{font-size:clamp(14px,7.4cqi,21px)}
+.ymon small{font-size:clamp(12px,5.6cqi,15px)}
+.ymon .ymini{row-gap:clamp(1px,1.2cqi,6px)}
 </style>
 <!--APP_ENTRY-->
 </body></html>
