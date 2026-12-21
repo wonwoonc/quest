@@ -12,26 +12,26 @@ const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toIS
 /* 한국 날짜+시각 → 실제 시각(ms) */
 const at = (d, t) => { const m = HM.exec(t || ''); if (!m || +m[1] > 23 || +m[2] > 59) return NaN; return Date.parse(d + 'T00:00:00Z') + (+m[1] * 60 + +m[2]) * 60e3 - 9 * 3600e3; };
 const hm = t => { const m = HM.exec(t); const h = +m[1]; return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${m[2]}`; };
-const when = lead => lead === 0 ? '지금' : lead === 60 ? '1시간 뒤' : `${lead}분 뒤`;
 const clip = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
+/* 2026-12-21: 알림 시각은 항목마다 직접 정한다(remind "HH:MM"). 정하지 않은 항목은 알리지 않는다. lead(미리 알림 분)는 쓰지 않는다 */
 export function planReminders(snap, now = Date.now(), lead = 10, days = 7){
-  const L = leadOf(lead), mine = plain(snap && snap.mine) ? snap.mine : {}, t0 = kst(now), out = [];
-  const add = (id, d, time, name, kind) => {
-    const fire = at(d, time) - L * 60e3, title = clip(name); if (!Number.isFinite(fire) || fire <= now || !title) return;
-    out.push({key:`${id}~${d}~${time}~${L}`.slice(0, 120), fire_at:new Date(fire).toISOString(), title, body:`${when(L)} · ${kind} · ${hm(time)}`});
+  const mine = plain(snap && snap.mine) ? snap.mine : {}, t0 = kst(now), out = [];
+  const add = (id, d, rem, time, name, kind) => {
+    const fire = at(d, rem), title = clip(name); if (!Number.isFinite(fire) || fire <= now || !title) return;
+    out.push({key:`${id}~${d}~${rem}`.slice(0, 120), fire_at:new Date(fire).toISOString(), title, body:time && HM.test(time) ? `${kind} · ${hm(time)}` : kind});
   };
   for (let i = 0; i < days; i++){
     const d = addDay(t0, i);
     for (const [id, q] of Object.entries(mine)){
-      if (!plain(q)) continue;
+      if (!plain(q) || typeof q.remind !== 'string' || !HM.test(q.remind)) continue;
       if (q.kind === 'quest'){
         if (q.active === false || (q.done || {})[d] || !occursOn(qRepeat(q), d)) continue;
-        add(id, d, (q.timeOn || {})[d] || q.time, q.name, '일일 퀘스트');
+        add(id, d, q.remind, (q.timeOn || {})[d] || q.time, q.name, '일일 퀘스트');
       } else if (q.kind === 'mission'){
-        if (!q.done && q.due === d && q.time) add(id, d, q.time, q.name, '미션');
+        if (!q.done && q.due === d) add(id, d, q.remind, q.time, q.name, '미션');
       } else if (q.kind === 'event'){
-        if (q.date === d && q.time) add(id, d, q.time, q.name, '일정');
+        if (q.date === d) add(id, d, q.remind, q.time, q.name, '일정');
       }
     }
   }
