@@ -1,9 +1,8 @@
-import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP, CATALOG} from './economy.js';
+import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP} from './economy.js';
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
-import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2, HAS_WEAR, wearSrc} from './avatar.js';
-import {WEAR_CATS} from './wardrobe.js';
+import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2} from './avatar.js';
 import {qRepeat, occursOn} from './schedule.js';
 import {imgKey} from './post-media.js';
 import {handleError, normHandle, HANDLE_MAX} from './handle.js';
@@ -2161,47 +2160,19 @@ function missionDone(cur, nd){
   return d;
 }
 /* 인벤토리: 산 캐릭터 아이템을 보고 입고 벗는 곳. 아이템 상점이 열리기 전에는 빈 안내만(그림이 아직 없음) */
-/* 캐릭터 옷·소품(2026-12-21, 테스트용): 상점 아이템 탭에서 코인으로 사고, 인벤토리에서 입고 벗는다. 그림이 있는 판(테스트판·출시판)에서만 */
-const WEAR_ITEMS = () => HAS_WEAR ? CATALOG.filter(x => x.style && x.style.wear) : [];
-const ecoOf = k => (S.economy && S.economy[k]) || {};
-const owned = id => !!ecoOf("inventory")[id];
-const isGirl = () => (dollOf(S.me) || {}).gender === 1;
-/* 입은 목록(경제 기록 equipped) → 캐릭터 설정값 wear */
-const wearList = eq => Object.values(eq).filter(id => WEAR_ITEMS().some(x => x.id === id));
-/* equipStyle과 같은 규칙으로 입고 난 뒤 목록을 미리 계산(저장 전에 캐릭터 설정값을 맞추려고) */
-function eqAfter(eq, it){ const e = {...eq}; if (e[it.type] === it.id) delete e[it.type]; else { e[it.type] = it.id; if (it.type === "onepiece"){ delete e.top; delete e.bottom; } else if (it.type === "top" || it.type === "bottom") delete e.onepiece; } return e; }
-const catChips = (act, cur, cats) => `<div class="rwchips itchips" role="group" aria-label="아이템 종류">${[["all","전체"], ...cats].map(([k, l]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
-function wearCard(it, mode){
-  const me = dollOf(S.me), own = owned(it.id), on = Object.values(ecoOf("equipped")).includes(it.id), tryOn = mode === "shop" && S.tryOn === it.id;
-  const pic = `<span class="itfig"><img src="${esc(wearSrc(it.id, me))}" alt="" draggable="false" loading="lazy"></span>`;
-  const foot = mode === "shop" ? (own ? `<span class="itown">보유</span>` : `<button type="button" class="itbtn" data-act="wear-buy" data-id="${esc(it.id)}"${isGirl() ? "" : " disabled"}>${fmt(it.cost)} 코인</button>`)
-    : `<span class="itstate${on ? " on" : ""}">${on ? "입는 중" : "누르면 입어요"}</span>`;
-  return `<div class="itcard${on && mode === "inv" || tryOn ? " on" : ""}" data-act="${mode === "shop" ? "wear-try" : "wear-on"}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-pressed="${mode === "shop" ? tryOn : on}">${pic}<b>${esc(it.name)}</b>${foot}</div>`;
-}
-const GIRL_ONLY = `<p class="itonly">지금은 여자 캐릭터만 입을 수 있어요. 캐릭터 꾸미기에서 성별을 바꿀 수 있어요.</p>`;
 function viewInv(){
   if(!hasProfile())return viewToday();
-  const mine = WEAR_ITEMS().filter(it => owned(it.id)), cats = WEAR_CATS.filter(([k]) => mine.some(x => x.cat === k)), cat = cats.some(([k]) => k === S.invCat) ? S.invCat : "all";
-  const worn = wearList(ecoOf("equipped")).length;
-  return `<div class="iroom"><div class="istage">${dollFig(dollOf(S.me), 300)}</div><div class="iside"><div class="ihead"><b>내 아이템 ${mine.length}개</b><button type="button" data-act="inv-shop">상점에서 더 보기${I.chev}</button></div>
-    ${mine.length ? `${isGirl() ? "" : GIRL_ONLY}<div class="itbar">${catChips("inv-cat", cat, cats)}${worn ? `<button type="button" class="tadd-pill" data-act="wear-off">모두 벗기</button>` : ""}</div><div class="itgrid">${mine.filter(x => cat === "all" || x.cat === cat).map(it => wearCard(it, "inv")).join("")}</div>`
-      : `<div class="card empty"><strong>아직 가진 아이템이 없어요</strong>${WEAR_ITEMS().length ? "상점의 아이템 탭에서 살 수 있어요." : "아이템 상점은 곧 열려요."}</div>`}</div></div>`;
-}
-/* 상점 아이템 탭: 카드를 누르면 위 캐릭터에 입혀 보고, 가격 단추로 산다 */
-function shopItems(){
-  const all = WEAR_ITEMS(), cat = WEAR_CATS.some(([k]) => k === S.shopCat) ? S.shopCat : "all";
-  return `${isGirl() ? "" : GIRL_ONLY}${catChips("shop-cat", cat, WEAR_CATS)}<div class="itgrid">${all.filter(x => cat === "all" || x.cat === cat).map(it => wearCard(it, "shop")).join("")}</div>`;
+  return `<div class="iroom"><div class="istage">${dollFig(dollOf(S.me), 300)}</div><div class="iside"><div class="ihead"><b>내 아이템 0개</b><button type="button" data-act="inv-shop">상점에서 더 보기${I.chev}</button></div>
+    <div class="card empty"><strong>아직 가진 아이템이 없어요</strong>아이템 상점은 곧 열려요.</div></div></div>`;
 }
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
   /* 상점(2026-12-17 새로 만듦): 맨 위 내 캐릭터·코인·인벤토리, 아래로 보상 → 아이템. 탭·구매 내역 없음(구매 기록은 그대로 저장) */
   if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;S.shopTab="rw";}
   const top=S.shopTab==="item"?"item":"rw", tab=S.rwSub==="get"?"get":"do";
-    const tryIt = top==="item" && S.tryOn && WEAR_ITEMS().find(x => x.id === S.tryOn), meDoll = dollOf(S.me);
-  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(tryIt && isGirl() && !Object.values(ecoOf("equipped")).includes(tryIt.id) ? cleanDoll({...meDoll, wear:wearList(eqAfter(ecoOf("equipped"), tryIt))}) : meDoll, 200)}</div><div class="shinfo"><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b></div></section>`;
+  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(dollOf(S.me), 200)}</div><div class="shinfo"><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b></div></section>`;
   /* 보상 | 아이템 탭(2026-12-17): 위 캐릭터·코인 상자는 둘이 같이 쓴다 */
   h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${[["rw","리워드"],["item","아이템"]].map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;
-  if(top==="item"&&WEAR_ITEMS().length)return h+shopItems();
   if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
   h+=`<div class="shrwbar"><div class="rwchips" role="group" aria-label="리워드 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div><button class="tadd-pill" data-act="sheet" data-k="reward" data-v="${tab}">+ 리워드 추가</button></div>`; /* 리워드 추가는 종류 칩 줄 오른쪽(목록이 길어도 늘 같은 자리). 목록이 비면 큰 추가 카드도 둔다 */
 h+=`<div class="rgrid rrowh">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
@@ -4077,18 +4048,7 @@ document.addEventListener("click", e => {
     case "gmnav": { if (!S.gmV) return; const n = +b.dataset.v, D1 = pd(S.gmV.d); if (S.gmV.v === "week") S.gmV.d = addD(S.gmV.d, 7 * n); else { D1.setDate(1); D1.setMonth(D1.getMonth() + n); S.gmV.d = dk(D1.getTime()); } schedule(); return; }
     case "gmday": S.gmDate = {p:pid, d:b.dataset.v}; S.gmV = null; schedule(); return;
     case "gmym": c.ym = b.dataset.v; renderSheet(); return;
-    case "shoptab": S.shopTab = b.dataset.v; S.tryOn = null; schedule(); return;
-    case "shop-cat": S.shopCat = b.dataset.v; schedule(); return;
-    case "inv-cat": S.invCat = b.dataset.v; schedule(); return;
-    case "wear-try": { const id = b.dataset.id; S.tryOn = S.tryOn === id ? null : id; schedule(); return; }
-    case "wear-buy": { e.stopPropagation(); const it = WEAR_ITEMS().find(x => x.id === b.dataset.id); if (!it || owned(it.id)) return; if (!isGirl()){ toast("지금은 여자 캐릭터만 입을 수 있어요"); return; }
-      ask({t:`${it.name}을(를) 살까요?`, d:`${fmt(it.cost)} 코인을 써요.`, ok:"사기", safe:true}, () => run(() => api.buyStyle(it.id), () => toast("샀어요. 인벤토리에서 입을 수 있어요"))); return; }
-    case "wear-on": { const it = WEAR_ITEMS().find(x => x.id === b.dataset.id); if (!it || !owned(it.id)) return; if (!isGirl()){ toast("지금은 여자 캐릭터만 입을 수 있어요"); return; }
-      /* 입은 칸(경제 기록)과 캐릭터 설정값(다른 사람에게 보이는 그림)을 함께 바꾼다 */
-      const was = Object.values(ecoOf("equipped")).includes(it.id), wear = wearList(eqAfter(ecoOf("equipped"), it));
-      run(async () => { await api.equip(it.id); await api.saveProfile({doll:cleanDoll({...dollOf(S.me), wear})}); }, () => toast(was ? "벗었어요" : "입었어요")); return; }
-    case "wear-off": { const ids = wearList(ecoOf("equipped")); if (!ids.length) return;
-      run(async () => { for (const id of ids) await api.equip(id); await api.saveProfile({doll:cleanDoll({...dollOf(S.me), wear:[]})}); }, () => toast("모두 벗었어요")); return; }
+    case "shoptab": S.shopTab = b.dataset.v; schedule(); return;
     case "inv-shop": S.shopTab = "item"; go("shop"); return;
     case "rwsub": S.rwSub = b.dataset.v === "get" ? "get" : "do"; schedule(); return;
     case "redit": { const r = S.mine[id]; if (!r) return; S.drafts["rw-name"] = r.name; openSheet({type:"reward", id, cost:priceOf(r), img:r.img || null, pos:posFull(r.imgPos), repeat:r.repeat === "once" ? "once" : "repeat", rt:rType(r)}); return; }

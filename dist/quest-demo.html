@@ -2869,22 +2869,6 @@ html.hlon{overflow:hidden}
 .ymon b{font-size:clamp(14px,7.4cqi,21px)}
 .ymon small{font-size:clamp(12px,5.6cqi,15px)}
 .ymon .ymini{row-gap:clamp(1px,1.2cqi,6px)}
-/* 캐릭터 옷·소품 카드(상점 아이템 탭·인벤토리, 2026-12-21) */
-.itchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px 0 12px;padding-bottom:2px}.itchips::-webkit-scrollbar{display:none}
-.itchips button{flex:none}
-.itbar{display:flex;align-items:center;gap:10px}.itbar .itchips{flex:1;min-width:0}.itbar .tadd-pill{flex:none;margin:0 0 10px}
-.itgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
-.itcard{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--cardline);padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer}
-.itcard.on{box-shadow:inset 0 0 0 2px var(--ink)}
-.itfig{width:100%;aspect-ratio:1;border-radius:12px;background:var(--charbg);display:grid;place-items:center;overflow:hidden}
-.itfig img{max-width:78%;max-height:78%;object-fit:contain}
-.itcard b{font-size:13.5px;font-weight:700;line-height:1.3}
-.itbtn{margin-top:auto;width:100%;min-height:36px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
-.itbtn:disabled{opacity:.4;cursor:default}
-.itown,.itstate{margin-top:auto;font-size:13px;font-weight:700;color:var(--muted);min-height:36px;display:grid;place-items:center}
-.itstate.on{color:var(--ink)}
-.itonly{margin:0 0 10px;font-size:13px;color:var(--muted)}
-@media (max-width:760px){.itgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.itcard{padding:8px}}
 </style>
 <script>
 (function(){"use strict";
@@ -3180,7 +3164,6 @@ Object.assign(__exports,{imgKey});
 },
 "economy.js":function(__require,__exports){
 "use strict";
-const {WEAR_CATALOG} = __require("wardrobe.js");
 /** Local, deterministic economy. All mutations run inside storage.commit, never in render.
  * This is an audit trail, NOT a trusted server ledger. JSON imports/device time are untrusted.
  */
@@ -3223,7 +3206,7 @@ const CAP_NAMES = {habit:'일일 퀘스트', task:'미션', subDone:'스테이�
 const STAT_PER_XP = 1/20;
 // 기존 배경·테두리·칭호·카드 꾸미기 상품은 전부 제거했다.
 // 새 아이템은 {id,type,name,cost,style} 형태로 이 배열에 추가한다.
-const CATALOG = [...WEAR_CATALOG];
+const CATALOG = [];
 
 /* Called once per day per habit while walking streaks (hundreds of thousands of calls on a long history), so the
    formatted date is remembered per Korean calendar day instead of building a Date and an ISO string every time. */
@@ -3409,9 +3392,7 @@ function purchaseAction(s,id,action,at){const e=s.economy,p=e.purchases[id];if(!
   else if(p.state!=='planned'||p.legacy)throw new Error('사용 예정 보상만 환불할 수 있어요.');
   p.state='cancelled';event(e,at,'refund',key('purchase',id),0,p.cost);
 }else throw new Error('알 수 없는 구매 명령입니다.');if(s.mine[id])s.mine[id]={...s.mine[id],state:p.state};}
-function equipStyle(s,itemId){const e=s.economy,item=CATALOG.find(x=>x.id===itemId);if(!item||!e.inventory[itemId])throw new Error('보유하지 않은 꾸미기입니다.');if(e.equipped[item.type]===itemId)delete e.equipped[item.type];else{e.equipped[item.type]=itemId;
-  /* 원피스류는 상의·하의와 함께 못 입는다(반대도 같다) */
-  if(item.type==='onepiece'){delete e.equipped.top;delete e.equipped.bottom;}else if(item.type==='top'||item.type==='bottom')delete e.equipped.onepiece;}}
+function equipStyle(s,itemId){const e=s.economy,item=CATALOG.find(x=>x.id===itemId);if(!item||!e.inventory[itemId])throw new Error('보유하지 않은 꾸미기입니다.');if(e.equipped[item.type]===itemId)delete e.equipped[item.type];else e.equipped[item.type]=itemId;}
 function chooseMilestone(s,L,itemId,at){const e=s.economy,m=e.milestones[key(L)],item=CATALOG.find(x=>x.id===itemId);if(!m?.choice||m.selected||!item||e.inventory[itemId])throw new Error('선택 가능한 성장 보상이 아닙니다.');m.selected=itemId;e.inventory[itemId]={source:'level',level:L};event(e,at,'selection',key(L),0,0,{item:itemId});}
 function economySummary(s,at=Date.now()){const date=koreaDate(at),week=weekOf(date),rows=Object.values(s.economy?.claims||{}).filter(c=>c.daily&&c.date===date&&!c.baseline);return {...balances(s),dailyXP:rows.reduce((n,c)=>n+(c.active?c.xp:0),0),dailyCoins:rows.reduce((n,c)=>n+(c.active?c.coins:0),0),weeklyDays:activityDays(s,week).length};}
 // New-completion base preview only. Never claims rewards or includes first/weekly extras.
@@ -3423,82 +3404,6 @@ function activityRewardPreview(s,kind,lv,at=Date.now()) {
 }
 
 Object.assign(__exports,{ENGINE_VERSION,POLICY_VERSION,MAX_LEVEL,TIERS,LABELS,DIFFICULTY_NAMES,DIFFICULTY_DESCRIPTIONS,difficultyIcon,DAILY_DIFFICULTY,TASK_DIFFICULTY,DAILY_XP,DAILY_COINS,TASK_XP,TASK_COINS,GOAL_REWARD,CREATE_REWARD,JOURNAL_REWARD,FIRST_DONE_COINS,WEEKLY_BONUS,COINS_PER_1000_WON,DAILY_CAPS,CAP_NAMES,STAT_PER_XP,CATALOG,koreaDate,weekOf,levelNeed,levelStart,economyLevel,tierKey,activityReward,balances,legacyBalance,migrateEconomy,capCount,activityDays,goalEligibility,GUIDE_REWARDS,guideSteps,processEconomy,validatePrice,redeemPersonal,purchaseStyle,purchaseAction,equipStyle,chooseMilestone,economySummary,activityRewardPreview});
-},
-"wardrobe.js":function(__require,__exports){
-"use strict";
-/* 여자 캐릭터 옷·소품 아이템(2026-12-21, 테스트용 60개: 종류마다 3개, 가격은 임시).
- * 그림은 assets/doll2.json의 wear(테스트판·출시판에만 들어감). 원본: assets/doll2/wear/*.png
- * 행: [아이템 id, 종류, 이름, 가격(코인)] */
-const WEAR_CATS = [['top','상의'],['pants','바지'],['skirt','치마'],['dress','원피스'],['jumpsuit','점프수트'],['outer','아우터'],['vest','조끼'],
-  ['active','운동복'],['sleep','잠옷'],['swim','수영복'],['hanbok','한복'],['leg','양말·스타킹'],['shoes','신발'],['hatset','모자'],['hairacc','헤어 소품'],
-  ['earring','귀걸이'],['necklace','목걸이'],['bracelet','팔찌·시계'],['acc','소품'],['bag','가방']];
-/* 입는 칸: 같은 칸은 하나만. 원피스류(onepiece)는 상의·하의와 함께 못 입는다. 소품(acc)은 여러 개 */
-const WEAR_SLOT = {"top": "top", "pants": "bottom", "skirt": "bottom", "dress": "onepiece", "jumpsuit": "onepiece", "active": "onepiece", "sleep": "onepiece", "swim": "onepiece", "hanbok": "onepiece", "vest": "mid", "outer": "outer", "leg": "legwear", "shoes": "shoes", "earring": "earring", "necklace": "necklace", "bracelet": "wrist", "bag": "bag", "hatset": "head", "hairacc": "head", "acc": "acc"};
-const WEAR_ROWS = [
-  ['w-top-puff-blouse', 'top', '퍼프 블라우스', 250],
-  ['w-top-turtleneck', 'top', '터틀넥', 250],
-  ['w-top-button-cardigan', 'top', '단추 카디건', 250],
-  ['w-pants-straight-trousers', 'pants', '일자 슬랙스', 250],
-  ['w-pants-straight-jeans', 'pants', '일자 청바지', 250],
-  ['w-pants-palazzo', 'pants', '와이드 팬츠', 250],
-  ['w-skirt-satin-midi', 'skirt', '새틴 미디 스커트', 250],
-  ['w-skirt-denim-midi', 'skirt', '데님 미디 스커트', 250],
-  ['w-skirt-tulle', 'skirt', '튤 스커트', 250],
-  ['w-dress-shirt-dress', 'dress', '셔츠 원피스', 400],
-  ['w-dress-linen-slip', 'dress', '린넨 슬립 원피스', 400],
-  ['w-dress-babydoll', 'dress', '베이비돌 원피스', 400],
-  ['w-jumpsuit-denim-overalls', 'jumpsuit', '데님 멜빵바지', 400],
-  ['w-jumpsuit-puff-romper', 'jumpsuit', '퍼프 롬퍼', 400],
-  ['w-jumpsuit-boilersuit', 'jumpsuit', '작업복 점프수트', 400],
-  ['w-outer-blazer', 'outer', '블레이저', 400],
-  ['w-outer-puffer-jacket', 'outer', '패딩 점퍼', 400],
-  ['w-outer-wool-coat', 'outer', '울 코트', 400],
-  ['w-vest-knit-vest', 'vest', '니트 조끼', 250],
-  ['w-vest-puffer-vest', 'vest', '패딩 조끼', 250],
-  ['w-vest-denim-vest', 'vest', '데님 조끼', 250],
-  ['w-active-leggings-set', 'active', '레깅스 세트', 400],
-  ['w-active-track-suit', 'active', '트레이닝복', 400],
-  ['w-active-tank-bike-shorts', 'active', '민소매·바이크 쇼츠', 400],
-  ['w-sleep-pajama-set', 'sleep', '파자마 세트', 400],
-  ['w-sleep-satin-pajama', 'sleep', '새틴 파자마', 400],
-  ['w-sleep-cotton-nightgown', 'sleep', '면 잠옷 원피스', 400],
-  ['w-swim-ruffle-onepiece', 'swim', '러플 수영복', 400],
-  ['w-swim-scoop-onepiece', 'swim', '원피스 수영복', 400],
-  ['w-swim-tankini', 'swim', '탱키니', 400],
-  ['w-hanbok-pink-chima', 'hanbok', '분홍 치마 한복', 600],
-  ['w-hanbok-mint-lavender', 'hanbok', '민트·라벤더 한복', 600],
-  ['w-hanbok-yellow-rose', 'hanbok', '노랑·장미 한복', 600],
-  ['w-leg-knee-socks', 'leg', '니삭스', 100],
-  ['w-leg-sheer-tights', 'leg', '살색 스타킹', 100],
-  ['w-leg-black-tights', 'leg', '검정 스타킹', 100],
-  ['w-shoes-ballet-flats', 'shoes', '발레 플랫', 250],
-  ['w-shoes-canvas-sneakers', 'shoes', '캔버스 운동화', 250],
-  ['w-shoes-black-maryjane', 'shoes', '검정 메리제인', 250],
-  ['w-earring-gold-hoops', 'earring', '금 링 귀걸이', 100],
-  ['w-earring-pearl-studs', 'earring', '진주 귀걸이', 100],
-  ['w-earring-pearl-drops', 'earring', '진주 드롭 귀걸이', 100],
-  ['w-necklace-pearl-pendant', 'necklace', '진주 펜던트 목걸이', 250],
-  ['w-necklace-pearl-strand', 'necklace', '진주 목걸이', 250],
-  ['w-necklace-velvet-choker', 'necklace', '벨벳 초커', 250],
-  ['w-bracelet-leather-watch', 'bracelet', '가죽 시계', 100],
-  ['w-bracelet-gold-heart-chain', 'bracelet', '금 하트 팔찌', 100],
-  ['w-bracelet-pearl-strand', 'bracelet', '진주 팔찌', 100],
-  ['w-acc-leather-belt', 'acc', '가죽 벨트', 100],
-  ['w-acc-round-gold-glasses', 'acc', '금테 동그란 안경', 100],
-  ['w-acc-cateye-sunglasses', 'acc', '캣아이 선글라스', 100],
-  ['w-bag-quilted-shoulder', 'bag', '퀼팅 숄더백', 250],
-  ['w-bag-canvas-tote', 'bag', '캔버스 에코백', 250],
-  ['w-bag-pink-crossbody', 'bag', '분홍 크로스백', 250],
-  ['w-hatset-ballcap', 'hatset', '야구모자', 250],
-  ['w-hatset-beanie', 'hatset', '비니', 250],
-  ['w-hatset-bucket', 'hatset', '버킷햇', 250],
-  ['w-hairacc-headband', 'hairacc', '머리띠', 100],
-  ['w-hairacc-ribbon', 'hairacc', '리본', 100],
-  ['w-hairacc-scrunchie', 'hairacc', '곱창 밴드', 100]];
-/* 경제(상점) 목록 형식. 소품은 여러 개 입도록 칸 이름을 아이템마다 따로 둔다 */
-const WEAR_CATALOG = WEAR_ROWS.map(([id, cat, name, cost]) => ({id, type:WEAR_SLOT[cat] === 'acc' ? 'acc:' + id : WEAR_SLOT[cat], cat, name, cost, style:{wear:id}}));
-
-Object.assign(__exports,{WEAR_CATS,WEAR_SLOT,WEAR_ROWS,WEAR_CATALOG});
 },
 "notes.js":function(__require,__exports){
 "use strict";
@@ -3632,12 +3537,11 @@ Object.assign(__exports,{NOTE_POOL,BASE_DRAWERS,NOTE_TPLS,userTpls,noteTpls,note
 },
 "legacy-app.js":function(__require,__exports){
 "use strict";
-const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP, CATALOG} = __require("economy.js");
+const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP} = __require("economy.js");
 const {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} = __require("notes.js");
 const {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} = __require("legal.js");
 const {eventsFromLedger} = __require("telemetry.js");
-const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2, HAS_WEAR, wearSrc} = __require("avatar.js");
-const {WEAR_CATS} = __require("wardrobe.js");
+const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2} = __require("avatar.js");
 const {qRepeat, occursOn} = __require("schedule.js");
 const {imgKey} = __require("post-media.js");
 const {handleError, normHandle, HANDLE_MAX} = __require("handle.js");
@@ -5795,47 +5699,19 @@ function missionDone(cur, nd){
   return d;
 }
 /* 인벤토리: 산 캐릭터 아이템을 보고 입고 벗는 곳. 아이템 상점이 열리기 전에는 빈 안내만(그림이 아직 없음) */
-/* 캐릭터 옷·소품(2026-12-21, 테스트용): 상점 아이템 탭에서 코인으로 사고, 인벤토리에서 입고 벗는다. 그림이 있는 판(테스트판·출시판)에서만 */
-const WEAR_ITEMS = () => HAS_WEAR ? CATALOG.filter(x => x.style && x.style.wear) : [];
-const ecoOf = k => (S.economy && S.economy[k]) || {};
-const owned = id => !!ecoOf("inventory")[id];
-const isGirl = () => (dollOf(S.me) || {}).gender === 1;
-/* 입은 목록(경제 기록 equipped) → 캐릭터 설정값 wear */
-const wearList = eq => Object.values(eq).filter(id => WEAR_ITEMS().some(x => x.id === id));
-/* equipStyle과 같은 규칙으로 입고 난 뒤 목록을 미리 계산(저장 전에 캐릭터 설정값을 맞추려고) */
-function eqAfter(eq, it){ const e = {...eq}; if (e[it.type] === it.id) delete e[it.type]; else { e[it.type] = it.id; if (it.type === "onepiece"){ delete e.top; delete e.bottom; } else if (it.type === "top" || it.type === "bottom") delete e.onepiece; } return e; }
-const catChips = (act, cur, cats) => `<div class="rwchips itchips" role="group" aria-label="아이템 종류">${[["all","전체"], ...cats].map(([k, l]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
-function wearCard(it, mode){
-  const me = dollOf(S.me), own = owned(it.id), on = Object.values(ecoOf("equipped")).includes(it.id), tryOn = mode === "shop" && S.tryOn === it.id;
-  const pic = `<span class="itfig"><img src="${esc(wearSrc(it.id, me))}" alt="" draggable="false" loading="lazy"></span>`;
-  const foot = mode === "shop" ? (own ? `<span class="itown">보유</span>` : `<button type="button" class="itbtn" data-act="wear-buy" data-id="${esc(it.id)}"${isGirl() ? "" : " disabled"}>${fmt(it.cost)} 코인</button>`)
-    : `<span class="itstate${on ? " on" : ""}">${on ? "입는 중" : "누르면 입어요"}</span>`;
-  return `<div class="itcard${on && mode === "inv" || tryOn ? " on" : ""}" data-act="${mode === "shop" ? "wear-try" : "wear-on"}" data-id="${esc(it.id)}" role="button" tabindex="0" aria-pressed="${mode === "shop" ? tryOn : on}">${pic}<b>${esc(it.name)}</b>${foot}</div>`;
-}
-const GIRL_ONLY = `<p class="itonly">지금은 여자 캐릭터만 입을 수 있어요. 캐릭터 꾸미기에서 성별을 바꿀 수 있어요.</p>`;
 function viewInv(){
   if(!hasProfile())return viewToday();
-  const mine = WEAR_ITEMS().filter(it => owned(it.id)), cats = WEAR_CATS.filter(([k]) => mine.some(x => x.cat === k)), cat = cats.some(([k]) => k === S.invCat) ? S.invCat : "all";
-  const worn = wearList(ecoOf("equipped")).length;
-  return `<div class="iroom"><div class="istage">${dollFig(dollOf(S.me), 300)}</div><div class="iside"><div class="ihead"><b>내 아이템 ${mine.length}개</b><button type="button" data-act="inv-shop">상점에서 더 보기${I.chev}</button></div>
-    ${mine.length ? `${isGirl() ? "" : GIRL_ONLY}<div class="itbar">${catChips("inv-cat", cat, cats)}${worn ? `<button type="button" class="tadd-pill" data-act="wear-off">모두 벗기</button>` : ""}</div><div class="itgrid">${mine.filter(x => cat === "all" || x.cat === cat).map(it => wearCard(it, "inv")).join("")}</div>`
-      : `<div class="card empty"><strong>아직 가진 아이템이 없어요</strong>${WEAR_ITEMS().length ? "상점의 아이템 탭에서 살 수 있어요." : "아이템 상점은 곧 열려요."}</div>`}</div></div>`;
-}
-/* 상점 아이템 탭: 카드를 누르면 위 캐릭터에 입혀 보고, 가격 단추로 산다 */
-function shopItems(){
-  const all = WEAR_ITEMS(), cat = WEAR_CATS.some(([k]) => k === S.shopCat) ? S.shopCat : "all";
-  return `${isGirl() ? "" : GIRL_ONLY}${catChips("shop-cat", cat, WEAR_CATS)}<div class="itgrid">${all.filter(x => cat === "all" || x.cat === cat).map(it => wearCard(it, "shop")).join("")}</div>`;
+  return `<div class="iroom"><div class="istage">${dollFig(dollOf(S.me), 300)}</div><div class="iside"><div class="ihead"><b>내 아이템 0개</b><button type="button" data-act="inv-shop">상점에서 더 보기${I.chev}</button></div>
+    <div class="card empty"><strong>아직 가진 아이템이 없어요</strong>아이템 상점은 곧 열려요.</div></div></div>`;
 }
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
   /* 상점(2026-12-17 새로 만듦): 맨 위 내 캐릭터·코인·인벤토리, 아래로 보상 → 아이템. 탭·구매 내역 없음(구매 기록은 그대로 저장) */
   if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;S.shopTab="rw";}
   const top=S.shopTab==="item"?"item":"rw", tab=S.rwSub==="get"?"get":"do";
-    const tryIt = top==="item" && S.tryOn && WEAR_ITEMS().find(x => x.id === S.tryOn), meDoll = dollOf(S.me);
-  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(tryIt && isGirl() && !Object.values(ecoOf("equipped")).includes(tryIt.id) ? cleanDoll({...meDoll, wear:wearList(eqAfter(ecoOf("equipped"), tryIt))}) : meDoll, 200)}</div><div class="shinfo"><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b></div></section>`;
+  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(dollOf(S.me), 200)}</div><div class="shinfo"><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b></div></section>`;
   /* 보상 | 아이템 탭(2026-12-17): 위 캐릭터·코인 상자는 둘이 같이 쓴다 */
   h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${[["rw","리워드"],["item","아이템"]].map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;
-  if(top==="item"&&WEAR_ITEMS().length)return h+shopItems();
   if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
   h+=`<div class="shrwbar"><div class="rwchips" role="group" aria-label="리워드 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div><button class="tadd-pill" data-act="sheet" data-k="reward" data-v="${tab}">+ 리워드 추가</button></div>`; /* 리워드 추가는 종류 칩 줄 오른쪽(목록이 길어도 늘 같은 자리). 목록이 비면 큰 추가 카드도 둔다 */
 h+=`<div class="rgrid rrowh">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
@@ -7711,18 +7587,7 @@ document.addEventListener("click", e => {
     case "gmnav": { if (!S.gmV) return; const n = +b.dataset.v, D1 = pd(S.gmV.d); if (S.gmV.v === "week") S.gmV.d = addD(S.gmV.d, 7 * n); else { D1.setDate(1); D1.setMonth(D1.getMonth() + n); S.gmV.d = dk(D1.getTime()); } schedule(); return; }
     case "gmday": S.gmDate = {p:pid, d:b.dataset.v}; S.gmV = null; schedule(); return;
     case "gmym": c.ym = b.dataset.v; renderSheet(); return;
-    case "shoptab": S.shopTab = b.dataset.v; S.tryOn = null; schedule(); return;
-    case "shop-cat": S.shopCat = b.dataset.v; schedule(); return;
-    case "inv-cat": S.invCat = b.dataset.v; schedule(); return;
-    case "wear-try": { const id = b.dataset.id; S.tryOn = S.tryOn === id ? null : id; schedule(); return; }
-    case "wear-buy": { e.stopPropagation(); const it = WEAR_ITEMS().find(x => x.id === b.dataset.id); if (!it || owned(it.id)) return; if (!isGirl()){ toast("지금은 여자 캐릭터만 입을 수 있어요"); return; }
-      ask({t:`${it.name}을(를) 살까요?`, d:`${fmt(it.cost)} 코인을 써요.`, ok:"사기", safe:true}, () => run(() => api.buyStyle(it.id), () => toast("샀어요. 인벤토리에서 입을 수 있어요"))); return; }
-    case "wear-on": { const it = WEAR_ITEMS().find(x => x.id === b.dataset.id); if (!it || !owned(it.id)) return; if (!isGirl()){ toast("지금은 여자 캐릭터만 입을 수 있어요"); return; }
-      /* 입은 칸(경제 기록)과 캐릭터 설정값(다른 사람에게 보이는 그림)을 함께 바꾼다 */
-      const was = Object.values(ecoOf("equipped")).includes(it.id), wear = wearList(eqAfter(ecoOf("equipped"), it));
-      run(async () => { await api.equip(it.id); await api.saveProfile({doll:cleanDoll({...dollOf(S.me), wear})}); }, () => toast(was ? "벗었어요" : "입었어요")); return; }
-    case "wear-off": { const ids = wearList(ecoOf("equipped")); if (!ids.length) return;
-      run(async () => { for (const id of ids) await api.equip(id); await api.saveProfile({doll:cleanDoll({...dollOf(S.me), wear:[]})}); }, () => toast("모두 벗었어요")); return; }
+    case "shoptab": S.shopTab = b.dataset.v; schedule(); return;
     case "inv-shop": S.shopTab = "item"; go("shop"); return;
     case "rwsub": S.rwSub = b.dataset.v === "get" ? "get" : "do"; schedule(); return;
     case "redit": { const r = S.mine[id]; if (!r) return; S.drafts["rw-name"] = r.name; openSheet({type:"reward", id, cost:priceOf(r), img:r.img || null, pos:posFull(r.imgPos), repeat:r.repeat === "once" ? "once" : "repeat", rt:rType(r)}); return; }
@@ -7977,10 +7842,7 @@ Object.assign(__exports,{P0_EVENTS,createTelemetry,eventsFromLedger});
  * 뒷머리 → 몸(피부) → 상의 → 하의 → 신발 → 귀 → 얼굴형 → 볼 → 눈 → 눈썹 → 코 → 입 → 앞머리
  * 지금 그림은 임시(직접 그린 단순 도형)다. 일러스트레이터·AI·구매 소스로 바꿀 때도 같은 캔버스·기준점·순서를 지킨다. */
 
-const {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2, WEAR, wearThumb} = __require("doll2.js");
-/* 옷·소품 그림이 있는 판인가, 카드 그림 */
-const HAS_WEAR = !!D2 && Object.keys(WEAR).length > 0;
-const wearSrc = (id, cfg) => D2 ? wearThumb(id, clean2(cfg)) : '';
+const {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2} = __require("doll2.js");
 
 const DOLL_V = 1;
 const SKINS = ['#FFE6D2', '#F7D0B0', '#E6B088', '#C68C62', '#8E5B3C'];
@@ -8079,7 +7941,7 @@ const CACHE = new Map();
 function dollSrc(d, opts = {}){ if (D2) return src2(d, opts); const c = cleanDoll(d); if (!c) return ''; const k = dollKey(c) + (opts.outline === false ? 'n' : 'o') + (opts.crop ? 'c' : ''); let u = CACHE.get(k);
   if (!u){ u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dollSvg(c, opts)); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); } return u; }
 
-Object.assign(__exports,{HAS_WEAR,wearSrc,DOLL_V,SKINS,HAIRS,DOLL2,PART_N,PART_NAMES,DOLL_TABS,partName,onDollReady,cleanDoll,randomDoll,dollKey,BODY_VIEW,dollSvg,dollSrc});
+Object.assign(__exports,{DOLL_V,SKINS,HAIRS,DOLL2,PART_N,PART_NAMES,DOLL_TABS,partName,onDollReady,cleanDoll,randomDoll,dollKey,BODY_VIEW,dollSvg,dollSrc});
 },
 "doll2.js":function(__require,__exports){
 "use strict";
@@ -8100,17 +7962,6 @@ const LAYERS = ['face', 'mouth', 'eyes', 'brows', 'hair'];
 const GS = D2 ? ['m', 'f'].filter(g => D2.sets[g]) : [];
 const P = D2 ? D2.sets.m : null;
 const PS = D2 ? GS.map(g => D2.sets[g]) : [];
-/* 옷·소품(2026-12-21, 여자 캐릭터만). D2.wear = {아이템 id: {s:칸, z:겹침 순서, hair:머리 포함 세트, v:[{x,y,src}](머리 세트는 여자 머리 순서대로 5장)}}
- * 설정값 wear: 입은 아이템 id 목록. z가 80보다 작으면 내 머리 아래, 크면 위에 그린다. 머리 세트(모자·헤어 소품)를 입으면 내 머리 대신 그 머리 */
-const WEAR = D2 && D2.wear && typeof D2.wear === 'object' ? D2.wear : {};
-function cleanWear(list){
-  if (!Array.isArray(list)) return [];
-  const out = [], used = new Set();
-  for (const id of list){ const w = typeof id === 'string' && Object.hasOwn(WEAR, id) ? WEAR[id] : null; if (!w || out.includes(id)) continue;
-    const slot = w.s === 'accessory' ? 'acc:' + id : w.s; if (used.has(slot) || slot === 'onepiece' && (used.has('top') || used.has('bottom')) || (slot === 'top' || slot === 'bottom') && used.has('onepiece')) continue;
-    used.add(slot); out.push(id); if (out.length >= 24) break; }
-  return out;
-}
 
 const N2 = P ? {gender:GS.length, face:P.face.length, hair:P.hair.length, eyes:P.eyes.length, brows:P.brows.length, mouth:P.mouth.length,
   skin:SKINS.length, hairColor:HAIRS.length, browColor:BROWS.length} : null;
@@ -8130,29 +7981,25 @@ function clean2(d){
   if (!N2 || !d || typeof d !== 'object' || Array.isArray(d)) return null;
   const o = {v:2}; for (const k of Object.keys(N2)) o[k] = clampI(d[k], N2[k]);
   // '원래 색'은 고를 수 없게 했다(2026-11-30). 예전 값 0은 기본색으로: 머리 갈색, 피부 밝음
-  if (!o.hairColor) o.hairColor = 2; if (!o.skin) o.skin = 2; o.wear = cleanWear(d.wear); return o;
+  if (!o.hairColor) o.hairColor = 2; if (!o.skin) o.skin = 2; return o;
 }
 function random2(rnd = Math.random){
   // 기본·무작위 캐릭터는 처음부터 쓸 수 있는 머리색(검정·갈색·밝은 갈색·금발)만. 화려한 색은 사용자가 직접 고른다
-  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; o.wear = []; return o;
+  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; return o;
 }
 /* 부위 이름은 성별마다 다르다 */
 function name2(c, k, v){ const set = PS[(c && c.gender) || 0] || P; return set && set[k] ? set[k][v].name : NAMES2[k][v]; }
-const key2 = d => Object.keys(N2).map(k => d[k]).join('.') + (d.wear && d.wear.length ? '+' + d.wear.join(',') : '');
+const key2 = d => Object.keys(N2).map(k => d[k]).join('.');
 
 /* ---------- 그리기(브라우저에서만) ---------- */
-let imgs = null, ready = false; const wimgs = {};
+let imgs = null, ready = false;
 const waiters = [];
-/* 아이템 카드 그림: 머리 세트는 내 머리 모양에 맞는 장 */
-function wearThumb(id, c){ const w = WEAR[id]; if (!w || !w.v) return ''; const p = w.hair ? w.v[(c && c.gender === 1 && c.hair) || 0] : w.v[0]; return p && typeof p.src === 'string' ? p.src : ''; }
 function onReady2(cb){ if (ready) cb(); else waiters.push(cb); }
 function boot(){
   if (!P || typeof Image === 'undefined' || typeof document === 'undefined') return;
   let left = 0;
   const done = () => { if (--left) return; ready = true; while (waiters.length) { try { waiters.shift()(); } catch (e) { /* 다시 그리기 실패는 무시 */ } } };
-  const load = src => { left++; const im = new Image(); im.onload = im.onerror = done; im.src = src; return im; };
-  imgs = PS.map(set => { const o = {}; for (const k of LAYERS) o[k] = set[k].map(p => p.src ? load(p.src) : null); return o; });
-  for (const [id, w] of Object.entries(WEAR)) wimgs[id] = (w.v || []).map(p => p && typeof p.src === 'string' ? {x:+p.x || 0, y:+p.y || 0, im:load(p.src)} : null);
+  imgs = PS.map(set => { const o = {}; for (const k of LAYERS) o[k] = set[k].map(p => { if (!p.src) return null; left++; const im = new Image(); im.onload = im.onerror = done; im.src = p.src; return im; }); return o; });
   if (!left) { ready = true; }
 }
 boot();
@@ -8161,19 +8008,17 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const lum = (r, g, b) => .299 * r + .587 * g + .114 * b;
 function pix(im){ const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return [c, x, x.getImageData(0, 0, c.width, c.height)]; }
 const refs = new Map();
-/* 머리 세트 그림에서 머리카락만 고르기: 붉은 갈색 계열(모자·소품·검은 선은 제외) */
-const isHairPx = (r, g, b) => r > 40 && r > g * 1.25 && r > b * 1.2 && lum(r, g, b) < 150;
-function hairRef(im, only){ const rk = only ? 'o' + im.src.length + im.src.slice(-24) : im; if (refs.has(rk)) return refs.get(rk); const d = pix(im)[2].data, L = []; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200 && (!only || isHairPx(d[i], d[i + 1], d[i + 2]))) L.push(lum(d[i], d[i + 1], d[i + 2]) / 255); L.sort((a, b) => a - b); const v = L[L.length >> 1] || .3; refs.set(rk, v); return v; }
+function hairRef(im){ if (refs.has(im)) return refs.get(im); const d = pix(im)[2].data, L = []; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) L.push(lum(d[i], d[i + 1], d[i + 2]) / 255); L.sort((a, b) => a - b); const v = L[L.length >> 1] || .3; refs.set(im, v); return v; }
 function skinRef(im){ if (refs.has(im)) return refs.get(im); const d = pix(im)[2].data, R = [], G = [], B = [];
   for (let i = 0; i < d.length; i += 16) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (d[i + 3] > 240 && r > 200 && g > 150 && b > 110 && r > g && g > b && r - b > 40) { R.push(r); G.push(g); B.push(b); } }
   const m = a => (a.sort((x, y) => x - y), a[a.length >> 1] / 255); const v = R.length ? [m(R), m(G), m(B)] : [1, .82, .69]; refs.set(im, v); return v; }
 const tints = new Map();
 /* 머리·눈썹: 밝기(음영·반짝임)는 살리고 색만 바꾼다. 밝은 색일수록 반짝임을 줄인다 */
-function tintHair(im, col, only){
-  const key = 'h' + (only ? 'o' : '') + im.src.length + im.src.slice(-24) + col; if (tints.has(key)) return tints.get(key);
-  const ref = hairRef(im, only), [c, x, id] = pix(im), d = id.data, t = hex(col), lt = lum(t[0], t[1], t[2]);
+function tintHair(im, col){
+  const key = 'h' + LAYERS.indexOf('hair') + im.src.length + im.src.slice(-24) + col; if (tints.has(key)) return tints.get(key);
+  const ref = hairRef(im), [c, x, id] = pix(im), d = id.data, t = hex(col), lt = lum(t[0], t[1], t[2]);
   const gloss = lt > 0.6 ? 0.35 : lt > 0.45 ? 0.5 : lt > 0.35 ? 0.7 : 1;
-  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3] || only && !isHairPx(d[i], d[i + 1], d[i + 2])) continue; let k = lum(d[i], d[i + 1], d[i + 2]) / 255 / ref; if (k > 1) k = 1 + (k - 1) * gloss;
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; let k = lum(d[i], d[i + 1], d[i + 2]) / 255 / ref; if (k > 1) k = 1 + (k - 1) * gloss;
     for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, Math.max(0, t[j] * k * 255)); }
   x.putImageData(id, 0, 0); tints.set(key, c); return c;
 }
@@ -8205,18 +8050,11 @@ function src2(d, opts = {}){
   // 전신: 반 크기로 합친다(화면에서 가장 큰 자리 약 170px × 화면 배율 2에 충분). 머리: 정사각형 112px
   const [sx, sy, sw, sh, ow, oh] = opts.crop ? [W * .14, H * .02, W * .72, W * .72, 112, 112] : [0, 0, W, H, Math.round(W / 2), Math.round(H / 2)];
   cv.width = ow; cv.height = oh;
-  /* 옷·소품은 여자 캐릭터에만(그림이 여자 몸 기준) */
-  const ws = c.gender === 1 ? c.wear.map(id => { const w = WEAR[id], v = wimgs[id]; if (!w || !v) return null; const p = w.hair ? v[c.hair] : v[0]; return p ? {w, p} : null; }).filter(Boolean).sort((a, b) => a.w.z - b.w.z) : [];
-  const hairSet = ws.some(o => o.w.hair), kx = ow / sw, ky = oh / sh;
-  const part = o => { const im = o.w.hair && c.hairColor ? tintHair(o.p.im, HAIRS[c.hairColor], true) : o.p.im; const iw = o.p.im.naturalWidth || o.p.im.width, ih = o.p.im.naturalHeight || o.p.im.height;
-    x.drawImage(im, (o.p.x - sx) * kx, (o.p.y - sy) * ky, iw * kx, ih * ky); };
-  for (const L of LAYERS) { if (L === 'hair'){ for (const o of ws) if (o.w.z < 80) part(o); if (hairSet) continue; }
-    const im = layer(L, c); if (im) x.drawImage(im, sx, sy, sw, sh, 0, 0, ow, oh); }
-  for (const o of ws) if (o.w.z >= 80) part(o);
+  for (const L of LAYERS) { const im = layer(L, c); if (im) x.drawImage(im, sx, sy, sw, sh, 0, 0, ow, oh); }
   u = cv.toDataURL('image/png'); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); return u;
 }
 
-Object.assign(__exports,{D2,WEAR,N2,NAMES2,TABS2,clean2,random2,name2,key2,wearThumb,onReady2,src2});
+Object.assign(__exports,{D2,N2,NAMES2,TABS2,clean2,random2,name2,key2,onReady2,src2});
 },
 "schedule.js":function(__require,__exports){
 "use strict";
