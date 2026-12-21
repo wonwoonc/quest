@@ -122,13 +122,14 @@ test('manual goal completion without activity pays 0; after real activity it pay
   delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(3).xp,M(3).coins);
   assert.equal(h.state.economy.events.filter(r=>r.type==='issue'&&r.source===JSON.stringify(['goal','g'])).length,1);
 });
-test('daily caps (policy 3): stages pay 2 and main quests 1 per Korean day; the next day pays again',async()=>{
-  const h=setup();await h.api.putProject('g',goal('g'));await h.api.putProject('g2',goal('g2'));await h.api.putProject('g3',goal('g3'));
+test('daily caps: stages pay 2 and main quests 3 per Korean day; the next day pays again',async()=>{
+  const h=setup();for(const g of ['g','g2','g3','g4','g5'])await h.api.putProject(g,goal(g));
   for(let i=0;i<4;i++)await h.api.putProject('s'+i,goal('s'+i,'g'));
-  for(let i=0;i<4;i++)await putTask(h,'t'+i,'tiny','s'+i);await putTask(h,'o2','tiny','g2');await putTask(h,'o3','tiny','g3');
+  for(let i=0;i<4;i++)await putTask(h,'t'+i,'tiny','s'+i);for(const g of ['g2','g3','g4','g5'])await putTask(h,'o'+g,'tiny',g);
   for(let i=0;i<3;i++)delta(await h.api.putProject('s'+i,{...h.state.projects['s'+i],status:'done'}),i<2?SB(1).xp:0,i<2?SB(1).coins:0);
-  delta(await h.api.putProject('g',{...h.state.projects.g,status:'done'}),M(1).xp,M(1).coins);delta(await h.api.putProject('g2',{...h.state.projects.g2,status:'done'}),0,0);
-  h.at('2026-11-03');delta(await h.api.putProject('s3',{...h.state.projects.s3,status:'done'}),SB(2).xp,SB(2).coins);delta(await h.api.putProject('g3',{...h.state.projects.g3,status:'done'}),M(2).xp,M(2).coins);
+  for(const g of ['g','g2','g3'])delta(await h.api.putProject(g,{...h.state.projects[g],status:'done'}),M(1).xp,M(1).coins);
+  delta(await h.api.putProject('g4',{...h.state.projects.g4,status:'done'}),0,0);
+  h.at('2026-11-03');delta(await h.api.putProject('s3',{...h.state.projects.s3,status:'done'}),SB(2).xp,SB(2).coins);delta(await h.api.putProject('g5',{...h.state.projects.g5,status:'done'}),M(2).xp,M(2).coins);
 });
 test('no weekly activity bonus (removed 2026-11-23): 5 active days pay only the missions; an old weekly claim is kept, never reversed',async()=>{
   const h=setup();for(let i=0;i<5;i++){h.at(`2026-11-0${i+2}`);delta(await putTask(h,'t'+i,'tiny'),2,TC[0]+(i===0?F:0));}
