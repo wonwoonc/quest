@@ -44,14 +44,12 @@ const clampI = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
 export function clean2(d){
   if (!N2 || !d || typeof d !== 'object' || Array.isArray(d)) return null;
   const o = {v:2}; for (const k of Object.keys(N2)) o[k] = clampI(d[k], N2[k]);
-  /* 부위 수는 성별마다 다르다(여자 몸은 base_doll 한 장뿐) */
-  const set = PS[o.gender]; if (set) for (const k of LAYERS) if (o[k] >= set[k].length) o[k] = 0;
   // '원래 색'은 고를 수 없게 했다(2026-11-30). 예전 값 0은 기본색으로: 머리 갈색, 피부 밝음
   if (!o.hairColor) o.hairColor = 2; if (!o.skin) o.skin = 2; o.wear = cleanWear(d.wear); return o;
 }
 export function random2(rnd = Math.random){
   // 기본·무작위 캐릭터는 처음부터 쓸 수 있는 머리색(검정·갈색·밝은 갈색·금발)만. 화려한 색은 사용자가 직접 고른다
-  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; o.wear = []; return clean2(o);
+  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; o.wear = []; return o;
 }
 /* 부위 이름은 성별마다 다르다 */
 export function name2(c, k, v){ const set = PS[(c && c.gender) || 0] || P; return set && set[k] ? set[k][v].name : NAMES2[k][v]; }
@@ -61,8 +59,6 @@ export const key2 = d => Object.keys(N2).map(k => d[k]).join('.') + (d.wear && d
 let imgs = null, ready = false; const wimgs = {};
 const waiters = [];
 /* 아이템 카드 그림: 머리 세트는 내 머리 모양에 맞는 장 */
-/* 꾸미기 화면에서 고를 수 있는 개수(성별마다) */
-export function count2(c, k){ const set = PS[(c && c.gender) || 0]; return set && set[k] ? set[k].length : N2[k]; }
 export function wearThumb(id, c){ const w = WEAR[id]; if (!w || !w.v) return ''; const p = w.hair ? w.v[(c && c.gender === 1 && c.hair) || 0] : w.v[0]; return p && typeof p.src === 'string' ? p.src : ''; }
 export function onReady2(cb){ if (ready) cb(); else waiters.push(cb); }
 function boot(){
@@ -97,21 +93,20 @@ function tintHair(im, col, only){
   x.putImageData(id, 0, 0); tints.set(key, c); return c;
 }
 /* 피부: 채도가 있는 주황 계열(그늘 포함)만 바꾼다. 흰 옷·검은 바지·선은 그대로 */
-/* inner: 여자 몸(base_doll)은 베이지색 이너를 입고 있어서, 채도가 더 높은(피부) 쪽만 바꾼다 */
-function tintSkin(im, col, inner){
-  const key = 's' + (inner ? 'i' : '') + im.src.length + im.src.slice(-24) + col; if (tints.has(key)) return tints.get(key);
+function tintSkin(im, col){
+  const key = 's' + im.src.length + im.src.slice(-24) + col; if (tints.has(key)) return tints.get(key);
   const ref = skinRef(im), [c, x, id] = pix(im), d = id.data, t = hex(col), k = t.map((v, j) => v / ref[j]);
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     if (!(r >= g && g >= b * 0.92) || mx < 40) continue;
-    const w = Math.min(1, Math.max(0, inner ? ((mx - mn) / mx - 0.19) / 0.03 : ((mx - mn) / mx - 0.08) / 0.08)); if (!w) continue;
+    const w = Math.min(1, Math.max(0, ((mx - mn) / mx - 0.08) / 0.08)); if (!w) continue;
     for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, d[i + j] * (1 - w + w * k[j]));
   }
   x.putImageData(id, 0, 0); tints.set(key, c); return c;
 }
 function layer(k, c){
   const im = (imgs[c.gender] || imgs[0])[k][c[k]]; if (!im) return null;
-  if (k === 'face' && c.skin) return tintSkin(im, SKINS[c.skin], GS[c.gender] === 'f');
+  if (k === 'face' && c.skin) return tintSkin(im, SKINS[c.skin]);
   if (k === 'hair' && c.hairColor) return tintHair(im, HAIRS[c.hairColor]);
   if (k === 'brows') { const col = c.browColor ? BROWS[c.browColor] : c.hairColor ? HAIRS[c.hairColor] : null; if (col) return tintHair(im, col); }
   return im;

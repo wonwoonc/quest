@@ -3633,7 +3633,7 @@ const {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, econom
 const {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} = __require("notes.js");
 const {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} = __require("legal.js");
 const {eventsFromLedger} = __require("telemetry.js");
-const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2, HAS_WEAR, wearSrc, partCount} = __require("avatar.js");
+const {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2, HAS_WEAR, wearSrc} = __require("avatar.js");
 const {WEAR_CATS} = __require("wardrobe.js");
 const {qRepeat, occursOn} = __require("schedule.js");
 const {imgKey} = __require("post-media.js");
@@ -6674,8 +6674,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
       const locked = lock && v >= lock.lockFrom && myL < lock.lv, tip = locked ? `Lv ${lock.lv}부터 쓸 수 있어요` : "";
       return `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}${locked ? " lock" : ""}" data-act="${locked ? "doll-lock" : "doll-set"}" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""}${locked ? ` data-tip="${tip}" aria-disabled="true"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}${locked ? ` (${tip})` : ""}" aria-pressed="${cfg[k] === v}">${locked ? LOCK : col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`; }).join("")}</div>`;
     const grp = (lab, inner) => `<p class="dlab">${lab}</p>${inner}`;
-    const many = (k, crop = true) => `<div class="dopts">${Array.from({length:partCount(cfg, k)}, (_, v) => opt(k, v, crop)).join("")}</div>`;
-    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => kind === "many" && partCount(cfg, k) < 2 ? "" : grp(lab, kind === "sw" ? sw(k, list, lab, crop) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
+    const many = (k, crop = true) => `<div class="dopts">${Array.from({length:PART_N[k]}, (_, v) => opt(k, v, crop)).join("")}</div>`;
+    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab, crop) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
     // 넓은 화면: 왼쪽 큰 캐릭터, 오른쪽 고르기(시안 B). 좁은 화면은 위아래로 쌓인다
     return sheetWrap("캐릭터 꾸미기", "", `<div class="dwrap"><div class="dollpv">${dollFig(cfg, 168)}</div><div class="dright">
       <div class="seg dtabs" role="group" aria-label="꾸밀 부분">${DOLL_TABS.map(([k, l]) => `<button data-act="doll-tab" data-v="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>
@@ -7974,8 +7974,7 @@ Object.assign(__exports,{P0_EVENTS,createTelemetry,eventsFromLedger});
  * 뒷머리 → 몸(피부) → 상의 → 하의 → 신발 → 귀 → 얼굴형 → 볼 → 눈 → 눈썹 → 코 → 입 → 앞머리
  * 지금 그림은 임시(직접 그린 단순 도형)다. 일러스트레이터·AI·구매 소스로 바꿀 때도 같은 캔버스·기준점·순서를 지킨다. */
 
-const {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2, WEAR, wearThumb, count2} = __require("doll2.js");
-const partCount = (cfg, k) => D2 ? count2(clean2(cfg), k) : PART_N[k];
+const {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2, WEAR, wearThumb} = __require("doll2.js");
 /* 옷·소품 그림이 있는 판인가, 카드 그림 */
 const HAS_WEAR = !!D2 && Object.keys(WEAR).length > 0;
 const wearSrc = (id, cfg) => D2 ? wearThumb(id, clean2(cfg)) : '';
@@ -8077,7 +8076,7 @@ const CACHE = new Map();
 function dollSrc(d, opts = {}){ if (D2) return src2(d, opts); const c = cleanDoll(d); if (!c) return ''; const k = dollKey(c) + (opts.outline === false ? 'n' : 'o') + (opts.crop ? 'c' : ''); let u = CACHE.get(k);
   if (!u){ u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dollSvg(c, opts)); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); } return u; }
 
-Object.assign(__exports,{partCount,HAS_WEAR,wearSrc,DOLL_V,SKINS,HAIRS,DOLL2,PART_N,PART_NAMES,DOLL_TABS,partName,onDollReady,cleanDoll,randomDoll,dollKey,BODY_VIEW,dollSvg,dollSrc});
+Object.assign(__exports,{HAS_WEAR,wearSrc,DOLL_V,SKINS,HAIRS,DOLL2,PART_N,PART_NAMES,DOLL_TABS,partName,onDollReady,cleanDoll,randomDoll,dollKey,BODY_VIEW,dollSvg,dollSrc});
 },
 "doll2.js":function(__require,__exports){
 "use strict";
@@ -8127,14 +8126,12 @@ const clampI = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
 function clean2(d){
   if (!N2 || !d || typeof d !== 'object' || Array.isArray(d)) return null;
   const o = {v:2}; for (const k of Object.keys(N2)) o[k] = clampI(d[k], N2[k]);
-  /* 부위 수는 성별마다 다르다(여자 몸은 base_doll 한 장뿐) */
-  const set = PS[o.gender]; if (set) for (const k of LAYERS) if (o[k] >= set[k].length) o[k] = 0;
   // '원래 색'은 고를 수 없게 했다(2026-11-30). 예전 값 0은 기본색으로: 머리 갈색, 피부 밝음
   if (!o.hairColor) o.hairColor = 2; if (!o.skin) o.skin = 2; o.wear = cleanWear(d.wear); return o;
 }
 function random2(rnd = Math.random){
   // 기본·무작위 캐릭터는 처음부터 쓸 수 있는 머리색(검정·갈색·밝은 갈색·금발)만. 화려한 색은 사용자가 직접 고른다
-  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; o.wear = []; return clean2(o);
+  const o = {v:2}; for (const k of Object.keys(N2)) o[k] = Math.floor(rnd() * N2[k]); o.hairColor = 1 + Math.floor(rnd() * 4); o.skin = 1 + Math.floor(rnd() * (SKINS.length - 1)); o.browColor = 0; o.wear = []; return o;
 }
 /* 부위 이름은 성별마다 다르다 */
 function name2(c, k, v){ const set = PS[(c && c.gender) || 0] || P; return set && set[k] ? set[k][v].name : NAMES2[k][v]; }
@@ -8144,8 +8141,6 @@ const key2 = d => Object.keys(N2).map(k => d[k]).join('.') + (d.wear && d.wear.l
 let imgs = null, ready = false; const wimgs = {};
 const waiters = [];
 /* 아이템 카드 그림: 머리 세트는 내 머리 모양에 맞는 장 */
-/* 꾸미기 화면에서 고를 수 있는 개수(성별마다) */
-function count2(c, k){ const set = PS[(c && c.gender) || 0]; return set && set[k] ? set[k].length : N2[k]; }
 function wearThumb(id, c){ const w = WEAR[id]; if (!w || !w.v) return ''; const p = w.hair ? w.v[(c && c.gender === 1 && c.hair) || 0] : w.v[0]; return p && typeof p.src === 'string' ? p.src : ''; }
 function onReady2(cb){ if (ready) cb(); else waiters.push(cb); }
 function boot(){
@@ -8180,21 +8175,20 @@ function tintHair(im, col, only){
   x.putImageData(id, 0, 0); tints.set(key, c); return c;
 }
 /* 피부: 채도가 있는 주황 계열(그늘 포함)만 바꾼다. 흰 옷·검은 바지·선은 그대로 */
-/* inner: 여자 몸(base_doll)은 베이지색 이너를 입고 있어서, 채도가 더 높은(피부) 쪽만 바꾼다 */
-function tintSkin(im, col, inner){
-  const key = 's' + (inner ? 'i' : '') + im.src.length + im.src.slice(-24) + col; if (tints.has(key)) return tints.get(key);
+function tintSkin(im, col){
+  const key = 's' + im.src.length + im.src.slice(-24) + col; if (tints.has(key)) return tints.get(key);
   const ref = skinRef(im), [c, x, id] = pix(im), d = id.data, t = hex(col), k = t.map((v, j) => v / ref[j]);
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     if (!(r >= g && g >= b * 0.92) || mx < 40) continue;
-    const w = Math.min(1, Math.max(0, inner ? ((mx - mn) / mx - 0.19) / 0.03 : ((mx - mn) / mx - 0.08) / 0.08)); if (!w) continue;
+    const w = Math.min(1, Math.max(0, ((mx - mn) / mx - 0.08) / 0.08)); if (!w) continue;
     for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, d[i + j] * (1 - w + w * k[j]));
   }
   x.putImageData(id, 0, 0); tints.set(key, c); return c;
 }
 function layer(k, c){
   const im = (imgs[c.gender] || imgs[0])[k][c[k]]; if (!im) return null;
-  if (k === 'face' && c.skin) return tintSkin(im, SKINS[c.skin], GS[c.gender] === 'f');
+  if (k === 'face' && c.skin) return tintSkin(im, SKINS[c.skin]);
   if (k === 'hair' && c.hairColor) return tintHair(im, HAIRS[c.hairColor]);
   if (k === 'brows') { const col = c.browColor ? BROWS[c.browColor] : c.hairColor ? HAIRS[c.hairColor] : null; if (col) return tintHair(im, col); }
   return im;
@@ -8219,7 +8213,7 @@ function src2(d, opts = {}){
   u = cv.toDataURL('image/png'); CACHE.set(k, u); if (CACHE.size > 300) CACHE.delete(CACHE.keys().next().value); return u;
 }
 
-Object.assign(__exports,{D2,WEAR,N2,NAMES2,TABS2,clean2,random2,name2,key2,count2,wearThumb,onReady2,src2});
+Object.assign(__exports,{D2,WEAR,N2,NAMES2,TABS2,clean2,random2,name2,key2,wearThumb,onReady2,src2});
 },
 "schedule.js":function(__require,__exports){
 "use strict";
