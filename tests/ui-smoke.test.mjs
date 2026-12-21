@@ -1006,14 +1006,14 @@ test('existing rest days and old ticket ledger survive browsing/reload and still
   assert.deepEqual(h.snapshot().mine.oldTicket,initial.mine.oldTicket);
   assert.deepEqual(h.snapshot().economy.purchases,initial.economy.purchases);
 });
-test('shop: 내 코인 + 리워드 추가, 밑줄 탭(하고 싶은 것 · 갖고 싶은 것), 리워드만 (사진·아이템 탭 없음); legacy rewards count as 하고 싶은 것',async()=>{
+test('shop: 내 코인 + 보상 추가, 밑줄 탭(하고 싶은 것 · 갖고 싶은 것), 보상만 (사진·아이템 탭 없음); legacy rewards count as 하고 싶은 것',async()=>{
   const snap=(await profileUI()).snapshot();
   snap.mine.rDo={id:'rDo',kind:'reward',name:'영화 보기',cost:100,repeat:'repeat',createdAt:1};
   snap.mine.rGet={id:'rGet',kind:'reward',name:'새 운동화',cost:500,repeat:'once',rt:'get',createdAt:2};
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/<div class="sx"><div class="sxhd"><div class="sxco"><span>내 코인<\/span>[\s\S]*?data-act="sheet" data-k="reward" data-v="do"/,'상점 위: 내 코인 + 리워드 추가');assert.doesNotMatch(html,/data-act="shoptab"|아이템|avatar-doll|pfph/,'아이템 탭·캐릭터·사진 없음');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
+  assert.match(html,/<div class="sx"><div class="sxhd"><div class="sxco"><span>내 코인<\/span>[\s\S]*?data-act="sheet" data-k="reward" data-v="do"/,'상점 위: 내 코인 + 보상 추가');assert.doesNotMatch(html,/data-act="shoptab"|아이템|avatar-doll|pfph/,'아이템 탭·캐릭터·사진 없음');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
   assert.match(html,/data-act="rwsub" data-v="do" aria-pressed="true">하고 싶은 것/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('rwsub',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
@@ -1103,7 +1103,7 @@ test('shop shows reward cards only (tap to edit); buying records the reward as u
   assert.match(html,/<div class="sxi" data-act="redit" data-id="rw" role="button"/);
   assert.doesNotMatch(html,/사용 예정|사용 완료|취소 완료|data-act="purchase-|>수정<|data-act="shop-tab"/);
   const gold=balances(h.snapshot()).gold;assert.ok(gold>=5,`earned ${gold} coins`);
-  h.click('buy',{id:'rw'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/bconf|보유|남음/,'코인 계산 없음');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/되돌릴 수 없어요|환전/);assert.match(h.nodes.get('overlay').innerHTML,/<div class="bimg"><img src="data:image\/png;base64,AAAA"/,'리워드 사진이 있으면 사진');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/<div class="big">🎁/);
+  h.click('buy',{id:'rw'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/bconf|보유|남음/,'코인 계산 없음');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/되돌릴 수 없어요|환전/);assert.match(h.nodes.get('overlay').innerHTML,/<div class="bimg"><img src="data:image\/png;base64,AAAA"/,'보상 사진이 있으면 사진');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/<div class="big">🎁/);
   h.click('buyok');await h.settle();await h.settle();
   const ps=Object.values(h.snapshot().economy.purchases);assert.equal(ps.length,1);assert.equal(ps[0].state,'used');assert.equal(ps[0].rewardId,'rw');
   assert.equal(balances(h.snapshot()).gold,gold-5);
@@ -1124,7 +1124,7 @@ test('month view: daily quests show past completions/misses, today with a checkb
 });
 test('photo zoom: saved position may carry a zoom (1~3) that every reward image uses; bad values fall back',async()=>{
   const saved=(await profileUI()).snapshot();
-  saved.mine.rz={id:'rz',kind:'reward',name:'줌 리워드',cost:5,repeat:'repeat',img:'data:image/png;base64,AAAA',imgPos:'20% 30% 1.5'};
+  saved.mine.rz={id:'rz',kind:'reward',name:'줌 보상',cost:5,repeat:'repeat',img:'data:image/png;base64,AAAA',imgPos:'20% 30% 1.5'};
   saved.mine.rb={id:'rb',kind:'reward',name:'나쁜 줌',cost:6,repeat:'repeat',img:'data:image/png;base64,BBBB',imgPos:'20% 30% 9'};
   const h=await profileUI(saved);h.route('shop');const html=h.nodes.get('app').innerHTML;
   assert.match(html,/style="--pos:20% 30%;--zoom:1.5"><img src="data:image\/png;base64,AAAA"/);
@@ -2116,7 +2116,7 @@ test('Q-M11: a level-up while another sheet is open waits and opens after that s
   seedXp(saved,toNext(saved,15)); // t1(10)로는 안 되고 t2에서 레벨 업
   const h=await profileUI(saved);
   h.click('mcheck',{id:'t1'});await h.settle();
-  h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/리워드 추가/);
+  h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
   h.click('mcheck',{id:'t2'});await h.settle();
   assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/class="lvup"/);
   h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv \d+ 달성!/);
