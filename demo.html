@@ -2975,9 +2975,7 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   .wd-ggrid.hs > .pgc.pgc:has(> .pgcv){padding-top:0!important;padding-bottom:18px!important;justify-content:flex-start!important;min-height:0!important;height:auto!important}
   .wd-ggrid .pgc > .cvwrap.dmcv{margin:0 -20px 14px;width:calc(100% + 40px);position:relative}
   .wd-ggrid .pgc > .cvwrap.dmcv .qcover{display:block!important;aspect-ratio:16/8;margin:0!important;border-radius:0}
-  .wd-ggrid .pgc:has(> .cvwrap.dmcv) .pgtl > .st.dd{top:12px;left:14px;z-index:2;background:var(--card)!important}
-  .wd-ggrid .pgc > .cvopen.pgcv{margin:0 -20px 46px;width:calc(100% + 40px);border-radius:0}
-  .wd-ggrid .pgc:has(> .cvopen.pgcv) .pgtl > .st.dd{top:36px}
+  .wd-ggrid .pgc > .cvopen.pgcv{margin:0 -20px 14px;width:calc(100% + 40px);border-radius:0}
 }
 /* 알림 칩(2026-12-21) */
 .chip.rmchip svg{width:15px;height:15px;flex:none;vertical-align:-2px}
@@ -2996,6 +2994,11 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (max-width:1023.98px){#app > .wdh:has(> a[href="#qmanage"]){margin-bottom:-2px!important}}
 /* 휴대폰: 퀘스트 카드는 내용만큼(표지를 접으면 작아짐), 옆 '메인 퀘스트 생성' 칸은 그 높이에 맞춘다 */
 @media (max-width:1023.98px){.wd-goals .wd-ggrid.hs > .wd-addcard{min-height:0!important;height:auto!important;align-self:stretch}}
+/* 휴대폰 대시보드 퀘스트 카드: D-day 칩은 PC처럼 제목 오른쪽(표지가 있을 때) */
+@media (max-width:1023.98px){
+  .wd-ggrid .pgc:has(> .pgcv) .pgtl{display:flex;align-items:center;gap:8px}
+  .wd-ggrid .pgc:has(> .pgcv) .pgtl > .st.dd{position:static!important;margin:0 0 0 auto!important;flex:none}
+}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
