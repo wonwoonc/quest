@@ -2,7 +2,7 @@ import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, econo
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} from './legal.js';
 import {eventsFromLedger} from './telemetry.js';
-import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2, HAS_WEAR, wearSrc} from './avatar.js';
+import {dollSrc, cleanDoll, randomDoll, PART_N, PART_NAMES, DOLL_TABS, onDollReady, partName, DOLL2, HAS_WEAR, wearSrc, partCount} from './avatar.js';
 import {WEAR_CATS} from './wardrobe.js';
 import {qRepeat, occursOn} from './schedule.js';
 import {imgKey} from './post-media.js';
@@ -3043,8 +3043,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
       const locked = lock && v >= lock.lockFrom && myL < lock.lv, tip = locked ? `Lv ${lock.lv}부터 쓸 수 있어요` : "";
       return `<button class="dswc${col ? "" : " orig"}${cfg[k] === v ? " on" : ""}${locked ? " lock" : ""}" data-act="${locked ? "doll-lock" : "doll-set"}" data-k="${k}" data-v="${v}"${col ? ` style="background:${col}"` : ""}${locked ? ` data-tip="${tip}" aria-disabled="true"` : ""} aria-label="${lab} ${col ? v + 1 : PART_NAMES[k][v]}${locked ? ` (${tip})` : ""}" aria-pressed="${cfg[k] === v}">${locked ? LOCK : col ? "" : PART_NAMES[k][v] === "원래" ? "원래" : "같게"}</button>`; }).join("")}</div>`;
     const grp = (lab, inner) => `<p class="dlab">${lab}</p>${inner}`;
-    const many = (k, crop = true) => `<div class="dopts">${Array.from({length:PART_N[k]}, (_, v) => opt(k, v, crop)).join("")}</div>`;
-    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => grp(lab, kind === "sw" ? sw(k, list, lab, crop) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
+    const many = (k, crop = true) => `<div class="dopts">${Array.from({length:partCount(cfg, k)}, (_, v) => opt(k, v, crop)).join("")}</div>`;
+    const body = DOLL_TABS.find(t => t[0] === T)[2].map(([lab, kind, k, list, crop]) => kind === "many" && partCount(cfg, k) < 2 ? "" : grp(lab, kind === "sw" ? sw(k, list, lab, crop) : kind === "pick" ? pick(k) : many(k, crop !== false))).join("");
     // 넓은 화면: 왼쪽 큰 캐릭터, 오른쪽 고르기(시안 B). 좁은 화면은 위아래로 쌓인다
     return sheetWrap("캐릭터 꾸미기", "", `<div class="dwrap"><div class="dollpv">${dollFig(cfg, 168)}</div><div class="dright">
       <div class="seg dtabs" role="group" aria-label="꾸밀 부분">${DOLL_TABS.map(([k, l]) => `<button data-act="doll-tab" data-v="${k}" aria-pressed="${T === k}">${l}</button>`).join("")}</div>

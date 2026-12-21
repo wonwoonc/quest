@@ -3,7 +3,8 @@
  * 뒷머리 → 몸(피부) → 상의 → 하의 → 신발 → 귀 → 얼굴형 → 볼 → 눈 → 눈썹 → 코 → 입 → 앞머리
  * 지금 그림은 임시(직접 그린 단순 도형)다. 일러스트레이터·AI·구매 소스로 바꿀 때도 같은 캔버스·기준점·순서를 지킨다. */
 
-import {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2, WEAR, wearThumb} from './doll2.js';
+import {D2, N2, NAMES2, TABS2, clean2, random2, src2, onReady2, name2, WEAR, wearThumb, count2} from './doll2.js';
+export const partCount = (cfg, k) => D2 ? count2(clean2(cfg), k) : PART_N[k];
 /* 옷·소품 그림이 있는 판인가, 카드 그림 */
 export const HAS_WEAR = !!D2 && Object.keys(WEAR).length > 0;
 export const wearSrc = (id, cfg) => D2 ? wearThumb(id, clean2(cfg)) : '';
