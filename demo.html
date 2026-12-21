@@ -2912,6 +2912,41 @@ span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:
 .shophero2 .shst.pf > .pfph.none svg{width:40%;height:40%}
 .shophero2 .shnm{font-size:17px;font-weight:800}
 @media (max-width:760px){.shophero2{grid-template-columns:96px 1fr!important;gap:14px!important;align-items:center}.shophero2 .shst{height:96px!important;border-radius:14px}.shophero2 .shbal{font-size:26px}}
+/* 상점 새 디자인(2026-12-21): 심플. PC 카드 · 휴대폰 목록 */
+.sx{--sxln:var(--line);width:100%;max-width:880px}
+.sxhd{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 2px 20px}
+.sxco span{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+.sxco b{display:flex;align-items:center;gap:8px;font-size:34px;font-weight:700;letter-spacing:-1px;margin-top:6px;line-height:1.1}
+.sxco b svg,.sxco b .ei{width:24px;height:24px;flex:none}
+.sxadd{display:flex;align-items:center;gap:5px;border:1px solid var(--sxln);background:transparent;border-radius:999px;padding:8px 14px 8px 11px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.sxadd svg{width:16px;height:16px}
+.sxtab{display:flex;gap:20px;border-bottom:1px solid var(--sxln)}
+.sxtab button{border:0;background:none;padding:10px 0;font:inherit;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:0}
+.sxtab button[aria-pressed="true"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.sxls{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:22px 16px;margin-top:18px}
+.sxi{display:grid;grid-template-columns:1fr auto;grid-template-areas:"im im" "nm nm" "pr ac";align-items:center;cursor:pointer;min-width:0}
+.sxim{grid-area:im;aspect-ratio:1;border-radius:16px;background:var(--fill);color:var(--muted);display:grid;place-items:center;overflow:hidden}
+.sxim svg{width:40px;height:40px}.sxim img{width:100%;height:100%;object-fit:cover;display:block}
+.sxnm{grid-area:nm;font-size:15px;font-weight:600;margin:12px 2px 4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sxpr{grid-area:pr;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;margin-left:2px;flex-wrap:wrap}
+.sxpr svg,.sxpr .ei{width:14px;height:14px;flex:none}.sxpr em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--fill);border-radius:6px;padding:1px 6px}
+.sxac{grid-area:ac;display:flex;justify-content:flex-end}
+.sxbuy{border:0;border-radius:999px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:600;background:var(--ink);color:var(--bg);cursor:pointer}
+.sxst{font-size:12.5px;color:var(--muted);opacity:.8;white-space:nowrap}
+.sxi.lo .sxim{opacity:.55}
+.sxempty{width:100%;margin-top:18px;border:1px dashed var(--sxln);background:transparent;border-radius:16px;padding:32px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;color:var(--muted);cursor:pointer}
+.sxempty svg{width:32px;height:32px}.sxempty b{color:var(--ink);font-size:14.5px;font-weight:600}.sxempty span{font-size:13px;font-weight:600}
+@media (max-width:760px){
+  .sxco b{font-size:30px}
+  .sxls{display:block;margin-top:0}
+  .sxi{grid-template-columns:52px 1fr auto;grid-template-areas:"im nm ac" "im pr ac";column-gap:14px;row-gap:2px;padding:14px 2px;border-bottom:1px solid var(--sxln)}
+  .sxim{width:52px;height:52px;border-radius:14px;aspect-ratio:auto}.sxim svg{width:22px;height:22px}
+  .sxnm{margin:0;font-size:15.5px;align-self:end}.sxpr{align-self:start;color:var(--muted);font-weight:500;font-size:13.5px;margin:0}
+  .sxbuy{padding:8px 16px;font-size:13.5px}.sxi.lo .sxim{opacity:1}
+}
+/* 커뮤니티: 연결된 퀘스트가 없는 글은 글이 닉네임 바로 아래에서 시작(사진 칸 높이만큼 비우지 않는다) */
+#app[data-v="feed"] > .feedcard > .tp:not(:has(> .body > .ref)),#app[data-v="post"] > .feedcard > .tp:not(:has(> .body > .ref)){grid-template-rows:auto}
+#app[data-v="feed"] > .feedcard > .tp:not(:has(> .body > .ref)) > .body > :not(.ph),#app[data-v="post"] > .feedcard > .tp:not(:has(> .body > .ref)) > .body > :not(.ph){grid-column:2;margin-left:0}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

@@ -860,8 +860,8 @@ test('dashboard/profile/shop omit the entire economy summary and retain balances
     assert.doesNotMatch(html,removedEconomyGuidance);
     assert.doesNotMatch(html,removedEconomySummary);
     if(route==='shop'){
-      assert.match(html,/보유 코인/);
-      assert.match(html,new RegExp(`🪙 ${balances(before).gold}`));
+      assert.match(html,/내 코인/);
+      assert.match(html,new RegExp(`class="sxco"><span>내 코인</span><b class="num"><svg[\\s\\S]*?</svg>${balances(before).gold.toLocaleString('ko-KR')}</b>`));
       assert.doesNotMatch(html,/data-act="shop-tab"/);
     }else{
       assert.match(html,/Lv\d+/);assert.match(html,/role="progressbar" aria-label="레벨 진행도"/);
@@ -1006,18 +1006,18 @@ test('existing rest days and old ticket ledger survive browsing/reload and still
   assert.deepEqual(h.snapshot().mine.oldTicket,initial.mine.oldTicket);
   assert.deepEqual(h.snapshot().economy.purchases,initial.economy.purchases);
 });
-test('shop: 프로필 사진·이름·보유 코인, 리워드(하고 싶은 것 · 갖고 싶은 것)만 (아이템 탭 없음); legacy rewards count as 하고 싶은 것',async()=>{
+test('shop: 내 코인 + 리워드 추가, 밑줄 탭(하고 싶은 것 · 갖고 싶은 것), 리워드만 (사진·아이템 탭 없음); legacy rewards count as 하고 싶은 것',async()=>{
   const snap=(await profileUI()).snapshot();
   snap.mine.rDo={id:'rDo',kind:'reward',name:'영화 보기',cost:100,repeat:'repeat',createdAt:1};
   snap.mine.rGet={id:'rGet',kind:'reward',name:'새 운동화',cost:500,repeat:'once',rt:'get',createdAt:2};
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/class="card shophero2"><div class="shst pf"[^>]*><span class="pfph[\s\S]*보유 코인/,'상점 위: 프로필 사진·보유 코인');assert.doesNotMatch(html,/data-act="shoptab"|아이템|avatar-doll/,'아이템 탭·캐릭터 없음');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
+  assert.match(html,/<div class="sx"><div class="sxhd"><div class="sxco"><span>내 코인<\/span>[\s\S]*?data-act="sheet" data-k="reward" data-v="do"/,'상점 위: 내 코인 + 리워드 추가');assert.doesNotMatch(html,/data-act="shoptab"|아이템|avatar-doll|pfph/,'아이템 탭·캐릭터·사진 없음');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
   assert.match(html,/data-act="rwsub" data-v="do" aria-pressed="true">하고 싶은 것/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('rwsub',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
-  h.route('inv');assert.match(h.nodes.get('app').innerHTML,/class="card shophero2"/,'예전 인벤토리 주소는 상점으로');
+  h.route('inv');assert.match(h.nodes.get('app').innerHTML,/class="sxco"/,'예전 인벤토리 주소는 상점으로');
 });
 
 // Small markup tree reader: validates actual built output ancestry, not a source substring only.
@@ -1100,7 +1100,7 @@ test('shop shows reward cards only (tap to edit); buying records the reward as u
   saved.mine.tm={id:'tm',kind:'mission',name:'코인 벌기',lv:'epic',due:new Date(Date.now()+9*3600000).toISOString().slice(0,10),time:'09:00',done:false,createdAt:1};
   const h=await profileUI(saved);h.route('dash');h.click('mcheck',{id:'tm'});await h.settle();h.route('shop');
   const html=h.nodes.get('app').innerHTML;
-  assert.match(html,/<div class="rcard" data-act="redit" data-id="rw" role="button"/);
+  assert.match(html,/<div class="sxi" data-act="redit" data-id="rw" role="button"/);
   assert.doesNotMatch(html,/사용 예정|사용 완료|취소 완료|data-act="purchase-|>수정<|data-act="shop-tab"/);
   const gold=balances(h.snapshot()).gold;assert.ok(gold>=5,`earned ${gold} coins`);
   h.click('buy',{id:'rw'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/bconf|보유|남음/,'코인 계산 없음');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/되돌릴 수 없어요|환전/);assert.match(h.nodes.get('overlay').innerHTML,/<div class="bimg"><img src="data:image\/png;base64,AAAA"/,'리워드 사진이 있으면 사진');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/<div class="big">🎁/);
@@ -1606,7 +1606,7 @@ test('reward form has a repeat switch; once rewards sell one time and show the b
   h.click('redit',{id:r.id});assert.match(h.nodes.get('overlay').innerHTML,/aria-checked="false"/,'edit keeps the setting');h.click('sheet-close');
   const saved2=h.snapshot();saved2.mine[r.id]={...saved2.mine[r.id],cost:5};
   const g=await profileUI(saved2);g.route('shop');g.click('buy',{id:r.id});g.click('buyok');await g.settle();await g.settle();
-  app=g.nodes.get('app').innerHTML;assert.match(app,/class="btn sm done0" disabled>구매 완료 · \d+\/\d+</);assert.equal(g.nodes.get('toast').innerHTML,'<span class="num">−5코인</span>','구매 알림은 쓴 코인만');assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
+  app=g.nodes.get('app').innerHTML;assert.match(app,/<span class="sxst">받음 · \d+\/\d+<\/span>/);assert.equal(g.nodes.get('toast').innerHTML,'<span class="num">−5코인</span>','구매 알림은 쓴 코인만');assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
 });
 
 test('another member story: quest chip is not clickable and metric graph uses the snapshot saved on the story',async()=>{
@@ -2126,7 +2126,7 @@ test('Q-M14/M15: reward cards never leave an empty image box, no repeat/bought-c
   const base=await profileUI(),s=base.snapshot();
   s.mine.rr={id:'rr',kind:'reward',name:'커피',cost:1,repeat:'repeat',rt:'do',createdAt:1};
   const h=await profileUI(s);h.route('shop');let app=h.nodes.get('app').innerHTML;
-  assert.match(app,/<div class="rimg noimg"><span aria-hidden="true">🎁<\/span><\/div>/);assert.doesNotMatch(app,/여러 번|번 샀어요/,'보상 카드에 반복·구매 횟수 문구를 두지 않는다(2026-12-14 사용자 요청)');
+  assert.match(app,/<div class="sxim"><svg viewBox="0 0 24 24"[^>]*>[\s\S]*?<\/svg><\/div>/,'사진이 없으면 선물 아이콘');assert.doesNotMatch(app,/여러 번|번 샀어요/,'보상 카드에 반복·구매 횟수 문구를 두지 않는다(2026-12-14 사용자 요청)');
   assert.doesNotMatch(app,/class="coinnote"/,'상점에는 코인 설명 문단이 없다');
 });
 

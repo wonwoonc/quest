@@ -2162,16 +2162,20 @@ function missionDone(cur, nd){
   else { d.doneAt = null; if (Number.isFinite(cur.doneAt)) d.wasDoneAt = cur.doneAt; else delete d.wasDoneAt; }
   return d;
 }
+const GIFT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/></svg>`;
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
-  /* 상점(2026-12-21): 맨 위 내 프로필 사진·이름·보유 코인, 아래로 리워드. 아이템 탭·인벤토리는 없앴다 */
+  /* 상점(2026-12-21 새 디자인): 내 코인 숫자 + 리워드 추가, 밑줄 탭(하고 싶은 것·갖고 싶은 것), 리워드는 PC 카드 · 휴대폰 목록(같은 마크업, CSS로 바꾼다).
+     살 수 있으면 받기, 모자라면 남은 코인만. 1회 리워드를 이미 받았으면 받은 날 */
   if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;}
-  const tab=S.rwSub==="get"?"get":"do";
-  let h=`<section class="card shophero2"><div class="shst pf" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${face(S.me)}</div><div class="shinfo"><b class="shnm">${esc(nameOf(S.me))}</b><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b></div></section>`;
-  h+=`<div class="shrwbar"><div class="rwchips" role="group" aria-label="리워드 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div><button class="tadd-pill" data-act="sheet" data-k="reward" data-v="${tab}">+ 리워드 추가</button></div>`; /* 리워드 추가는 종류 칩 줄 오른쪽(목록이 길어도 늘 같은 자리). 목록이 비면 큰 추가 카드도 둔다 */
-h+=`<div class="rgrid rrowh">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
-    const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
-    return `<div class="rcard" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="rimg${img ? "" : " noimg"}"${img && posOk(r.imgPos) ? ` style="${posCss(r.imgPos)}"` : ""}>${img ? `<img src="${esc(img)}" alt="">` : `<span aria-hidden="true">🎁</span>`}</div><div class="rbody"><b>${esc(r.name)}</b><div class="rrow"><small class="rprice">${COIN_SVG}<b class="num">${fmt(priceOf(r))}</b><i>코인</i>${num(r.dailyLimit)?`<em>일 ${num(r.dailyLimit)}회</em>`:''}${num(r.weeklyLimit)?`<em>주 ${num(r.weeklyLimit)}회</em>`:''}</small><div class="eco-actions">${once && bought.length ? `<button class="btn sm done0" disabled>구매 완료 · ${d0.getMonth()+1}/${d0.getDate()}</button>` : `<button class="btn sm" data-act="buy" data-id="${esc(r.id)}" ${q.gold<priceOf(r)?'disabled':''}>구매</button>`}</div></div></div></div>`; })()}`).join('')}${mineOf('reward').some(r=>rType(r)===tab) ? "" : `<button class="rcard radd" data-act="sheet" data-k="reward" data-v="${tab}"><b>＋ 리워드 추가</b><small>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}</small></button>`}</div>`;
+  const tab=S.rwSub==="get"?"get":"do", list=mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b));
+  let h=`<div class="sx"><div class="sxhd"><div class="sxco"><span>내 코인</span><b class="num">${COIN_SVG}${fmt(q.gold)}</b></div><button type="button" class="sxadd" data-act="sheet" data-k="reward" data-v="${tab}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>리워드</button></div>
+    <div class="sxtab" role="group" aria-label="리워드 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
+  h+=`<div class="sxls">${list.map(r=>{
+    const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null, pr = priceOf(r);
+    const act = d0 ? `<span class="sxst">받음 · ${d0.getMonth()+1}/${d0.getDate()}</span>` : q.gold >= pr ? `<button class="sxbuy" data-act="buy" data-id="${esc(r.id)}">받기</button>` : `<span class="sxst">${fmt(pr - q.gold)} 남음</span>`;
+    return `<div class="sxi${!d0 && q.gold < pr ? " lo" : ""}" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="sxim"${img && posOk(r.imgPos) ? ` style="${posCss(r.imgPos)}"` : ""}>${img ? `<img src="${esc(img)}" alt="">` : GIFT_SVG}</div><b class="sxnm">${esc(r.name)}</b><span class="sxpr num">${COIN_SVG}${fmt(pr)}${num(r.dailyLimit)?`<em>일 ${num(r.dailyLimit)}회</em>`:''}${num(r.weeklyLimit)?`<em>주 ${num(r.weeklyLimit)}회</em>`:''}</span><span class="sxac">${act}</span></div>`; }).join('')}</div>
+    ${list.length ? "" : `<button class="sxempty" data-act="sheet" data-k="reward" data-v="${tab}">${GIFT_SVG}<b>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}을 리워드로 만들어 보세요</b><span>+ 리워드 추가</span></button>`}</div>`;
   return h;
 }
 
