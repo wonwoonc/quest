@@ -76,14 +76,14 @@ test('onboarding uses the actual profile/story CSS wrapper on dashboard and prof
   assert.doesNotMatch(html,/<input[^>]*id="character(Upload|Camera)In"|capture="user"/);
   assert.doesNotMatch(html,/cartoonFace|saturate\(1\.35\)|setTimeout\(r, 1800\)|원본 사진은 저장하지/);
 });
-test('profile photo: the face spot shows the uploaded photo, or a person icon when there is none; the dashboard keeps the character',async () => {
+test('profile photo: the face spot shows the uploaded photo, or a person icon when there is none',async () => {
   const base = await profileUI(), snapshot = base.snapshot();
   base.route('me'); await base.settle(); assert.match(base.nodes.get('app').innerHTML,/<div class="stage pf"[^>]*>(<div class="pfrk[\s\S]*?<\/div>)?<span class="pfph none"><svg/,'사진이 없으면 사람 아이콘');
   snapshot.profiles.me.face = 'legacy-face'; snapshot.media['legacy-face'] = 'data:image/png;base64,aW1hZ2U=';
   const h = await profileUI(snapshot); h.route('me'); await h.settle();
   assert.match(h.nodes.get('app').innerHTML,/<span class="pfph"><img src="data:image\/png;base64,aW1hZ2U="/);
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="pcard"[\s\S]*?class="avatar-doll"[\s\S]*?<\/section>/,'프로필 머리에는 캐릭터 없음');
-  h.route('dash'); await h.settle(); assert.match(h.nodes.get('app').innerHTML,/class="avatar-doll"/,'대시보드 캐릭터는 그대로');
+  h.route('dash'); await h.settle(); assert.match(h.nodes.get('app').innerHTML,/class="wdp-fig pf"><span class="pfph"><img src="data:image\/png;base64,aW1hZ2U="/,'대시보드 프로필 상자도 사진');
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="chibi"|class="avatar-fullbody"|class="avatar-photo"|class="sprite"/);
 });
 test('actual empty UI submit handler creates the local profile and opens the welcome guide',async () => {
@@ -1318,10 +1318,10 @@ test('main / sub quest page shows selected 속성 tags; sub without its own show
   h.click('project',{p:'s1'});html=h.nodes.get('app').innerHTML;assert.match(html,/class="tag atag inh"[\s\S]*?건강/);
   h.click('project',{p:'s2'});html=h.nodes.get('app').innerHTML;assert.match(html,/class="tag atag "[\s\S]*?재정/);assert.doesNotMatch(html.slice(0,html.indexOf('rw')),/건강/);
 });
-test('an old uploaded profile photo is no longer shown: the doll character replaces it',async()=>{
+test('a profile photo saved directly as data shows on the dashboard profile card (no character there)',async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.profiles.me={...saved.profiles.me,face:'data:image/png;base64,AAAA',avatarStyle:'photo'};
   const h=await profileUI(saved);h.route('dash');const html=h.nodes.get('app').innerHTML;
-  assert.match(html,/class="avatar-doll"/);assert.doesNotMatch(html,/class="avatar-photo"|base64,AAAA|class="cface"|class="sprite"/);
+  assert.match(html,/class="wdp-fig pf"><span class="pfph"><img src="data:image\/png;base64,AAAA"/);assert.doesNotMatch(html,/class="wdp-fig[^"]*"><span class="avatar-doll"|class="avatar-photo"|class="cface"|class="sprite"/);
 });
 test('profile card opens the 능력치 page with level, XP, coins and stats; profile edit has no color picker',async()=>{
   const h=await profileUI();h.route('dash');h.click('sheet',{k:'profile'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-act="swatch"|옷 색/);h.click('sheet-close');
@@ -2203,17 +2203,9 @@ test('profile sheet: pick a photo, then delete it',async()=>{
   const h=await profileUI(); h.route('dash'); h.click('sheet',{k:'profile'}); const ov=h.nodes.get('overlay').innerHTML;
   assert.match(ov,/data-act="pf-pick">사진 올리기/); assert.doesNotMatch(ov,/data-act="pf-del"/,'사진이 없으면 지우기 없음');
 });
-test('character maker: open from the profile sheet, pick parts, save → profile keeps only the settings and shows the drawn character',async()=>{
-  const h=await profileUI(), ov=()=>h.nodes.get('overlay').innerHTML; h.route('dash'); h.click('sheet',{k:'profile'});
-  assert.match(ov(),/data-act="doll-open">캐릭터 꾸미기/);
-  h.click('doll-open'); assert.match(ov(),/캐릭터 꾸미기[\s\S]*class="dollpv"[\s\S]*data-act="doll-tab" data-v="face" aria-pressed="true"/);
-  h.click('doll-tab',{v:'hair'}); assert.match(ov(),/data-act="doll-set" data-k="hair" data-v="5"[\s\S]*포니테일/); assert.match(ov(),/data-k="hairColor" data-v="7"/);
-  h.click('doll-set',{k:'hair',v:'5'}); h.click('doll-set',{k:'hairColor',v:'3'}); h.click('doll-set',{k:'evil',v:'1'});
-  h.click('doll-save'); await h.settle();
-  const p=h.snapshot().profiles.me; assert.equal(p.avatarStyle,'doll'); assert.equal(p.doll.hair,5); assert.equal(p.doll.hairColor,3); assert.ok(!('evil' in p.doll),'모르는 키는 버린다');
-  assert.ok(!JSON.stringify(p.doll).includes('svg'),'그림이 아니라 설정값만 저장');
-  assert.match(ov(),/id="ep-nick"/,'저장하면 프로필 편집 창으로 돌아온다'); h.click('sheet-close'); await h.settle();
-  assert.match(h.nodes.get('app').innerHTML,/class="avatar-doll"[^>]*><img src="data:image\/svg\+xml/);
+test('profile sheet has no character maker button (profile shows a photo)',async()=>{
+  const h=await profileUI(); h.route('dash'); h.click('sheet',{k:'profile'});
+  assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-act="doll-open"/);
 });
 
 test('year-in-review: wrapYear window and 5-card sheet',async()=>{

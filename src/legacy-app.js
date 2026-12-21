@@ -389,7 +389,7 @@ const PERSON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" 
 const faceKey = uid => { const f = prof(uid).face; return typeof f === "string" && f ? f : ""; };
 /* 사진이 아직 안 불러와졌으면 data-k로 불러온다(loadMedia) */
 const photoFig = (key, src) => key || src ? `<span class="pfph"${key && !src ? ` data-k="${esc(key)}"` : ""}>${src ? `<img src="${esc(src)}" alt="" draggable="false">` : ""}</span>` : `<span class="pfph none">${PERSON_SVG}</span>`;
-const face = uid => { const k = faceKey(uid); return photoFig(k, k ? mediaSrc(k) : ""); };
+const face = uid => { const k = faceKey(uid); return k.startsWith("data:image/") ? photoFig("", k) : photoFig(k, k ? mediaSrc(k) : ""); };
 const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av pf ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px">${face(uid)}</${act?"button":"span"}>`;
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
@@ -1179,12 +1179,12 @@ function viewCal(){
         const MAX = 6; return all.slice(0, MAX).map(x => x.h).join("") + (all.length > MAX ? `<i class="more">+${all.length - MAX}</i>` : ""); })()}</div>`; }
     h += `</div></section>`;
   } else {
-    const y = D0.getFullYear();
+    const y = D0.getFullYear(), YWK = "일월화수목금토".split("").map((w, i) => `<i class="${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</i>`).join("");
     h += `<div class="ygrid">`;
     for (let mo = 0; mo < 12; mo++){ let n = 0, dn = 0; const days = new Date(y, mo+1, 0).getDate();
       let cells = ""; const off = new Date(y, mo, 1).getDay(); for (let i = 0; i < off; i++) cells += `<i class="e"></i>`;
       for (let d = 1; d <= days; d++){ const ds = `${y}-${pad(mo+1)}-${pad(d)}`, c0 = cnt(ds); n += c0.n; dn += c0.done; cells += `<i class="${c0.n ? (c0.done === c0.n ? "l3" : c0.done ? "l2" : "l1") : ""} ${ds === t ? "t" : ""}">${d}</i>`; }
-      h += `<div class="ymon ${mo === D0.getMonth() ? "ycur" : ""}" role="button" tabindex="0" data-act="cpick" data-v="${y}-${pad(mo+1)}-01" data-m="month"><b>${mo+1}월</b><small class="num">${n ? `${dn}/${n}` : ""}</small><span class="ymini">${cells}</span></div>`; }
+      h += `<div class="ymon ${mo === D0.getMonth() ? "ycur" : ""}" role="button" tabindex="0" data-act="cpick" data-v="${y}-${pad(mo+1)}-01" data-m="month"><b>${mo+1}월</b><small class="num">${n ? `${dn}/${n}` : ""}</small><span class="ywk" aria-hidden="true">${YWK}</span><span class="ymini">${cells}</span></div>`; }
     h += `</div>`;
   }
   return h;
@@ -2505,14 +2505,14 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
 function mobProfCard(uid){ const s = statsOf(uid);
-  return `<section class="card wdp wdp-m"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
+  return `<section class="card wdp wdp-m"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig pf">${face(uid)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span></div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
     <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `${fmt(s.cur)}/${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div></section>`.replace(/(<div class="wdp-cv"[^>]*>)/, `$1${rkBest(uid, "div", true)}`); }
 function webProfCard(uid){
   const s = statsOf(uid), p = prof(uid), posts = feedSorted().filter(x => x.author === uid).length;
   const followers = Object.values(S.follows).filter(f => f.to === uid).length, following = Object.values(S.follows).filter(f => f.from === uid).length;
-  return `<section class="card wdp"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig">${fig(uid, 150, 104)}</div></div>
+  return `<section class="card wdp"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig pf">${face(uid)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span></div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
     <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>
@@ -2588,7 +2588,7 @@ function faceBlock(face, making, color, state = {}){
 function photoBlock(fc){
   const src = fc ? (fc.startsWith("data:") ? fc : mediaSrc(fc)) : "";
   return `<div class="pfedit"><span class="pfbig">${photoFig(fc && !fc.startsWith("data:") ? fc : "", src)}</span>
-    <div class="facebtns"><button type="button" class="btn sm" data-act="pf-pick">${fc ? "사진 바꾸기" : "사진 올리기"}</button>${fc ? `<button type="button" class="btn sm sec" data-act="pf-del">사진 지우기</button>` : ""}<button type="button" class="btn sm sec" data-act="doll-open">캐릭터 꾸미기</button></div></div>`;
+    <div class="facebtns"><button type="button" class="btn sm" data-act="pf-pick">${fc ? "사진 바꾸기" : "사진 올리기"}</button>${fc ? `<button type="button" class="btn sm sec" data-act="pf-del">사진 지우기</button>` : ""}</div></div>`;
 }
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
