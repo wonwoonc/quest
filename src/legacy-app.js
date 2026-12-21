@@ -2298,11 +2298,7 @@ function personRow(u){
   return `<div class="row">${av(u, 44)}<span class="t" data-act="profile" data-u="${esc(u)}" role="button" tabindex="0"><b>${esc(nameOf(u))} <span class="pillLv">Lv${s.L}</span></b>${prof(u).bio ? `<small>${esc(prof(u).bio)}</small>` : ""}</span>
     ${canAct() ? `<button class="btn ${f || pendingTo(u) ?"sec":"soft"} sm" data-act="follow" data-u="${esc(u)}">${folLabel(u)}</button>` : ""}</div>`;
 }
-function suggestCard(){
-  if (!hasProfile()) return "";
-  const people = Object.keys(S.profiles).filter(u => u !== S.me && !isFollowing(S.me, u)).sort((a,b) => statsOf(b).xp - statsOf(a).xp).slice(0, 4);
-  return people.length ? `<section class="card tight" aria-label="추천 플레이어"><div class="ch"><h2>함께 성장할 플레이어</h2></div>${people.map(personRow).join("")}</section>` : "";
-}
+function suggestCard(){ return ""; } /* 커뮤니티 '함께 성장할 플레이어' 추천은 없앴다(2026-12-22) */
 function viewPost(){
   const p = S.feed[S.view.pid];
   if (!p) return `<div class="card empty"><strong>지워진 글이에요</strong>작성자가 이 글을 삭제했어요.</div>`;
