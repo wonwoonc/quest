@@ -2853,6 +2853,8 @@ html.hlon{overflow:hidden}
 .pgc .ovlay small,.pgc .ovlay .ovi{color:#DC2626}
 :root[data-theme="dark"] .pgc .ovlay small,:root[data-theme="dark"] .pgc .ovlay .ovi{color:#F04438}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pgc .ovlay small,:root:not([data-theme="light"]) .pgc .ovlay .ovi{color:#F04438}}
+/* 퀘스트 진행률 0%는 초록 대신 본문 글자색(아직 시작 전)(2026-12-21). 대시보드·퀘스트 화면·스토리 칩 모두 같은 그림(msim)을 쓴다 */
+.msim-t em.zero{color:var(--ink)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

@@ -2853,6 +2853,8 @@ html.hlon{overflow:hidden}
 .pgc .ovlay small,.pgc .ovlay .ovi{color:#DC2626}
 :root[data-theme="dark"] .pgc .ovlay small,:root[data-theme="dark"] .pgc .ovlay .ovi{color:#F04438}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pgc .ovlay small,:root:not([data-theme="light"]) .pgc .ovlay .ovi{color:#F04438}}
+/* 퀘스트 진행률 0%는 초록 대신 본문 글자색(아직 시작 전)(2026-12-21). 대시보드·퀘스트 화면·스토리 칩 모두 같은 그림(msim)을 쓴다 */
+.msim-t em.zero{color:var(--ink)}
 </style>
 <script>
 (function(){"use strict";
@@ -5719,7 +5721,7 @@ function refHtml0(p){
    메인 퀘스트 화면에만 작은 추이 그래프를 붙인다. 아직 기록이 없으면 시작값 기준(0%). */
 function msim(m, cur, vals, o = {}){ const u = esc(m.unit), span = m.target - m.start;
   const mp = o.pct != null ? o.pct : span ? Math.round(Math.max(0, Math.min(100, (cur - m.start)/span*100))) : 0;
-  return `<span class="msim"><span class="msim-t"><b class="num">${numFmt(cur)}</b><span>${u}</span><small class="num">/ ${numFmt(m.target)}${u}</small>${vals ? spark(vals, 56, 20) : ""}<em class="num">${mp}%</em></span><span class="bar green"><i style="width:${mp}%"></i></span>${o.basis ? `<span class="pbasis">${o.basis}</span>` : ""}</span>`; }
+  return `<span class="msim"><span class="msim-t"><b class="num">${numFmt(cur)}</b><span>${u}</span><small class="num">/ ${numFmt(m.target)}${u}</small>${vals ? spark(vals, 56, 20) : ""}<em class="num${mp === 0 ? " zero" : ""}">${mp}%</em></span><span class="bar green"><i style="width:${mp}%"></i></span>${o.basis ? `<span class="pbasis">${o.basis}</span>` : ""}</span>`; }
 /* Q-H01: 퀘스트 진행률은 이 함수 하나로 계산한다(목록·상세·대시보드·예정·스테이지 카드 공통).
    계산 기준(시작값부터)은 결정 #14 전까지 그대로 두고, 무엇을 기준으로 셌는지 숫자 아래에 보여 준다. 달성·완료한 것은 100%. */
 function progressOf(g){ const done = g.status === "done", m = g.metric, pr = goalProgress(g), subs = g.parentId ? [] : subsOf(g.id), sd = subs.filter(x => x.status === "done").length;
