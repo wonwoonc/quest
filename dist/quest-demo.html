@@ -2871,7 +2871,7 @@ html.hlon{overflow:hidden}
 .ymon .ywk i{font-style:normal;font-size:clamp(9px,5.6cqi,13px);font-weight:700;color:var(--muted);line-height:1.6}
 .ymon .ywk i.sun{color:#E5484D}.ymon .ywk i.sat{color:#3D7BE0}
 .ymon .ymini{gap:0!important;row-gap:clamp(2px,1.6cqi,8px)!important;margin-top:2px}
-.ymon .ymini i{aspect-ratio:auto;height:clamp(16px,12.5cqi,38px);font-size:clamp(10px,7.6cqi,15.5px);letter-spacing:0;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ymon .ymini i{aspect-ratio:auto;height:clamp(16px,12.5cqi,38px);font-size:clamp(9.5px,6.8cqi,14px);letter-spacing:0;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .ymon .ymini i.t{width:clamp(16px,11cqi,30px);height:clamp(16px,11cqi,30px);justify-self:center;border-radius:50%}
 .ymon .ymini i:nth-child(7n+1):not(.t){color:#E5484D}.ymon .ymini i:nth-child(7n):not(.t){color:#3D7BE0}
 .ymon b{font-size:clamp(15px,8cqi,22px)}
@@ -2906,6 +2906,12 @@ span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:
 .wdp-cv .wdp-fig.pf{position:absolute!important;inset:0;width:auto!important;height:auto!important}
 .wdp-cv .wdp-fig.pf > .pfph{border-radius:0}
 .wdp-cv .wdp-fig.pf > .pfph.none svg{width:42%;height:42%}
+/* 상점 위 프로필(2026-12-21): 캐릭터 대신 프로필 사진이 칸을 꽉 채운다. 휴대폰은 사진·코인을 한 줄로 */
+.shophero2 .shst.pf{overflow:hidden}
+.shophero2 .shst.pf > .pfph{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.shophero2 .shst.pf > .pfph.none svg{width:40%;height:40%}
+.shophero2 .shnm{font-size:17px;font-weight:800}
+@media (max-width:760px){.shophero2{grid-template-columns:96px 1fr!important;gap:14px!important;align-items:center}.shophero2 .shst{height:96px!important;border-radius:14px}.shophero2 .shbal{font-size:26px}}
 </style>
 <script>
 (function(){"use strict";
@@ -4058,7 +4064,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
   if (v === "profile" && !S.view.uid) S.view.uid = S.me;
   rollOver(); fixGoals();
    const dash = v === "dash" && hasProfile();
-  $("#app").innerHTML = (dash ? wrapBanner() : "") + (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, inv:viewInv, cal:viewCalPage, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
+  $("#app").innerHTML = (dash ? wrapBanner() : "") + (dash || v === "qmanage" ? firstGame() : "") + (dash ? viewWebDash() : ({today:viewToday, feed:viewFeed, post:viewPost, project:viewGoal, profile:viewProfile, activity:viewActivity, settings:viewSettings, qmanage:viewQManage, daily:viewDaily, stats:viewStats, shop:viewShop, cal:viewCalPage, notes:viewNotes, rank:viewRank, learn:viewLearn, calday:viewCalDay, dash:viewFeed, write:viewWrite}[v] || viewToday)());
   { const gg = dash && $(".wd-goals .wd-ggrid"); if (gg && S.wdGs) gg.scrollLeft = S.wdGs; if (dash) requestAnimationFrame(wdNavFit); requestAnimationFrame(evenLines); }
   $("#app").dataset.v = S.me && !hasProfile() && S.canWrite ? "profile" : dash ? "dash" : v; $("#app").dataset.pt = v === "profile" || v === "today" ? (S.profTab || "") : "";
   renderReplyBar(); renderPill(); alignTop(); { const w = document.querySelector(".gmwk"), th = w && w.querySelector(".wgc.head.is-today"); if (w && th && w.scrollWidth > w.clientWidth && w.dataset.s !== "1"){ w.dataset.s = "1"; w.scrollLeft = Math.max(0, th.offsetLeft - 8); } }
@@ -4116,7 +4122,7 @@ try { addEventListener("resize", () => alignTop()); } catch (_) {}
 function renderTop(){
   if (S.fromDash && S.view.name !== S.fromDash) S.fromDash = null; /* 대시보드 제목으로 들어온 화면을 벗어나면 뒤로 표시를 끈다 */
   const v = S.view.name, sub = (S.fromDash === v) || v === "post" || v === "learn" || v === "calday" || v === "project" || v === "activity" || v === "settings" || v === "stats" || v === "daily" || v === "write" || (v === "profile" && S.view.uid !== S.me);
-  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"답글", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", inv:"인벤토리", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
+  const title = {rank:"랭킹", today:"퀘스트", feed:"커뮤니티", post:"답글", project:isProj(S.projects[S.view.pid]) ? "스테이지" : "메인 퀘스트", activity:"알림", settings:"설정", qmanage:"퀘스트", daily:"일일 퀘스트", stats:"프로필", shop:"상점", cal:"캘린더", notes:"자료실", learn:"학습", calday:S.view.date ? `${fmtD(S.view.date)} 기록` : "기록", dash:"대시보드", write:S.wrMode === "dump" ? "브레인 덤프" : "스토리 쓰기"}[v] || (isMine() ? "프로필" : "");
   const sa = seenAt(), n = activityItems().filter(x => x.at > sa).length + followReqs().filter(x => !(x.at <= sa)).length;
   setHtml($("#topbar"), `${sub ? `<button class="iconbtn back" data-act="back" aria-label="뒤로">${I.back}</button>` : `<button class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기" aria-expanded="${document.body.classList.contains("drawer")}">${MENU_SVG}</button>`}<h1${sub ? "" : ' class="tmain"'}>${title}</h1>
     ${S.me && !TRIAL && v !== "settings" ? `<button class="iconbtn" data-act="go" data-v="activity" aria-label="알림"${v === "activity" ? ' aria-current="page"' : ""}>${I.bell}${n ? `<span class="dot num">${n>99?"99+":n}</span>` : ""}</button>` : ""}
@@ -4124,7 +4130,6 @@ function renderTop(){
 }
 /* 메뉴: 사용자가 순서를 정한다(설정 › 메뉴 순서). 데스크탑은 사이드바에 전부 + 설정, 휴대폰은 하단에 앞의 5개 + 왼쪽 위 메뉴(서랍)에 전부 + 설정. */
 /* 인벤토리(산 캐릭터 아이템을 보고 갈아입는 곳) */
-const INV_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14l-1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/><path d="M5.5 13.5h13"/></svg>`;
 const RANK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a2 2 0 0 0 2 4h1M16 6h3a2 2 0 0 1-2 4h-1M12 13v4M8 20h8M10 17h4"/></svg>`;
 const NAV = {
   "#qmanage": ["퀘스트", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5h11.5l-2.2 3.75 2.2 3.75H5"/></svg>`, v => v === "qmanage"],
@@ -4132,11 +4137,10 @@ const NAV = {
   "#feed": ["커뮤니티", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3"/><path d="M2.5 20v-2a6.5 6.5 0 0 1 13 0v2M16 4.7a3 3 0 0 1 0 5.6M18 12a6 6 0 0 1 3.5 5.5V20"/></svg>`, v => v === "feed"],
   "#notes": ["자료실", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5h-7L10 5H5a1.5 1.5 0 0 0-1.5 1.5Z"/><path d="M8 12.5h8M8 15.5h5"/></svg>`, v => v === "notes" || v === "learn"],
   "#shop": ["상점", `${I.bag}`, v => v === "shop"],
-  "#inv": ["인벤토리", INV_SVG, v => v === "inv"], /* 상점의 인벤토리 단추로도 들어간다 */
   "#cal": ["캘린더", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`, v => v === "cal" || v === "calday"],
   ...(ranking && !TRIAL ? {"#rank": ["랭킹", RANK_SVG, v => v === "rank"]} : {})
 }; /* 캘린더 메뉴(2026-12-14 다시 만듦): 따로 캘린더 화면. 대시보드 맨 아래 캘린더도 그대로 둔다 */
-const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage", "#cal", "#inv", "#rank"].filter(k => NAV[k]), NAV_BAR = 4;
+const NAV_DEFAULT = ["#dash", "#feed", "#shop", "#notes", "#qmanage", "#cal", "#rank"].filter(k => NAV[k]), NAV_BAR = 4;
 const PLUS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>`;
 /* 프로필(내 스토리·캐릭터): 상단 알림 옆 버튼, PC 사이드바·휴대폰 왼쪽 메뉴(서랍)의 설정 위 */
 const PROFILE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20.2c.9-3.7 3.9-5.9 7.5-5.9s6.6 2.2 7.5 5.9"/></svg>`;
@@ -4168,8 +4172,6 @@ function renderNav(){
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
   const bar = order.slice(0, NAV_BAR), own = (navGet(NAVK(pc)) || []).length > 0; /* 직접 순서를 바꿨으면 사이드바·서랍은 그 순서 그대로 */
   let list = own || bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
-  /* 인벤토리는 하단 메뉴에 없으면 사이드바·서랍에서 상점 바로 아래 */
-  if (!own && !bar.includes("#inv") && list.includes("#shop") && list.includes("#inv")){ list = list.filter(h => h !== "#inv"); list.splice(list.indexOf("#shop") + 1, 0, "#inv"); }
   return {bar, list}; };
   const pcNow = navPC(), {bar, list} = lists(pcNow), mob = pcNow ? lists(false) : {bar, list};
   const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="스토리 쓰기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
@@ -5742,21 +5744,12 @@ function missionDone(cur, nd){
   else { d.doneAt = null; if (Number.isFinite(cur.doneAt)) d.wasDoneAt = cur.doneAt; else delete d.wasDoneAt; }
   return d;
 }
-/* 인벤토리: 산 캐릭터 아이템을 보고 입고 벗는 곳. 아이템 상점이 열리기 전에는 빈 안내만(그림이 아직 없음) */
-function viewInv(){
-  if(!hasProfile())return viewToday();
-  return `<div class="iroom"><div class="istage">${dollFig(dollOf(S.me), 300)}</div><div class="iside"><div class="ihead"><b>내 아이템 0개</b><button type="button" data-act="inv-shop">상점에서 더 보기${I.chev}</button></div>
-    <div class="card empty"><strong>아직 가진 아이템이 없어요</strong>아이템 상점은 곧 열려요.</div></div></div>`;
-}
 function viewShop(){
   if(!hasProfile())return viewToday();const q=economySummary(S);
-  /* 상점(2026-12-17 새로 만듦): 맨 위 내 캐릭터·코인·인벤토리, 아래로 보상 → 아이템. 탭·구매 내역 없음(구매 기록은 그대로 저장) */
-  if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;S.shopTab="rw";}
-  const top=S.shopTab==="item"?"item":"rw", tab=S.rwSub==="get"?"get":"do";
-  let h=`<section class="card shophero2"><div class="shst" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${dollFig(dollOf(S.me), 200)}</div><div class="shinfo"><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b></div></section>`;
-  /* 보상 | 아이템 탭(2026-12-17): 위 캐릭터·코인 상자는 둘이 같이 쓴다 */
-  h+=`<div class="seg shoptabs" role="group" aria-label="상점 보기" data-swipe>${[["rw","리워드"],["item","아이템"]].map(([k,l])=>`<button data-act="shoptab" data-v="${k}" aria-pressed="${top===k}">${l}</button>`).join("")}</div>`;
-  if(top==="item")return h+`<div class="card empty shopsoon"><span class="ssic" aria-hidden="true">${INV_SVG}</span><strong>아이템 상점은 곧 열려요</strong><p>캐릭터 옷과 소품을 준비하고 있어요.</p></div>`;
+  /* 상점(2026-12-21): 맨 위 내 프로필 사진·이름·보유 코인, 아래로 리워드. 아이템 탭·인벤토리는 없앴다 */
+  if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;}
+  const tab=S.rwSub==="get"?"get":"do";
+  let h=`<section class="card shophero2"><div class="shst pf" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">${face(S.me)}</div><div class="shinfo"><b class="shnm">${esc(nameOf(S.me))}</b><span class="shlab">보유 코인</span><b class="shbal num">🪙 ${fmt(q.gold)}</b></div></section>`;
   h+=`<div class="shrwbar"><div class="rwchips" role="group" aria-label="리워드 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div><button class="tadd-pill" data-act="sheet" data-k="reward" data-v="${tab}">+ 리워드 추가</button></div>`; /* 리워드 추가는 종류 칩 줄 오른쪽(목록이 길어도 늘 같은 자리). 목록이 비면 큰 추가 카드도 둔다 */
 h+=`<div class="rgrid rrowh">${mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b)).map(r=>`${(() => { /* Q-M14 이미지가 없으면 빈 칸 대신 이모지. Q-M15 여러 번/1회 표시와 산 횟수 */
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null;
@@ -6904,7 +6897,7 @@ function route(){
 
   else if (h === "#today" || h === "#grow") S.view = {name:"today"};
   else if (h === "#shop") S.view = {name:"shop"};
-  else if (h === "#inv") S.view = {name:"inv"};
+  else if (h === "#inv"){ S.view = {name:"shop"}; } /* 인벤토리 메뉴는 없앴다(2026-12-21): 예전 주소는 상점으로 */
   else if (h === "#cal") S.view = {name:"cal"};
   else if (h === "#settings") S.view = {name:"settings"};
   else if (h === "#stats"){ S.view = {name:"stats"}; }
@@ -7637,8 +7630,6 @@ document.addEventListener("click", e => {
     case "gmnav": { if (!S.gmV) return; const n = +b.dataset.v, D1 = pd(S.gmV.d); if (S.gmV.v === "week") S.gmV.d = addD(S.gmV.d, 7 * n); else { D1.setDate(1); D1.setMonth(D1.getMonth() + n); S.gmV.d = dk(D1.getTime()); } schedule(); return; }
     case "gmday": S.gmDate = {p:pid, d:b.dataset.v}; S.gmV = null; schedule(); return;
     case "gmym": c.ym = b.dataset.v; renderSheet(); return;
-    case "shoptab": S.shopTab = b.dataset.v; schedule(); return;
-    case "inv-shop": S.shopTab = "item"; go("shop"); return;
     case "rwsub": S.rwSub = b.dataset.v === "get" ? "get" : "do"; schedule(); return;
     case "redit": { const r = S.mine[id]; if (!r) return; S.drafts["rw-name"] = r.name; openSheet({type:"reward", id, cost:priceOf(r), img:r.img || null, pos:posFull(r.imgPos), repeat:r.repeat === "once" ? "once" : "repeat", rt:rType(r)}); return; }
     case "rimg": choosePhotos(false, async list => { if (!S.compose || S.compose.type !== "reward") return; S.compose.img = await shrinkImg(list[0], 640, 90000); S.compose.cvMenu = false; S.compose.pos = ""; renderSheet(); }); return;
