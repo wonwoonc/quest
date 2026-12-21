@@ -3932,8 +3932,8 @@ document.addEventListener("click", e => {
       run(async () => { await api.delMine(id); if (post) await api.delPost(post.id); }, () => { S.planner = {cond:70, emo:null, share:false}; delete S.drafts["pl-text"]; if (S.compose){ S.compose.noSave = true; closeSheet(); } toast("저널을 삭제했어요"); if (from === "logs") openSheet({type:"logs"}); }); return; }
     case "pdone": { { const L = goalLeft(S.projects[pid]); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } } doneProject(pid); return; } /* 누르면 바로 달성(되돌리기는 달성 줄의 버튼) */
     case "pdone2": { const p = S.projects[pid]; if (!p) return; { const L = goalLeft(p); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } } doneProject(pid); return; }
-    case "pcancel": { const p = S.projects[pid]; if (!p) return; const sp = isProj(p), n = openMissionsOf(pid), ks = sp ? 0 : subsOf(pid).filter(x => x.status !== "done").length;
-      ask({t:`이 ${sp ? "스테이지" : "메인 퀘스트"}를 포기할까요?`, d:`보상 없이 '포기'로 보관돼요. 스토리와 끝낸 미션은 그대로 남아요.${ks ? ` 끝내지 않은 스테이지 ${ks}개도 함께 포기돼요.` : ""}${n ? ` 끝내지 않은 미션 ${n}개는 삭제돼요.` : ""}`, ok:"포기하기", check:habitChk(pid)}, arch => { if (arch) archiveLinked(pid).catch(() => {}); cancelProject(pid); }); return; }
+    case "pcancel": { const p = S.projects[pid]; if (!p) return; const sp = isProj(p);
+      ask({t:`이 ${sp ? "스테이지" : "메인 퀘스트"}를 포기할까요?`, ok:"포기하기" /* 설명 없음(2026-12-21 사용자 요청) */, check:habitChk(pid)}, arch => { if (arch) archiveLinked(pid).catch(() => {}); cancelProject(pid); }); return; }
     case "pdue": { const p = S.projects[pid]; if (!p) return; openSheet({type:"pdue", pid, end:addD(today(), 7)}); return; }
     case "pext-go": { const p = S.projects[c.pid]; if (!p) return; if (!c.end || c.end <= today()){ toast("오늘 이후 날짜를 골라 주세요"); return; } const d = {...p, end:c.end}; delete d.id;
       run(() => api.putProject(c.pid, d), () => { closeSheet(); toast(`${fmtD(c.end)}까지 연장했어요`); }); return; }

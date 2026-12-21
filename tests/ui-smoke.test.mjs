@@ -1667,7 +1667,7 @@ test('overdue quest: card overlay (dashboard + quest screen), extend, give up (a
   h.click('project',{p:'m'}); assert.doesNotMatch(app(),/기한이 지났어요/);
   h.click('pdue',{p:'s3'}); assert.match(ov(),/기한 연장/); h.click('dppick',{k:'end',v:'2099-01-31'}); h.click('pext-go'); await h.settle();
   assert.ok(h.snapshot().projects.s3.end>'2000-01-01');
-  h.click('pcancel',{p:'m'}); assert.match(ov(),/포기할까요/); assert.match(ov(),/스테이지 1개도 함께 포기/); assert.match(ov(),/미션 1개는 삭제/);
+  h.click('pcancel',{p:'m'}); assert.match(ov(),/포기할까요/); assert.doesNotMatch(ov(),/보상 없이|함께 포기|삭제돼요/); /* 포기 팝업은 설명 없이(2026-12-21) */
   h.click('cfok'); await h.settle(); const sn=h.snapshot();
   assert.equal(sn.projects.m.status,'cancel'); assert.equal(sn.projects.s.status,'cancel'); assert.ok(!sn.mine.mo); assert.ok(sn.mine.md);
   h.route('qmanage'); assert.doesNotMatch(app(),/지난 메인/); h.click('pl-tab',{v:'done'}); assert.match(app(),/포기 <span class="num">1<\/span>/); assert.match(app(),/st cx">포기/);

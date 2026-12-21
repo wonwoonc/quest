@@ -2843,12 +2843,13 @@ html.hlon{overflow:hidden}
 /* 휴대폰 대시보드(2026-12-21): 캐릭터 칸 조금 넓게, 퀘스트·캘린더 제목은 크게 + 바로 옆 > (누르면 전체 보기). '전체 보기' 버튼은 뺀다 */
 @media (max-width:1023px){
   .wd-ggrid.hs > .wdp.wdp-m{flex:0 0 clamp(104px,41vw,160px)!important}
-  .wdh{justify-content:flex-start}
-  .wdh .wdh-more{display:none}
-  .wdh-t{display:inline-flex;align-items:center;gap:6px;font-size:20px}
-  .wdh-t::after{content:"";width:9px;height:9px;border-right:2.6px solid currentColor;border-top:2.6px solid currentColor;transform:rotate(45deg);margin-left:2px}
   #app > .wdh:has(> a[href="#qmanage"]){margin-bottom:-22px} /* 퀘스트 제목과 캐릭터 칸 사이 22px → 10px */
 }
+/* 제목 '큰 글자 + >'는 PC도 같게(2026-12-21) */
+.wdh{justify-content:flex-start}
+.wdh .wdh-more{display:none}
+.wdh-t{display:inline-flex;align-items:center;gap:6px;font-size:20px}
+.wdh-t::after{content:"";width:9px;height:9px;border-right:2.6px solid currentColor;border-top:2.6px solid currentColor;transform:rotate(45deg);margin-left:2px}
 /* 기한 지남 덮개(2026-12-21): 버튼은 연장·포기 두 개, 글자·아이콘은 분홍 대신 빨강 */
 .pgc .ovlay .ovbtns{grid-template-columns:repeat(2,1fr);max-width:200px}
 .pgc .ovlay small,.pgc .ovlay .ovi{color:#DC2626}
