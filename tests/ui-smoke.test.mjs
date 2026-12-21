@@ -1954,7 +1954,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
   h.click('profile',{u:'demo-r5'}); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
   app = h.nodes.get('app').innerHTML;
-  assert.match(app,/<div class="stage pf"><div class="pfrk rkov"><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위<\/button><\/div>/,'캐릭터 왼쪽 위에 높은 순위 칩 하나(같으면 랭킹)'); assert.equal((app.match(/class="pfrk/g)||[]).length, 1);
+  assert.match(app,/<span class="pillLv num">Lv\d+<\/span><span class="pfrk"><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위<\/button><\/span>/,'레벨 옆에 높은 순위 칩 하나(같으면 랭킹), 사진을 가리지 않음'); assert.equal((app.match(/class="pfrk/g)||[]).length, 1);
   assert.match(app,/<span>달성 퀘스트<\/span><\/div><div class="hlz"><button class="hl" data-act="hl-open" data-u="demo-r5" data-k="health"[\s\S]*?<b>건강 <small class="num">1<\/small><\/b>[\s\S]*?data-k="career"[\s\S]*?data-k="growth"[\s\S]*?<b>자기계발 <small class="num">2<\/small><\/b>/,'영역 뱃지(영역 순서, 두 영역이면 둘 다)'); assert.doesNotMatch(app,/공개한 달성 퀘스트|class="pdc"/);
   h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();
   assert.match(h.nodes.get('app').innerHTML,/data-act="rk-tab" data-v="all" aria-pressed="true"/,'칩을 누르면 해당 랭킹 탭');
@@ -1965,7 +1965,7 @@ test('rank chip shows right after a fresh load on the profile (lists arrive afte
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
   h.click('profile',{u:'demo-r0'}); /* 랭킹 목록이 아직 오기 전에 프로필을 연다(새로고침 직후와 같은 상황) */
   for (let i=0;i<4;i++){ await new Promise(r => setTimeout(r, 120)); await h.settle(); }
-  assert.match(h.nodes.get('app').innerHTML,/<div class="pfrk rkov"><button class="rkc t1"[\s\S]*?랭킹 1위/);
+  assert.match(h.nodes.get('app').innerHTML,/<span class="pfrk"><button class="rkc t1"[\s\S]*?랭킹 1위/);
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="rail"><div class="pfrk/,'프로필의 스토리 캐릭터에는 칩 없음');
 });
 test('profile rank chips: none when outside top 100 (own demo rank 214 / 5,032)',async()=>{

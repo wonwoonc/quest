@@ -2896,6 +2896,14 @@ html.hlon{overflow:hidden}
 /* 대시보드 프로필 상자: 캐릭터 대신 동그란 프로필 사진(칸 높이의 60%쯤, 가운데) */
 .wdp-cv{container-type:size}
 .wdp-cv .wdp-fig.pf{position:static;transform:none!important;width:min(62cqmin,150px);height:min(62cqmin,150px);display:block}
+/* 랭킹 칩: 사진 위가 아니라 이름·레벨 옆 */
+span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:center;flex:none}
+.ph span.pfrk{margin:0 2px 0 0}
+/* 대시보드 프로필 상자: 사진이 상자를 꽉 채운다 */
+.wdp-cv{overflow:hidden;border-radius:var(--r) var(--r) 0 0}
+.wdp-cv .wdp-fig.pf{position:absolute!important;inset:0;width:auto!important;height:auto!important}
+.wdp-cv .wdp-fig.pf > .pfph{border-radius:0}
+.wdp-cv .wdp-fig.pf > .pfph.none svg{width:42%;height:42%}
 </style>
 <!--APP_ENTRY-->
 </body></html>

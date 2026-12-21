@@ -2896,6 +2896,14 @@ html.hlon{overflow:hidden}
 /* 대시보드 프로필 상자: 캐릭터 대신 동그란 프로필 사진(칸 높이의 60%쯤, 가운데) */
 .wdp-cv{container-type:size}
 .wdp-cv .wdp-fig.pf{position:static;transform:none!important;width:min(62cqmin,150px);height:min(62cqmin,150px);display:block}
+/* 랭킹 칩: 사진 위가 아니라 이름·레벨 옆 */
+span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:center;flex:none}
+.ph span.pfrk{margin:0 2px 0 0}
+/* 대시보드 프로필 상자: 사진이 상자를 꽉 채운다 */
+.wdp-cv{overflow:hidden;border-radius:var(--r) var(--r) 0 0}
+.wdp-cv .wdp-fig.pf{position:absolute!important;inset:0;width:auto!important;height:auto!important}
+.wdp-cv .wdp-fig.pf > .pfph{border-radius:0}
+.wdp-cv .wdp-fig.pf > .pfph.none svg{width:42%;height:42%}
 </style>
 <script>
 (function(){"use strict";
@@ -5812,11 +5820,11 @@ function spark(vals, w = 96, h = 40){
 function postRow(p, o = {}){
   const a = p.author, s = statsOf(a), lk = liked(p), n0 = likeN(p), n = p.hideLikes && a !== S.me ? 0 : n0, reps = repliesOf(p.id), imgs = p.imgs || 0;
   return `<div class="tp ${o.focus?"focus":""}">
-    <div class="rail">${S.view.name === "profile" ? "" : rkBest(a, "div", true)}${av(a, 40)}${o.line ? '<span class="ln"></span>' : ""}</div>
+    <div class="rail">${av(a, 40)}${o.line ? '<span class="ln"></span>' : ""}</div>
     <div class="body">
-      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span><time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>${p.onlyMe && a === S.me ? `<span class="ponly" role="img" aria-label="비공개 스토리" title="비공개 스토리">${LOCK}</span>` : ""}
+      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span>${S.view.name === "profile" ? "" : rkBest(a, "span")}<time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>${p.onlyMe && a === S.me ? `<span class="ponly" role="img" aria-label="비공개 스토리" title="비공개 스토리">${LOCK}</span>` : ""}
         ${hasProfile() && S.canWrite ? `<button class="pmenu" data-act="pmenu" data-p="${p.id}" aria-label="게시물 메뉴">${I.menu}</button>` : ""}</div>
-      ${p.modHidden && a === S.me ? `<p class="modnote">운영자가 숨긴 스토리예요. 지금은 나에게만 보여요.</p>` : ""}${refHtml(p) || (o.noFree ? "" : `<div class="ref noq hasm"><span class="ri">💬</span><span class="rt"><b>자유 스토리</b><small>연결된 퀘스트 없음</small></span>${EMPTY_MSIM}</div>`)}
+      ${p.modHidden && a === S.me ? `<p class="modnote">운영자가 숨긴 스토리예요. 지금은 나에게만 보여요.</p>` : ""}${refHtml(p)}
 
       ${p.text ? `<div class="txtwrap"><p class="txt${o.focus || (S.openPosts && S.openPosts[p.id]) ? "" : " pclamp"}" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}>${esc(p.text)}</p><button class="tmore" data-act="pmore" data-p="${p.id}" hidden>더보기</button><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
       ${imgs ? `<div class="media" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}><div class="car ${imgs>1?"multi":""}">${Array.from({length:imgs}, (_,i) => { const k = imgKey(p, i); return `<div class="pimg" data-k="${k}">${mediaSrc(k)?`<img src="${esc(mediaSrc(k))}" alt="" draggable="false">`:""}</div>`; }).join("")}</div><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
@@ -6067,14 +6075,14 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
   /* 비공개는 이름 줄의 자물쇠(줄이 늘지 않게), 숫자는 오른쪽 칸에 '스토리 1 팔로워 3 팔로우 0', 소개는 박스 맨 아래 */
   const lock = p.private ? `<span class="plock" role="img" aria-label="비공개 계정" title="비공개 계정">${LOCK}</span>` : "";
   const cnt = `<div class="pcnt"><button data-act="dstory" data-u="${esc(uid)}"><span>스토리</span><b class="num">${posts.length}</b></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><span>팔로워</span><b class="num">${followers}</b></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><span>팔로우</span><b class="num">${following}</b></button></div>`;
-  return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace('<div class="stage pf">', `<div class="stage pf">${rkBest(uid, "div", true)}`);
+  return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace(/(<span class="pillLv num">Lv\d+<\/span>)/, (m0) => m0 + rkBest(uid, "span"));
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
 function mobProfCard(uid){ const s = statsOf(uid);
   return `<section class="card wdp wdp-m"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig pf">${face(uid)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span></div>
     <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
-    <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `${fmt(s.cur)}/${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div></section>`.replace(/(<div class="wdp-cv"[^>]*>)/, `$1${rkBest(uid, "div", true)}`); }
+    <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `${fmt(s.cur)}/${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div></section>`.replace('</h3><span class="pillLv num">Lv${s.L}</span>', () => `</h3><span class="pillLv num">Lv${s.L}</span>${rkBest(uid, "span")}`); }
 function webProfCard(uid){
   const s = statsOf(uid), p = prof(uid), posts = feedSorted().filter(x => x.author === uid).length;
   const followers = Object.values(S.follows).filter(f => f.to === uid).length, following = Object.values(S.follows).filter(f => f.from === uid).length;
