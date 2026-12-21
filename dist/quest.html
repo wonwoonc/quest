@@ -2955,6 +2955,8 @@ span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:
 :root[data-theme="light"] .card:not(.feedcard),:root[data-theme="light"] .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}
 /* 커뮤니티 글은 박스 없이 곧은 구분선만 */
 #app[data-v="feed"] > .card.feedcard,#app[data-v="post"] > .card.feedcard,#app[data-v="profile"] > .card.feedcard{border-radius:0!important;box-shadow:none!important;background:transparent!important}
+/* 랭킹 단상: 빈 자리도 단상은 남기고 사진·이름만 비운다 */
+.rkpd.empty .rkph{visibility:hidden}.rkpd.empty .rkrk{opacity:.45}
 </style>
 <script>
 (function(){"use strict";
@@ -4998,7 +5000,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   let h = seg + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
   else { const top = all ? [] : rows.slice(0, 3);
-    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px">${face(r.uid)}</span></span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
+    if (top.length) h += `<div class="rkpod">${[1, 0, 2].map(i => { const r = top[i]; /* 2·3위가 없어도 단상은 그대로 두고 비워 둔다 */ if (!r) return `<div class="rkpd p${i + 1} empty" aria-hidden="true"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px"></span></span><span class="rkblk"><span class="rkrk num">${i + 1}</span><b>&nbsp;</b><small>&nbsp;</small></span></div>`; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px">${face(r.uid)}</span></span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
 /* 등급: 1위 금+왕관, 2·3위 은·동+메달, 4~10위 초록+리본, 11~100위 회색(아이콘 없음). 주간·랭킹(전체) 같은 규칙 */

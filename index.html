@@ -2955,6 +2955,8 @@ span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:
 :root[data-theme="light"] .card:not(.feedcard),:root[data-theme="light"] .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}
 /* 커뮤니티 글은 박스 없이 곧은 구분선만 */
 #app[data-v="feed"] > .card.feedcard,#app[data-v="post"] > .card.feedcard,#app[data-v="profile"] > .card.feedcard{border-radius:0!important;box-shadow:none!important;background:transparent!important}
+/* 랭킹 단상: 빈 자리도 단상은 남기고 사진·이름만 비운다 */
+.rkpd.empty .rkph{visibility:hidden}.rkpd.empty .rkrk{opacity:.45}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
