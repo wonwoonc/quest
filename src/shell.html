@@ -3028,6 +3028,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .cside{position:relative}
 .cside > .csidetog{position:absolute;top:2px;right:0;z-index:2}
 .cside > .cflt{padding-right:44px}
+/* 상점 보상 카드 사진 꽉 채우기(2026-12-21): PC는 좌우·위, 휴대폰은 왼쪽·위아래 */
+.sxls .sxi{overflow:hidden}
+@media (min-width:761px){.sxls .sxi{padding:0 0 12px!important;row-gap:0}.sxls .sxi .sxim{border-radius:0;margin:0 0 10px}.sxls .sxi .sxnm,.sxls .sxi .sxpr,.sxls .sxi .sxac{padding:0 12px}}
+@media (max-width:760px){html body .sxls .sxi{padding:0 14px 0 0!important;grid-template-columns:84px 1fr auto;column-gap:14px;min-height:84px}html body .sxls .sxi .sxim{width:84px;height:auto;min-height:84px;border-radius:0;align-self:stretch;margin:0}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
