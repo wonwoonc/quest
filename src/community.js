@@ -142,7 +142,8 @@ export function extract(snap){
     blocks:Array.isArray(blocked) ? [...new Set(blocked.filter(u => UUID.test(String(u))))].sort() : [],
     profile:me ? JSON.stringify({private:!!me.private, data:{nick:str(me.nick, 20), bio:str(me.bio, 80), /* Q-M13 앱·서버 같은 한도 */ color:COLOR.test(me.color || '') ? me.color : '#3DBE8B', xp, gold,
       ...(faceData(snap, me) ? {face:hash(faceData(snap, me)), avatarStyle:STYLES.has(me.avatarStyle) ? me.avatarStyle : null} : {}),
-      ...(me.avatarStyle === 'doll' && cleanDoll(me.doll) ? {avatarStyle:'doll', doll:cleanDoll(me.doll)} : {})}}) : ''
+      /* 캐릭터는 프로필 사진과 따로 늘 보낸다(사진을 올려도 내 캐릭터가 다른 기기에서 사라지지 않게) */
+      ...(cleanDoll(me.doll) ? {doll:cleanDoll(me.doll), ...(me.avatarStyle === 'doll' ? {avatarStyle:'doll'} : {})} : {})}}) : ''
   };
 }
 

@@ -2869,6 +2869,23 @@ html.hlon{overflow:hidden}
 .ymon b{font-size:clamp(14px,7.4cqi,21px)}
 .ymon small{font-size:clamp(12px,5.6cqi,15px)}
 .ymon .ymini{row-gap:clamp(1px,1.2cqi,6px)}
+/* 프로필 사진(2026-12-21): 얼굴 자리는 동그란 사진, 없으면 기본 사람 아이콘 */
+.av.pf,#app[data-v] .av.pf,#replybar .av.pf,#overlay .ctx .av.pf{border-radius:50%;background:var(--fill)}
+.pfph{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--fill)}
+.pfph img{width:100%;height:100%;object-fit:cover;display:block}
+.pfph.none{display:grid;place-items:center;color:var(--muted)}
+.pfph.none svg{width:62%;height:62%;margin-top:14%}
+.char .stage.pf{border-radius:50%;background:none}
+.char .stage.pf > .pfph{width:84px;height:84px}
+.pfedit{display:flex;flex-direction:column;align-items:center;gap:12px;margin:4px 0 16px}
+.pfbig{width:112px;height:112px;display:block}
+/* 커뮤니티 글의 얼굴: 전신 캐릭터 칸(100×125) 대신 동그란 사진 */
+#app[data-v="feed"] > .feedcard > .tp > .rail > .av.pf,#app[data-v="post"] > .feedcard > .tp > .rail > .av.pf{width:48px!important;height:48px!important;border-radius:50%!important;background:var(--fill)}
+#app[data-v="feed"] > .feedcard > .tp,#app[data-v="post"] > .feedcard > .tp{grid-template-columns:48px 1fr}
+#app[data-v="feed"] > .feedcard > .tp > .rail,#app[data-v="post"] > .feedcard > .tp > .rail{align-items:flex-start;grid-row:1 / span 2}
+#app[data-v="feed"] > .feedcard > .tp > .body > :not(.ph):not(.ref),#app[data-v="post"] > .feedcard > .tp > .body > :not(.ph):not(.ref){margin-left:60px}
+/* 랭킹 시상대: 캐릭터 대신 동그란 프로필 사진 */
+.rkpd .rkfig{align-items:flex-end;min-height:84px}.rkph{display:block;border-radius:50%}
 </style>
 <script>
 (function(){"use strict";
@@ -3922,7 +3939,14 @@ const dollOf = uid => cleanDoll(prof(uid).doll) || seedDoll(uid);
 const fig = (uid, size) => dollFig(dollOf(uid), size);
 /* 새 캐릭터(테스트판) 그림을 다 불러오면 캐릭터가 들어간 화면을 다시 그린다 */
 onDollReady(() => { try { if (S.mode !== "loading") render(); if (S.compose) renderSheet(); } catch (e) { /* 아직 화면 준비 전이면 다음 그리기 때 나온다 */ } });
-const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px">${fig(uid, size)}</${act?"button":"span"}>`;
+/* 프로필 사진(2026-12-21): 프로필 화면·커뮤니티·랭킹의 얼굴 자리는 캐릭터 대신 올린 사진. 사진이 없으면 기본 사람 아이콘.
+   대시보드·상점·인벤토리의 큰 캐릭터는 그대로 */
+const PERSON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.2" fill="currentColor"/><path d="M3.8 21c.9-4.2 4.2-6.6 8.2-6.6s7.3 2.4 8.2 6.6z" fill="currentColor"/></svg>`;
+const faceKey = uid => { const f = prof(uid).face; return typeof f === "string" && f ? f : ""; };
+/* 사진이 아직 안 불러와졌으면 data-k로 불러온다(loadMedia) */
+const photoFig = (key, src) => key || src ? `<span class="pfph"${key && !src ? ` data-k="${esc(key)}"` : ""}>${src ? `<img src="${esc(src)}" alt="" draggable="false">` : ""}</span>` : `<span class="pfph none">${PERSON_SVG}</span>`;
+const face = uid => { const k = faceKey(uid); return photoFig(k, k ? mediaSrc(k) : ""); };
+const av = (uid, size, act = true) => `<${act?`button data-act="profile" data-u="${esc(uid)}" aria-label="${esc(nameOf(uid))} 프로필"`:"span"} class="av pf ${uid===S.me?'eco-avatar':''}" style="width:${size}px;height:${size}px">${face(uid)}</${act?"button":"span"}>`;
 const liked = p => on((p.reactions||{})[S.me]);
 const likeN = p => Object.values(p.reactions||{}).filter(on).length;
 const SETDEF = {notif:{like:true, reply:true, follow:true, join:true}, blocked:[], hidden:[], hidePosts:[]};
@@ -4200,7 +4224,7 @@ async function idSave(v){ const h = normHandle(v); if (S.handle && S.handle.hand
 function charCard(uid, extra = "", nameExtra = "", under = ""){
   const s = statsOf(uid);
   return `<section class="card pcard">
-    <div class="char"><div class="stage">${fig(uid, 80, 60)}</div>
+    <div class="char"><div class="stage pf">${face(uid)}</div>
       <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>${handleOf(uid) ? `<p class="hnd">${esc(handleOf(uid))}${nameExtra.includes('class="editp pedit"') ? `<button class="editp pedit-m" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</p>` : ""}
         <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
         <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>${under}</div></div>
@@ -4912,7 +4936,7 @@ function viewRank(){ const tab = rkTabOf(S.rkTab), c = S.rk[tab]; rkLoad(tab);
   let h = seg + mine;
   if (!rows.length) h += `<div class="card empty"><strong>${tab === "week" ? "이번 주 기록이 아직 없어요" : tab === "month" ? "이번 달 기록이 아직 없어요" : "아직 순위가 없어요"}</strong>퀘스트를 해내면 경험치가 쌓여 순위에 올라요.</div>`;
   else { const top = all ? [] : rows.slice(0, 3);
-    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig">${fig(r.uid, i ? 84 : 108)}</span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
+    if (top.length) h += `<div class="rkpod">${[1, 0, 2].filter(i => top[i]).map(i => { const r = top[i]; return `<button class="rkpd p${i + 1}" data-act="profile" data-u="${esc(r.uid)}"><span class="rkfig"><span class="rkph" style="width:${i ? 64 : 80}px;height:${i ? 64 : 80}px">${face(r.uid)}</span></span><span class="rkblk"><span class="rkrk num">${rk[i]}</span><b>${esc(nameOf(r.uid))}</b><small class="num">+${fmt(r.score)} XP${tie(i) ? " · 공동" : ""}</small></span></button>`; }).join("")}</div>`;
     const rest = rows.slice(top.length); if (rest.length) h += `<section class="card tight rklist">${rest.map((r, k) => row(r, k + top.length)).join("")}</section>`; }
   return h; }
 /* 등급: 1위 금+왕관, 2·3위 은·동+메달, 4~10위 초록+리본, 11~100위 회색(아이콘 없음). 주간·랭킹(전체) 같은 규칙 */
@@ -6033,7 +6057,7 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
   /* 비공개는 이름 줄의 자물쇠(줄이 늘지 않게), 숫자는 오른쪽 칸에 '스토리 1 팔로워 3 팔로우 0', 소개는 박스 맨 아래 */
   const lock = p.private ? `<span class="plock" role="img" aria-label="비공개 계정" title="비공개 계정">${LOCK}</span>` : "";
   const cnt = `<div class="pcnt"><button data-act="dstory" data-u="${esc(uid)}"><span>스토리</span><b class="num">${posts.length}</b></button><button data-act="flist" data-v="followers" data-u="${esc(uid)}"><span>팔로워</span><b class="num">${followers}</b></button><button data-act="flist" data-v="following" data-u="${esc(uid)}"><span>팔로우</span><b class="num">${following}</b></button></div>`;
-  return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace('<div class="stage">', `<div class="stage">${rkBest(uid, "div", true)}`);
+  return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace('<div class="stage pf">', `<div class="stage pf">${rkBest(uid, "div", true)}`);
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
 function mobProfCard(uid){ const s = statsOf(uid);
@@ -6090,7 +6114,7 @@ function viewProfile(){
   if (uid === S.me && !hasProfile()) return S.canWrite ? onboarding() : `<div class="card empty"><strong>보기 전용이에요</strong></div>`;
   const mine = uid === S.me, p = prof(uid);
   const posts = feedSorted().filter(x => x.author === uid), goals = goalsOf(uid);
-  let h = mine ? profHead(uid).replace('<div class="stage">', '<div class="stage" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">') : profHead(uid);
+  let h = mine ? profHead(uid).replace('<div class="stage pf">', '<div class="stage pf" data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기">') : profHead(uid);
   if (!mine && (isBlocked(uid) || (p.private && !isFollowing(S.me, uid)))) return h + `<div class="card empty"><strong>${isBlocked(uid) ? "차단한 계정이에요" : "🔒 비공개 계정이에요"}</strong>${isBlocked(uid) ? "차단을 해제하면 다시 볼 수 있어요." : "팔로우하면 게시물과 퀘스트를 볼 수 있어요."}</div>`;
   h += pubDoneHtml(uid); /* 공개한 달성 퀘스트(랭킹에서 프로필을 열었을 때) */
   /* 내 스토리 화면은 스토리만 보여 준다(오늘 할 일은 대시보드, 지난 저널은 자료실·캘린더). 다른 사람 프로필은 스토리·퀘스트 칩을 둔다. */
@@ -6115,6 +6139,12 @@ function viewProfile(){
 function faceBlock(face, making, color, state = {}){
   return `<div class="obstage" aria-label="캐릭터 미리보기">${dollFig(cleanDoll(state.doll) || (S.me ? dollOf(S.me) : seedDoll("ob")), 150)}</div>
     <div class="facebtns"><button type="button" class="btn sm" data-act="doll-open">캐릭터 꾸미기</button></div>`;
+}
+/* 프로필 편집의 사진 칸: 동그란 사진 + 사진 고르기·지우기. face = 저장된 키 또는 새로 고른 사진(data:) 또는 "" */
+function photoBlock(fc){
+  const src = fc ? (fc.startsWith("data:") ? fc : mediaSrc(fc)) : "";
+  return `<div class="pfedit"><span class="pfbig">${photoFig(fc && !fc.startsWith("data:") ? fc : "", src)}</span>
+    <div class="facebtns"><button type="button" class="btn sm" data-act="pf-pick">${fc ? "사진 바꾸기" : "사진 올리기"}</button>${fc ? `<button type="button" class="btn sm sec" data-act="pf-del">사진 지우기</button>` : ""}<button type="button" class="btn sm sec" data-act="doll-open">캐릭터 꾸미기</button></div></div>`;
 }
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
@@ -6514,7 +6544,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "stats") return sheetWrap("능력치", "", `<div class="stsheet">${viewStats()}</div>`);
   if (c.type === "profile"){ const p = prof(S.me), fc = c.face === undefined ? p.face : c.face;
     return sheetWrap("프로필 편집", "", `
-    ${faceBlock(fc || "", c.making, S.swatch, {...c, avatarStyle:c.avatarStyle ?? p.avatarStyle, doll:c.doll ?? p.doll})}
+    ${photoBlock(fc || "")}
     <div class="field"><label class="lab" for="ep-nick">이름 ${reqMark}</label><input type="text" id="ep-nick" maxlength="20" data-cnt="20" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/20</p></div>
     ${handleCan() && S.handle ? idField(c, false) : ""}
     <div class="field"><label class="lab" for="ep-bio">소개</label><textarea id="ep-bio" rows="2" maxlength="80" data-cnt="80" aria-describedby="cnt-ep-bio" placeholder="예: 매일 1% 성장하는 직장인">${esc(S.drafts["ep-bio"] ?? p.bio ?? "")}</textarea><p class="fcnt" id="cnt-ep-bio">${[...String(S.drafts["ep-bio"] ?? p.bio ?? "")].length}/80</p></div>
@@ -7601,6 +7631,9 @@ document.addEventListener("click", e => {
       run(() => api.addPost(post, c.photos), () => { const np = (c.photos || []).length; ["po-text","po-val"].forEach(k => delete S.drafts[k]); closeSheet(); toast(community && np ? `커뮤니티에 공유했어요 · 사진 ${np}장을 올리는 중이에요` : "커뮤니티에 공유했어요"); if (S.view.name !== "project") go("feed"); }); return; }
     case "submit-reply": { const text = ($("#rp-text").value||"").trim(); if (!text){ toast("답글을 적어 주세요"); return; }
       run(() => api.addReply(c.pid, text, c.cid), () => { delete S.drafts["rp-text"]; const p0 = c.pid; closeSheet(); toast("답글을 남겼어요"); if (!(S.view.name === "post" && S.view.pid === p0)) openPost(p0); }); return; }
+    case "pf-pick": choosePhotos(false, async list => { if (!S.compose || S.compose.type !== "profile") return; ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; });
+      S.compose.face = await shrinkImg(list[0], 480, 60000); S.compose.avatarStyle = "photo"; renderSheet(); }); return;
+    case "pf-del": { ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); c.face = ""; c.avatarStyle = null; renderSheet(); return; }
     case "doll-open": { const fromOb = !(c && c.type === "profile"), base = fromOb ? (S.ob && S.ob.doll) : (c.doll || prof(S.me).doll); if (c && c.type === "profile") ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); else { const n = $("#nick"); if (n) S.drafts.nick = n.value; }
       openSheet({type:"doll", cfg:cleanDoll(base) || (fromOb ? seedDoll("ob") : dollOf(S.me)), tab:"face", fromOb, back:fromOb ? null : c,
         step:DOLL2 && PART_N.gender > 1 && !(base && base.v === 2 && Number.isInteger(base.gender)) ? "gender" : null}); return; }
@@ -8584,7 +8617,8 @@ function extract(snap){
     blocks:Array.isArray(blocked) ? [...new Set(blocked.filter(u => UUID.test(String(u))))].sort() : [],
     profile:me ? JSON.stringify({private:!!me.private, data:{nick:str(me.nick, 20), bio:str(me.bio, 80), /* Q-M13 앱·서버 같은 한도 */ color:COLOR.test(me.color || '') ? me.color : '#3DBE8B', xp, gold,
       ...(faceData(snap, me) ? {face:hash(faceData(snap, me)), avatarStyle:STYLES.has(me.avatarStyle) ? me.avatarStyle : null} : {}),
-      ...(me.avatarStyle === 'doll' && cleanDoll(me.doll) ? {avatarStyle:'doll', doll:cleanDoll(me.doll)} : {})}}) : ''
+      /* 캐릭터는 프로필 사진과 따로 늘 보낸다(사진을 올려도 내 캐릭터가 다른 기기에서 사라지지 않게) */
+      ...(cleanDoll(me.doll) ? {doll:cleanDoll(me.doll), ...(me.avatarStyle === 'doll' ? {avatarStyle:'doll'} : {})} : {})}}) : ''
   };
 }
 

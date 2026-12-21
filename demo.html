@@ -2869,6 +2869,23 @@ html.hlon{overflow:hidden}
 .ymon b{font-size:clamp(14px,7.4cqi,21px)}
 .ymon small{font-size:clamp(12px,5.6cqi,15px)}
 .ymon .ymini{row-gap:clamp(1px,1.2cqi,6px)}
+/* 프로필 사진(2026-12-21): 얼굴 자리는 동그란 사진, 없으면 기본 사람 아이콘 */
+.av.pf,#app[data-v] .av.pf,#replybar .av.pf,#overlay .ctx .av.pf{border-radius:50%;background:var(--fill)}
+.pfph{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--fill)}
+.pfph img{width:100%;height:100%;object-fit:cover;display:block}
+.pfph.none{display:grid;place-items:center;color:var(--muted)}
+.pfph.none svg{width:62%;height:62%;margin-top:14%}
+.char .stage.pf{border-radius:50%;background:none}
+.char .stage.pf > .pfph{width:84px;height:84px}
+.pfedit{display:flex;flex-direction:column;align-items:center;gap:12px;margin:4px 0 16px}
+.pfbig{width:112px;height:112px;display:block}
+/* 커뮤니티 글의 얼굴: 전신 캐릭터 칸(100×125) 대신 동그란 사진 */
+#app[data-v="feed"] > .feedcard > .tp > .rail > .av.pf,#app[data-v="post"] > .feedcard > .tp > .rail > .av.pf{width:48px!important;height:48px!important;border-radius:50%!important;background:var(--fill)}
+#app[data-v="feed"] > .feedcard > .tp,#app[data-v="post"] > .feedcard > .tp{grid-template-columns:48px 1fr}
+#app[data-v="feed"] > .feedcard > .tp > .rail,#app[data-v="post"] > .feedcard > .tp > .rail{align-items:flex-start;grid-row:1 / span 2}
+#app[data-v="feed"] > .feedcard > .tp > .body > :not(.ph):not(.ref),#app[data-v="post"] > .feedcard > .tp > .body > :not(.ph):not(.ref){margin-left:60px}
+/* 랭킹 시상대: 캐릭터 대신 동그란 프로필 사진 */
+.rkpd .rkfig{align-items:flex-end;min-height:84px}.rkph{display:block;border-radius:50%}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

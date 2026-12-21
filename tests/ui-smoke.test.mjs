@@ -76,11 +76,14 @@ test('onboarding uses the actual profile/story CSS wrapper on dashboard and prof
   assert.doesNotMatch(html,/<input[^>]*id="character(Upload|Camera)In"|capture="user"/);
   assert.doesNotMatch(html,/cartoonFace|saturate\(1\.35\)|setTimeout\(r, 1800\)|원본 사진은 저장하지/);
 });
-test('old character styles (face photo overlay) are gone: everyone shows the doll character',async () => {
+test('profile photo: the face spot shows the uploaded photo, or a person icon when there is none; the dashboard keeps the character',async () => {
   const base = await profileUI(), snapshot = base.snapshot();
+  base.route('me'); await base.settle(); assert.match(base.nodes.get('app').innerHTML,/<div class="stage pf"[^>]*>(<div class="pfrk[\s\S]*?<\/div>)?<span class="pfph none"><svg/,'사진이 없으면 사람 아이콘');
   snapshot.profiles.me.face = 'legacy-face'; snapshot.media['legacy-face'] = 'data:image/png;base64,aW1hZ2U=';
   const h = await profileUI(snapshot); h.route('me'); await h.settle();
-  assert.match(h.nodes.get('app').innerHTML,/class="avatar-doll"/);
+  assert.match(h.nodes.get('app').innerHTML,/<span class="pfph"><img src="data:image\/png;base64,aW1hZ2U="/);
+  assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="pcard"[\s\S]*?class="avatar-doll"[\s\S]*?<\/section>/,'프로필 머리에는 캐릭터 없음');
+  h.route('dash'); await h.settle(); assert.match(h.nodes.get('app').innerHTML,/class="avatar-doll"/,'대시보드 캐릭터는 그대로');
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="chibi"|class="avatar-fullbody"|class="avatar-photo"|class="sprite"/);
 });
 test('actual empty UI submit handler creates the local profile and opens the welcome guide',async () => {
@@ -1390,7 +1393,7 @@ test('level up opens the profile popup',async()=>{
 });
 test('own story page avatar opens the stats screen',async()=>{
   const h = await profileUI(); h.route('me'); await h.settle();
-  assert.match(h.nodes.get('app').innerHTML, /class="stage" data-act="statsheet"/);
+  assert.match(h.nodes.get('app').innerHTML, /class="stage pf" data-act="statsheet"/);
   h.click('statsheet'); assert.equal(h.context.location.hash, '#stats');
 });
 test('자료실 저널 서랍: lists own journals only, escaped, opens detail',async()=>{
@@ -1951,7 +1954,7 @@ test('ranking (demo): nav entry, week podium + list + my bar, all tab, public ac
   assert.match(app,/data-act="profile" data-u="demo-r5"/);
   h.click('profile',{u:'demo-r5'}); for (let i=0;i<3;i++){ await new Promise(r => setTimeout(r, 160)); await h.settle(); }
   app = h.nodes.get('app').innerHTML;
-  assert.match(app,/<div class="stage"><div class="pfrk rkov"><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위<\/button><\/div>/,'캐릭터 왼쪽 위에 높은 순위 칩 하나(같으면 랭킹)'); assert.equal((app.match(/class="pfrk/g)||[]).length, 1);
+  assert.match(app,/<div class="stage pf"><div class="pfrk rkov"><button class="rkc t10" data-act="rk-go" data-v="all"><svg[\s\S]*?랭킹 6위<\/button><\/div>/,'캐릭터 왼쪽 위에 높은 순위 칩 하나(같으면 랭킹)'); assert.equal((app.match(/class="pfrk/g)||[]).length, 1);
   assert.match(app,/<span>달성 퀘스트<\/span><\/div><div class="hlz"><button class="hl" data-act="hl-open" data-u="demo-r5" data-k="health"[\s\S]*?<b>건강 <small class="num">1<\/small><\/b>[\s\S]*?data-k="career"[\s\S]*?data-k="growth"[\s\S]*?<b>자기계발 <small class="num">2<\/small><\/b>/,'영역 뱃지(영역 순서, 두 영역이면 둘 다)'); assert.doesNotMatch(app,/공개한 달성 퀘스트|class="pdc"/);
   h.click('rk-go',{v:'all'}); assert.equal(h.context.location.hash,'#rank'); h.route('rank'); await new Promise(r => setTimeout(r, 40)); await h.settle();
   assert.match(h.nodes.get('app').innerHTML,/data-act="rk-tab" data-v="all" aria-pressed="true"/,'칩을 누르면 해당 랭킹 탭');
@@ -2194,6 +2197,12 @@ test('journal: after editing a past journal in its sheet, closing it leaves toda
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/지난 날짜는 보상 없이|예전 일기<\/textarea>/);
 });
 
+test('profile sheet: pick a photo, then delete it',async()=>{
+  const src=await readFile(root+'/src/legacy-app.js','utf8');
+  assert.match(src,/case "pf-pick": choosePhotos\(false/); assert.match(src,/case "pf-del":[^\n]*c\.face = ""/);
+  const h=await profileUI(); h.route('dash'); h.click('sheet',{k:'profile'}); const ov=h.nodes.get('overlay').innerHTML;
+  assert.match(ov,/data-act="pf-pick">사진 올리기/); assert.doesNotMatch(ov,/data-act="pf-del"/,'사진이 없으면 지우기 없음');
+});
 test('character maker: open from the profile sheet, pick parts, save → profile keeps only the settings and shows the drawn character',async()=>{
   const h=await profileUI(), ov=()=>h.nodes.get('overlay').innerHTML; h.route('dash'); h.click('sheet',{k:'profile'});
   assert.match(ov(),/data-act="doll-open">캐릭터 꾸미기/);
