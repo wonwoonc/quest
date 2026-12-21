@@ -2882,8 +2882,10 @@ html.hlon{overflow:hidden}
 .pfph img{width:100%;height:100%;object-fit:cover;display:block}
 .pfph.none{display:grid;place-items:center;color:var(--muted)}
 .pfph.none svg{width:62%;height:62%;margin-top:14%}
-.char .stage.pf{border-radius:50%;background:none}
-.char .stage.pf > .pfph{width:84px;height:84px}
+/* 프로필 메뉴 사진: 대시보드 상자처럼 둥근 네모를 꽉 채운다 */
+.char .stage.pf{overflow:hidden}
+.char .stage.pf > .pfph{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.char .stage.pf > .pfph.none svg{width:42%;height:42%}
 .pfedit{display:flex;flex-direction:column;align-items:center;gap:12px;margin:4px 0 16px}
 .pfbig{width:112px;height:112px;display:block}
 /* 커뮤니티 글의 얼굴: 전신 캐릭터 칸(100×125) 대신 동그란 사진 */
