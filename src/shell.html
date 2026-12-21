@@ -2992,6 +2992,8 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 }
 /* 캘린더 옆 칸 접기 단추(PC, 메뉴 바처럼) */
 .chead .cstog{margin-right:4px;color:var(--muted)}.chead .cstog svg{width:20px;height:20px}
+/* 휴대폰: 카드 맨 위에 표지가 붙으면서 '퀘스트 >' 제목을 가리지 않게(제목 아래 10px) */
+@media (max-width:1023.98px){#app > .wdh:has(> a[href="#qmanage"]){margin-bottom:-2px!important}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
