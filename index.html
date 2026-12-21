@@ -3012,6 +3012,16 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .wd-goals .wd-ggrid .pgc > .cvwrap.dbar .cvbar{background:rgb(0 0 0/.35);border-bottom:0;color:#fff}
 .wd-goals .wd-ggrid .pgc > .cvwrap.dbar:not(.shut) .cvbar{position:absolute;top:0;left:0;right:0;z-index:2;height:30px;align-items:flex-start;padding-top:5px;background:linear-gradient(rgb(0 0 0/.45),rgb(0 0 0/0))}
 .wd-goals .wd-ggrid .pgc > .cvwrap.dbar:not(.shut) .cvbar::after{top:0;bottom:0}
+/* 표지 접기 통일(2026-12-21): 대시보드·메인 퀘스트·스테이지 모두 같은 모양. 편 상태는 사진 위 옅은 그림자(라이트=흰색, 다크=검정), 접은 상태는 얇은 띠 */
+:root{--cvsh:rgb(255 255 255/.55);--cvbarbg:rgb(0 0 0/.05);--cvic:#3a403d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cvsh:rgb(0 0 0/.28);--cvbarbg:rgb(0 0 0/.22);--cvic:#fff}}
+:root[data-theme="dark"]{--cvsh:rgb(0 0 0/.28);--cvbarbg:rgb(0 0 0/.22);--cvic:#fff}
+.cvwrap{position:relative}
+.cvwrap > .cvtog,.wd-goals .wd-ggrid .pgc > .cvwrap.dbar:not(.shut) .cvbar{position:absolute;top:0;left:0;right:0;width:auto;height:30px;border-radius:0;display:flex;align-items:flex-start;justify-content:center;padding:5px 0 0;border:0;background:linear-gradient(var(--cvsh),transparent);color:var(--cvic);z-index:2}
+.cvwrap > .cvtog::after{inset:0;border-radius:0}
+.cvwrap > .cvtog svg,.cvopen svg{width:11px;height:11px;display:block}
+.cvopen,.pgc > .cvopen.pgcv,.thead > .cvopen.thcv,.wd-goals .wd-ggrid .pgc > .cvwrap.dbar.shut .cvbar{height:13px;padding:0;border:0;background:var(--cvbarbg);color:var(--cvic);position:relative}
+.cvopen::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-10px}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
