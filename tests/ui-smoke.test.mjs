@@ -83,7 +83,7 @@ test('profile photo: the face spot shows the uploaded photo, or a person icon wh
   const h = await profileUI(snapshot); h.route('me'); await h.settle();
   assert.match(h.nodes.get('app').innerHTML,/<span class="pfph"><img src="data:image\/png;base64,aW1hZ2U="/);
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="pcard"[\s\S]*?class="avatar-doll"[\s\S]*?<\/section>/,'프로필 머리에는 캐릭터 없음');
-  h.route('dash'); await h.settle(); assert.match(h.nodes.get('app').innerHTML,/class="wdp-fig pf"><span class="pfph"><img src="data:image\/png;base64,aW1hZ2U="/,'대시보드 프로필 상자도 사진');
+  h.route('dash'); await h.settle(); assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="card wdp/,'대시보드에는 프로필 칸 없음');
   assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="chibi"|class="avatar-fullbody"|class="avatar-photo"|class="sprite"/);
 });
 test('actual empty UI submit handler creates the local profile and opens the welcome guide',async () => {
@@ -863,7 +863,7 @@ test('dashboard/profile/shop omit the entire economy summary and retain balances
       assert.match(html,/내 코인/);
       assert.match(html,new RegExp(`class="sxco"><span>내 코인</span><b class="num"><svg[\\s\\S]*?</svg>${balances(before).gold.toLocaleString('ko-KR')}</b>`));
       assert.doesNotMatch(html,/data-act="shop-tab"/);
-    }else{
+    }else if(route==='me'){ /* 대시보드에는 프로필 칸이 없다(2026-12-21) */
       assert.match(html,/Lv\d+/);assert.match(html,/role="progressbar" aria-label="레벨 진행도"/);
       assert.match(html,/class="num coinm"/);assert.match(html,/\d+ \/ [\d,]+ XP/);
     }
@@ -975,7 +975,7 @@ test('completion UI uses approved amounts, confirmation protects undo, manual go
 for(const xp of [60639,60640,60640+1000000])test(`level UI stays finite at XP ${xp} on dashboard and profile`,async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.economy.events[0].xp=xp;saved.profiles.me.stats={...saved.profiles.me.stats,xp};
   const h=await profileUI(saved);
-  for(const route of ['dash','me']){
+  for(const route of ['me']){ /* 대시보드에는 레벨 칸이 없다(2026-12-21) */
     h.route(route);
     const html=h.nodes.get('app').innerHTML;assert.doesNotMatch(html,/NaN|Infinity|0 \/ 0 XP|다음 레벨까지 0 XP/);
     assert.match(html,/aria-valuemax="100"/);
@@ -1033,7 +1033,7 @@ function layoutTree(html){
   return root;
 }
 for(const wide of [true,false])for(const mini of [false,true]){
-  test(`dashboard has no economy wrapper and starts with profile/goals columns; wide=${wide} mini=${mini}`,async()=>{
+  test(`dashboard has no economy wrapper and no profile column; starts with goals; wide=${wide} mini=${mini}`,async()=>{
     const h=await linkedUI();h.context.matchMedia=()=>({matches:wide,addEventListener(){}});
     // Use the persisted nav preference and reinitialize the actual bundle for this layout mode.
     const saved=h.snapshot(),prefs=JSON.stringify({navMini:mini});
@@ -1044,9 +1044,8 @@ for(const wide of [true,false])for(const mini of [false,true]){
     const tree=layoutTree(next.nodes.get('app').innerHTML);tree.children=tree.children.filter(n=>!n.classes.includes('wrapbn')&&!n.classes.includes('wdh')); /* 영역 제목 줄(메인 퀘스트 › 전체 보기)은 빼고 본다 */ /* 12~1월 연말 결산 안내 카드는 날짜에 따라 맨 위에 붙는다 */
     assert.equal(tree.children.length,2,'no economy summary sibling outside dashboard (dashboard grid + calendar)');assert.ok(tree.children[1].classes.includes('dcal'),'calendar sits at the bottom');
     const grid=tree.children[0];assert.ok(grid.classes.includes('wd-top'));
-    assert.deepEqual(grid.children.map(n=>n.classes[0]),['wd-pcol','wd-goals','wd-chips','wd-bot'],'profile/goal/chips/bottom grid order with no empty summary row');
-    assert.ok(grid.children[0].children.length>0,'profile column remains populated');
-    assert.ok(grid.children[1].children.length>0,'goals column remains populated');
+    assert.deepEqual(grid.children.map(n=>n.classes[0]),['wd-goals','wd-chips','wd-bot'],'goal/chips/bottom grid order: no profile column (2026-12-21), no empty summary row');
+    assert.ok(grid.children[0].children.length>0,'goals column remains populated');
     assert.doesNotMatch(next.nodes.get('app').innerHTML,removedEconomySummary);
     assert.doesNotMatch(html,/eco-strip|wd-economy/);
     assert.match(html,/body\{padding:0 40px 48px 284px\}/,'expanded sidebar content inset retained');
@@ -1226,7 +1225,7 @@ test('stats: single life-area chip on main/daily feeds numeric area XP; sub task
   assert.deepEqual(h.snapshot().projects.m1.area,['health']);
   h.click('hedit',{id:'qa'});h.click('aset',{v:'growth'});h.click('aset',{v:'money'});h.click('aset',{v:'career'});h.nodes.set('he-name',{value:'독서'});h.click('submit-hedit');await h.settle();
   assert.deepEqual(h.snapshot().mine.qa.area,['growth','money'],'at most two areas');
-  h.route('dash');assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="statcard"/);assert.match(h.nodes.get('app').innerHTML,/data-act="statsheet"/);h.route('stats');assert.match(h.nodes.get('app').innerHTML,/능력치[\s\S]*체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);
+  h.route('dash');assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="statcard"|class="card wdp/,'대시보드에는 프로필 칸 없음');h.route('me');assert.match(h.nodes.get('app').innerHTML,/data-act="statsheet"/);h.route('stats');assert.match(h.nodes.get('app').innerHTML,/능력치[\s\S]*체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);
   /* 여섯째 능력치 활력(영역: 여가): 능력치 목록·육각형 그래프·영역 칩 */
   {const st=h.nodes.get('app').innerHTML;assert.match(st,/data-v="leisure" aria-label="활력 정보 보기"/);assert.equal((st.match(/<polygon points="([^"]*)" fill="none"/)||['',''])[1].trim().split(/\s+/).length,6,'hexagon');}
   h.click('hedit',{id:'qa'});assert.match(h.nodes.get('overlay').innerHTML,/data-act="aset" data-v="leisure"[^>]*>[\s\S]*?여가/);h.click('sheet-close');
@@ -1318,10 +1317,10 @@ test('main / sub quest page shows selected 속성 tags; sub without its own show
   h.click('project',{p:'s1'});html=h.nodes.get('app').innerHTML;assert.match(html,/class="tag atag inh"[\s\S]*?건강/);
   h.click('project',{p:'s2'});html=h.nodes.get('app').innerHTML;assert.match(html,/class="tag atag "[\s\S]*?재정/);assert.doesNotMatch(html.slice(0,html.indexOf('rw')),/건강/);
 });
-test('a profile photo saved directly as data shows on the dashboard profile card (no character there)',async()=>{
+test('a profile photo saved directly as data shows on the profile page (no character there)',async()=>{
   const base=await profileUI(),saved=base.snapshot();saved.profiles.me={...saved.profiles.me,face:'data:image/png;base64,AAAA',avatarStyle:'photo'};
-  const h=await profileUI(saved);h.route('dash');const html=h.nodes.get('app').innerHTML;
-  assert.match(html,/class="wdp-fig pf"><span class="pfph"><img src="data:image\/png;base64,AAAA"/);assert.doesNotMatch(html,/class="wdp-fig[^"]*"><span class="avatar-doll"|class="avatar-photo"|class="cface"|class="sprite"/);
+  const h=await profileUI(saved);h.route('me');const html=h.nodes.get('app').innerHTML;
+  assert.match(html,/class="stage pf"[^>]*>(<div class="pfrk[\s\S]*?<\/div>)?<span class="pfph"><img src="data:image\/png;base64,AAAA"/);assert.doesNotMatch(html,/class="pcard"[\s\S]*?class="avatar-doll"[\s\S]*?<\/section>|class="avatar-photo"|class="cface"|class="sprite"/);
 });
 test('profile card opens the 능력치 page with level, XP, coins and stats; profile edit has no color picker',async()=>{
   const h=await profileUI();h.route('dash');h.click('sheet',{k:'profile'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-act="swatch"|옷 색/);h.click('sheet-close');

@@ -2495,6 +2495,7 @@ function profHead(uid){ const mine = uid === S.me, p = prof(uid), posts = feedSo
   return charCard(uid, `${p.bio ? `<p class="bio pbio">${esc(p.bio)}</p>` : ""}${dots}`, lock + side, cnt).replace(/(<span class="pillLv num">Lv\d+<\/span>)/, (m0) => m0 + rkBest(uid, "span"));
 }
 /* 모바일 대시보드 퀘스트 줄 맨 앞의 작은 프로필: 캐릭터 · 이름+Lv · 경험치 막대 · XP와 코인 */
+/* 대시보드 프로필 칸은 없앴다(2026-12-21). 아래 두 함수는 쓰지 않는다 */
 function mobProfCard(uid){ const s = statsOf(uid);
   return `<section class="card wdp wdp-m"><div class="wdp-cv" ${uid === S.me ? `data-act="statsheet" role="button" tabindex="0" aria-label="능력치 보기"` : ""}><div class="wdp-fig pf">${face(uid)}</div></div>
     <div class="wdp-name"><h3>${esc(nameOf(uid))}</h3><span class="pillLv num">Lv${s.L}</span></div>
@@ -2527,14 +2528,14 @@ function viewWebDash(){
     const nav = WEB.matches && list.length ? `<button class="wd-rnav" data-act="wdgs" data-v="-1" aria-label="이전 ${nm}">${I.back}</button><button class="wd-rnav fwd" data-act="wdgs" data-v="1" aria-label="다음 ${nm}">${I.back}</button>` : "";
     return `${nav ? `<div class="wd-ovnav">${nav}</div>` : ""}
       ${(() => { const addc = `<button class="wd-addcard" data-act="sheet" data-k="add" data-v="${kind}" aria-label="${nm} 생성"><span class="wd-plus">+</span><b>${nm} 생성</b></button>`;
-        return `<div class="wd-ggrid hs">${WEB.matches ? "" : mobProfCard(uid)}${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x); const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
+        return `<div class="wd-ggrid hs">${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x); const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
   const goals = `${strip(gs, "메인 퀘스트", "big")}
 `;
   let h = "";
   /* 영역 제목 줄: 제목이나 오른쪽 "전체 보기"를 누르면 퀘스트·캘린더 화면으로 */
   const wdh = (t, href) => `<div class="wdh"><a class="wdh-t" href="${href}">${t}</a><a class="wdh-more" href="${href}" aria-label="${t} 전체 보기">전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>`;
   h += wdh("퀘스트", "#qmanage");
-  h += `<div class="wd-top"><div class="wd-pcol">${webProfCard(uid)}</div><div class="wd-goals">${goals}</div>
+  h += `<div class="wd-top"><div class="wd-goals">${goals}</div>
       ${dashChips()}<div class="wd-bot" data-pane="${S.dashPane || "mission"}"><div class="wd-sec dp-daily"><div class="wd-stack">${d}</div></div>
       <div class="wd-tl"><div class="wd-sec dp-mission"><div class="wd-merge wd-fix">${(() => { S._noToday = true; S._noTime = true; let tt; try{ tt = taskTab({noUp:true}); } finally { S._noToday = false; S._noTime = false; }
         return tt; })()}</div></div>

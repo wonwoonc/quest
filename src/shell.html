@@ -2966,6 +2966,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 대시보드 프로필: 박스 없이 사진 칸(둥근 네모) + 이름·경험치 */
 .card.wdp{box-shadow:none!important;border:0!important;background:transparent!important}
 .card.wdp .wdp-cv{border-radius:var(--r)!important}
+/* 대시보드: 프로필 칸 없이 퀘스트가 전체 폭 */
+.wd-top{grid-template-columns:minmax(0,1fr)!important}
+@media (min-width:1024px){.wd-top > .wd-goals{height:340px}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
