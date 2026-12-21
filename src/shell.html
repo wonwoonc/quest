@@ -2951,12 +2951,21 @@ span.pfrk{display:inline-flex;margin:0 0 0 6px;vertical-align:middle;align-self:
 .sxi{background:var(--card);border-radius:18px;padding:12px;border:1px solid var(--line)}
 .sxim{border-radius:12px}
 @media (max-width:760px){.sxls{display:flex!important;flex-direction:column;gap:10px;margin-top:14px!important}.sxi{border-bottom:1px solid var(--line)!important;padding:12px!important}}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .card:not(.feedcard):not(.tight),:root:not([data-theme="dark"]) .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}}
-:root[data-theme="light"] .card:not(.feedcard):not(.tight),:root[data-theme="light"] .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .card:not(.feedcard):not(.tight):not(.flush):not(.stprof):not(.stcard2):not(.wdp),:root:not([data-theme="dark"]) .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}}
+:root[data-theme="light"] .card:not(.feedcard):not(.tight):not(.flush):not(.stprof):not(.stcard2):not(.wdp),:root[data-theme="light"] .sxi{box-shadow:0 1px 2px rgb(16 24 40 / .06),0 4px 14px rgb(16 24 40 / .07)!important;border:1px solid rgb(16 24 40 / .05)!important}
 /* 커뮤니티 글은 박스 없이 곧은 구분선만 */
 #app[data-v="feed"] > .card.feedcard,#app[data-v="post"] > .card.feedcard,#app[data-v="profile"] > .card.feedcard{border-radius:0!important;box-shadow:none!important;background:transparent!important}
 /* 랭킹 단상: 빈 자리도 단상은 남기고 사진·이름만 비운다 */
 .rkpd.empty .rkph{visibility:hidden}.rkpd.empty .rkrk{opacity:.45}
+/* 레벨 칩 조금 작게(2026-12-21): 글자 12→10.5px, 안쪽 여백 2·8 → 1·6px, 테두리 1.5→1.2px */
+html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv,html body .cname .pillLv,html body .stpi h2 .pillLv,html body .ph .pillLv,html body .wd-ggrid.hs > .wdp-m .wdp-name .pillLv{font-size:10.5px;line-height:14px;padding:1px 6px;box-shadow:inset 0 0 0 1.2px var(--line)}
+/* 답글 묶음·능력치 화면은 박스 없이(답글 위에는 구분선 하나) */
+#app[data-v="post"] > .card.flush{box-shadow:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important}
+.card.stprof,.card.stcard2{box-shadow:none!important;border:0!important;background:transparent!important}
+.card.stcard2{border-top:1px solid var(--line)!important;border-radius:0!important}
+/* 대시보드 프로필: 박스 없이 사진 칸(둥근 네모) + 이름·경험치 */
+.card.wdp{box-shadow:none!important;border:0!important;background:transparent!important}
+.card.wdp .wdp-cv{border-radius:var(--r)!important}
 </style>
 <!--APP_ENTRY-->
 </body></html>
