@@ -1115,7 +1115,7 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
     <div class="bdin"><input type="text" id="bd-in" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="떠오르는 대로 적기" value="${D("bd-in")}" aria-label="브레인 덤프"><button class="bdgo" data-act="bd-add" aria-label="털어 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
     ${bd.length ? `<div class="bdlist">${bd.map(bdRow).join("")}</div><p class="hint">달력에 끌어 놓아 미션·일정 만들기</p>` : ""}</section>`; }
   /* 연 보기는 옆 칸(필터·브레인 덤프) 없이 달력이 화면을 채운다(2026-12-21) */
-  if (C.mode === "year") return `<div class="cpg cpg-year"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section></div>`;
+  if (C.mode === "year" || (WEB.matches && LS.get("calside", false))) return `<div class="cpg cpg-year"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section></div>`;
   return `<div class="cpg"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section><aside class="cside">${flt}${side}</aside></div>`; }
 function viewCal(){
   if (!hasProfile()) return viewToday();
@@ -1128,7 +1128,9 @@ function viewCal(){
   // 캘린더에는 퀘스트 카드를 두지 않는다(일정·미션만 보여 준다).
   const title = mode === "day" ? `${D0.getMonth()+1}월 ${D0.getDate()}일 <span class="${D0.getDay() === 6 ? "sat" : D0.getDay() === 0 ? "sun" : ""}">${WD[D0.getDay()]}</span>` : mode === "week" ? (() => { const a = pd(sunStart(date)), b2 = pd(addD(sunStart(date), 6)); return `${a.getMonth()+1}.${a.getDate()} – ${a.getMonth() === b2.getMonth() ? "" : b2.getMonth()+1 + "."}${b2.getDate()}`; })() : mode === "month" ? `${D0.getMonth()+1}월${D0.getFullYear() !== pd(t).getFullYear() ? ` <small>${D0.getFullYear()}</small>` : ""}` : `${D0.getFullYear()}년`;
   /* 한 줄 머리: 제목(누르면 한 단계 넓게: 일·주→월→연) ‹ › · 작은 보기 전환 · 오늘 (투두이스트·틱틱 참고) */
-  let h = `<div class="chead"><b class="ctt">${title}</b><button class="iconbtn cst" data-act="cstep" data-v="-1" aria-label="이전">${I.back}</button><button class="iconbtn cst fwd" data-act="cstep" data-v="1" aria-label="다음">${I.back}</button><span class="csp"></span>
+  /* PC: 옆 칸(필터·작은 달력·브레인 덤프)을 메뉴 바처럼 접고 펴는 단추(연 보기는 옆 칸이 없다) */
+  const sideOff = !!LS.get("calside", false), sideBtn = WEB.matches && mode !== "year" ? `<button class="iconbtn cstog" data-act="calside" aria-label="${sideOff ? "옆 칸 펼치기" : "옆 칸 접기"}" title="${sideOff ? "펼치기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="${sideOff ? "M13.5 10l2 2-2 2" : "M16 10l-2 2 2 2"}" stroke-linecap="round"/></svg></button>` : "";
+  let h = `<div class="chead">${sideBtn}<b class="ctt">${title}</b><button class="iconbtn cst" data-act="cstep" data-v="-1" aria-label="이전">${I.back}</button><button class="iconbtn cst fwd" data-act="cstep" data-v="1" aria-label="다음">${I.back}</button><span class="csp"></span>
     <div class="cvt" role="group" aria-label="보기">${[["day","일"],["week","주"],["month","월"],["year","연"]].map(([k,l]) => `<button data-act="cmode" data-v="${k}" aria-pressed="${mode===k}">${l}</button>`).join("")}</div><button class="ctoday" data-act="ctoday" ${date === t ? 'aria-current="date"' : ""}>오늘</button></div>`;
   const calTaskRow = m => taskRow(m, true, false, {showTime:false, showDate:false});
   const byTime = l => l.slice().sort((a,b) => (a.time||"99") < (b.time||"99") ? -1 : (a.time||"99") > (b.time||"99") ? 1 : a.done - b.done);
@@ -3608,6 +3610,7 @@ document.addEventListener("click", e => {
     case "acct-delete": if (account) ask({t:"정말 탈퇴할까요?", d:"계정과 서버에 저장된 모든 기록(캐릭터, 퀘스트, 미션, 저널, 자료실, 상점)이 지워지고 되돌릴 수 없어요. 필요하면 먼저 설정 → 기록 파일로 저장으로 내려받아 두세요. 이것은 ‘기록 전체 삭제’와 달라요. 탈퇴하면 같은 이메일로도 기존 기록을 되살릴 수 없어요.", ok:"탈퇴하기"}, () => { toast("탈퇴를 처리하고 있어요…", 20000); account.deleteAccount().catch(e => toast(esc(e.message || "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요."))); }); return;
     case "dpane": { if (!["daily", "mission", "journal"].includes(b.dataset.v)) return; S.dashPane = b.dataset.v; render(); return; }
     case "cdaystep": { const v = b.dataset.v; if (activityDate(v) !== v || v >= today()) return; S.view = {name:"calday", date:v}; rememberView(S.view, "#calday"); render(); window.scrollTo?.(0, 0); return; }
+    case "calside": LS.set("calside", !LS.get("calside", false)); schedule(); return;
     case "mcday": { const v = b.dataset.v; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; if (S.cal.mode !== "week") S.cal.mode = "day"; /* 주 보기에서는 그 날짜의 주로 옮긴다 */ S.cal.date = v; S.cal.mm = null; S.tlTop = null; schedule(); return; }
     case "mcnav": { const base = (S.cal.mm || String(S.cal.date || today()).slice(0, 7)).split("-").map(Number), x = new Date(base[0], base[1] - 1 + (+b.dataset.v), 1); S.cal.mm = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2, "0")}`; schedule(); return; }
     case "cdate": { const v = b.dataset.v; if (activityDate(v) !== v) return;
