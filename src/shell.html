@@ -2999,6 +2999,15 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   .wd-ggrid .pgc:has(> .pgcv) .pgtl{display:flex;align-items:center;gap:8px}
   .wd-ggrid .pgc:has(> .pgcv) .pgtl > .st.dd{position:static!important;margin:0 0 0 auto!important;flex:none}
 }
+/* 대시보드 퀘스트 카드 표지 띠(2026-12-21): 10px 얇은 띠가 카드 맨 위에 늘 붙어 있고, 누르는 범위는 위아래로 넉넉하게 */
+.cvbar{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:10px;padding:0;border:0;border-bottom:1px solid var(--line);background:var(--fill);color:var(--sub);cursor:pointer;flex:none}
+.cvbar::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-10px}
+.cvbar svg{width:10px;height:10px;display:block}
+.wd-goals .wd-ggrid .pgc > .cvwrap.dbar{display:flex;flex-direction:column;margin:-22px -20px 12px!important;width:calc(100% + 40px);flex:none!important;height:auto!important;position:relative}
+.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{margin:0!important;border-radius:0}
+.wd-goals .wd-ggrid .pgc .msim{margin-top:0!important}
+@media (min-width:1024px){.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{height:170px!important;flex:none!important}}
+@media (max-width:1023.98px){.wd-goals .wd-ggrid .pgc > .cvwrap.dbar{margin:0 -20px 14px!important}.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{display:block!important;aspect-ratio:16/8}}
 </style>
 <!--APP_ENTRY-->
 </body></html>

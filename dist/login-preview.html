@@ -2999,6 +2999,15 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
   .wd-ggrid .pgc:has(> .pgcv) .pgtl{display:flex;align-items:center;gap:8px}
   .wd-ggrid .pgc:has(> .pgcv) .pgtl > .st.dd{position:static!important;margin:0 0 0 auto!important;flex:none}
 }
+/* 대시보드 퀘스트 카드 표지 띠(2026-12-21): 10px 얇은 띠가 카드 맨 위에 늘 붙어 있고, 누르는 범위는 위아래로 넉넉하게 */
+.cvbar{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:10px;padding:0;border:0;border-bottom:1px solid var(--line);background:var(--fill);color:var(--sub);cursor:pointer;flex:none}
+.cvbar::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-10px}
+.cvbar svg{width:10px;height:10px;display:block}
+.wd-goals .wd-ggrid .pgc > .cvwrap.dbar{display:flex;flex-direction:column;margin:-22px -20px 12px!important;width:calc(100% + 40px);flex:none!important;height:auto!important;position:relative}
+.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{margin:0!important;border-radius:0}
+.wd-goals .wd-ggrid .pgc .msim{margin-top:0!important}
+@media (min-width:1024px){.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{height:170px!important;flex:none!important}}
+@media (max-width:1023.98px){.wd-goals .wd-ggrid .pgc > .cvwrap.dbar{margin:0 -20px 14px!important}.wd-goals .wd-ggrid .pgc > .cvwrap.dbar .qcover{display:block!important;aspect-ratio:16/8}}
 </style>
 <script>
 (function(){"use strict";
@@ -5626,8 +5635,10 @@ const plCard = g => pgCard(g).replace(/<div class="pgsubs">[\s\S]*?<\/div>\s*<\/
    휴대폰은 지금처럼 사진 없이 접힌 채 시작하고 펴면 사진이 보인다(편 목록 cvopenm) */
 function cvFoldQ(g, html, dash){ if (WEB.matches && !dash) return html; const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html;
   const up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
-  if (dash && !WEB.matches){ const open = LS.get("cvopenm", []).includes(g.id);
-    return html.replace(cv, open ? `<div class="cvwrap pgcv dmcv">${cv}<button class="cvtog" data-act="cvopenm" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>` : `<button class="cvopen pgcv" data-act="cvopenm" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>`); }
+  /* 대시보드: 카드 맨 위 얇은 띠 하나로 접고 편다(편 상태에서도 띠는 그대로, 화살표만 위로). PC는 접은 목록(cvfoldq), 휴대폰은 편 목록(cvopenm) */
+  if (dash){ const mob = !WEB.matches, act = mob ? "cvopenm" : "cvfoldq", open = mob ? LS.get("cvopenm", []).includes(g.id) : !LS.get("cvfoldq", []).includes(g.id);
+    const bar = `<button class="cvbar" data-act="${act}" data-p="${g.id}" aria-label="표지 ${open ? "접기" : "펴기"}" aria-expanded="${open}"><span${open ? "" : ` style="display:inline-flex;transform:rotate(180deg)"`}>${up}</span></button>`;
+    return html.replace(cv, open ? `<div class="cvwrap pgcv dbar">${bar}${cv}</div>` : `<div class="cvwrap pgcv dbar shut">${bar}</div>`); }
   return html.replace(cv, (LS.get("cvfoldq", [])).includes(g.id) ? `<button class="cvopen pgcv" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>` : `<div class="cvwrap pgcv">${cv}<button class="cvtog" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>`); }
 function viewPlan(){
   const all = goalsOf(S.me), Q = QM();

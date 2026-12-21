@@ -1960,8 +1960,10 @@ const plCard = g => pgCard(g).replace(/<div class="pgsubs">[\s\S]*?<\/div>\s*<\/
    휴대폰은 지금처럼 사진 없이 접힌 채 시작하고 펴면 사진이 보인다(편 목록 cvopenm) */
 function cvFoldQ(g, html, dash){ if (WEB.matches && !dash) return html; const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html;
   const up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
-  if (dash && !WEB.matches){ const open = LS.get("cvopenm", []).includes(g.id);
-    return html.replace(cv, open ? `<div class="cvwrap pgcv dmcv">${cv}<button class="cvtog" data-act="cvopenm" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>` : `<button class="cvopen pgcv" data-act="cvopenm" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>`); }
+  /* 대시보드: 카드 맨 위 얇은 띠 하나로 접고 편다(편 상태에서도 띠는 그대로, 화살표만 위로). PC는 접은 목록(cvfoldq), 휴대폰은 편 목록(cvopenm) */
+  if (dash){ const mob = !WEB.matches, act = mob ? "cvopenm" : "cvfoldq", open = mob ? LS.get("cvopenm", []).includes(g.id) : !LS.get("cvfoldq", []).includes(g.id);
+    const bar = `<button class="cvbar" data-act="${act}" data-p="${g.id}" aria-label="표지 ${open ? "접기" : "펴기"}" aria-expanded="${open}"><span${open ? "" : ` style="display:inline-flex;transform:rotate(180deg)"`}>${up}</span></button>`;
+    return html.replace(cv, open ? `<div class="cvwrap pgcv dbar">${bar}${cv}</div>` : `<div class="cvwrap pgcv dbar shut">${bar}</div>`); }
   return html.replace(cv, (LS.get("cvfoldq", [])).includes(g.id) ? `<button class="cvopen pgcv" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>` : `<div class="cvwrap pgcv">${cv}<button class="cvtog" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>`); }
 function viewPlan(){
   const all = goalsOf(S.me), Q = QM();
