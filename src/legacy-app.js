@@ -2151,6 +2151,14 @@ function viewSettingsTrial(){
    보상 종류 키는 그대로: do = 하고 싶은 것, get = 갖고 싶은 것. 예전 보상(종류 없음)은 하고 싶은 것으로 본다. */
 const RTYPES = [["do","하고 싶은 것","예: 영화 보기"],["get","갖고 싶은 것","예: 새 운동화"]];
 const rType = r => r && r.rt === "get" ? "get" : "do";
+/* 미션 완료 켜고 끄기(2026-12-21): 지난날 완료한 미션을 취소했다가 다시 완료하면 원래 완료한 날로 되돌린다
+   (오늘 미션 목록에 새로 끼지 않게). 취소할 때 원래 완료 시각을 wasDoneAt에 남겨 둔다. 오늘 완료했던 것은 그대로 오늘 */
+function missionDone(cur, nd){
+  const d = {...cur, done:nd};
+  if (nd){ const w = cur.wasDoneAt; d.doneAt = Number.isFinite(w) && dk(w) < today() ? w : Date.now(); delete d.wasDoneAt; }
+  else { d.doneAt = null; if (Number.isFinite(cur.doneAt)) d.wasDoneAt = cur.doneAt; else delete d.wasDoneAt; }
+  return d;
+}
 /* 인벤토리: 산 캐릭터 아이템을 보고 입고 벗는 곳. 아이템 상점이 열리기 전에는 빈 안내만(그림이 아직 없음) */
 function viewInv(){
   if(!hasProfile())return viewToday();
@@ -3908,7 +3916,7 @@ document.addEventListener("click", e => {
       if (was) ask(undoAsk("habit", id, k), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "shareq": { const q = S.mine[id]; if (!q) return; openCompose({ref:habitSnap(q), fixed:true, title:`🔥 ${esc(q.name)}<br>${streakOf(q).cur}일째 해냈어요`}); return; }
     case "mcheck": { const m = S.mine[id]; if (!m || !S.canWrite) return; const nd = !m.done;
-      const go0 = end => { const cur = S.mine[id]; if (!cur || !!cur.done === nd){ end(); return; } run(() => api.putMine(id, {...cur, done:nd, doneAt:nd ? Date.now() : null}), r => { doneToast(nd, r); if(nd)S.pop={id,at:Date.now()};if (m.projectId) syncProgress(m.projectId); }).finally(end); };
+      const go0 = end => { const cur = S.mine[id]; if (!cur || !!cur.done === nd){ end(); return; } run(() => api.putMine(id, missionDone(cur, nd)), r => { doneToast(nd, r); if(nd)S.pop={id,at:Date.now()};if (m.projectId) syncProgress(m.projectId); }).finally(end); };
       if (!nd) ask(undoAsk("task", id), () => chkGo(b, false, go0)); else chkGo(b, true, go0); return; }
     case "sharem": { const m = S.mine[id], pj = m && S.projects[m.projectId]; if (!pj) return; openCompose({ref:{type:"mission", id:pj.id, label:pj.title, mission:m.name}, fixed:true, title:"✅ 미션 완료"}); return; }
     case "buy": { const r = S.mine[id], pr = priceOf(r); if ((MY ? MY.gold : 0) < pr) return;
