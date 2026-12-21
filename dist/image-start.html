@@ -3034,15 +3034,6 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (max-width:760px){html body .sxls .sxi{padding:0 14px 0 0!important;grid-template-columns:84px 1fr auto;column-gap:14px;min-height:84px}html body .sxls .sxi .sxim{width:84px;height:auto;min-height:84px;border-radius:0;align-self:stretch;margin:0}}
 /* 캘린더 옆 칸 접기 단추: 접었을 때 단추(제목 옆)와 같은 크기 */
 .cside > .csidetog{width:36px;height:36px;color:var(--muted)}.cside > .csidetog svg{width:20px;height:20px}
-/* 카드 보기 방식 단추(사진 보기 / 간단히) — 2026-12-21 */
-.vtog{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--fill);margin-left:auto;flex:none}
-.vtog button{width:30px;height:26px;border:0;border-radius:8px;display:grid;place-items:center;background:none;color:var(--muted);padding:0;cursor:pointer}
-.vtog button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0/.12)}
-.vtog svg{width:16px;height:16px}
-.wdh:has(> .vtog){display:flex;align-items:center;gap:8px}.wdh > .vtog + .wdh-more{margin-left:4px}
-.subhead:has(> .vtog){display:flex;align-items:center}
-/* 대시보드 휴대폰: 간단히 보기(표지 없음) 카드도 제목 옆 D-day, 위 여백 맞춤 */
-@media (max-width:1023.98px){.wd-ggrid.hs > .pgc.pgc:not(:has(> .pgcv)){padding-top:20px!important;padding-bottom:18px!important;justify-content:flex-start!important;min-height:0!important;height:auto!important}.wd-ggrid.hs > .pgc:not(:has(> .pgcv)) .pgtl > .st.dd{position:static!important;margin:0 0 0 auto!important;flex:none}}
 /* 상점 보상 사진 높이 줄이기 */
 @media (min-width:761px){.sxls .sxi .sxim{aspect-ratio:4/3}}
 @media (max-width:760px){html body .sxls .sxi .sxim{min-height:70px}html body .sxls .sxi{min-height:70px}}
@@ -4669,7 +4660,7 @@ function mainTab(){
   for (const g of act){
     const links = subsOf(g.id).filter(x => x.status !== "done");
     const cvF = !(LS.get("cvopen", [])).includes(g.id), up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
-    h += `<section class="card tight mq qlist" data-reo="${g.id}">${cardPic() ? coverHtml(g, {badge:false}) : ""}<div class="mqh mqh2" data-act="project" data-p="${g.id}" role="button" tabindex="0">${qHead(g)}</div>
+    h += `<section class="card tight mq qlist" data-reo="${g.id}">${cvF ? `<button class="cvopen" data-act="cvfold" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>` : `<div class="cvwrap">${coverHtml(g, {badge:false})}<button class="cvtog" data-act="cvfold" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>`}<div class="mqh mqh2" data-act="project" data-p="${g.id}" role="button" tabindex="0">${qHead(g)}</div>
       ${(() => { const all = subsOf(g.id); const sk = "s:" + g.id, shut = !mOpen(sk); return `<div class="mqsubs"><button class="tfold" data-act="mfold" data-k="${sk}" aria-expanded="${!shut}"><span>스테이지 <em class="num">${all.filter(x => x.status === "done").length}/${all.length}</em></span><span class="chev2 ${shut ? "" : "open"}">${I.chev}</span></button>${shut ? "" : all.map(x => goalRow(x, true)).join("") + `<button class="tadd-pill" data-act="sheet" data-k="sub" data-p="${g.id}">+ 스테이지 생성</button>`}</div>`; })()}
       ${(() => { const ts = [g.id, ...links.map(x => x.id)].flatMap(id => subsFor(id)).sort((a,b) => a.done - b.done || isToday(b) - isToday(a) || (a.createdAt||0) - (b.createdAt||0)), shut = !mOpen(g.id), left = ts.filter(m => !m.done).length;
         return `<button class="tfold" data-act="mfold" data-k="${g.id}" aria-expanded="${!shut}"><span>미션 ${ts.length ? `<em class="num">${left ? `${left}개 남음` : "모두 완료"}</em>` : ""}</span><span class="chev2 ${shut ? "" : "open"}">${I.chev}</span></button>${shut ? "" : ts.map(m => taskRow(m, false)).join("") + `<button class="tadd-pill" data-act="taskadd" data-p="${g.id}">+ 미션 추가</button>`}`; })()}</section>`;
@@ -5676,19 +5667,20 @@ const plCard = g => pgCard(g).replace(/<div class="pgsubs">[\s\S]*?<\/div>\s*<\/
 /* 퀘스트 메뉴(모바일만): 카드 표지를 접고 펼 수 있다. 접은 목록은 이 기기에 저장. */
 /* dash: 대시보드 퀘스트 카드(2026-12-21). PC는 펼친 채 시작(접은 상태는 퀘스트 메뉴와 같이 쓴다),
    휴대폰은 지금처럼 사진 없이 접힌 채 시작하고 펴면 사진이 보인다(편 목록 cvopenm) */
-/* 퀘스트·스테이지 카드 사진: 화면마다 접는 대신 앱 전체 '보기 방식' 하나(cardpic: 사진 보기 / 간단히). 2026-12-21 */
-const cardPic = () => LS.get("cardpic", true) !== false;
-const PIC_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>`;
-const LIST_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
-function viewTog(){ const on = cardPic(); return `<span class="vtog" role="group" aria-label="카드 보기 방식"><button data-act="cardpic" data-v="1" aria-pressed="${on}" aria-label="사진 보기" title="사진 보기">${PIC_SVG}</button><button data-act="cardpic" data-v="0" aria-pressed="${!on}" aria-label="간단히 보기" title="간단히 보기">${LIST_SVG}</button></span>`; }
-function cvFoldQ(g, html, dash){ const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html; if (!cardPic()) return html.replace(cv, ""); return dash ? html.replace(cv, `<div class="cvwrap pgcv dbar">${cv}</div>`) : html; } /* 대시보드는 표지를 카드 위 끝에 붙이는 틀(dbar) 안에 */
+function cvFoldQ(g, html, dash){ if (WEB.matches && !dash) return html; const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html;
+  const up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
+  /* 대시보드: 카드 맨 위 얇은 띠 하나로 접고 편다(편 상태에서도 띠는 그대로, 화살표만 위로). PC는 접은 목록(cvfoldq), 휴대폰은 편 목록(cvopenm) */
+  if (dash){ const mob = !WEB.matches, act = mob ? "cvopenm" : "cvfoldall", open = mob ? LS.get("cvopenall", false) === true : LS.get("cvfoldall", false) !== true; /* PC·휴대폰 모두 하나 접고 펴면 전체가 함께 */
+    const bar = `<button class="cvbar" data-act="${act}" data-p="${g.id}" aria-label="표지 ${open ? "접기" : "펴기"}" aria-expanded="${open}"><span${open ? "" : ` style="display:inline-flex;transform:rotate(180deg)"`}>${up}</span></button>`;
+    return html.replace(cv, open ? `<div class="cvwrap pgcv dbar">${bar}${cv}</div>` : `<div class="cvwrap pgcv dbar shut">${bar}</div>`); }
+  return html.replace(cv, (LS.get("cvfoldq", [])).includes(g.id) ? `<button class="cvopen pgcv" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>` : `<div class="cvwrap pgcv">${cv}<button class="cvtog" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>`); }
 function viewPlan(){
   const all = goalsOf(S.me), Q = QM();
   const act = all.filter(g => g.status !== "done" && !isPlanned(g)).sort(gOrder), later = all.filter(g => g.status !== "done" && isPlanned(g)).sort(gOrder), done = all.filter(g => g.status === "done").sort((a,b) => (b.doneAt || 0) - (a.doneAt || 0));
   if (!["active", "later", "done"].includes(Q.ptab)) Q.ptab = "active"; /* 전체 탭은 없앴다: 진행이 기본 */
   const tab = Q.ptab, T = t => tab === t;
   /* 모바일은 위아래 한 줄씩, PC는 여러 줄 격자(.plgrid). 전체 칩의 달성은 최근 3개 + '달성 전체 보기'. */
-  const sec = (t, list, extra = "", empty = "", more = "", btn = "", reo = false) => `<div class="subhead${btn ? " dqhead" : ""}"><h2>${t} <span class="num">${list.length}</span></h2>${btn}${list.length ? viewTog() : ""}</div>${list.length || extra ? `<div class="plgrid qmgrid">${(more ? list.slice(0, 3) : list).map(g => ovLay(g, cvFoldQ(g, reo && S.canWrite ? plCard(g).replace('<section class="card pgc', `<section data-reo="${g.id}" class="card pgc`) : plCard(g)))).join("")}${extra}</div>${more}` : `<p class="empty-row plempty">${empty}</p>`}`;
+  const sec = (t, list, extra = "", empty = "", more = "", btn = "", reo = false) => `<div class="subhead${btn ? " dqhead" : ""}"><h2>${t} <span class="num">${list.length}</span></h2>${btn}</div>${list.length || extra ? `<div class="plgrid qmgrid">${(more ? list.slice(0, 3) : list).map(g => ovLay(g, cvFoldQ(g, reo && S.canWrite ? plCard(g).replace('<section class="card pgc', `<section data-reo="${g.id}" class="card pgc`) : plCard(g)))).join("")}${extra}</div>${more}` : `<p class="empty-row plempty">${empty}</p>`}`;
   let h = `<div class="seg pltabs" role="group" aria-label="메인 퀘스트 상태" data-swipe>${[["active","진행",act.length],["later","예정",later.length],["done","달성",done.length]].map(([k,l,n]) => `<button data-act="pl-tab" data-v="${k}" aria-pressed="${tab===k}">${l} <span class="num">${n}</span></button>`).join("")}</div>`;
   const mkBtn = `<button class="btn soft sm" data-act="sheet" data-k="add" data-v="big">+ 생성</button>`;
   if (T("active")) h += sec("진행 중", act, "", "진행 중인 메인 퀘스트가 없어요.", "", mkBtn, true);
@@ -6091,7 +6083,7 @@ function viewGoal(){
   // 상단 표지는 접은 상태가 기본값. 펴 두면 이 기기에서 기억한다.
   const cvUp = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`, cvOpen = (LS.get("cvopen", [])).includes(p.id);
   let h = `<section class="card thead">
-    <div class="cvwrap thcv">${coverHtml(p, {badge:false})}</div>
+    ${cvOpen ? `<div class="cvwrap thcv">${coverHtml(p, {badge:false})}<button class="cvtog" data-act="cvfold" data-p="${p.id}" aria-label="표지 접기">${cvUp}</button></div>` : `<button class="cvopen thcv" data-act="cvfold" data-p="${p.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${cvUp}</span></button>`}
     <div class="gth"><h2>${esc(p.title)}</h2>${mine ? `<button class="pmenu" data-act="gmenu" data-p="${p.id}" aria-label="${kind} 메뉴">${I.menu}</button>` : ""}</div>
     ${par ? `<button class="parentlink" data-act="project" data-p="${par.id}">🎯 ${esc(par.title)} ${I.chev}</button>` : ""}
     <div class="tags">${isCx(p) ? `<span class="tag">포기</span>` : p.status !== "done" ? (isPlanned(p) ? `<span class="tag">예정</span>` : `<span class="tag dd">진행 중</span>`) : ""}${p.end && p.status !== "done" && !isCx(p) ? `<span class="tag dd">${dday(p.end)}</span>` : ""}${(() => { const own = areasOf(p), inh = own.length ? own : areaUp(p.parentId); return inh.map(k => { const A = AREAS.find(a => a[0] === k); return `<span class="tag atag ${own.length ? "" : "inh"}" title="${own.length ? "영역" : "메인 퀘스트 영역"}">${aIcon(k)}${A[3]}</span>`; }).join(""); })()}</div>
@@ -6103,8 +6095,8 @@ function viewGoal(){
       return `<div class="btnrow three">${p.metric ? `<button class="btn soft mlogbtn" data-act="mlog" data-p="${p.id}">📈 수치 기록</button>` : `<button class="btn sec mlogbtn" data-act="mon" data-p="${p.id}">📈 수치 켜기</button>`}<button class="btn" data-act="compose" data-p="${p.id}">스토리</button><button class="btn gold${lock ? " locked" : ""}" data-act="pdone" data-p="${p.id}"${lock ? ` aria-disabled="true"` : ""}>${sp ? "✓ 완료" : "🏆 달성"}</button></div>`; })() : ""}
   </section>`;
   if (!sp && (subs.length || mine)){ const addable = mine && p.status !== "done" && !isCx(p), cxs = Object.values(S.projects).filter(x => x.parentId === p.id && isCx(x));
-    h += `<div class="subhead"><h2>스테이지 <span class="num">${subs.filter(x => x.status === "done").length}/${subs.length}</span></h2>${viewTog()}</div>
-    <div class="plgrid hsc" data-reobox="st">${[...subs].sort(stageSeq).map(x => { const c0 = cvFoldQ(x, plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")); return mine && x.status !== "done" ? c0.replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`) : c0; }).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : ``}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
+    h += `<div class="subhead"><h2>스테이지 <span class="num">${subs.filter(x => x.status === "done").length}/${subs.length}</span></h2></div>
+    <div class="plgrid hsc" data-reobox="st">${[...subs].sort(stageSeq).map(x => { const c0 = plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, ""); return mine && x.status !== "done" ? c0.replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`) : c0; }).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : ``}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
   if (mine){
     const ms = mineOf("mission").filter(m => m.projectId === p.id).sort((x,y) => x.done - y.done);
     const subT = sp ? [] : subs.map(x => ({x, l:mineOf("mission").filter(m => m.projectId === x.id).sort((a,b) => a.done - b.done)})).filter(o => o.l.length);
@@ -6259,7 +6251,7 @@ function viewWebDash(){
   let h = "";
   /* 영역 제목 줄: 제목이나 오른쪽 "전체 보기"를 누르면 퀘스트·캘린더 화면으로 */
   const wdh = (t, href) => `<div class="wdh"><a class="wdh-t" href="${href}">${t}</a><a class="wdh-more" href="${href}" aria-label="${t} 전체 보기">전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>`;
-  h += wdh("퀘스트", "#qmanage").replace('<a class="wdh-more"', viewTog() + '<a class="wdh-more"');
+  h += wdh("퀘스트", "#qmanage");
   h += `<div class="wd-top"><div class="wd-goals">${goals}</div>
       ${dashChips()}<div class="wd-bot" data-pane="${S.dashPane || "mission"}"><div class="wd-sec dp-daily"><div class="wd-stack">${d}</div></div>
       <div class="wd-tl"><div class="wd-sec dp-mission"><div class="wd-merge wd-fix">${(() => { S._noToday = true; S._noTime = true; let tt; try{ tt = taskTab({noUp:true}); } finally { S._noToday = false; S._noTime = false; }
@@ -7712,7 +7704,6 @@ document.addEventListener("click", e => {
     case "rolldis": LS.set("rolldis", today()); break;
     case "rolldel": { if (S.armed !== "rolldel") return; S.armed = null; const t0 = today(), ls = mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < t0 && m.due === t0), pjs = new Set(ls.map(m => m.projectId).filter(Boolean));
       run(async () => { for (const m of ls) await api.delMine(m.id); }, () => { toast(`지난 미션 ${ls.length}개를 삭제했어요`); pjs.forEach(syncProgress); }); return; }
-    case "cardpic": LS.set("cardpic", b.dataset.v === "1"); break;
     case "cvfoldall": { LS.set("cvfoldall", LS.get("cvfoldall", false) !== true); break; }
     case "cvopenm": { LS.set("cvopenall", LS.get("cvopenall", false) !== true); break; } /* 휴대폰: 하나 접고 펴면 모든 카드가 함께 */
     case "cvfoldq": { const l = LS.get("cvfoldq", []), i = l.indexOf(pid); if (i >= 0) l.splice(i, 1); else l.push(pid); LS.set("cvfoldq", l); break; }

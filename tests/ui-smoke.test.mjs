@@ -1204,7 +1204,7 @@ test('nav › 퀘스트: bulk status change, archive, task move and confirmed de
   saved.mine.qa={id:'qa',kind:'quest',name:'관리 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{},createdAt:1};
   saved.mine.t1={id:'t1',kind:'mission',name:'관리 미션',due:'2099-01-01',time:'10:00',projectId:'s1',lv:'normal',done:false,createdAt:1};
   const h=await profileUI(saved);assert.match(h.nodes.get('nav').innerHTML,/href="#qmanage"[^>]*>[\s\S]*?<span>퀘스트<\/span>/);
-  h.route('qmanage');assert.match(h.nodes.get('topbar').innerHTML,/퀘스트/);assert.match(h.nodes.get('app').innerHTML,/<div class="seg pltabs"[\s\S]*class="subhead dqhead"><h2>진행 중 <span class="num">\d+<\/span><\/h2><button class="btn soft sm" data-act="sheet" data-k="add" data-v="big">\+ 생성<\/button>(?:<span class="vtog"[\s\S]*?<\/span>)?<\/div>/);h.click('pl-mode',{v:'tidy'});assert.match(h.nodes.get('app').innerHTML,/메인 하나/);
+  h.route('qmanage');assert.match(h.nodes.get('topbar').innerHTML,/퀘스트/);assert.match(h.nodes.get('app').innerHTML,/<div class="seg pltabs"[\s\S]*class="subhead dqhead"><h2>진행 중 <span class="num">\d+<\/span><\/h2><button class="btn soft sm" data-act="sheet" data-k="add" data-v="big">\+ 생성<\/button><\/div>/);h.click('pl-mode',{v:'tidy'});assert.match(h.nodes.get('app').innerHTML,/메인 하나/);
   h.click('qm-sel',{id:'m1'});h.click('qm-sel',{id:'m2'});assert.match(h.nodes.get('app').innerHTML,/<b>2<\/b>개 선택/);
   h.click('qm-do',{v:'planned'});await h.settle();assert.equal(h.snapshot().projects.m1.status,'planned');assert.equal(h.snapshot().projects.m2.status,'planned');
   h.click('qm-tab',{v:'daily'});h.click('qm-sel',{id:'qa'});h.click('qm-do',{v:'arch'});await h.settle();assert.equal(h.snapshot().mine.qa.active,false);
@@ -1295,12 +1295,11 @@ test('대시보드 일일 › 관리: opens the 일일 퀘스트 page (cards + �
   assert.match(o,/일일 퀘스트 <span class="num">2[\s\S]*data-k="add" data-v="daily">\+ 생성[\s\S]*class="plgrid qmgrid dqgrid"[\s\S]*class="card pgc dqc"[\s\S]*(안 하는 날|매일 습관)[\s\S]*보관 <span class="num">1[\s\S]*쉬는 습관[\s\S]*data-act="unarch" data-id="qz"/);
   h.click('unarch',{id:'qz'});await h.settle();assert.equal(h.snapshot().mine.qz.active,true);assert.doesNotMatch(h.nodes.get('app').innerHTML,/data-act="unarch"/);
 });
-test('퀘스트 › 메인 (today view): covers follow the app-wide card view; sub/task toggles start folded and open on tap',async()=>{
+test('퀘스트 › 메인 (today view): covers and sub/task toggles start folded and open on tap',async()=>{
   const h=await linkedUI();h.route('today');h.click('qtab',{t:'main'});let html=h.nodes.get('app').innerHTML;
-  assert.match(html,/class="qcover"/);assert.doesNotMatch(html,/data-act="cvfold"/);assert.match(html,/data-act="mfold" data-k="main" aria-expanded="false"/);assert.match(html,/data-act="mfold" data-k="s:main" aria-expanded="false"/);
-  h.click('mfold',{k:'main'});h.click('cardpic',{v:'0'});html=h.nodes.get('app').innerHTML;
-  assert.match(html,/data-act="mfold" data-k="main" aria-expanded="true"/);assert.doesNotMatch(html,/class="qcover"/);
-  h.click('cardpic',{v:'1'});assert.match(h.nodes.get('app').innerHTML,/class="qcover"/);
+  assert.match(html,/data-act="cvfold" data-p="main" aria-label="표지 펴기">/);assert.match(html,/data-act="mfold" data-k="main" aria-expanded="false"/);assert.match(html,/data-act="mfold" data-k="s:main" aria-expanded="false"/);
+  h.click('mfold',{k:'main'});h.click('cvfold',{p:'main'});html=h.nodes.get('app').innerHTML;
+  assert.match(html,/data-act="mfold" data-k="main" aria-expanded="true"/);assert.match(html,/aria-label="표지 접기"/);
 });
 test('sub quest create is one sheet everywhere, with 속성; sub area overrides the main area for its tasks',async()=>{
   const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
