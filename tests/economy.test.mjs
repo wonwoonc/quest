@@ -40,7 +40,7 @@ test('daily caps (policy 3): 15 missions and 10 daily quests pay per Korean day,
   assert.equal(h.state.economy.events.at(-1).rule,'daily_cap');
   delta(await h.api.putMine('journal',{kind:'diary',date:'2026-11-02'}),2,JR.coins);
   const q=economySummary(h.state,Date.parse('2026-11-02T03:00:00Z'));assert.equal(q.dailyXP,15*10+10*5+2);assert.equal(q.dailyCoins,15*TC[4]+10*DC[4]+JR.coins);assert.equal(q.gold,15*TC[4]+10*DC[4]+JR.coins+F);
-  assert.ok(q.dailyCoins>=55000,'한도를 모두 가장 어렵게 채운 날의 활동 코인');
+  assert.ok(q.dailyCoins>=4000,'한도를 모두 가장 어렵게 채운 날의 활동 코인(정책 5: 경험치 1당 20코인)');
   delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:false}),-10,-(TC[4]+F));
   delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:true,lv:'tiny'}),10,TC[4]+F);
   delta(await h.api.putMine('epic5',{...h.state.mine.epic5,done:false}),-10,-TC[4]);
@@ -163,7 +163,7 @@ test('fallback legacy arithmetic is frozen, not new tier arithmetic',async()=>{
 test('coin debt displayed separately and future earnings offset; purchase cannot overdraft',async()=>{
   const c0=TC[0]+F,h=setup();await putTask(h,'t','tiny');await h.api.putMine('r',{kind:'reward',name:'reward',cost:c0});await h.api.redeem('r','purchase');await h.api.purchaseAction('purchase','use');
   await h.api.putMine('t',{...h.state.mine.t,done:false});assert.equal(balances(h.state).raw,-c0);assert.equal(balances(h.state).gold,0);assert.equal(balances(h.state).debt,c0);
-  await assert.rejects(h.api.redeem('r','bad'),/부족/);await putTask(h,'offset','epic');assert.equal(balances(h.state).debt,0);assert.equal(balances(h.state).gold,TC[4]-c0);
+  await assert.rejects(h.api.redeem('r','bad'),/부족/);await putTask(h,'offset','epic');await putTask(h,'offset2','epic');assert.equal(balances(h.state).debt,0);assert.equal(balances(h.state).gold,2*TC[4]-c0);
 });
 test('personal price validation, planned cancellation only, hiding and deletion never refund',async()=>{
   const h=setup({gold:100});for(const cost of [0,7.5,-5,NaN,'7'])await assert.rejects(h.api.putMine('bad',{kind:'reward',name:'bad',cost}));
@@ -250,7 +250,7 @@ test('version 1 ledger amounts including partial and zero claims survive import,
   }
   delta(await putTask(h,'new','normal'),6,TC[2]);
   assert.deepEqual(h.state.economy.events.slice(0,prefix.length),prefix);
-  assert.equal(h.state.economy.claims['["task","new"]'].policyVersion,4);
+  assert.equal(h.state.economy.claims['["task","new"]'].policyVersion,5);
   assert.equal(h.state.economy.version,1);
 });
 test('goal lifetime dedupe survives deletion, rename, duplicate IDs and repeated undo',async()=>{
@@ -272,9 +272,9 @@ test('study sessions are tracked without XP/coins; completing every chapter comp
   const h=setup();const note={kind:'note',cat:'learn',f:{title:'강의'},ch:[{id:'c1',t:'1강',st:'doing'},{id:'c2',t:'2강',st:'todo'}],sessions:[]};
   await h.api.putMine('n1',note);
   delta(await h.api.putMine('n1',{...note,sessions:[{id:'s1',ch:'c1',start:0,min:50}]}),0,0);
-  delta(await h.api.putMine('n1',{...note,ch:[{id:'c1',t:'1강',st:'done'},{id:'c2',t:'2강',st:'done'}]}),6,600);
+  delta(await h.api.putMine('n1',{...note,ch:[{id:'c1',t:'1강',st:'done'},{id:'c2',t:'2강',st:'done'}]}),6,120);
   delta(await h.api.putMine('n1',{...note,ch:[{id:'c1',t:'1강',st:'done'},{id:'c2',t:'2강',st:'done'}],f:{title:'수정'}}),0,0);
-  delta(await h.api.delMine('n1'),-6,-600);
+  delta(await h.api.delMine('n1'),-6,-120);
 });
 test('deleting a completed mission takes back its XP and coins (incl. first bonus and weekly bonus); undone or open missions change nothing',async()=>{
   const h=setup();
@@ -303,10 +303,10 @@ test('first-game steps: each pays once by difficulty, all six pay a completion b
   delta(await h2.api.putMine('q',{kind:'quest',name:'q',lv:'tiny',done:{}}),2,GUIDE_REWARDS.daily.coins);assert.equal(h2.state.economy.guide.mission,'pre','mission step done before the rule is not paid');
 });
 test('policy 4: goal rewards scale with the span from the first mission to completion (capped at the deadline)',async()=>{
-  // 표: 메인 1주 40 XP·3,500코인, 스테이지는 같은 기간의 30%, 1년 +50% 끈기 보너스
-  assert.deepEqual([M(7).xp,M(7).coins],[40,3500]);assert.deepEqual([M(28).xp,M(28).coins],[165,14400]);assert.deepEqual([M(364).xp,M(364).coins],[3120,273000]);
+  // 표: 메인 1주 40 XP·800코인(정책 5), 스테이지는 같은 기간의 30%, 1년 +50% 끈기 보너스
+  assert.deepEqual([M(7).xp,M(7).coins],[40,800]);assert.deepEqual([M(28).xp,M(28).coins],[165,3290]);assert.deepEqual([M(364).xp,M(364).coins],[3120,62400]);
   assert.deepEqual(M(500),{...M(364),days:500},'최대 1년');assert.equal(M(13).xp,M(7).xp,'메인은 1주 단위');assert.ok(M(2).xp<M(7).xp,'최소 기간보다 짧으면 날 수만큼만');
-  assert.deepEqual([SB(3).xp,SB(3).coins],[5,450]);assert.deepEqual([SB(28).xp,SB(28).coins],[49,4300]);assert.deepEqual(SB(40),{...SB(28),days:40},'스테이지 최대 4주');
+  assert.deepEqual([SB(3).xp,SB(3).coins],[5,100]);assert.deepEqual([SB(28).xp,SB(28).coins],[49,990]);assert.deepEqual(SB(40),{...SB(28),days:40},'스테이지 최대 4주');
   for(let d=1;d<=28;d++){assert.ok(SB(d).coins<M(d).coins&&SB(d).xp<=M(d).xp,'같은 기간이면 스테이지 < 메인');}
   assert.ok(4*M(7).coins<=M(28).coins&&4*M(7).xp<=M(28).xp,'짧게 쪼개도 이득 없음');
   const h=setup();h.at('2026-10-01');await h.api.putProject('g',{...goal('g'),start:'2026-10-01',end:'2026-12-31'});await h.api.putProject('s',{...goal('s','g'),end:'2026-10-20'});

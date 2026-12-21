@@ -897,8 +897,8 @@ test('summary stays absent with wishlist/debt and after activity rewards accrue'
   checkRoutes();assert.deepEqual(h.snapshot(),before,'browsing preserves wishlist, debt and ledger');
   h.route('today');h.click('mcheck',{id:'tm'});await h.settle();
   const after=h.snapshot(),earned=balances(after);
-  assert.equal(earned.xp-start.xp,6);assert.equal(earned.raw-start.raw,600+1000);
-  assert.equal(earned.debt,0);assert.equal(earned.gold,1600-1);
+  assert.equal(earned.xp-start.xp,6);assert.equal(earned.raw-start.raw,120+200);
+  assert.equal(earned.debt,0);assert.equal(earned.gold,320-1);
   assert.deepEqual(after.economy.events.slice(0,before.economy.events.length),before.economy.events,'existing ledger prefix is unchanged');
   assert.equal(after.mine.wish.wishlist,true);
   checkRoutes();assert.deepEqual(h.snapshot(),after,'rendering after payout never changes rewards');
