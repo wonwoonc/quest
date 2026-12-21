@@ -3034,6 +3034,20 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (max-width:760px){html body .sxls .sxi{padding:0 14px 0 0!important;grid-template-columns:84px 1fr auto;column-gap:14px;min-height:84px}html body .sxls .sxi .sxim{width:84px;height:auto;min-height:84px;border-radius:0;align-self:stretch;margin:0}}
 /* 캘린더 옆 칸 접기 단추: 접었을 때 단추(제목 옆)와 같은 크기 */
 .cside > .csidetog{width:36px;height:36px;color:var(--muted)}.cside > .csidetog svg{width:20px;height:20px}
+/* 카드 보기 방식 단추(사진 보기 / 간단히) — 2026-12-21 */
+.vtog{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--fill);margin-left:auto;flex:none}
+.vtog button{width:30px;height:26px;border:0;border-radius:8px;display:grid;place-items:center;background:none;color:var(--muted);padding:0;cursor:pointer}
+.vtog button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.vtog svg{width:16px;height:16px}
+.wdh:has(> .vtog){display:flex;align-items:center;gap:8px}.wdh > .vtog + .wdh-more{margin-left:4px}
+.subhead:has(> .vtog){display:flex;align-items:center}
+/* 대시보드 휴대폰: 간단히 보기(표지 없음) 카드도 제목 옆 D-day, 위 여백 맞춤 */
+@media (max-width:1023.98px){.wd-ggrid.hs > .pgc.pgc:not(:has(> .pgcv)){padding-top:20px!important;padding-bottom:18px!important;justify-content:flex-start!important;min-height:0!important;height:auto!important}.wd-ggrid.hs > .pgc:not(:has(> .pgcv)) .pgtl > .st.dd{position:static!important;margin:0 0 0 auto!important;flex:none}}
+/* 상점 보상 사진 높이 줄이기 */
+@media (min-width:761px){.sxls .sxi .sxim{aspect-ratio:4/3}}
+@media (max-width:760px){html body .sxls .sxi .sxim{min-height:70px}html body .sxls .sxi{min-height:70px}}
+/* 보상 추가·수정 팝업은 좁게(PC) */
+@media (min-width:761px){#overlay .sheet.sheet:has(#rw-name){width:380px!important;max-width:380px!important}}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
