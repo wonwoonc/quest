@@ -2968,13 +2968,25 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .card.wdp .wdp-cv{border-radius:var(--r)!important}
 /* 대시보드: 프로필 칸 없이 퀘스트가 전체 폭 */
 .wd-top{grid-template-columns:minmax(0,1fr)!important}
-@media (min-width:1024px){.wd-top > .wd-goals{height:340px}}
 /* 대시보드 퀘스트 카드 표지 접기·펴기(2026-12-21) */
 @media (min-width:1024px){.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv{flex:1 1 0;min-height:44px;display:flex;flex-direction:column}.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv .qcover{flex:1 1 0;margin:0!important}}
 @media (max-width:1023.98px){.wd-ggrid .pgc > .cvwrap.dmcv .qcover{display:block!important;aspect-ratio:16/8;margin:0!important}.wd-ggrid .pgc > .cvopen.pgcv{margin:-22px -20px 6px;width:calc(100% + 40px)}}
 /* 알림 칩(2026-12-21) */
 .chip.rmchip svg{width:15px;height:15px;flex:none;vertical-align:-2px}
 .chip.rmchip > span{display:inline-flex;align-items:center;gap:4px}
+/* 대시보드 퀘스트 카드(PC, 2026-12-21 고침): 표지는 고정 높이, 카드는 내용만큼. 표지를 접으면 카드가 그만큼 작아진다 */
+@media (min-width:1024px){
+  .wd-top > .wd-goals{height:auto!important;min-height:0}
+  .wd-goals > .wd-ggrid{flex:none!important;grid-template-rows:none!important;align-items:flex-start}
+  .wd-goals .wd-ggrid > .pgc{align-self:flex-start;height:auto!important}
+  .wd-goals .wd-ggrid .pgc .qcover,.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv,.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv .qcover{flex:none!important;height:170px;min-height:0}
+  .wd-goals .wd-ggrid > .wd-addcard{align-self:stretch;height:auto!important}
+}
+/* 캘린더 옆 칸 접기·펴기 */
+.cfbtn svg{width:16px;height:16px;transition:transform .15s}.cfbtn.fo svg{transform:rotate(180deg)}
+.cbd .csh{display:flex;align-items:center;gap:6px}.cbd .csh .cfbtn{margin-left:auto}
+.mcal .mch > span{display:flex;align-items:center}
+.card.cfold{padding-bottom:12px}.card.cfold .mch,.card.cfold .csh{margin-bottom:0}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

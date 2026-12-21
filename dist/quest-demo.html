@@ -2968,13 +2968,25 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .card.wdp .wdp-cv{border-radius:var(--r)!important}
 /* 대시보드: 프로필 칸 없이 퀘스트가 전체 폭 */
 .wd-top{grid-template-columns:minmax(0,1fr)!important}
-@media (min-width:1024px){.wd-top > .wd-goals{height:340px}}
 /* 대시보드 퀘스트 카드 표지 접기·펴기(2026-12-21) */
 @media (min-width:1024px){.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv{flex:1 1 0;min-height:44px;display:flex;flex-direction:column}.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv .qcover{flex:1 1 0;margin:0!important}}
 @media (max-width:1023.98px){.wd-ggrid .pgc > .cvwrap.dmcv .qcover{display:block!important;aspect-ratio:16/8;margin:0!important}.wd-ggrid .pgc > .cvopen.pgcv{margin:-22px -20px 6px;width:calc(100% + 40px)}}
 /* 알림 칩(2026-12-21) */
 .chip.rmchip svg{width:15px;height:15px;flex:none;vertical-align:-2px}
 .chip.rmchip > span{display:inline-flex;align-items:center;gap:4px}
+/* 대시보드 퀘스트 카드(PC, 2026-12-21 고침): 표지는 고정 높이, 카드는 내용만큼. 표지를 접으면 카드가 그만큼 작아진다 */
+@media (min-width:1024px){
+  .wd-top > .wd-goals{height:auto!important;min-height:0}
+  .wd-goals > .wd-ggrid{flex:none!important;grid-template-rows:none!important;align-items:flex-start}
+  .wd-goals .wd-ggrid > .pgc{align-self:flex-start;height:auto!important}
+  .wd-goals .wd-ggrid .pgc .qcover,.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv,.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv .qcover{flex:none!important;height:170px;min-height:0}
+  .wd-goals .wd-ggrid > .wd-addcard{align-self:stretch;height:auto!important}
+}
+/* 캘린더 옆 칸 접기·펴기 */
+.cfbtn svg{width:16px;height:16px;transition:transform .15s}.cfbtn.fo svg{transform:rotate(180deg)}
+.cbd .csh{display:flex;align-items:center;gap:6px}.cbd .csh .cfbtn{margin-left:auto}
+.mcal .mch > span{display:flex;align-items:center}
+.card.cfold{padding-bottom:12px}.card.cfold .mch,.card.cfold .csh{margin-bottom:0}
 </style>
 <script>
 (function(){"use strict";
@@ -4741,7 +4753,11 @@ function dayMiniCal(date, by, evs, t, week = false){ if (typeof date !== "string
     if (i >= 35 && out) break;
     const has = (by[d] || []).some(m => !m._ghost) || (evs[d] || []).length;
     g += `<button class="mcd${out ? " o" : ""}${x.getDay() === 0 ? " sun" : x.getDay() === 6 ? " sat" : ""}${d === t ? " tdy" : ""}${week ? (d >= wk0 && d <= wk6 ? " inwk" + (d === wk0 ? " wks" : "") + (d === wk6 ? " wke" : "") : "") : d === date ? " sel" : ""}" data-act="mcday" data-v="${d}" aria-label="${x.getMonth()+1}월 ${x.getDate()}일${has ? ", 할 일 있음" : ""}"${d === date ? ' aria-current="date"' : ""}><span>${x.getDate()}</span>${has ? "<i></i>" : ""}</button>`; }
-  return `<aside class="card mcal" aria-label="작은 월 달력"><div class="mch"><b>${Y}년 ${M}월</b><span><button class="iconbtn" data-act="mcnav" data-v="-1" aria-label="이전 달">${I.back}</button><button class="iconbtn fwd" data-act="mcnav" data-v="1" aria-label="다음 달">${I.back}</button></span></div><div class="mcg">${g}</div></aside>`; }
+  const fo = calFold("mini");
+  return `<aside class="card mcal${fo ? " cfold" : ""}" aria-label="작은 월 달력"><div class="mch"><b>${Y}년 ${M}월</b><span>${fo ? "" : `<button class="iconbtn" data-act="mcnav" data-v="-1" aria-label="이전 달">${I.back}</button><button class="iconbtn fwd" data-act="mcnav" data-v="1" aria-label="다음 달">${I.back}</button>`}${calFoldBtn("mini", fo, "작은 달력")}</span></div>${fo ? "" : `<div class="mcg">${g}</div>`}</aside>`; }
+/* 캘린더 옆 칸 접기·펴기(2026-12-21): 작은 달력(mini)·브레인 덤프(bd). 기기에 기억한다 */
+const calFold = k => !!(LS.get("calfold", {}) || {})[k];
+const calFoldBtn = (k, fo, lab) => `<button class="iconbtn cfbtn${fo ? " fo" : ""}" data-act="calfold" data-v="${k}" aria-expanded="${!fo}" aria-label="${lab} ${fo ? "펴기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`;
 const habitsOn0 = d => habitsOn(d), habitView0 = () => habitView();
 /* 캘린더 메뉴 보기 필터: S.calF = {hb, ms, ev, pid}. 기기에 기억한다 */
 function calF(){ if (!S.calF){ const v = acctGet("calF", null), o = v && typeof v === "object" ? v : {}; S.calF = {hb:o.hb !== false, ms:o.ms !== false, ev:o.ev !== false}; } return S.calF; }
@@ -4756,7 +4772,8 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
   if (C.mode === "day" || C.mode === "week") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t, C.mode === "week"); /* 주 보기도 작은 달력(그 주를 띠로 표시) */
   /* 브레인 덤프: 적어 둔 생각을 달력으로 끌어다 놓으면 그날 미션으로 만든다 */
   if (BD_ON){ const bd = mineOf("dump").sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
-    side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}</div>
+    const bf = calFold("bd");
+    side += bf ? `<section class="card bdump cbd cfold" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}${calFoldBtn("bd", true, "브레인 덤프")}</div></section>` : `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}${calFoldBtn("bd", false, "브레인 덤프")}</div>
     <div class="bdin"><input type="text" id="bd-in" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="떠오르는 대로 적기" value="${D("bd-in")}" aria-label="브레인 덤프"><button class="bdgo" data-act="bd-add" aria-label="털어 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
     ${bd.length ? `<div class="bdlist">${bd.map(bdRow).join("")}</div><p class="hint">달력에 끌어 놓아 미션·일정 만들기</p>` : ""}</section>`; }
   /* 연 보기는 옆 칸(필터·브레인 덤프) 없이 달력이 화면을 채운다(2026-12-21) */
@@ -7253,6 +7270,7 @@ document.addEventListener("click", e => {
     case "acct-delete": if (account) ask({t:"정말 탈퇴할까요?", d:"계정과 서버에 저장된 모든 기록(캐릭터, 퀘스트, 미션, 저널, 자료실, 상점)이 지워지고 되돌릴 수 없어요. 필요하면 먼저 설정 → 기록 파일로 저장으로 내려받아 두세요. 이것은 ‘기록 전체 삭제’와 달라요. 탈퇴하면 같은 이메일로도 기존 기록을 되살릴 수 없어요.", ok:"탈퇴하기"}, () => { toast("탈퇴를 처리하고 있어요…", 20000); account.deleteAccount().catch(e => toast(esc(e.message || "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요."))); }); return;
     case "dpane": { if (!["daily", "mission", "journal"].includes(b.dataset.v)) return; S.dashPane = b.dataset.v; render(); return; }
     case "cdaystep": { const v = b.dataset.v; if (activityDate(v) !== v || v >= today()) return; S.view = {name:"calday", date:v}; rememberView(S.view, "#calday"); render(); window.scrollTo?.(0, 0); return; }
+    case "calfold": { const o = {...(LS.get("calfold", {}) || {})}; o[b.dataset.v] = !o[b.dataset.v]; LS.set("calfold", o); schedule(); return; }
     case "mcday": { const v = b.dataset.v; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; if (S.cal.mode !== "week") S.cal.mode = "day"; /* 주 보기에서는 그 날짜의 주로 옮긴다 */ S.cal.date = v; S.cal.mm = null; S.tlTop = null; schedule(); return; }
     case "mcnav": { const base = (S.cal.mm || String(S.cal.date || today()).slice(0, 7)).split("-").map(Number), x = new Date(base[0], base[1] - 1 + (+b.dataset.v), 1); S.cal.mm = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2, "0")}`; schedule(); return; }
     case "cdate": { const v = b.dataset.v; if (activityDate(v) !== v) return;
