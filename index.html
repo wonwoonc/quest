@@ -2969,6 +2969,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 대시보드: 프로필 칸 없이 퀘스트가 전체 폭 */
 .wd-top{grid-template-columns:minmax(0,1fr)!important}
 @media (min-width:1024px){.wd-top > .wd-goals{height:340px}}
+/* 대시보드 퀘스트 카드 표지 접기·펴기(2026-12-21) */
+@media (min-width:1024px){.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv{flex:1 1 0;min-height:44px;display:flex;flex-direction:column}.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv .qcover{flex:1 1 0;margin:0!important}}
+@media (max-width:1023.98px){.wd-ggrid .pgc > .cvwrap.dmcv .qcover{display:block!important;aspect-ratio:16/8;margin:0!important}.wd-ggrid .pgc > .cvopen.pgcv{margin:-22px -20px 6px;width:calc(100% + 40px)}}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

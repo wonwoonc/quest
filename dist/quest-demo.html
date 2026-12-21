@@ -2969,6 +2969,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 대시보드: 프로필 칸 없이 퀘스트가 전체 폭 */
 .wd-top{grid-template-columns:minmax(0,1fr)!important}
 @media (min-width:1024px){.wd-top > .wd-goals{height:340px}}
+/* 대시보드 퀘스트 카드 표지 접기·펴기(2026-12-21) */
+@media (min-width:1024px){.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv{flex:1 1 0;min-height:44px;display:flex;flex-direction:column}.wd-goals .wd-ggrid .pgc > .cvwrap.pgcv .qcover{flex:1 1 0;margin:0!important}}
+@media (max-width:1023.98px){.wd-ggrid .pgc > .cvwrap.dmcv .qcover{display:block!important;aspect-ratio:16/8;margin:0!important}.wd-ggrid .pgc > .cvopen.pgcv{margin:-22px -20px 6px;width:calc(100% + 40px)}}
 </style>
 <script>
 (function(){"use strict";
@@ -4571,7 +4574,7 @@ function viewStats(gains = null){
       <div class="barmeta lft"><span class="num">${s.need === 0 ? "MAX" : `Lv${s.L + 1}까지 ${fmt(s.cur)} / ${fmt(s.need)} XP`}</span></div></div>
     ${p.bio ? `<p class="bio stbio">${esc(p.bio)}</p>` : ""}
     <div class="sttiles">${tiles.map(([l, v]) => `<div><small>${l}</small><b class="num">${v}</b></div>`).join("")}</div></section>
-    <section class="card stcard2"><div class="ch"><h2>능력치</h2>${!gains ? `<button class="linkbtn wrlink" data-act="wrap-list">결산 보기</button>` : ""}</div>${statCard(gains)}</section>`;
+    <section class="card stcard2"><div class="ch"><h2>능력치</h2></div>${statCard(gains)}</section>`;
 }
 function statCard(gains = null){
   const sp = areaSplit(), xp = sp.applied, vals = AREAS.map(([k]) => Math.floor(xp[k]));
@@ -5593,8 +5596,12 @@ function viewDaily(){
 const plCard = g => pgCard(g).replace(/<div class="pgsubs">[\s\S]*?<\/div>\s*<\/section>$/, "</section>");
 /* 퀘스트 메뉴: 메인 퀘스트만. 칩 전체/진행/예정/달성. 카드에 스테이지 표시 없음(스테이지는 상세 화면에서). 일일 퀘스트는 대시보드 일일 칩의 '관리'에서. */
 /* 퀘스트 메뉴(모바일만): 카드 표지를 접고 펼 수 있다. 접은 목록은 이 기기에 저장. */
-function cvFoldQ(g, html){ if (WEB.matches) return html; const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html;
+/* dash: 대시보드 퀘스트 카드(2026-12-21). PC는 펼친 채 시작(접은 상태는 퀘스트 메뉴와 같이 쓴다),
+   휴대폰은 지금처럼 사진 없이 접힌 채 시작하고 펴면 사진이 보인다(편 목록 cvopenm) */
+function cvFoldQ(g, html, dash){ if (WEB.matches && !dash) return html; const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html;
   const up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
+  if (dash && !WEB.matches){ const open = LS.get("cvopenm", []).includes(g.id);
+    return html.replace(cv, open ? `<div class="cvwrap pgcv dmcv">${cv}<button class="cvtog" data-act="cvopenm" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>` : `<button class="cvopen pgcv" data-act="cvopenm" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>`); }
   return html.replace(cv, (LS.get("cvfoldq", [])).includes(g.id) ? `<button class="cvopen pgcv" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>` : `<div class="cvwrap pgcv">${cv}<button class="cvtog" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>`); }
 function viewPlan(){
   const all = goalsOf(S.me), Q = QM();
@@ -6167,7 +6174,7 @@ function viewWebDash(){
     const nav = WEB.matches && list.length ? `<button class="wd-rnav" data-act="wdgs" data-v="-1" aria-label="이전 ${nm}">${I.back}</button><button class="wd-rnav fwd" data-act="wdgs" data-v="1" aria-label="다음 ${nm}">${I.back}</button>` : "";
     return `${nav ? `<div class="wd-ovnav">${nav}</div>` : ""}
       ${(() => { const addc = `<button class="wd-addcard" data-act="sheet" data-k="add" data-v="${kind}" aria-label="${nm} 생성"><span class="wd-plus">+</span><b>${nm} 생성</b></button>`;
-        return `<div class="wd-ggrid hs">${list.map(x => pgCard(x).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x); const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
+        return `<div class="wd-ggrid hs">${list.map(x => cvFoldQ(x, pgCard(x), true).replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`).replace(/<span>✅ 미션 [^<]*<\/span>/, "").replace(/<span>🔗 스테이지 [^<]*<\/span>/, "").replace(/<span>📈 [^<]*<\/span>/, "").replace(/(?=<div class="metric">)|(?=<div class="pgmeta">)/, () => { const pr = goalProgress(x); const subs = x.parentId ? [] : subsOf(x.id); /* 수치 기록이 없으면 막대가 미션 진행도라 아래 '미션 n/m'은 빼고, 메인은 스테이지 수만 */ const parts = [x.parentId || !subs.length ? "" : `스테이지 ${subs.filter(y => y.status === "done").length}/${subs.length}`, x.metric ? `미션 ${pr.done}/${pr.total}` : ""].filter(Boolean); return parts.length ? `<div class="wdbar"><span class="num">${parts.join(" · ")}</span></div>` : ""; }).replace('<div class="pgmeta"></div>', "").replace(/(<span class="parlab">[\s\S]*?<\/span>)<h3>([\s\S]*?)<\/h3>/, "<h3>$2 $1</h3>")).map((html, i) => ovLay(list[i], html)).join("")}${addc}</div>`; })()}`; };
   const goals = `${strip(gs, "메인 퀘스트", "big")}
 `;
   let h = "";
@@ -7621,6 +7628,7 @@ document.addEventListener("click", e => {
     case "rolldis": LS.set("rolldis", today()); break;
     case "rolldel": { if (S.armed !== "rolldel") return; S.armed = null; const t0 = today(), ls = mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < t0 && m.due === t0), pjs = new Set(ls.map(m => m.projectId).filter(Boolean));
       run(async () => { for (const m of ls) await api.delMine(m.id); }, () => { toast(`지난 미션 ${ls.length}개를 삭제했어요`); pjs.forEach(syncProgress); }); return; }
+    case "cvopenm": { const l = LS.get("cvopenm", []), i = l.indexOf(pid); if (i >= 0) l.splice(i, 1); else l.push(pid); LS.set("cvopenm", l); break; }
     case "cvfoldq": { const l = LS.get("cvfoldq", []), i = l.indexOf(pid); if (i >= 0) l.splice(i, 1); else l.push(pid); LS.set("cvfoldq", l); break; }
     case "cvfold": { const l = LS.get("cvopen", []), i = l.indexOf(pid); if (i >= 0) l.splice(i, 1); else l.push(pid); LS.set("cvopen", l); break; }
     case "mfold": { const l = LS.get("mopen", []), k = b.dataset.k; LS.set("mopen", l.includes(k) ? l.filter(x => x !== k) : [...l, k]); break; }
