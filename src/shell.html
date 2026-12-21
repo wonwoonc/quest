@@ -2857,6 +2857,12 @@ html.hlon{overflow:hidden}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pgc .ovlay small,:root:not([data-theme="light"]) .pgc .ovlay .ovi{color:#F04438}}
 /* 퀘스트 진행률 0%는 초록 대신 본문 글자색(아직 시작 전)(2026-12-21). 대시보드·퀘스트 화면·스토리 칩 모두 같은 그림(msim)을 쓴다 */
 .msim-t em.zero{color:var(--ink)}
+/* 캘린더 연 보기: 옆 칸 없이 달력 한 칸(2026-12-21) */
+.cpg.cpg-year{display:block}
+/* 연 보기의 오늘도 다른 달력과 같게: 옅은 바탕 + 요일 색(일요일 빨강·토요일 파랑) */
+.ymon .ymini i.t{background:var(--accent-soft)!important;color:var(--ink)!important;font-weight:800}
+.ymon .ymini i.t:nth-child(7n+1){background:color-mix(in srgb,#E5484D 14%,transparent)!important;color:#E5484D!important}
+.ymon .ymini i.t:nth-child(7n){background:color-mix(in srgb,#3D7BE0 14%,transparent)!important;color:#3D7BE0!important}
 </style>
 <!--APP_ENTRY-->
 </body></html>
