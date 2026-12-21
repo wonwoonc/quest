@@ -3022,6 +3022,12 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .cvwrap > .cvtog svg,.cvopen svg{width:11px;height:11px;display:block}
 .cvopen,.pgc > .cvopen.pgcv,.thead > .cvopen.thcv,.wd-goals .wd-ggrid .pgc > .cvwrap.dbar.shut .cvbar{height:13px;padding:0;border:0;background:var(--cvbarbg);color:var(--cvic);position:relative}
 .cvopen::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-10px}
+/* 접은 표지 띠 A안(2026-12-21): 카드와 같은 색, 선 없이 화살표만 */
+.cvopen,.pgc > .cvopen.pgcv,.thead > .cvopen.thcv,.wd-goals .wd-ggrid .pgc > .cvwrap.dbar.shut .cvbar{background:transparent;border-bottom:0;color:var(--sub)}
+/* 캘린더 옆 칸 접기 단추: 옆 칸 오른쪽 위(필터 줄 끝) */
+.cside{position:relative}
+.cside > .csidetog{position:absolute;top:2px;right:0;z-index:2}
+.cside > .cflt{padding-right:44px}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
