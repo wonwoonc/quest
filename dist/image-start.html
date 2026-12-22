@@ -3066,6 +3066,9 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 상점 보상 사진: 편집 칸과 상점 카드를 같은 4:3 비율로 맞춰 위치·크기 조정이 그대로 보이게(2026-12-22) */
 .cvfield.rwcv .cvbox{aspect-ratio:4/3!important}
 @media (max-width:760px){html body .sxls .sxi{grid-template-columns:150px 1fr auto!important}html body .sxls .sxi .sxim{width:150px!important}}
+/* 상점 보상 사진: 사진이 칸을 정확히 채우게(칸 높이가 정해지지 않아 사진이 원래 비율로 늘어나던 문제, 2026-12-22) */
+.sxls .sxi .sxim{position:relative}
+html body .sxls .sxi .sxim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </style>
 <script>
 (function(){"use strict";
