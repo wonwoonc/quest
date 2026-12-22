@@ -6559,7 +6559,7 @@ function onboarding(){
   return `<h1 class="hello">캐릭터 만들기</h1>
     <section class="card" aria-label="캐릭터 만들기"><form data-form="profile">
       ${faceBlock(S.ob.face, S.ob.making, S.swatch, S.ob)}
-      <div class="field"><label class="lab" for="nick">이름</label><input type="text" id="nick" maxlength="20" data-cnt="20" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/20</p></div>
+      <div class="field"><label class="lab" for="nick">이름</label><input type="text" id="nick" maxlength="12" data-cnt="12" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/12</p></div>
       <button class="btn big full" type="submit" ${S.busy || S.ob.making ? "disabled":""}>모험 시작하기</button></form></section>`;
 }
 
@@ -6951,7 +6951,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "profile"){ const p = prof(S.me), fc = c.face === undefined ? p.face : c.face;
     return sheetWrap("프로필 편집", "", `
     ${photoBlock(fc || "")}
-    <div class="field"><label class="lab" for="ep-nick">이름 ${reqMark}</label><input type="text" id="ep-nick" maxlength="20" data-cnt="20" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/20</p></div>
+    <div class="field"><label class="lab" for="ep-nick">이름 ${reqMark}</label><input type="text" id="ep-nick" maxlength="12" data-cnt="12" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/12</p></div>
     ${handleCan() && S.handle ? idField(c, false) : ""}
     <div class="field"><label class="lab" for="ep-bio">소개</label><textarea id="ep-bio" rows="2" maxlength="80" data-cnt="80" aria-describedby="cnt-ep-bio" placeholder="예: 매일 1% 성장하는 직장인">${esc(S.drafts["ep-bio"] ?? p.bio ?? "")}</textarea><p class="fcnt" id="cnt-ep-bio">${[...String(S.drafts["ep-bio"] ?? p.bio ?? "")].length}/80</p></div>
     <button class="btn big full" data-act="submit-profile" ${c.making ? 'disabled' : ''}>저장하기</button>`); }
