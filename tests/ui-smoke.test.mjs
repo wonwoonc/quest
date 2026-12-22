@@ -1513,7 +1513,7 @@ test('daily quests: time order with chained habits kept after their predecessor;
   const h=await profileUI(saved);h.route('daily');const html=h.nodes.get('app').innerHTML;
   const order=['아침 물','물 마신 뒤 스트레칭','저녁 운동','시간 없음'].map(n=>html.indexOf(n));assert.ok(order.every((x,i)=>x>0&&(i===0||x>order[i-1])),'07:00 → chained → 19:00 → no time: '+order);
   h.click('sheet',{k:'add',v:'daily'});
-  for(const [v,re] of [['runrest',/2일 하기[\s\S]*1일 쉬기[\s\S]*시작일[\s\S]*data-act="dpopen" data-k="ranchor"[\s\S]*오늘부터 2일 하고 1일 쉬어요/],['every',/일마다[\s\S]*시작일[\s\S]*data-k="ranchor"[\s\S]*오늘부터 3일마다 해요 \(하루 하고 2일 쉬기\)/]]){
+  for(const [v,re] of [['runrest',/2일 하기[\s\S]*1일 쉬기[\s\S]*시작일[\s\S]*data-act="dpopen" data-k="ranchor"(?![\s\S]*일 하고 \d+일 쉬어요)/],['every',/일마다[\s\S]*시작일[\s\S]*data-k="ranchor"[\s\S]*오늘부터 3일마다 해요 \(하루 하고 2일 쉬기\)/]]){
     h.click('rpt',{v});assert.match(h.nodes.get('overlay').innerHTML,re,v);
   }
   h.click('dpopen',{k:'ranchor'});const d=h.nodes.get('overlay').innerHTML.match(/data-act="dppick" data-k="ranchor" data-v="(\d{4}-\d\d-\d\d)"/g);assert.ok(d&&d.length>20,'calendar opens');
