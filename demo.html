@@ -3078,6 +3078,8 @@ html body .sxls .sxi .sxim img{position:absolute;inset:0;width:100%;height:100%;
 /* 랭킹 칩 두 개(전체·주간): 사진 밑·사진 위에서는 위아래로 쌓는다 */
 .rail > .pfrk,.pfrk.rkov{flex-direction:column;align-items:flex-start;gap:3px}
 .pfrk:not(.rkov):not(.rail > .pfrk){display:inline-flex;gap:4px;flex-wrap:wrap}
+/* 커뮤니티 본문: 휴대폰은 조금 두껍게(500), PC는 보통(400) */
+@media (max-width:1023px){#app[data-v="feed"] .feedcard .txt,#app[data-v="profile"] .feedcard .txt,#app[data-v="post"] .feedcard .focus .txt,#app[data-v="post"] .tp.focus .txt,#app[data-v="post"] .reply .txt{font-weight:500}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
