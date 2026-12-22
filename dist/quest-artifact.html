@@ -3062,6 +3062,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (max-width:379.98px){.chead{flex-wrap:wrap;row-gap:6px}} /* 작은 폰: 캘린더 머리줄이 넘치면 보기 단추를 다음 줄로 */
 /* 휴대폰 상점 보상 카드: 높이를 키우고 모든 카드(하고 싶은 것·갖고 싶은 것, 사진 유무)를 같은 크기로(2026-12-22) */
 @media (max-width:760px){html body .sxls .sxi{height:92px;min-height:92px;max-height:92px;grid-template-columns:92px 1fr auto}html body .sxls .sxi .sxim{width:92px;height:92px;min-height:92px;max-height:92px;overflow:hidden}html body .sxls .sxi .sxim img{width:100%;height:100%;object-fit:cover;display:block}html body .sxls .sxi .sxnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}}
+/* 브레인 덤프 접기 단추를 필터 칩과 같은 테두리 단추 안에(2026-12-22) */
+.cflt > .bdtog.bdtog{height:32px;padding:0 10px;gap:4px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.cflt > .bdtog.bdtog svg{width:16px;height:16px}.cflt > .bdtog.bdtog svg.chv{width:12px;height:12px}
+.cflt > .bdtog.bdtog[aria-pressed="false"]{color:var(--accent);border-color:var(--accent)}
 </style>
 <script>
 (function(){"use strict";
