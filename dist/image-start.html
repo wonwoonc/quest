@@ -5706,6 +5706,8 @@ function cvFoldQ(g, html, dash, pc){ if (WEB.matches && !dash && !pc) return htm
   if (dash){ const mob = !WEB.matches, act = mob ? "cvopenm" : "cvfoldall", open = mob ? LS.get("cvopenall", false) === true : LS.get("cvfoldall", false) !== true; /* PC·휴대폰 모두 하나 접고 펴면 전체가 함께 */
     const bar = `<button class="cvbar" data-act="${act}" data-p="${g.id}" aria-label="표지 ${open ? "접기" : "펴기"}" aria-expanded="${open}"><span${open ? "" : ` style="display:inline-flex;transform:rotate(180deg)"`}>${up}</span></button>`;
     return html.replace(cv, open ? `<div class="cvwrap pgcv dbar">${bar}${cv}</div>` : `<div class="cvwrap pgcv dbar shut">${bar}</div>`); }
+  if (pc){ const shut = LS.get("stfoldall", false) === true; /* 스테이지: 하나 접고 펴면 모두 함께(2026-12-22) */
+    return html.replace(cv, shut ? `<button class="cvopen pgcv" data-act="stfoldall" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>` : `<div class="cvwrap pgcv">${cv}<button class="cvtog" data-act="stfoldall" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>`); }
   return html.replace(cv, (LS.get("cvfoldq", [])).includes(g.id) ? `<button class="cvopen pgcv" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 펴기"><span style="display:inline-flex;transform:rotate(180deg)">${up}</span></button>` : `<div class="cvwrap pgcv">${cv}<button class="cvtog" data-act="cvfoldq" data-p="${g.id}" aria-label="표지 접기">${up}</button></div>`); }
 function viewPlan(){
   const all = goalsOf(S.me), Q = QM();
@@ -7733,6 +7735,7 @@ document.addEventListener("click", e => {
     case "rolldis": LS.set("rolldis", today()); break;
     case "rolldel": { if (S.armed !== "rolldel") return; S.armed = null; const t0 = today(), ls = mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < t0 && m.due === t0), pjs = new Set(ls.map(m => m.projectId).filter(Boolean));
       run(async () => { for (const m of ls) await api.delMine(m.id); }, () => { toast(`지난 미션 ${ls.length}개를 삭제했어요`); pjs.forEach(syncProgress); }); return; }
+    case "stfoldall": LS.set("stfoldall", LS.get("stfoldall", false) !== true); break;
     case "cvfoldall": { LS.set("cvfoldall", LS.get("cvfoldall", false) !== true); break; }
     case "cvopenm": { LS.set("cvopenall", LS.get("cvopenall", false) !== true); break; } /* 휴대폰: 하나 접고 펴면 모든 카드가 함께 */
     case "cvfoldq": { const l = LS.get("cvfoldq", []), i = l.indexOf(pid); if (i >= 0) l.splice(i, 1); else l.push(pid); LS.set("cvfoldq", l); break; }
