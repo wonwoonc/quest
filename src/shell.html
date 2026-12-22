@@ -3050,6 +3050,12 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 /* 커뮤니티 랭킹 칩: 프로필 사진 밑(2026-12-22) */
 .rail > .pfrk{display:flex;justify-content:flex-start;margin:5px 0 0;width:max-content;max-width:56px;flex:none;position:relative;z-index:1}
 .rail > .pfrk .rkc{font-size:9px;padding:1px 4px;gap:2px;white-space:nowrap}.rail > .pfrk .rkc svg{width:9px;height:9px}
+/* 하고 쉬기 일 수 휠 */
+.dwbox{position:relative;display:flex;align-items:center;gap:4px;height:108px;padding:0 12px 0 6px;border-radius:14px;background:var(--fill)}
+.dwbox::before{content:"";position:absolute;left:6px;width:52px;top:36px;height:36px;border-radius:10px;background:var(--card)}
+.twc.dwc{height:108px;width:52px;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+.dwu{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;z-index:1}
+.rrrow:has(.dwbox){align-items:center}
 </style>
 <!--APP_ENTRY-->
 </body></html>
