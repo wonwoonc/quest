@@ -2,7 +2,7 @@
 </style></head><body>
 <style>/* 새로고침 때 앱이 그려지기 전 바탕도 화면 모드에 맞게(2026-12-14) */html,body{background:#FFFFFF;color:#18201C}@media (prefers-color-scheme: dark){html:not([data-theme="light"]),html:not([data-theme="light"]) body{background:#0F1211;color:#EDF1EF;color-scheme:dark}}html[data-theme="dark"],html[data-theme="dark"] body{background:#0F1211;color:#EDF1EF;color-scheme:dark}</style>
 <script data-boot>try{for(const k of ["quest:foundation:empty:v2:preferences","quest:foundation:demo:v2:preferences"]){const t=(JSON.parse(localStorage.getItem(k)||"{}")||{}).theme;if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);break;}}}catch(e){}</script>
-<title>퀘스트 테스트판</title>
+<title>퀘스트 테스트판</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2211.5%22%20fill%3D%22%23222224%22/%3E%3Cpath%20d%3D%22M6.6%2012.6%2010.3%2016%2017.4%208%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
@@ -6364,7 +6364,7 @@ function photoBlock(fc){
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
   return `<section class="card login-card" aria-labelledby="login-title">
-    <h1 id="login-title" class="login-brand only"><svg class="qmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.2"/><path d="M16.6 16.6L20.2 20.2"/><path d="M7.4 11.2l2.5 2.5 4.6-5" stroke-width="2.6"/></svg><span class="login-brand-t">퀘스트</span></h1><div class="login-avatar" aria-hidden="true">${dollFig(seedDoll("ob"), 96)}</div>
+    <h1 id="login-title" class="login-brand only"><svg class="qmark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="currentColor"/><path d="M6.6 12.6 10.3 16 17.4 8" fill="none" stroke="var(--bg, #fff)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="login-brand-t">퀘스트</span></h1><div class="login-avatar" aria-hidden="true">${dollFig(seedDoll("ob"), 96)}</div>
     ${TRIAL ? `<button type="button" class="btn big full" data-act="preview-login">바로 시작하기</button>
     <p class="facehint login-note">회원가입 없이 바로 쓸 수 있는 체험판이에요.<br>기록은 이 기기의 이 브라우저에만 저장돼요.</p>` : `<button type="button" class="btn big full" data-act="preview-login">로그인</button>
     <p class="login-divider">처음 오셨나요?</p><button type="button" class="btn big full kakao-signup" data-act="preview-kakao">카카오톡으로 가입하기</button>

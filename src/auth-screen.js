@@ -5,7 +5,7 @@ import {handleError} from './handle.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MIN_PW = 8;
 /* 로고: '퀘스트' 글자 왼쪽에 체크된 Q 체크 박스(앱 체크 박스와 같은 모양) */
-const QMARK = `<svg class="qmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8.2"/><path d="M16.6 16.6L20.2 20.2"/><path d="M7.4 11.2l2.5 2.5 4.6-5" stroke-width="2.6"/></svg>`;
+const QMARK = `<svg class="qmark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="currentColor"/><path d="M6.6 12.6 10.3 16 17.4 8" fill="none" stroke="var(--bg, #fff)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const BRAND = `${QMARK}<span class="login-brand-t">퀘스트</span>`;
 const head = (title, copy) => `<p class="login-brand">${BRAND}</p><h1 id="auth-title" class="authh">${title}</h1>${copy ? `<p class="login-copy">${copy}</p>` : ''}`;
 const field = (id, label, type, ac, value = '', err = '', hint = '') => `<label class="field authf${err ? ' bad' : ''}"><span class="lab">${label}</span><input type="${type}" id="${id}" autocomplete="${ac}" value="${esc(value)}"${type === 'email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : ''} required${err ? ` aria-invalid="true" aria-describedby="${id}-err"` : ''}></label>${err ? `<p class="ferr" id="${id}-err">${esc(err)}</p>` : ''}${hint}`;
