@@ -3041,6 +3041,10 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 @media (min-width:761px){#overlay .sheet.sheet:has(#rw-name){width:380px!important;max-width:380px!important}}
 /* 상점 보상 사진: 보상 수정에서 맞춘 위치·크기를 상점 카드에도 */
 .sxim img{object-position:var(--pos,50% 50%);transform:scale(var(--zoom,1));transform-origin:var(--pos,50% 50%)}
+/* 휴대폰 대시보드 퀘스트 카드: 다크 모드의 위아래 회색 띠(inset 그림자) 없애기, 라이트 모드처럼(2026-12-22) */
+@media (max-width:1023.98px){html body .wd-ggrid.hs > .pgc.pgc{box-shadow:none}}
+@media (max-width:1023.98px) and (prefers-color-scheme:light){html:not([data-theme="dark"]) body .wd-ggrid.hs > .pgc.pgc:not(.x){box-shadow:0 1px 2px rgb(16 24 40/.06),0 4px 14px rgb(16 24 40/.07)}}
+@media (max-width:1023.98px){html[data-theme="light"] body .wd-ggrid.hs > .pgc.pgc:not(.x){box-shadow:0 1px 2px rgb(16 24 40/.06),0 4px 14px rgb(16 24 40/.07)}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
