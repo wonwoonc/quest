@@ -3075,6 +3075,9 @@ html body .sxls .sxi .sxim img{position:absolute;inset:0;width:100%;height:100%;
 @media (max-width:760px){html body .sxls .sxi{grid-template-columns:134px 1fr auto!important}html body .sxls .sxi .sxim{width:134px!important}}
 .login-brand .qmark{width:2.4em;height:2.4em} /* 로그인: 글자 없이 Q 로고만(2026-12-22) */
 
+/* 랭킹 칩 두 개(전체·주간): 사진 밑·사진 위에서는 위아래로 쌓는다 */
+.rail > .pfrk,.pfrk.rkov{flex-direction:column;align-items:flex-start;gap:3px}
+.pfrk:not(.rkov):not(.rail > .pfrk){display:inline-flex;gap:4px;flex-wrap:wrap}
 </style>
 <!--APP_ENTRY-->
 </body></html>

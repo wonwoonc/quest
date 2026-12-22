@@ -1398,7 +1398,7 @@ function rkTop(tab, uid){ const c = S.rk[tab]; if (!c || !c.rows) return null; l
   const r = m.get(uid); return r && r <= 100 ? r : null; }
 function rkBest(uid, tag = "div", ov = false){ if (!ranking || TRIAL) return ""; rkLoad("week"); rkLoad("all");
   const w = rkTop("week", uid), a = rkTop("all", uid); if (!w && !a) return "";
-  return `<${tag} class="pfrk${ov ? " rkov" : ""}">${a && (!w || a <= w) ? rkChip("all", a) : rkChip("week", w)}</${tag}>`; }
+  return `<${tag} class="pfrk${ov ? " rkov" : ""}">${a ? rkChip("all", a) : ""}${w ? rkChip("week", w) : ""}</${tag}>`; } /* 전체·주간 칩을 둘 다(2026-12-22) */
 const RK_CROWN = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`;
 const RK_MEDAL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="3.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/></svg>`;
 const RK_RIBBON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.5L6 22l3.2-1.6L11 23l1-8.5zM15.5 13.5L18 22l-3.2-1.6L13 23l-1-8.5z" fill="currentColor" opacity=".6"/><circle cx="12" cy="9" r="7" fill="currentColor"/><circle cx="12" cy="9" r="4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/></svg>`;
