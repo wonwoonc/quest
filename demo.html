@@ -3080,6 +3080,13 @@ html body .sxls .sxi .sxim img{position:absolute;inset:0;width:100%;height:100%;
 .pfrk:not(.rkov):not(.rail > .pfrk){display:inline-flex;gap:4px;flex-wrap:wrap}
 /* 커뮤니티 본문: 휴대폰은 조금 두껍게(500), PC는 보통(400) */
 @media (max-width:1023px){#app[data-v="feed"] .feedcard .txt,#app[data-v="profile"] .feedcard .txt,#app[data-v="post"] .feedcard .focus .txt,#app[data-v="post"] .tp.focus .txt,#app[data-v="post"] .reply .txt{font-weight:500}}
+/* 프로필 이름: 휴대폰은 한 줄(긴 이름은 글자를 줄임), 팔로우 버튼은 ID 옆 */
+.cname .cnm{min-width:0}
+.pcard .hnd.hfb{display:flex;align-items:center;gap:8px}.pcard .hnd.hfb .hndt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcard .hnd.hfb .fbtn{flex:none}
+@media (max-width:1023px){.pcard .cname{flex-wrap:nowrap}.pcard:has(> .pdots) .cname{padding-right:26px}.pcard .cname .cnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}}
+/* 키보드가 올라온 동안: 팝업 배경을 보이는 화면(키보드 위)에만 두고, 팝업은 그 안에서 스크롤 */
+html.kbup .scrim{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);padding-top:8px;padding-bottom:8px}
+html.kbup .sheet:not(.page){max-height:calc(var(--vvh,100dvh) - 16px)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

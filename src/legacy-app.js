@@ -445,6 +445,7 @@ WEB.addEventListener && WEB.addEventListener("change", () => schedule());
 /* 긴 제목은 한 줄에 다 보이도록 글자를 줄인다. PC 대시보드 퀘스트 카드는 칸이 좁아 10px까지 줄인다(2026-12-14) */
 /* 글자 폭은 소수점까지 재서 비교한다. scrollWidth는 정수로 반올림돼 0.1px만 넘쳐도 '…'로 잘리는 경우를 놓친다(2026-12-14) */
 function fitTitles(){ if (!document.createRange) return; const rg = document.createRange(), over = el => { rg.selectNodeContents(el); return rg.getBoundingClientRect().width > el.getBoundingClientRect().width - 1; };
+  document.querySelectorAll(".pcard .cname .cnm").forEach(el => { el.style.fontSize = ""; if (WEB.matches || !el.offsetWidth) return; let fs = parseFloat(getComputedStyle(el).fontSize) || 22; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 11){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); /* 휴대폰: 긴 이름은 글자를 줄여 한 줄에 */
   document.querySelectorAll(".gth h2, .pgc .pgtl h3").forEach(el => { el.style.fontSize = ""; if (!el.offsetWidth) return; let fs = parseFloat(getComputedStyle(el).fontSize) || 18; const min = WEB.matches && el.closest(".wd-ggrid") ? 10 : 12; while (over(el) && fs > min){ fs -= 0.5; el.style.fontSize = fs + "px"; } }); }
 /* 가운데 정렬 여러 줄 설명: 고르게 나뉜 줄 중 가장 긴 줄 폭으로 칸을 줄이고 양 끝을 맞춰 모든 줄 폭을 같게(2026-12-14) */
 function evenLines(){ document.querySelectorAll("p.jl").forEach(p => { p.classList.remove("jl"); p.style.width = ""; }); } /* 양쪽 맞춤은 공백이 커져서 쓰지 않음(2026-12-14) */
@@ -664,10 +665,10 @@ async function idSave(v){ const h = normHandle(v); if (S.handle && S.handle.hand
   if (r === "saved" || r === "same"){ S.handle = {handle:h, next_change:new Date(Date.now() + 14 * DAY).toISOString()}; return ""; }
   if (r === "too_soon") return "ID는 14일에 한 번만 바꿀 수 있어요."; if (r === "taken") return "이미 쓰는 ID예요."; return handleError(h) || "쓸 수 없는 ID예요."; }
 function charCard(uid, extra = "", nameExtra = "", under = ""){
-  const s = statsOf(uid);
+  const s = statsOf(uid), fbOut = handleOf(uid) ? (nameExtra.match(/<button class="editp fbtn[^>]*>[^<]*<\/button>/) || [""])[0] : ""; /* 다른 사람 프로필: 팔로우 버튼은 ID 옆(2026-12-22) */
   return `<section class="card pcard">
     <div class="char"><div class="stage pf">${face(uid)}</div>
-      <div style="min-width:0;flex:1"><h2 class="cname">${esc(nameOf(uid))}<span class="pillLv num">Lv${s.L}</span>${nameExtra}</h2>${handleOf(uid) ? `<p class="hnd">${esc(handleOf(uid))}${nameExtra.includes('class="editp pedit"') ? `<button class="editp pedit-m" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</p>` : ""}
+      <div style="min-width:0;flex:1"><h2 class="cname"><span class="cnm">${esc(nameOf(uid))}</span><span class="pillLv num">Lv${s.L}</span>${fbOut ? nameExtra.replace(fbOut, "") : nameExtra}</h2>${handleOf(uid) ? `<p class="hnd${fbOut ? " hfb" : ""}">${fbOut ? `<span class="hndt">${esc(handleOf(uid))}</span>${fbOut}` : esc(handleOf(uid))}${nameExtra.includes('class="editp pedit"') ? `<button class="editp pedit-m" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</p>` : ""}
         <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
         <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>${under}</div></div>
     ${extra}</section>`;
@@ -1749,6 +1750,10 @@ function selPlace(bar, r){ bar.classList.toggle("dock", selDock());
   if (selDock()){ const vv = window.visualViewport, bot = vv ? vv.offsetTop + vv.height : innerHeight; bar.style.left = Math.max(8, (innerWidth - bar.offsetWidth) / 2) + "px"; bar.style.top = (bot - bar.offsetHeight - 10) + "px"; return; }
   const w = bar.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top = r.top - bar.offsetHeight - 8;
   bar.style.left = x + "px"; bar.style.top = (top < 60 ? r.bottom + 8 : top) + "px"; }
+/* 휴대폰 키보드가 올라오면 팝업을 보이는 화면 높이에 맞춘다. 그래야 키보드를 내리지 않고도 팝업 안을 스크롤해 다른 칸으로 갈 수 있다(2026-12-22) */
+try { const vv = window.visualViewport; if (vv){ const kbFit = () => { const r = document.documentElement, kb = innerHeight - vv.height > 120; r.style.setProperty("--vvh", vv.height + "px"); r.style.setProperty("--vvt", vv.offsetTop + "px"); const was = r.classList.contains("kbup"); r.classList.toggle("kbup", kb);
+    if (kb && !was){ const a = document.activeElement; if (a && a.closest && a.closest(".sheet") && a.scrollIntoView) setTimeout(() => { try { a.scrollIntoView({block:"center"}); } catch (_) {} }, 60); } };
+  vv.addEventListener("resize", kbFit); vv.addEventListener("scroll", kbFit); } } catch (_) {}
 try { window.visualViewport && ["resize","scroll"].forEach(ev => visualViewport.addEventListener(ev, () => { const bar = document.querySelector(".bksel:not([hidden])"); if (bar && selDock()) selBar(); })); } catch (_) {}
 function selBar(){ const bar = $(BKID().sel); if (!bar || bkRO()) { if (bar) bar.hidden = true; return; }
   bar.classList.toggle("ms", !!(LP && (LP.msel || crossSel()))); /* 여러 줄 선택일 때만 복사·지우기 버튼 */
