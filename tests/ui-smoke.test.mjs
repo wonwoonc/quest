@@ -2163,7 +2163,7 @@ test('Q-M30: help and guide-again rows in settings, help sheet explains how thin
   const h=await profileUI();h.route('settings');const set=h.nodes.get('app').innerHTML;
   assert.match(set,/data-k="help"><span class="t"><b>도움말<\/b>[\s\S]*?data-act="fg-on"><span class="t"><b>시작 가이드 다시 보기/);
   h.click('sheet',{k:'help'});assert.match(h.nodes.get('overlay').innerHTML,/습관은 어디서 관리하나요\?[\s\S]*?일일 퀘스트에서 관리해요/);
-  const {authView}=await import('../src/auth-screen.js');{const lg=authView({view:'login'});assert.match(lg,/<h1 id="auth-title" class="login-brand only"><svg class="qmark"[\s\S]*?<\/svg><span class="login-brand-t">퀘스트<\/span>/);assert.doesNotMatch(lg,/작은 실천으로|큰 목표는 메인 퀘스트로/);}
+  const {authView}=await import('../src/auth-screen.js');{const lg=authView({view:'login'});assert.match(lg,/<h1 id="auth-title" class="login-brand only"><svg class="qmark"[\s\S]*?<\/svg><span class="sr-only">퀘스트<\/span>/);assert.doesNotMatch(lg,/작은 실천으로|큰 목표는 메인 퀘스트로/);}
 });
 
 test('number record popup: small input row, history (own records only, no story rows) can be edited and deleted',async()=>{
