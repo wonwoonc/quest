@@ -1121,7 +1121,7 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
   /* 연 보기는 옆 칸(필터·브레인 덤프) 없이 달력이 화면을 채운다(2026-12-21) */
   if (C.mode === "year" || (WEB.matches && LS.get("calside", false))) return `<div class="cpg cpg-year"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section></div>`;
   const sideTog = WEB.matches ? `<button class="iconbtn cstog csidetog" data-act="calside" aria-label="옆 칸 접기" title="접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="M16 10l-2 2 2 2" stroke-linecap="round"/></svg></button>` : ""; /* 옆 칸이 펼쳐졌을 때 접기 단추는 옆 칸 오른쪽 위 */
-  return `<div class="cpg"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section><aside class="cside">${sideTog}${flt}${side}</aside></div>`; }
+  return `<div class="cpg"><section class="dcal dcalpg" aria-label="캘린더">${cal}</section><aside class="cside">${flt.replace("</div>", sideTog + "</div>")}${side}</aside></div>`; }
 function viewCal(){
   if (!hasProfile()) return viewToday();
   const C = S.cal || (S.cal = {mode:"day", date:today()}), mode = C.mode, date = C.date, t = today();
@@ -2189,7 +2189,7 @@ function viewShop(){
     <div class="sxtab" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="sxls">${list.map(r=>{
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null, pr = priceOf(r);
-    const act = d0 ? `<span class="sxst">받음 · ${d0.getMonth()+1}/${d0.getDate()}</span>` : q.gold >= pr ? `<button class="sxbuy" data-act="buy" data-id="${esc(r.id)}">받기</button>` : `<span class="sxst">${fmt(pr - q.gold)} 남음</span>`;
+    const act = d0 ? `<span class="sxst">받음 · ${d0.getMonth()+1}/${d0.getDate()}</span>` : q.gold >= pr ? `<button class="sxbuy" data-act="buy" data-id="${esc(r.id)}">구매</button>` : `<span class="sxst">${fmt(pr - q.gold)} 남음</span>`;
     return `<div class="sxi${!d0 && q.gold < pr ? " lo" : ""}" data-act="redit" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)} 수정"><div class="sxim"${img && posOk(r.imgPos) ? ` style="${posCss(r.imgPos)}"` : ""}>${img ? `<img src="${esc(img)}" alt="">` : GIFT_SVG}</div><b class="sxnm">${esc(r.name)}</b><span class="sxpr num">${COIN_SVG}${fmt(pr)}${num(r.dailyLimit)?`<em>일 ${num(r.dailyLimit)}회</em>`:''}${num(r.weeklyLimit)?`<em>주 ${num(r.weeklyLimit)}회</em>`:''}</span><span class="sxac">${act}</span></div>`; }).join('')}</div>
     ${list.length ? "" : `<button class="sxempty" data-act="sheet" data-k="reward" data-v="${tab}">${GIFT_SVG}<b>${tab === "get" ? "갖고 싶은 것" : "하고 싶은 것"}을 보상으로 만들어 보세요</b><span>+ 보상 추가</span></button>`}</div>`;
   return h;
