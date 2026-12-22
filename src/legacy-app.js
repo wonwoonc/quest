@@ -2186,7 +2186,7 @@ function viewShop(){
   if(S.shopTab==="do"||S.shopTab==="get"){S.rwSub=S.shopTab;}
   const tab=S.rwSub==="get"?"get":"do", list=mineOf('reward').filter(r=>rType(r)===tab).sort((a,b)=>priceOf(a)-priceOf(b));
   let h=`<div class="sx"><div class="sxhd"><div class="sxco"><span>내 코인</span><b class="num">${COIN_SVG}${fmt(q.gold)}</b></div><button type="button" class="sxadd" data-act="sheet" data-k="reward" data-v="${tab}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>보상</button></div>
-    <div class="sxtab" role="group" aria-label="보상 종류">${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
+    <div class="sxtab" role="group" aria-label="보상 종류" data-swipe>${RTYPES.map(([k,l])=>`<button data-act="rwsub" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="sxls">${list.map(r=>{
     const bought = Object.values((S.economy&&S.economy.purchases)||{}).filter(p=>p.rewardId===r.id&&p.state!=='cancelled').sort((a,b)=>(a.at||0)-(b.at||0)), once = r.repeat==='once', img = r.img && (r.img.startsWith('data:') ? r.img : mediaSrc(r.img)), d0 = once && bought.length ? pd(koreaDate(bought[0].at || Date.now())) : null, pr = priceOf(r);
     const act = d0 ? `<span class="sxst">받음 · ${d0.getMonth()+1}/${d0.getDate()}</span>` : q.gold >= pr ? `<button class="sxbuy" data-act="buy" data-id="${esc(r.id)}">구매</button>` : `<span class="sxst">${fmt(pr - q.gold)} 남음</span>`;
@@ -2428,6 +2428,8 @@ const POS_RE = /^(\d{1,3}(?:\.\d+)?% \d{1,3}(?:\.\d+)?%)(?: ([123](?:\.\d+)?))?$
 const posOk = v => { const m = POS_RE.exec(String(v || "")); return m ? m[1] : ""; };
 const zoomOf = v => { const m = POS_RE.exec(String(v || "")), z = m && m[2] ? +m[2] : 1; return z >= 1 && z <= 3 ? z : 1; };
 const posFull = v => posOk(v) ? posOk(v) + (zoomOf(v) > 1 ? " " + zoomOf(v) : "") : "";
+/* 위치 조정 중(완료를 누르기 전)에 저장해도 지금 맞춘 위치·크기를 쓴다(2026-12-22) */
+const cvPos = c => { const bx = document.querySelector("#overlay .cvbox.adj"); if (bx && bx.dataset.pos) c.pos = bx.dataset.pos + (+bx.dataset.zoom > 1 ? " " + (+bx.dataset.zoom) : ""); return c.pos; };
 const posCss = v => posOk(v) ? `--pos:${posOk(v)}${zoomOf(v) > 1 ? `;--zoom:${zoomOf(v)}` : ""}` : "";
 function photoField(c, rw = false){ const v = (rw ? c.img : c.cover) || "", src = v.startsWith("data:") ? v : (v && (rw ? mediaSrc(v) : S.media[v])), pos = posOk(c.pos) || "50% 50%", zm = zoomOf(c.pos), pick = rw ? "rimg" : "cvpick", del = rw ? "rimgdel" : "cvdel";
   const img = src ? `<img src="${esc(src)}" alt="" draggable="false">` : `<span data-k="${esc(v)}"></span>`;
@@ -3911,7 +3913,7 @@ document.addEventListener("click", e => {
       doc.metric = mt1 || null;
       if (p.status !== "done"){ const ns = c.pstat === "planned" ? "planned" : "active"; if (ns === "active" && p.status === "planned") doc.start = today(); doc.status = ns; }
       const oldPar = p.parentId;
-      run(async () => { doc.cover = await saveCover(c); doc.coverPos = doc.cover && posFull(c.pos) || null; await api.putProject(c.pid, doc); }, () => { ["ge-title","ge-end","pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); toast("수정했어요"); if (oldPar && oldPar !== doc.parentId){ syncProgress(oldPar); syncProgress(doc.parentId); } }); return; }
+      run(async () => { doc.cover = await saveCover(c); doc.coverPos = doc.cover && posFull(cvPos(c)) || null; await api.putProject(c.pid, doc); }, () => { ["ge-title","ge-end","pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); toast("수정했어요"); if (oldPar && oldPar !== doc.parentId){ syncProgress(oldPar); syncProgress(doc.parentId); } }); return; }
     case "pmenu": e.stopPropagation(); openSheet({type:"pmenu", pid}); return;
     /* Q-M34: '수치 켜기'는 수치 칸만 있는 작은 창(삭제 버튼 없음) */
     case "mon": ["pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); openSheet({type:"metricon", pid, unit:null}); return;
@@ -4051,11 +4053,11 @@ document.addEventListener("click", e => {
       if (K === "once"){ const pj = c.projectId || null; run(() => api.putMine(uid8(), {kind:"mission", name, ...readPlan(c, false), lv:c.lv||"normal", due:c.due||"", time:c.due ? (c.time||"") : "", period:c.due ? (c.period||"") : "", today:false, projectId:pj, done:false, createdAt:Date.now()}), () => { done0(); toast("✅ 미션을 추가했어요"); if (pj) syncProgress(pj); }); return; }
       if (K === "daily"){ const rp = buildRepeat(c); run(() => api.putMine(uid8(), {kind:"quest", name, ...(c.noteId ? {noteId:c.noteId} : {}), ...readPlan(c, true), time:c.time, repeat:rp, days:rp.days||[], lv:c.hlv||"easy", area:c.area||[], projectId:c.projectId || null, active:true, done:{}, ...(c.noteId ? {noteId:c.noteId} : {}), createdAt:Date.now()}), () => { done0(); toast("🔥 일일 퀘스트를 만들었어요"); }); return; }
       if (K === "sub"){ const mt = mt0; const pidN = uid8(), par = c.parentId, end = c.end || "";
-        run(async () => { await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posFull(c.pos) || null, owner:S.me, parentId:par, title:name, start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric:mt, progress:{done:0,total:0}, createdAt:Date.now()}); },
+        run(async () => { await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posFull(cvPos(c)) || null, owner:S.me, parentId:par, title:name, start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric:mt, progress:{done:0,total:0}, createdAt:Date.now()}); },
           () => { done0(); syncProgress(par); toast("🔗 스테이지를 만들었어요"); openGoal(pidN); }); return; }
       const metric = mt0;
       const pidN = uid8(), end = c.end || "";
-      run(async () => await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posFull(c.pos) || null, owner:S.me, title:name, ...(c.noteId ? {noteId:c.noteId} : {}), start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric, progress:{done:0,total:0}, createdAt:Date.now()}),
+      run(async () => await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posFull(cvPos(c)) || null, owner:S.me, title:name, ...(c.noteId ? {noteId:c.noteId} : {}), start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric, progress:{done:0,total:0}, createdAt:Date.now()}),
         r => { done0(); toast(gainTxt(r) ? `🎯 첫 메인 퀘스트를 만들었어요 · <b class="num">${gainTxt(r)}</b>` : "🎯 메인 퀘스트를 만들었어요"); openGoal(pidN); }); return; }
     case "tedit": { e.stopPropagation(); const m = S.mine[id]; if (!m || !S.canWrite) return; S.drafts["te-name"] = m.name; S.drafts["te-note"] = m.note || ""; openSheet({type:"tedit", id, remind:m.remind || null, area:areasOf(m).length ? areasOf(m) : (m.projectId ? areaUp(m.projectId).slice(0, 2) : []), place:m.place || "", time:m.time || "", etime:m.etime || "", lv:m.lv || "normal", due:m.period ? m.due : dueOf(m), period:m.period || "", projectId:m.projectId || null}); return; }
     case "submit-tedit": { const m = S.mine[c.id], name = String(fval("te-name")).trim(); if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return;
@@ -4067,7 +4069,7 @@ document.addEventListener("click", e => {
     case "rw-rep": preserveSheetDrafts(); c.repeat = c.repeat === "once" ? "repeat" : "once"; renderSheet(); return;
     case "submit-reward": { const name = String(fval("rw-name")).trim(), typed = String(fval('rw-cost')).replace(/,/g,'').trim(), cost = typed ? Number(typed) : Number(c.cost);
       if (formErr({...(!name ? {name:"보상 이름을 적어 주세요."} : {}), ...(!Number.isSafeInteger(cost) || cost < 1 ? {cost:typed ? "가격은 1 이상의 정수로 적어 주세요." : "가격을 적어 주세요."} : {})})) return;const id0=c.id||uid8(),old=c.id?S.mine[c.id]:null;
-      const doc = {...(old || {}), kind:"reward", name, cost, repeat:c.repeat === 'once' ? 'once' : 'repeat', rt:c.rt === "get" ? "get" : "do", img:c.img || null, imgPos:c.img && posFull(c.pos) || null, createdAt:(old && old.createdAt) || Date.now()}; delete doc.id; delete doc.tier;
+      const doc = {...(old || {}), kind:"reward", name, cost, repeat:c.repeat === 'once' ? 'once' : 'repeat', rt:c.rt === "get" ? "get" : "do", img:c.img || null, imgPos:c.img && posFull(cvPos(c)) || null, createdAt:(old && old.createdAt) || Date.now()}; delete doc.id; delete doc.tier;
       run(() => api.putMine(id0, doc), () => { delete S.drafts["rw-name"]; closeSheet(); toast(c.id ? "보상을 수정했어요" : "🎁 보상을 등록했어요"); }); return; }
     case "rtset": preserveSheetDrafts(); S.drafts["rw-name"] = ($("#rw-name") || {}).value || S.drafts["rw-name"] || ""; c.cost = ($("#rw-cost") || {}).value ?? c.cost; c.rt = b.dataset.v; renderSheet(); return;
     case "gmpick": { if (S.gmV && S.gmV.p === pid){ S.gmV = null; S.gmDate = null; schedule(); return; } /* 주·월 보기 중이면 먼저 전체로. 날짜를 고른 상태(예: 오늘)에서 누르면 달력을 다시 연다(달력의 '전체 보기'로 전체) */ const all = (S._gmAll && S._gmAll.p === pid ? S._gmAll.list : []), cnt = {}; for (const m of all){ const d = dueOf(m) || ""; cnt[d] = (cnt[d] || 0) + 1; } openSheet({type:"gmpick", pid, cnt}); return; }
