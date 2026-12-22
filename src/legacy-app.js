@@ -649,7 +649,7 @@ function renderReplyBar(){
 function rbFit(t){ t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; const b = $(".rbsend"); if (b) b.disabled = !t.value.trim() || S.busy; }
 document.addEventListener("input", e => { if (e.target && (e.target.id === "nf-body" || e.target.id === "nf-title" || (e.target.closest && e.target.closest("#nfed")))){ const sg = $("#overlay .ntsug"), kd = $("#overlay .ntkind"), ed = $("#nfed"); if (sg && kd && kd.classList.contains("memo")) sg.hidden = !NT_URL_RE.test((($("#nf-title")||{}).value || "") + " " + (ed ? ed.textContent : (($("#nf-body")||{}).value || ""))); } if (e.target && e.target.id === "rb-text"){ S.drafts["rb-text"] = e.target.value; rbFit(e.target); } if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-grow")) growFit(e.target); });
 /* 글이 늘어나면(엔터 포함) 입력창도 같이 길어진다. 너무 길면 그 안에서 스크롤 */
-function growFit(t){ t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 480) + "px"; }
+function growFit(t){ t.style.height = "auto"; t.style.height = (t.dataset.grow === "all" ? t.scrollHeight + 2 : Math.min(t.scrollHeight + 2, 480)) + "px"; } /* data-grow="all": 글이 길어져도 칸 안 스크롤 없이 끝까지 늘어난다(팝업이 스크롤) */
 
 /* ================= 오늘 ================= */
 /* ID(사용자 이름): 내 것은 서버에서 받아 둔 값, 다른 사람은 공개 프로필 값. @ 없이 보여 준다 */
@@ -2953,7 +2953,7 @@ function sheetA11y(){ if (typeof document === "undefined") return; const on = !!
 document.addEventListener("keydown", e => { if (e.key !== "Tab" || !S.compose) return; const sh = $("#overlay .sheet"); if (!sh || !sh.querySelectorAll) return;
   const fs = [...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,[contenteditable=true],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null || x === document.activeElement); if (!fs.length) return;
   const first = fs[0], last = fs[fs.length - 1], ae = document.activeElement; if (!sh.contains(ae)){ e.preventDefault(); first.focus(); } else if (e.shiftKey && ae === first){ e.preventDefault(); last.focus(); } else if (!e.shiftKey && ae === last){ e.preventDefault(); first.focus(); } });
-function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() => evenLines()); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
+function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() => document.querySelectorAll("textarea[data-grow=\"all\"]").forEach(growFit)); requestAnimationFrame(() => evenLines()); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
   const c = S.compose; if (!c){ $("#overlay").innerHTML = ""; sheetA11y(); return; }
   if (c.type === 'day') return calendarDaySheet(c.date);
   if (c.type === 'journal-detail'){
@@ -3213,7 +3213,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     return sheetWrap("스토리 수정", "", `
     ${refFixed ? `<div style="margin-bottom:12px">${refHtml(p)}</div>` : refPick(c)}
     ${pj && pj.metric ? `<div class="field"><label class="lab" for="ep-val">수치 기록</label><div class="numrow"><input type="text" inputmode="decimal" id="ep-val" value="${D("ep-val")}"><span>${esc(pj.metric.unit)}</span></div></div>` : ""}
-    <div class="field"><textarea id="ep-text" rows="6" maxlength="1000" aria-label="내용">${D("ep-text")}</textarea></div>
+    <div class="field"><textarea id="ep-text" data-grow="all" rows="6" maxlength="1000" aria-label="내용" style="overflow:hidden;resize:none">${D("ep-text")}</textarea></div>
     <div class="field"><span class="lab">사진</span>${ph.length ? `<div class="thumbs epthumbs">${ph.map((src, i) => `<div>${src ? `<img src="${esc(src)}" alt="사진 ${i + 1}">` : ""}<button data-act="ep-rmph" data-i="${i}" aria-label="사진 빼기">×</button></div>`).join("")}</div>` : ""}<button class="btn sec sm ibtn" data-act="ep-addph" ${ph.length >= MAX_IMGS ? "disabled" : ""}>${I.camera}사진${ph.length ? ` ${ph.length}/${MAX_IMGS}` : ""}</button></div>
     <button class="btn big full" data-act="submit-postedit" ${S.busy?"disabled":""}>저장</button>`); }
   if (c.type === "archive"){ const qs = mineOf("quest").filter(q => q.active === false).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
