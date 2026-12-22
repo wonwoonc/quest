@@ -1960,7 +1960,7 @@ const plCard = g => pgCard(g).replace(/<div class="pgsubs">[\s\S]*?<\/div>\s*<\/
 /* 퀘스트 메뉴(모바일만): 카드 표지를 접고 펼 수 있다. 접은 목록은 이 기기에 저장. */
 /* dash: 대시보드 퀘스트 카드(2026-12-21). PC는 펼친 채 시작(접은 상태는 퀘스트 메뉴와 같이 쓴다),
    휴대폰은 지금처럼 사진 없이 접힌 채 시작하고 펴면 사진이 보인다(편 목록 cvopenm) */
-function cvFoldQ(g, html, dash){ if (WEB.matches && !dash) return html; const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html;
+function cvFoldQ(g, html, dash, pc){ if (WEB.matches && !dash && !pc) return html; /* pc: PC에서도 접기(메인 퀘스트 상세의 스테이지) */ const cv = coverHtml(g, {badge:false}); if (!cv || !html.includes(cv)) return html;
   const up = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>`;
   /* 대시보드: 카드 맨 위 얇은 띠 하나로 접고 편다(편 상태에서도 띠는 그대로, 화살표만 위로). PC는 접은 목록(cvfoldq), 휴대폰은 편 목록(cvopenm) */
   if (dash){ const mob = !WEB.matches, act = mob ? "cvopenm" : "cvfoldall", open = mob ? LS.get("cvopenall", false) === true : LS.get("cvfoldall", false) !== true; /* PC·휴대폰 모두 하나 접고 펴면 전체가 함께 */
@@ -2247,9 +2247,9 @@ function spark(vals, w = 96, h = 40){
 function postRow(p, o = {}){
   const a = p.author, s = statsOf(a), lk = liked(p), n0 = likeN(p), n = p.hideLikes && a !== S.me ? 0 : n0, reps = repliesOf(p.id), imgs = p.imgs || 0;
   return `<div class="tp ${o.focus?"focus":""}">
-    <div class="rail">${av(a, 40)}${o.line ? '<span class="ln"></span>' : ""}</div>
+    <div class="rail">${av(a, 40)}${S.view.name === "profile" ? "" : rkBest(a, "div")}${o.line ? '<span class="ln"></span>' : ""}</div>
     <div class="body">
-      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span>${S.view.name === "profile" ? "" : rkBest(a, "span")}<time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>${p.onlyMe && a === S.me ? `<span class="ponly" role="img" aria-label="비공개 스토리" title="비공개 스토리">${LOCK}</span>` : ""}
+      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span><time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>${p.onlyMe && a === S.me ? `<span class="ponly" role="img" aria-label="비공개 스토리" title="비공개 스토리">${LOCK}</span>` : ""}
         ${hasProfile() && S.canWrite ? `<button class="pmenu" data-act="pmenu" data-p="${p.id}" aria-label="게시물 메뉴">${I.menu}</button>` : ""}</div>
       ${p.modHidden && a === S.me ? `<p class="modnote">운영자가 숨긴 스토리예요. 지금은 나에게만 보여요.</p>` : ""}${refHtml(p)}
 
@@ -2385,7 +2385,7 @@ function viewGoal(){
   </section>`;
   if (!sp && (subs.length || mine)){ const addable = mine && p.status !== "done" && !isCx(p), cxs = Object.values(S.projects).filter(x => x.parentId === p.id && isCx(x));
     h += `<div class="subhead"><h2>스테이지 <span class="num">${subs.filter(x => x.status === "done").length}/${subs.length}</span></h2></div>
-    <div class="plgrid hsc" data-reobox="st">${[...subs].sort(stageSeq).map(x => { const c0 = plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, ""); return mine && x.status !== "done" ? c0.replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`) : c0; }).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : ``}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
+    <div class="plgrid hsc" data-reobox="st">${[...subs].sort(stageSeq).map(x => { const c0 = cvFoldQ(x, plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, ""), false, true); /* 스테이지 카드도 표지 접기·펴기(2026-12-22) */ return mine && x.status !== "done" ? c0.replace('<section class="card pgc', `<section data-reo="${x.id}" class="card pgc`) : c0; }).join("")}${addable ? `<button class="card subc subadd pladdc" data-act="sheet" data-k="sub" data-p="${p.id}"><span class="wd-plus">+</span><b>스테이지 생성</b>${subs.length ? "" : ``}</button>` : ""}${cxs.map(x => plCard(x).replace(/<span class="parlab">[\s\S]*?<\/span>/, "")).join("")}</div>`; }
   if (mine){
     const ms = mineOf("mission").filter(m => m.projectId === p.id).sort((x,y) => x.done - y.done);
     const subT = sp ? [] : subs.map(x => ({x, l:mineOf("mission").filter(m => m.projectId === x.id).sort((a,b) => a.done - b.done)})).filter(o => o.l.length);
@@ -2780,7 +2780,7 @@ function repeatField(c){
     if (t === "biweekly") sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"rweeks","주마다")}</div></div>` + sub;
   } else if (t === "every"){
     const ev = clampN(c.revery || 3, 2, 30), rest = ev - 1;
-    sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"revery","일마다")}</div></div>${datePick(c, "ranchor", "시작일", false, true)}<p class="hint rphint">${startLabel(c.ranchor)} ${ev}일마다 해요 (하루 하고 ${rest}일 쉬기)</p>`;
+    sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"revery","일마다")}</div></div>${datePick(c, "ranchor", "시작일", false, true)}`;
   } else if (t === "monthly" || t === "monthn"){
     sub = (t === "monthn" ? `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"rmonths","개월마다")}</div></div>` : "") +
       `<div class="field"><span class="lab">날짜</span><div class="chips"><button class="chip" data-act="rdayopen" aria-haspopup="dialog">📅 ${c.rday}일</button></div></div>${c._rd ? rdayPopup(c) : ""}`;
