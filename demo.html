@@ -3104,6 +3104,8 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc{border-top:5px solid color
 html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){border:0!important}
 /* 대시보드 캘린더 일·주 보기: 9칸 → 11칸 높이 */
 #app > .dcal .wgrid,#app > .dcal > .tl{height:calc(38px + 11 * 39px)!important}
+/* 휴대폰 대시보드 일퀘·미션·저널 칩: 조금 얇게(버튼 위아래 8px → 5px) */
+@media (max-width:1023px){html body #app .wd-chips .seg button{padding-top:5px;padding-bottom:5px}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
