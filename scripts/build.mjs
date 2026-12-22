@@ -58,7 +58,7 @@ export async function build() {
   // 함수로 바꿔 넣는다: 문자열로 넣으면 코드 안의 $` $' $& 가 특수 문자로 해석돼 코드가 깨진다
   // 홈 화면 추가(출시판만): 설치 정보·아이콘을 루트에 둔다
   cfShell = cfShell.replace('<title>퀘스트</title>', '<title>퀘스트</title><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="퀘스트">');
-  for (const f of ['manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']) await writeFile(path.join(cf,f), await readFile(path.join(root,'pwa',f)));
+  for (const f of ['manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png']) await writeFile(path.join(cf,f), await readFile(path.join(root,'pwa',f)));
   // 새 캐릭터(v2) 그림은 출시판에도 넣는다(2026-11-29 결정). 앱 코드보다 먼저 window.__DOLL2 를 둔다
   await writeFile(path.join(cf,'index.html'),cfShell.replace('<!--APP_ENTRY-->', () => '<script>window.__DOLL2='+doll2.replace(/<\//g,'<\\/')+';</script>\n<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
   // 앱 없이 열리는 공개 페이지(앱스토어 등록용): /privacy, /delete-account
