@@ -5760,7 +5760,7 @@ function viewPlan(){
   return h;
 }
 /* brain dump: pour every thought in, then sort each into main / sub / daily / task, or hide it */
-const BD_KINDS = [["big","메인"],["sub","스테이지"],["task","미션"],["daily","일일"],["note","자료실"]];
+const BD_KINDS = [["big","메인"],["sub","스테이지"],["task","미션"],["daily","일퀘"],["note","자료실"]];
 const BD_GUIDE = [["act","실행해야 하는 일인가요?"],["big","몇 주 이상 걸리는 목표인가요?"],["task","한 번 하면 끝나나요?"],["daily","꾸준히 반복해야 하나요?"]];
 function bdGuide(d){
   const steps = BD_GUIDE, st = (S.bdStep || {})[d.id] || 0, yn = (yes, no) => `<button class="btn xs" ${yes}>예</button><button class="btn sec xs" ${no}>아니요</button>`,
