@@ -1396,8 +1396,8 @@ function rkTop(tab, uid){ const c = S.rk[tab]; if (!c || !c.rows) return null; l
   if (!m){ const lv = x => levelOf(x).L, all = tab === "all", rows = all ? [...c.rows].sort((a, b) => lv(b.xp) - lv(a.xp) || b.score - a.score) : c.rows, key = r => all ? lv(r.xp) + ":" + r.score : r.score; m = new Map(); let prev = null, rk = 0;
     rows.forEach((r, i) => { const k = key(r); if (k !== prev){ rk = i + 1; prev = k; } m.set(r.uid, rk); }); RK_MAPS.set(c, m); }
   const r = m.get(uid); return r && r <= 100 ? r : null; }
-function rkBest(uid, tag = "div", ov = false){ if (!ranking || TRIAL) return ""; rkLoad("week"); rkLoad("all");
-  const w = rkTop("week", uid), a = rkTop("all", uid); if (!w && !a) return "";
+function rkBest(uid, tag = "div", ov = false, weekOnly = false){ if (!ranking || TRIAL) return ""; rkLoad("week"); if (!weekOnly) rkLoad("all");
+  const w = rkTop("week", uid), a = weekOnly ? 0 : rkTop("all", uid); if (!w && !a) return ""; /* 커뮤니티 글은 주간 칩만, 프로필은 둘 다 */
   return `<${tag} class="pfrk${ov ? " rkov" : ""}">${a ? rkChip("all", a) : ""}${w ? rkChip("week", w) : ""}</${tag}>`; } /* 전체·주간 칩을 둘 다(2026-12-22) */
 const RK_CROWN = `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>`;
 const RK_MEDAL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="15" r="6.5" fill="currentColor"/><circle cx="12" cy="15" r="3.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/></svg>`;
@@ -2255,7 +2255,7 @@ function spark(vals, w = 96, h = 40){
 function postRow(p, o = {}){
   const a = p.author, s = statsOf(a), lk = liked(p), n0 = likeN(p), n = p.hideLikes && a !== S.me ? 0 : n0, reps = repliesOf(p.id), imgs = p.imgs || 0;
   return `<div class="tp ${o.focus?"focus":""}">
-    <div class="rail">${av(a, 40)}${S.view.name === "profile" ? "" : rkBest(a, "div")}${o.line ? '<span class="ln"></span>' : ""}</div>
+    <div class="rail">${av(a, 40)}${S.view.name === "profile" ? "" : rkBest(a, "div", false, true)}${o.line ? '<span class="ln"></span>' : ""}</div>
     <div class="body">
       <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span><time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>${p.onlyMe && a === S.me ? `<span class="ponly" role="img" aria-label="비공개 스토리" title="비공개 스토리">${LOCK}</span>` : ""}
         ${hasProfile() && S.canWrite ? `<button class="pmenu" data-act="pmenu" data-p="${p.id}" aria-label="게시물 메뉴">${I.menu}</button>` : ""}</div>
