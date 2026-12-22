@@ -1113,7 +1113,8 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
   if (C.mode === "day" || C.mode === "week") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t, C.mode === "week"); /* 주 보기도 작은 달력(그 주를 띠로 표시) */
   /* 브레인 덤프: 적어 둔 생각을 달력으로 끌어다 놓으면 그날 미션으로 만든다 */
   if (BD_ON){ const bd = mineOf("dump").sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
-    side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}</div>
+    const bdF = !WEB.matches && LS.get("bdfold", false) === true; /* 휴대폰: 위쪽 브레인 덤프 접기(2026-12-22) */
+    side += `<section class="card bdump cbd${bdF ? " fold" : ""}" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}${WEB.matches ? "" : `<button class="bdtog" data-act="bdfold" aria-expanded="${!bdF}" aria-label="브레인 덤프 ${bdF ? "펴기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${bdF ? "M6 9l6 6 6-6" : "M6 15l6-6 6 6"}"/></svg></button>`}</div>
     <div class="bdin"><input type="text" id="bd-in" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="떠오르는 대로 적기" value="${D("bd-in")}" aria-label="브레인 덤프"><button class="bdgo" data-act="bd-add" aria-label="털어 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
     ${bd.length ? `<div class="bdlist">${bd.map(bdRow).join("")}</div><p class="hint">달력에 끌어 놓아 미션·일정 만들기</p>` : ""}</section>`; }
   /* 연 보기는 옆 칸(필터·브레인 덤프) 없이 달력이 화면을 채운다(2026-12-21) */
@@ -1180,12 +1181,12 @@ function viewCal(){
         const MAX = 6; return all.slice(0, MAX).map(x => x.h).join("") + (all.length > MAX ? `<i class="more">+${all.length - MAX}</i>` : ""); })()}</div>`; }
     h += `</div></section>`;
   } else {
-    const y = D0.getFullYear(), YWK = "일월화수목금토".split("").map((w, i) => `<i class="${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</i>`).join("");
+    const y = D0.getFullYear();
     h += `<div class="ygrid">`;
     for (let mo = 0; mo < 12; mo++){ let n = 0, dn = 0; const days = new Date(y, mo+1, 0).getDate();
       let cells = ""; const off = new Date(y, mo, 1).getDay(); for (let i = 0; i < off; i++) cells += `<i class="e"></i>`;
       for (let d = 1; d <= days; d++){ const ds = `${y}-${pad(mo+1)}-${pad(d)}`, c0 = cnt(ds); n += c0.n; dn += c0.done; cells += `<i class="${c0.n ? (c0.done === c0.n ? "l3" : c0.done ? "l2" : "l1") : ""} ${ds === t ? "t" : ""}">${d}</i>`; }
-      h += `<div class="ymon ${mo === D0.getMonth() ? "ycur" : ""}" role="button" tabindex="0" data-act="cpick" data-v="${y}-${pad(mo+1)}-01" data-m="month"><b>${mo+1}월</b><small class="num">${n ? `${dn}/${n}` : ""}</small><span class="ywk" aria-hidden="true">${YWK}</span><span class="ymini">${cells}</span></div>`; }
+      h += `<div class="ymon ${mo === D0.getMonth() ? "ycur" : ""}" role="button" tabindex="0" data-act="cpick" data-v="${y}-${pad(mo+1)}-01" data-m="month"><b>${mo+1}월</b><small class="num">${n ? `${dn}/${n}` : ""}</small><span class="ymini">${cells}</span></div>`; }
     h += `</div>`;
   }
   return h;
@@ -3999,6 +4000,7 @@ document.addEventListener("click", e => {
     case "rolldis": LS.set("rolldis", today()); break;
     case "rolldel": { if (S.armed !== "rolldel") return; S.armed = null; const t0 = today(), ls = mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < t0 && m.due === t0), pjs = new Set(ls.map(m => m.projectId).filter(Boolean));
       run(async () => { for (const m of ls) await api.delMine(m.id); }, () => { toast(`지난 미션 ${ls.length}개를 삭제했어요`); pjs.forEach(syncProgress); }); return; }
+    case "bdfold": LS.set("bdfold", LS.get("bdfold", false) !== true); break;
     case "stfoldall": LS.set("stfoldall", LS.get("stfoldall", false) !== true); break;
     case "cvfoldall": { LS.set("cvfoldall", LS.get("cvfoldall", false) !== true); break; }
     case "cvopenm": { LS.set("cvopenall", LS.get("cvopenall", false) !== true); break; } /* 휴대폰: 하나 접고 펴면 모든 카드가 함께 */
