@@ -3058,7 +3058,7 @@ html body .pillLv,html body .wdp-name .pillLv,html body .wdp > .wdp-name .pillLv
 .rrrow:has(.dwbox){align-items:center}
 /* 휴대폰 캘린더 브레인 덤프 접기 */
 .cbd .csh{display:flex;align-items:center;gap:6px}
-.cflt > .bdtog{margin-left:0;width:36px;height:36px;flex:none;color:var(--muted)}.cflt > .bdtog svg{width:22px;height:22px}.cflt > .bdtog svg{width:20px;height:20px}.cflt > .bdtog[aria-pressed="false"]{color:var(--accent)}
+.cflt > .bdtog{margin-left:0;width:36px;height:36px;flex:none;color:var(--muted)}.cflt > .bdtog svg{width:20px;height:20px}.cflt > .bdtog svg{width:20px;height:20px}.cflt > .bdtog[aria-pressed="false"]{color:var(--accent)}
 @media (max-width:379.98px){.chead{flex-wrap:wrap;row-gap:6px}} /* 작은 폰: 캘린더 머리줄이 넘치면 보기 단추를 다음 줄로 */
 /* 휴대폰 상점 보상 카드: 높이를 키우고 모든 카드(하고 싶은 것·갖고 싶은 것, 사진 유무)를 같은 크기로(2026-12-22) */
 @media (max-width:760px){html body .sxls .sxi{height:92px;min-height:92px;max-height:92px;grid-template-columns:92px 1fr auto}html body .sxls .sxi .sxim{width:92px;height:92px;min-height:92px;max-height:92px;overflow:hidden}html body .sxls .sxi .sxim img{width:100%;height:100%;object-fit:cover;display:block}html body .sxls .sxi .sxnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}}
@@ -5044,7 +5044,7 @@ const CAL_FL = [["hb", "일일 퀘스트"], ["ms", "미션"], ["ev", "일정"]];
 function viewCalPage(){ if (!hasProfile()) return viewToday();
   const cal = viewCal(), C = S.cal, F = calF(), CF = calFilt(), d = C.date, t = today();
   const bdOff = LS.get("bdfold", false) === true; /* 휴대폰 브레인 덤프 접기 단추는 필터 칩 끝(일정 옆)에 하나(2026-12-22) */
-  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${!WEB.matches && BD_ON && C.mode !== "year" ? `<button class="iconbtn cstog bdtog" data-act="bdfold" aria-pressed="${!bdOff}" aria-label="브레인 덤프 ${bdOff ? "펴기" : "접기"}" title="브레인 덤프 ${bdOff ? "펴기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="${bdOff ? "M8.5 10.5l3.5 3.5 3.5-3.5" : "M8.5 13.5l3.5-3.5 3.5 3.5"}"/></svg></button>` : ""}</div>`;
+  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${!WEB.matches && BD_ON && C.mode !== "year" ? `<button class="iconbtn cstog bdtog" data-act="bdfold" aria-pressed="${!bdOff}" aria-label="브레인 덤프 ${bdOff ? "펴기" : "접기"}" title="브레인 덤프 ${bdOff ? "펴기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="${bdOff ? "M10 13l2 2 2-2" : "M10 15l2-2 2 2"}"/></svg></button>` : ""}</div>`;
   /* 일 보기는 작은 달력을 둔다. 주·월·연 보기는 날짜별 할 일 목록 없이 브레인 덤프만 */
   let side = "";
   if (C.mode === "day" || C.mode === "week") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t, C.mode === "week"); /* 주 보기도 작은 달력(그 주를 띠로 표시) */
