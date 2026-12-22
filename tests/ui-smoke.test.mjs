@@ -1013,7 +1013,7 @@ test('shop: 내 코인 + 보상 추가, 밑줄 탭(하고 싶은 것 · 갖고 �
   const h=await profileUI(snap);h.route('shop');
   let html=h.nodes.get('app').innerHTML;
   assert.doesNotMatch(html,/style-buy/);
-  assert.match(html,/<div class="sx"><div class="sxhd"><div class="sxco"><span>내 코인<\/span>[\s\S]*?data-act="sheet" data-k="reward" data-v="do"/,'상점 위: 내 코인 + 보상 추가');assert.doesNotMatch(html,/data-act="shoptab"|아이템|avatar-doll|pfph/,'아이템 탭·캐릭터·사진 없음');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.doesNotMatch(html,/구매 내역/,'구매 내역 없음');
+  assert.match(html,/<div class="sx"><div class="sxhd"><div class="sxco"><span>내 코인<\/span>[\s\S]*?data-act="sheet" data-k="reward" data-v="do"/,'상점 위: 내 코인 + 보상 추가');assert.doesNotMatch(html,/data-act="shoptab"|아이템|avatar-doll|pfph/,'아이템 탭·캐릭터·사진 없음');assert.doesNotMatch(html,/data-v="inv"/,'상점에는 인벤토리 단추 없음(메뉴로 간다)');assert.match(html,/data-act="rwsub" data-v="hist" aria-pressed="false">구매 내역/,'갖고 싶은 것 옆 구매 내역 탭');
   assert.match(html,/data-act="rwsub" data-v="do" aria-pressed="true">하고 싶은 것/);
   assert.match(html,/영화 보기/);assert.doesNotMatch(html,/새 운동화/);assert.match(html,/data-k="reward" data-v="do"/);
   h.click('rwsub',{v:'get'});html=h.nodes.get('app').innerHTML;assert.match(html,/새 운동화/);assert.doesNotMatch(html,/영화 보기/);
@@ -1605,7 +1605,7 @@ test('reward form has a repeat switch; once rewards sell one time and show the b
   h.click('redit',{id:r.id});assert.match(h.nodes.get('overlay').innerHTML,/aria-checked="false"/,'edit keeps the setting');h.click('sheet-close');
   const saved2=h.snapshot();saved2.mine[r.id]={...saved2.mine[r.id],cost:5};
   const g=await profileUI(saved2);g.route('shop');g.click('buy',{id:r.id});g.click('buyok');await g.settle();await g.settle();
-  app=g.nodes.get('app').innerHTML;assert.match(app,/<span class="sxst">받음 · \d+\/\d+<\/span>/);assert.equal(g.nodes.get('toast').innerHTML,'<span class="num">−5코인</span>','구매 알림은 쓴 코인만');assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
+  app=g.nodes.get('app').innerHTML;assert.doesNotMatch(app,new RegExp(`data-id="${r.id}"`),'한 번만 받는 보상은 구매하면 목록에서 빠짐');g.click('rwsub',{v:'hist'});app=g.nodes.get('app').innerHTML;assert.match(app,/<span class="sxst">구매 · \d+\/\d+<\/span>/,'구매 내역 탭에 날짜와 함께');assert.equal(g.nodes.get('toast').innerHTML,'<span class="num">−5코인</span>','구매 알림은 쓴 코인만');assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
 });
 
 test('another member story: quest chip is not clickable and metric graph uses the snapshot saved on the story',async()=>{
