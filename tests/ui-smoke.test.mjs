@@ -1295,11 +1295,11 @@ test('대시보드 일일 › 관리: opens the 일일 퀘스트 page (cards + �
   assert.match(o,/일일 퀘스트 <span class="num">2[\s\S]*data-k="add" data-v="daily">\+ 생성[\s\S]*class="plgrid qmgrid dqgrid"[\s\S]*class="card pgc dqc"[\s\S]*(안 하는 날|매일 습관)[\s\S]*보관 <span class="num">1[\s\S]*쉬는 습관[\s\S]*data-act="unarch" data-id="qz"/);
   h.click('unarch',{id:'qz'});await h.settle();assert.equal(h.snapshot().mine.qz.active,true);assert.doesNotMatch(h.nodes.get('app').innerHTML,/data-act="unarch"/);
 });
-test('퀘스트 › 메인 (today view): covers and sub/task toggles start folded and open on tap',async()=>{
+test('퀘스트 › 메인 (today view): covers stay open (no fold), sub/task toggles start folded and open on tap',async()=>{
   const h=await linkedUI();h.route('today');h.click('qtab',{t:'main'});let html=h.nodes.get('app').innerHTML;
-  assert.match(html,/data-act="cvfold" data-p="main" aria-label="표지 펴기">/);assert.match(html,/data-act="mfold" data-k="main" aria-expanded="false"/);assert.match(html,/data-act="mfold" data-k="s:main" aria-expanded="false"/);
-  h.click('mfold',{k:'main'});h.click('cvfold',{p:'main'});html=h.nodes.get('app').innerHTML;
-  assert.match(html,/data-act="mfold" data-k="main" aria-expanded="true"/);assert.match(html,/aria-label="표지 접기"/);
+  assert.doesNotMatch(html,/data-act="cvfold"|표지 펴기|표지 접기/);assert.match(html,/data-act="mfold" data-k="main" aria-expanded="false"/);assert.match(html,/data-act="mfold" data-k="s:main" aria-expanded="false"/);
+  h.click('mfold',{k:'main'});html=h.nodes.get('app').innerHTML;
+  assert.match(html,/data-act="mfold" data-k="main" aria-expanded="true"/);
 });
 test('sub quest create is one sheet everywhere, with 속성; sub area overrides the main area for its tasks',async()=>{
   const base=await profileUI(),saved=base.snapshot(),T=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
