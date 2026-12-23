@@ -1324,7 +1324,7 @@ test('a profile photo saved directly as data shows on the profile page (no chara
 });
 test('profile card opens the 능력치 page with level, XP, coins and stats; profile edit has no color picker',async()=>{
   const h=await profileUI();h.route('dash');h.click('sheet',{k:'profile'});assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/data-act="swatch"|옷 색/);h.click('sheet-close');
-  h.route('stats');const html=h.nodes.get('app').innerHTML;assert.match(h.nodes.get('topbar').innerHTML,/프로필/);h.click('areainfo',{v:'health'});assert.match(h.nodes.get('overlay').innerHTML,/체력 · 건강[\s\S]*몸을 아끼고 돌보는 힘이에요/);
+  h.route('stats');const html=h.nodes.get('app').innerHTML;assert.match(h.nodes.get('topbar').innerHTML,/프로필/);h.click('areainfo',{v:'health'});assert.match(h.nodes.get('overlay').innerHTML,/체력 · 건강[\s\S]*몸을 아끼고 돌볼수록 올라요/);
   assert.match(html,/총 경험치[\s\S]*보유 코인[\s\S]*class="statcard"/);assert.doesNotMatch(html,/최장 연속/);
 });
 test('story pages (mine and others) show stories only (no 퀘스트/저널 chips); stale tab state cannot reopen them',async()=>{
