@@ -3130,6 +3130,8 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 @media (max-width:1023px){.sheet:has(.cfbox.sm){max-width:300px}}
 /* 창을 열 때 읽기 순서용으로 포커스만 받는 제목 자리: 테두리 상자가 보이지 않게 */
 #sh-title:focus{outline:none}
+/* 영역 정보 창 → 능력치 창으로 돌아가기 */
+.aiback{display:inline-flex;align-items:center;gap:4px;margin:0 0 12px;padding:6px 10px 6px 6px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}.aiback svg{width:18px;height:18px}
 </style>
 <script>
 (function(){"use strict";
@@ -6924,7 +6926,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "areainfo"){ const A = AREAS.find(a => a[0] === c.k); if (!A){ closeSheet(); return; } const [k, n, , l] = A;
     const gs = Object.values(S.projects).filter(p => !isCx(p) && p.owner === S.me && p.status !== "done" && areasOf(p).includes(k)), qs = mineOf("quest").filter(q => q.active !== false && areasOf(q).includes(k));
     const rows = [...gs.map(p => `<button class="row" data-act="project" data-p="${p.id}"><span class="ic sq ok">${p.parentId ? "🔗" : "🎯"}</span><span class="t"><b>${esc(p.title)}</b><small>${p.parentId ? "스테이지" : "메인 퀘스트"}</small></span>${I.chev}</button>`), ...qs.map(q => `<button class="row" data-act="hedit" data-id="${q.id}"><span class="ic sq"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="t"><b>${esc(q.name)}</b><small>일일 퀘스트</small></span>${I.chev}</button>`)].join("");
-    return sheetWrap(`${n} · ${l}`, "", `<div class="aihead"><span class="aiic">${aIcon(k)}</span><p class="aidesc">${AREA_DESC[k]}</p></div>
+    return sheetWrap(`${n} · ${l}`, "", `${c.back ? `<button class="aiback" data-act="ai-back">${I.back}<span>능력치로 돌아가기</span></button>` : ""}<div class="aihead"><span class="aiic">${aIcon(k)}</span><p class="aidesc">${AREA_DESC[k]}</p></div>
       <p class="sect3">${l} 영역 퀘스트</p><section class="card tight">${rows || `<p class="empty-row">아직 ${l} 영역을 붙인 퀘스트가 없어요.</p>`}</section>`); }
   if (c.type === "note") return noteSheet(c);
   if (c.type === "tpled") return tplEdSheet(c);
@@ -7737,7 +7739,8 @@ document.addEventListener("click", e => {
     case "wrap-off": for (const p of String(b.dataset.v || "").split(",")) if (p) acctPut("wrapOff" + p, 1); schedule(); return;
     case "wrap-nav": { const c = S.compose; if (!c || c.type !== "wrap") return; c.i = Math.max(0, Math.min(4, (c.i || 0) + (+b.dataset.v || 0))); renderSheet(); return; }
     case "statsheet": if (WEB.matches && hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* PC는 좁은 팝업, 폰은 화면 전체 */
-    case "areainfo": openSheet({type:"areainfo", k:b.dataset.v}); return;
+    case "areainfo": openSheet({type:"areainfo", k:b.dataset.v, back:c && c.type === "stats" ? c : null}); return; /* 능력치 창에서 열면 돌아갈 수 있게(2026-12-23) */
+    case "ai-back": if (c && c.back) openSheet(c.back); else closeSheet(); return;
     case "qm-tab": { const Q = QM(); if (Q.tab !== b.dataset.v){ Q.tab = b.dataset.v; Q.sel = []; } break; }
     case "qm-sel": { const Q = QM(), s0 = new Set(Q.sel); if (s0.has(id)) s0.delete(id); else s0.add(id); Q.sel = [...s0]; break; }
     case "qm-all": { const Q = QM(), ids = (b.dataset.ids || "").split(",").filter(Boolean), s0 = new Set(Q.sel), all = ids.every(x => s0.has(x)); ids.forEach(x => all ? s0.delete(x) : s0.add(x)); Q.sel = [...s0]; break; }
