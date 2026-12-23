@@ -1678,7 +1678,7 @@ test('overdue quest: card overlay (dashboard + quest screen), extend, give up (a
   assert.match(app(),/data-reo="m3" class="card pgc isover[\s\S]*?스테이지 기한이 지났어요[\s\S]*?늦은 관문[\s\S]*?data-act="pdue" data-p="s3"[\s\S]*?data-act="pcancel" data-p="s3">포기/);
   assert.doesNotMatch(app(),/data-reo="ok" class="card pgc isover/);
   h.route('qmanage'); assert.match(app(),/data-p="m" role="button"[\s\S]*?<div class="ovlay"><b>기한이 지났어요/);
-  h.click('project',{p:'m'}); assert.doesNotMatch(app(),/기한이 지났어요/);
+  h.click('project',{p:'m'}); assert.doesNotMatch(app().split('class="subhead"')[0],/기한이 지났어요/,'메인 퀘스트 화면 머리에는 덮개 없음'); assert.match(app(),/data-reo="s" class="card pgc isover[\s\S]*?<div class="ovlay"><b>기한이 지났어요<\/b>/,'지난 스테이지 카드에는 덮개');
   h.click('pdue',{p:'s3'}); assert.match(ov(),/기한 연장/); h.click('dppick',{k:'end',v:'2099-01-31'}); h.click('pext-go'); await h.settle();
   assert.ok(h.snapshot().projects.s3.end>'2000-01-01');
   h.click('pcancel',{p:'m'}); assert.match(ov(),/포기할까요/); assert.doesNotMatch(ov(),/보상 없이|함께 포기|삭제돼요/); /* 포기 팝업은 설명 없이(2026-12-21) */
