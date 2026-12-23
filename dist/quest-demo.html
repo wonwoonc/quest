@@ -3158,6 +3158,18 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 .dppop-in:has(.appop){width:min(100%,300px)}
 /* 가운데 퀘스트 연결 팝업은 좌우를 좁게(2026-12-23) */
 .qsheet-bg.center .qsheet{width:min(100%,340px)}
+/* 휴대폰: '언제 할까요?' 칩은 한 줄. 날짜·시간은 그대로, 장소·알림이 줄어든다(장소는 … 처리). 알림은 시각만 */
+.rmw{font-style:normal}
+@media (max-width:1023.98px){
+  .plan .planlead .chips{flex-wrap:nowrap;gap:5px}
+  .plan .planlead .chips .chip{padding:9px 9px;gap:4px;font-size:13.5px}
+  .plan .planlead .chips > .chip:not(.pchip),.plan .planlead .chips > .rmchip,.plan .planlead .chips > .hdwrap{flex:none}
+  .plan .planlead .chips > .pchip:not(.rmchip){flex:0 1 auto;min-width:46px}
+  .plan .planlead .chips > .hdwrap > .chip{max-width:100%}
+  .plan .planlead .chips .pchip>span:not(.ei){max-width:100%}
+  .plan .planlead .chips .rmchip[aria-pressed="true"] .rmw{display:none}
+}
+@media (max-width:359.98px){.plan .planlead .chips{flex-wrap:wrap}.plan .planlead .chips > .pchip:not(.rmchip){min-width:0}} /* 아주 작은 폰은 두 줄 허용 */
 </style>
 <script>
 (function(){"use strict";
@@ -3953,7 +3965,7 @@ const restDays = () => (S.mine.rest && S.mine.rest.days) || {};
 function dueLabel(m){ if (m.period && m.due){ if (m.done) return ""; return perEnd(m.period, m.due) < today() ? `<span class="tday late">기한 지남</span>` : `<span class="tday soft">${perName(m.period, m.due)}</span>`; }
   const d = dueOf(m); if (!d || m.done) return ""; const t = today(); if (d < t) return `<span class="tday late">기한 지남</span>`; if (d === t) return S._noToday ? "" : `<span class="tday">오늘</span>`; if (d === tomorrow()) return `<span class="tday soft">내일</span>`; const x = new Date(d+"T00:00"); return `<span class="tday soft">${x.getMonth()+1}/${x.getDate()}</span>`; }
 /* 미션 날짜: 버튼 하나. 새 미션은 오늘이 기본값이고, 누르면 달력이 열린다. */
-const dueField = (c, extra = "", bare = false) => { const t = today(), tm = tomorrow(), lab = !c.due || c.period ? "날짜" : c.due === t ? "오늘" : c.due === tm ? "내일" : fmtD(c.due);
+const dueField = (c, extra = "", bare = false) => { const t = today(), tm = tomorrow(), lab = !c.due || c.period ? "날짜" : c.due === t ? "오늘" : c.due === tm ? "내일" : WEB.matches ? fmtD(c.due) : `${+c.due.slice(5, 7)}/${+c.due.slice(8)}`; /* 휴대폰은 칩이 한 줄에 들어가게 짧게(12/27) */
   return `<div class="field">${bare ? "" : `<span class="lab">날짜 ${reqMark} · 시간</span>`}<div class="chips"><button class="chip" data-act="dpopen" data-k="due" aria-pressed="${!!(c.due && !c.period)}">📅 ${lab}</button><button class="chip" data-act="tmset" data-tk="time" aria-pressed="${!!c.time}">🕒 <span class="tmval" data-tk="time">${c.time ? tmLabel(c.time) : "시간"}</span>${c.time && c.etime ? `–<span class="tmval" data-tk="etime">${tmLabel(c.etime)}</span>` : ""}</button>${extra}</div>${c._dp === "due" ? miniCal(c, "due") : ""}${c._tw && TK(c) === "remind" ? `<div class="tw2"><div class="evtw"><div><span class="evpl">알림</span>${timeWheel(c, "remind", false)}</div></div><button class="tw2ok" data-act="tmdone">완료</button></div>` : c._tw ? `<div class="tw2"><div class="evtw"><div><span class="evpl">시작</span>${timeWheel(c, "time", false)}</div><span class="evdash">–</span><div><span class="evpl">종료</span>${timeWheel(c, "etime", false)}</div></div><button class="tw2ok" data-act="tmdone">완료</button></div>` : ""}${fe(c, "due")}</div>`; };
 /* 미션 시간: 시작을 고르면 종료가 자동으로 1시간 뒤로 잡히고, 같은 창에서 바로 고칠 수 있다(dueField 위 참고) */
 const TW_H = 36;
@@ -6756,7 +6768,7 @@ const evSwitch = c => c.evOK ? `<div class="chips evtype" role="group" aria-labe
 const keepEvFields = c => { const p = $("#ev-place"), n = $("#ev-note"); if (p) c.place = p.value; if (n) c.note = n.value; };
 /* 알림 칩(2026-12-21): 누르면 시간 바퀴로 알림 시각을 직접 정한다. 정하면 옆의 x로 지운다 */
 const BELL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>`;
-const remChip = c => { const on = !!c.remind, b = `<button class="chip pchip rmchip${c._tw && TK(c) === "remind" ? " on" : ""}" data-act="tmset" data-tk="remind" aria-pressed="${on}">${BELL_SVG} <span>${on ? `알림 <span class="tmval num" data-tk="remind">${tmLabel(c.remind)}</span>` : "알림"}</span></button>`;
+const remChip = c => { const on = !!c.remind, b = `<button class="chip pchip rmchip${c._tw && TK(c) === "remind" ? " on" : ""}" data-act="tmset" data-tk="remind" aria-pressed="${on}">${BELL_SVG} <span>${on ? `<i class="rmw">알림 </i><span class="tmval num" data-tk="remind">${tmLabel(c.remind)}</span>` : "알림"}</span></button>`;
   return on ? `<span class="hdwrap">${b}<button class="hdx" data-act="remclear" aria-label="알림 지우기" title="알림 지우기">${I.close}</button></span>` : b; };
 function planField(c, daily){
   const after = afterLabel(c);
