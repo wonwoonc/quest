@@ -20,11 +20,11 @@
 | 8 | `fix-2026-11.sql` | 2026-11-26 | 사용 통계(log_events)·랭킹 조작 방지·이전 기록 보관(user_state_versions) | setup, community, ranking, events | (미기록) | 적용 확인(사용자 확인 2026-11-26) |
 | 9 | `push.sql` | 2026-11-26 | 알림 목록 표(push_due)·set_push_plan | setup, fix-2026-11 | (미기록) | 적용 확인(사용자 확인 2026-11-26) |
 | 10 | `handles.sql` | 2026-11-27 | ID(핸들) 표·규칙·ID 로그인용 조회 함수 | setup, community | (미기록) | 적용 확인 |
-| 11 | `story-only-me.sql` | 2026-12-17 | 나만 보기 스토리 글·사진 열람 차단(posts read·media_visible) | community-2 | (미기록) | **미적용 → 2026-12-23 보안 점검에서 노출 재현. `security-2026-12-23.sql` 실행으로 대체 적용** |
+| 11 | `story-only-me.sql` | 2026-12-17 | 나만 보기 스토리 글·사진 열람 차단(posts read·media_visible) | community-2 | (미기록) | 2026-12-23 보안 점검에서 노출 재현 → **15번(`security-2026-12-23.sql`) 실행으로 대체 적용(2026-12-23 보안 재시험 통과)**. 11번은 따로 실행하지 않아도 된다 |
 | 12 | `achieve-area.sql` | 2026-12-20 | 달성 퀘스트 공개 목록에 영역(a) 추가(rank_calc) | ranking, fix-2026-11, events | (미확인) | 미확인. 이 파일 뒤에 rank-weekly-activity.sql을 실행했다면 이 파일 → rank-weekly-activity 순서로 다시 실행 |
 | 13 | `rank-weekly-activity.sql` | 2026-12-21 | 주간 랭킹은 활동 경험치만·전체 하루 상한 4,000(rank_calc) | achieve-area, fix-2026-11 | (미확인) | 미확인 |
 | 14 | `nick-12.sql` | 2026-12-22 | 프로필 이름 12자(새로 정하거나 바꿀 때만) | community-2, profile-limits | (미기록) | 적용 확인 |
-| 15 | `security-2026-12-23.sql` | 2026-12-23 | 나만 보기 글·사진 차단 + 사진 경로 '.' 규칙(media_visible) + user_state 10MB 상한 | setup, community, community-2 | (Y 실행 대기) | 미적용 → Y가 SQL Editor에서 실행 |
+| 15 | `security-2026-12-23.sql` | 2026-12-23 | 나만 보기 글·사진 차단 + 사진 경로 '.' 규칙(media_visible) + user_state 10MB 상한 | setup, community, community-2 | (Y 실행 2026-12-23) | **적용 확인(2026-12-23 보안 재시험 통과): 나만 보기 글·사진·답글·공감 타 계정 차단, 새 사진 경로 서명 규칙, 기록 10MB 상한** |
 | 16 | `reset-my-data.sql` | 2026-12-23 | 기록 전체 삭제 때 내 스토리·답글·공감·팔로우·차단·공개 프로필·랭킹·이전 버전 보관본을 지우는 함수(reset_my_data, clear_my_versions) | community, ranking | (미실행) | 미적용. 실행 전에는 로그인 계정의 기록 전체 삭제가 서버 오류로 멈춘다(기기 기록도 지우지 않음) |
 | 17 | `reports-notify-2026-12-23.sql` | 2026-12-23 | 신고 알림 메일 최소화 A안: `reports_notify()`가 신고 번호·대상 종류·대상 id(계정 신고는 생략)·신고 사유·시각·처리 안내만 발송(이메일·계정 ID·글 내용 제거) | community, community-2 | (Y 실행 대기) | 미적용 → Y가 SQL Editor에서 실행 |
 
