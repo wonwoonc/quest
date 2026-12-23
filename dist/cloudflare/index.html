@@ -7014,12 +7014,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
         ${planField(c, false)}
         ${withArea(linkPick(c), c)}`;
       else if (K === "sub"){ const gs = goalsOf(S.me).filter(g => g.status !== "done");
-        more = gs.length ? `${datePick(c, "end", "마감일")}${statusField(c)}${areaField(c)}${metricFields(c)}${parentPick(c)}` : `<p class="empty-row" style="padding:4px 0 14px">스테이지는 메인 퀘스트 아래에 만들어요. 먼저 메인 퀘스트를 만들어 주세요.</p>`; }
+        more = gs.length ? `${datePick(c, "end", "마감일")}${statusField(c)}${withArea(parentPick(c), c)}${metricFields(c)}` : `<p class="empty-row" style="padding:4px 0 14px">스테이지는 메인 퀘스트 아래에 만들어요. 먼저 메인 퀘스트를 만들어 주세요.</p>`; }
       else if (K === "daily"){ more = `${repeatField(c)}
         ${planField(c, true)}
         ${withArea(mainLink(c), c)}
         ${difficultySelector(c,'quest','hlv')}`; }
-      else more = `${datePick(c, "end", "마감일", false, true)}${statusField(c)}${areaField(c)}${metricFields(c)}`;
+      else more = `${datePick(c, "end", "마감일", false, true)}${statusField(c)}${areaRow(c)}${metricFields(c)}`;
     }
     const noMain = K === "sub" && !goalsOf(S.me).some(g => g.status !== "done");
     return sheetWrap(({daily:"일일 퀘스트 생성", once:"미션 추가", sub:"스테이지 생성", big:"메인 퀘스트 생성"})[K] || "퀘스트 생성", "", noMain ? more : `
@@ -7243,9 +7243,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     <div class="field"><label class="lab" for="ge-title">이름 ${reqMark}</label><input type="text" id="ge-title" maxlength="80" value="${D("ge-title")}"${ia(c, "name")}>${fe(c, "name")}</div>
     ${datePick(c, "end", "마감일", sp, !sp)}
     ${p.status !== "done" ? statusField(c) : ""}
-    ${areaField(c)}
+    ${sp ? withArea(parentPick(c), c) : areaRow(c)}
     ${metricFields(c)}
-    ${sp ? parentPick(c) : ""}
     <button class="btn big full" data-act="submit-gedit" ${S.busy?"disabled":""}>저장</button>
     <button class="btn full sec" style="margin-top:10px;color:var(--warn)" data-act="pdel" data-p="${p.id}">${S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : sp ? "스테이지 삭제" : "메인 퀘스트 삭제"}</button>`); }
   if (c.type === "postedit"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; }
@@ -7273,10 +7272,13 @@ function linkPick(c, lab = "퀘스트", t = ""){ const p = c.projectId && S.proj
   return `<div class="field"><span class="lab">${lab}</span><div class="dprow">${p ? `<button class="btn soft sm qpb" data-act="tqpick" data-t="${esc(t)}">${esc(goalLabel(p))}</button><button class="qx" data-act="tqclear" aria-label="퀘스트 연결 빼기">×</button>` : `<button class="btn sec sm" data-act="tqpick" data-t="${esc(t)}">🎯 퀘스트</button>`}</div></div>`; }
 /* 미션·일일 퀘스트: '연결' 한 줄에 퀘스트 + 영역 칩. 영역 칩을 누르면 바로 아래 6칸 상자가 펼쳐진다(2026-12-23 사용자 결정 B-2) */
 const AREA_TAG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>`;
-function withArea(f, c){ const on = (c.area || []).filter(k => AREA_KEYS.includes(k)), open = !!c._ap, lab = k => (AREAS.find(a => a[0] === k) || [])[3] || "";
+function withArea(f, c, title = "연결"){ const on = (c.area || []).filter(k => AREA_KEYS.includes(k)), open = !!c._ap, lab = k => (AREAS.find(a => a[0] === k) || [])[3] || "";
   const chip = `<button class="btn ${on.length ? "soft" : "sec"} sm archip" data-act="aptog" aria-expanded="${open}">${on.length ? on.map(k => `${aIcon(k)}<span>${lab(k)}</span>`).join("<i>·</i>") : `${AREA_TAG}<span>영역</span>`}</button>`;
   const pop = open ? `<div class="appop">${AREAS.map(([k,,,l]) => `<button class="apopt" data-act="aset" data-v="${k}" aria-pressed="${on.includes(k)}">${aIcon(k)}<span>${l}</span></button>`).join("")}<small>2개까지 고를 수 있어요</small></div>` : "";
-  return f.replace(/<span class="lab">[^<]*<\/span>/, '<span class="lab">연결</span>').replace(/<\/div><\/div>$/, chip + "</div>" + pop + "</div>"); }
+  const g = f.replace(/<span class="lab">[\s\S]*?<\/span>(?=<div class="dprow">)/, m => `<span class="lab">${title}${m.includes('class="req"') ? " " + reqMark : ""}</span>`), i = g.indexOf("</div>", g.indexOf('class="dprow"'));
+  return g.slice(0, i) + chip + "</div>" + pop + g.slice(i + 6); }
+/* 메인 퀘스트: 연결할 퀘스트가 없어 영역 칩만 한 줄 */
+const areaRow = c => withArea(`<div class="field"><span class="lab">영역</span><div class="dprow"></div></div>`, c, "영역");
 /* 스토리에 퀘스트 연결: 칩 대신 버튼 하나 → 팝업에서 고르기 */
 function refPick(c){ const r = c.ref, p = r && r.type === "project" && S.projects[r.id];
   return `<div class="field"><span class="lab">연결</span><div class="dprow">${p ? `<button class="btn soft sm qpb" data-act="tqpick" data-m="ref" data-t="어떤 퀘스트의 스토리인가요?">${esc(goalLabel(p))}</button><button class="qx" data-act="cref" data-v="" aria-label="퀘스트 연결 빼기">×</button>` : `<button class="btn sec sm" data-act="tqpick" data-m="ref" data-t="어떤 퀘스트의 스토리인가요?">🎯 퀘스트</button>`}</div></div>`; }
