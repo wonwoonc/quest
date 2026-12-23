@@ -180,7 +180,7 @@ test('community SQL: row level security on every table, private accounts need ap
   assert.match(sql2, /if tg_op = 'INSERT' then new\.hidden := false; else new\.hidden := old\.hidden; end if;/);
   assert.match(sql2, /vault\.decrypted_secrets where name = 'resend_api_key'/); assert.doesNotMatch(sql2, /re_[A-Za-z0-9]{8,}/, 'no real API key in the file');
   assert.match(sql, /not hidden and public\.can_see\(author\)/, 'base script keeps the hidden rule if it is run again');
-  assert.match(sql2, /create trigger replies_keep_hidden/); assert.match(sql2, /target_type = 'reply'/);
+  assert.match(sql2, /create trigger replies_keep_hidden/); assert.match(sql2, /when 'reply' then '답글'/);
 });
 test('Q-H04: a failed photo upload is reported; the story goes up without photos, a photo-only story is not created', async () => {
   const JPG = 'data:image/jpeg;base64,' + Buffer.from('jpeg-bytes').toString('base64');
@@ -266,4 +266,22 @@ test('events SQL: pg_cron 정합성 점검과 90일 지난 이벤트 파기 스�
   assert.match(sql, /create index if not exists events_received_at on public\.events \(received_at\)/);
   assert.doesNotMatch(sql, /^--\s*(?:create extension if not exists pg_cron|select cron\.schedule)/m, '스케줄이 주석 처리돼 있지 않다');
   assert.match(sql, /\(2\) 토스트 = 지급액|reverse_symmetry/, '정합성 점검 함수 본문은 그대로 유지');
+});
+test('신고 메일 최소화 A안: reports_notify는 신고 번호·대상·사유·시각만 보내고 이메일·계정·글 내용을 읽지 않는다', async () => {
+  const fs = await import('node:fs');
+  for (const f of ['community-2.sql', 'reports-notify-2026-12-23.sql']){
+    const sql = fs.readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8');
+    const body = /create or replace function public\.reports_notify\(\)[\s\S]*?end \$\$;/.exec(sql)?.[0] || '';
+    assert.ok(body, f + ' defines reports_notify');
+    assert.match(body, /new\.id/, f + ': 신고 번호');
+    assert.match(body, /new\.target_type/, f + ': 대상 종류');
+    assert.match(body, /case when new\.target_type = 'user' then kind else new\.target_type \|\| ' ' \|\| new\.target_id end/, f + ': 계정 신고는 대상 id(계정 UUID)를 보내지 않고 스토리·답글만 id를 보낸다');
+    assert.match(body, /new\.reason/, f + ': 신고 사유');
+    assert.match(body, /new\.created_at at time zone 'Asia\/Seoul'/, f + ': 시각');
+    assert.match(body, /reports 의 status 를 done/, f + ': 처리 안내');
+    assert.doesNotMatch(body, /auth\.users|\.email\b/, f + ': 이메일 없음');
+    assert.doesNotMatch(body, /public\.posts|public\.replies|profiles_pub|data->>'text'/, f + ': 글·답글 내용 없음');
+    assert.doesNotMatch(body, /new\.reporter/, f + ': 신고자 계정 없음');
+    assert.match(sql, /vault\.decrypted_secrets where name = 'resend_api_key'/, f + ': Vault 키 사용');
+  }
 });
