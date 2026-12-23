@@ -127,7 +127,7 @@ test('community photos: my photos upload before the story; others\' photos and f
   const r = rows(); r.posts[0].data.imgs = 2; r.profiles[1].data.face = 'abc12'; r.profiles[1].data.avatarStyle = 'photo'; r.myPosts[0].hidden = true; r.myReplies[0].hidden = true;
   const v = toView(A, r);
   assert.equal(v.feed.pb1.imgs, 2); assert.equal(v.profiles[B].face, 'rf~' + B); assert.equal(v.profiles[B].avatarStyle, 'photo'); assert.equal(v.feed.pa1.modHidden, true); assert.equal(v.replies.ra1.modHidden, true); assert.ok(!v.replies.rb1.modHidden);
-  assert.deepEqual(mediaPaths(A, v, r.posts), [{key:'pb1~0', path:`${B}/s/pb1~0`}, {key:'pb1~1', path:`${B}/s/pb1~1`}, {key:'rf~' + B, path:`${B}/p/face-abc12`}]);
+  assert.deepEqual(mediaPaths(A, v, r.posts), [{key:'pb1~0', path:`${B}/s/pb1.0`}, {key:'pb1~1', path:`${B}/s/pb1.1`}, {key:'rf~' + B, path:`${B}/p/face-abc12`}]);
   const local = {...emptySnapshot(), profiles:{me:{uid:'me', nick:'나', face:'face-1', avatarStyle:'photo'}}, media:{'face-1':JPG}, feed:{pa1:{id:'pa1', author:ME, text:'내 글', imgs:0, reactions:{}, joiners:{}, createdAt:1000}}};
   assert.equal(mergeView(local, v).feed.pa1.modHidden, true);
   // 업로드·서명 흐름
@@ -136,23 +136,33 @@ test('community photos: my photos upload before the story; others\' photos and f
   const c = createCommunity({rest, me:() => A, now:() => t, setTimer:fn => { fn(); return 1; }, clearTimer:() => {},
     sign:async paths => { signs++; return paths.map(p => ({path:p, url:'https://x.supabase.co/storage/v1/object/sign/media/' + p + '?token=' + t})); },
     upload:async (path, bytes, type) => { calls.push('UPLOAD ' + path + ' ' + type + ' ' + bytes.length); }});
-  let view = await c.fetchView(); assert.match(view.remote['pb1~1'], /pb1~1\?token=0$/); assert.match(view.remote['rf~' + B], /face-abc12/); assert.equal(signs, 1);
+  let view = await c.fetchView(); assert.match(view.remote['pb1~1'], /pb1\.1\?token=0$/); assert.match(view.remote['rf~' + B], /face-abc12/); assert.equal(signs, 1);
+  assert.ok(!Object.values(view.remote).some(u => u.includes('/s/pb1~')), '사진 경로에는 Storage가 거부하는 ~가 들어가지 않는다');
   t = 10 * 60000; view = await c.fetchView(); assert.equal(signs, 1, 'fresh links are reused'); assert.match(view.remote['pb1~0'], /token=0$/);
   t = 50 * 60000; view = await c.fetchView(); assert.equal(signs, 2); assert.match(view.remote['pb1~0'], /token=3000000$/);
   calls.length = 0;
   const snap = mergeView(local, view); c.ready(view, snap); await c.flush(); calls.length = 0;
   const s2 = structuredClone(snap); s2.feed.p9 = {id:'p9', author:ME, text:'사진 스토리', imgs:1, reactions:{}, joiners:{}, createdAt:5}; s2.media['p9~0'] = JPG;
   c.change(s2); await c.flush();
-  assert.deepEqual(calls, [`UPLOAD ${A}/s/p9~0 image/jpeg 10`, 'POST /rest/v1/posts']);
+  assert.deepEqual(calls, [`UPLOAD ${A}/s/p9.0 image/jpeg 10`, 'POST /rest/v1/posts']);
   // 스토리를 지우면 사진도 저장소에서 지운다
   calls.length = 0; const s3 = structuredClone(s2); delete s3.feed.p9; c.change(s3); await c.flush();
   assert.deepEqual(calls, ['DELETE /rest/v1/posts', 'DELETE /storage/v1/object/media']);
   // 회원 탈퇴 전 사진 정리: 목록 → 삭제 → 빈 목록
   let listed = 0; const purgeCalls = [];
   const p = createCommunity({rest:async (path, o = {}) => { purgeCalls.push(o.method + ' ' + path + (o.body && o.body.prefixes ? ' ' + o.body.prefixes.join(',') : ''));
-    return path.includes('/list/') ? (listed++ % 2 === 0 ? [{name:'x~0'}] : []) : null; }, me:() => A});
+    return path.includes('/list/') ? (listed++ % 2 === 0 ? [{name:'x.0'}] : []) : null; }, me:() => A});
   await p.purgeMedia();
-  assert.deepEqual(purgeCalls, ['POST /storage/v1/object/list/media', `DELETE /storage/v1/object/media ${A}/s/x~0`, 'POST /storage/v1/object/list/media', 'POST /storage/v1/object/list/media', `DELETE /storage/v1/object/media ${A}/p/x~0`, 'POST /storage/v1/object/list/media']);
+  assert.deepEqual(purgeCalls, ['POST /storage/v1/object/list/media', `DELETE /storage/v1/object/media ${A}/s/x.0`, 'POST /storage/v1/object/list/media', 'POST /storage/v1/object/list/media', `DELETE /storage/v1/object/media ${A}/p/x.0`, 'POST /storage/v1/object/list/media']);
+  // 사진 정리가 실패하면 던져서 탈퇴(계정 삭제)를 멈춘다(사진만 남은 채 계정이 사라지지 않게)
+  for (const failKind of ['list', 'delete']){
+    let calledDelete = false;
+    const q = createCommunity({rest:async (path, o = {}) => { const e = new Error('500'); e.code = 'http';
+      if (path.includes('/list/')){ if (failKind === 'list') throw e; return [{name:'x.0'}]; }
+      calledDelete = true; throw e; }, me:() => A});
+    await assert.rejects(q.purgeMedia(), /사진 정리를 마치지 못해 탈퇴를 멈췄어요/);
+    assert.equal(calledDelete, failKind === 'delete', '목록 실패면 삭제를 시도하지 않는다');
+  }
 });
 
 test('community SQL: row level security on every table, private accounts need approval, blocks hide both ways, reports are insert-only', async () => {
@@ -223,6 +233,11 @@ test('스토리 나만 보기: onlyMe 값은 true일 때만 남고, 서버 읽�
   const sql = fs.readFileSync(new URL('../supabase/story-only-me.sql', import.meta.url), 'utf8');
   assert.match(sql, /create policy "posts read"[\s\S]*author = \(select auth\.uid\(\)\) or \(not hidden and \(data->>'onlyMe'\) is distinct from 'true'/);
   assert.match(sql, /media_visible[\s\S]*\(p\.data->>'onlyMe'\) is distinct from 'true'/);
+  assert.match(sql, /p\.id = split_part\(replace\(storage\.filename\(path\), '~', '\.'\), '\.', 1\)/, '사진 경로의 새 파일 이름(. 구분)과 예전 ~ 형식 모두에서 글 id를 찾는다');
+  const sec = fs.readFileSync(new URL('../supabase/security-2026-12-23.sql', import.meta.url), 'utf8');
+  assert.match(sec, /create policy "posts read"[\s\S]*author = \(select auth\.uid\(\)\) or \(not hidden and \(data->>'onlyMe'\) is distinct from 'true'/);
+  assert.match(sec, /media_visible[\s\S]*\(p\.data->>'onlyMe'\) is distinct from 'true'[\s\S]*split_part\(replace\(storage\.filename\(path\), '~', '\.'\), '\.', 1\)/);
+  assert.match(sec, /check \(pg_column_size\(data\) <= 10485760\) not valid/, 'user_state 10MB 상한(기존 기록은 검사하지 않음)');
 });
 test('스토리 수정으로 사진을 바꾸면 새 판 경로로 올리고 예전 판 사진은 지운다', async () => {
   const JPG = 'data:image/jpeg;base64,' + Buffer.from('jpeg-bytes').toString('base64');
@@ -233,11 +248,11 @@ test('스토리 수정으로 사진을 바꾸면 새 판 경로로 올리고 예
   const view = await c.fetchView(); const snap = mergeView(base, view); c.ready(view, snap); await c.flush();
   const s1 = structuredClone(snap); s1.feed.e1 = {id:'e1', author:ME, text:'사진 글', imgs:2, reactions:{}, joiners:{}, createdAt:5}; s1.media['e1~0'] = JPG; s1.media['e1~1'] = JPG;
   c.change(s1); await c.flush();
-  assert.deepEqual(ups, [A + '/s/e1~0', A + '/s/e1~1']);
+  assert.deepEqual(ups, [A + '/s/e1.0', A + '/s/e1.1']);
   const s2 = structuredClone(s1); s2.feed.e1 = {...s2.feed.e1, imgs:1, pv:1}; delete s2.media['e1~0']; delete s2.media['e1~1']; s2.media['e1~v1_0'] = JPG;
   calls.length = 0; ups.length = 0; c.change(s2); await c.flush();
-  assert.deepEqual(ups, [A + '/s/e1~v1_0'], 'new photo goes to a new path');
+  assert.deepEqual(ups, [A + '/s/e1.v1_0'], 'new photo goes to a new path');
   const del = calls.find(x => x.m === 'DELETE' && x.path === '/storage/v1/object/media');
-  assert.deepEqual(del && del.body.prefixes, [A + '/s/e1~0', A + '/s/e1~1'], 'old photos are removed');
+  assert.deepEqual(del && del.body.prefixes, [A + '/s/e1.0', A + '/s/e1.1'], 'old photos are removed');
   assert.equal(cleanPost({text:'a', imgs:1, pv:3}).pv, 3);
 });

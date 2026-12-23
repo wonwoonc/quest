@@ -6,7 +6,7 @@ import {handleError} from './handle.js';
  * - 남이 쓴 내용은 그대로 믿지 않고 앱이 쓰는 필드만 골라 담는다(cleanPost 등). */
 import {balances} from './economy.js';
 import {cleanDoll} from './avatar.js';
-import {imgKey} from './post-media.js';
+import {imgKey, imgFile} from './post-media.js';
 
 export const ME = 'me';
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -53,7 +53,7 @@ export const cleanProfile = (uid, priv, d) => { const p = plain(d) ? d : {}, fac
   return {uid, nick:str(p.nick, 40) || '플레이어', bio:str(p.bio, 300), color:COLOR.test(p.color || '') ? p.color : '#3DBE8B', private:!!priv, stats:{xp:time(p.xp), gold:time(p.gold)},
     face:face ? 'rf~' + uid : null, faceV:face || null, avatarStyle:face && STYLES.has(p.avatarStyle) ? p.avatarStyle : p.avatarStyle === 'doll' && cleanDoll(p.doll) ? 'doll' : null, doll:cleanDoll(p.doll), handle:typeof p.handle === 'string' && !handleError(p.handle) ? p.handle : ''}; }; /* handle: ID(서버가 채운다) · doll: 꾸민 캐릭터 설정값(그림 아님) */
 export const facePath = (uid, v) => `${uid}/p/face-${v}`;
-export const photoPath = (uid, post, i) => `${uid}/s/${imgKey(post, i)}`; /* post = {id, pv} */
+export const photoPath = (uid, post, i) => `${uid}/s/${imgFile(post, i)}`; /* post = {id, pv}; 저장소 키에는 '~'를 쓸 수 없어 '.'으로 구분한다 */
 // 볼 사진 목록: 남의 스토리 사진과 프로필 사진(내 것은 이 기기 기록에 있다)
 export function mediaPaths(me, view, rows){
   const out = [], authors = new Map((rows || []).map(r => [r.id, r.author]));
@@ -311,14 +311,19 @@ export function createCommunity({rest, me, sign = async () => [], upload = async
     accept:async uid => q(`/rest/v1/follows?follower=eq.${encodeURIComponent(uid)}&followee=eq.${encodeURIComponent(me())}`, {method:'PATCH', body:{accepted:true}, prefer:'return=minimal'}),
     reject:async uid => q(`/rest/v1/follows?follower=eq.${encodeURIComponent(uid)}&followee=eq.${encodeURIComponent(me())}`, {method:'DELETE'}),
     // 회원 탈퇴 전: 내 사진을 저장소에서 모두 지운다(계정 삭제만으로는 저장소 파일이 지워지지 않는다).
+    // 하나라도 실패하면 던져서 탈퇴(계정 삭제)를 멈춘다. 사진만 남은 채 계정이 사라지지 않게(2026-12-23).
     async purgeMedia(){
+      const stopped = cause => Object.assign(new Error('사진 정리를 마치지 못해 탈퇴를 멈췄어요. 잠시 후 다시 시도해 주세요.'), {code:'purge_failed', cause});
       for (const kind of ['s', 'p']){
-        for (let guard = 0; guard < 50; guard++){
-          let list; try { list = await q('/storage/v1/object/list/media', {method:'POST', body:{prefix:`${me()}/${kind}`, limit:500, offset:0}}); }
-          catch (e) { if (e && e.code === 'network') throw e; break; } // 저장소가 아직 없으면 지울 사진도 없다
+        for (let guard = 0; ; guard++){
+          if (guard >= 50) throw stopped();
+          let list;
+          try { list = await q('/storage/v1/object/list/media', {method:'POST', body:{prefix:`${me()}/${kind}`, limit:500, offset:0}}); }
+          catch (e) { if (e && e.code === 'network') throw e; throw stopped(e); }
           const names = (Array.isArray(list) ? list : []).map(x => x && x.name).filter(Boolean);
           if (!names.length) break;
-          await q('/storage/v1/object/media', {method:'DELETE', body:{prefixes:names.map(n => `${me()}/${kind}/${n}`)}});
+          try { await q('/storage/v1/object/media', {method:'DELETE', body:{prefixes:names.map(n => `${me()}/${kind}/${n}`)}}); }
+          catch (e) { if (e && e.code === 'network') throw e; throw stopped(e); }
         }
       }
     },

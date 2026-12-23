@@ -2,7 +2,7 @@
 -- community.sql을 먼저 실행한 뒤, Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여 넣고 Run. 여러 번 실행해도 안전하다.
 
 -- 1) 사진 저장소: 비공개. 볼 권한이 있는 사람에게만 앱이 1시간짜리 주소를 받아 보여 준다.
---    경로: <계정 id>/s/<스토리 id>~<번호>  (스토리 사진: 그 스토리를 볼 수 있는 사람만)
+--    경로: <계정 id>/s/<스토리 id>.<번호>  (스토리 사진: 그 스토리를 볼 수 있는 사람만. 2026-12-23 '~' → '.'; Storage가 '~'를 거부함)
 --          <계정 id>/p/face-<버전>         (프로필 사진: 로그인한 사람 누구나, 서로 차단한 사람 제외)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('media', 'media', false, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
@@ -20,7 +20,7 @@ begin
   if kind = 'p' then return true; end if;
   if kind = 's' then
     return exists (select 1 from public.posts p where p.author = owner and not p.hidden and (p.data->>'onlyMe') is distinct from 'true'
-      and p.id = split_part(storage.filename(path), '~', 1)) and public.can_see(owner);
+      and p.id = split_part(replace(storage.filename(path), '~', '.'), '.', 1)) and public.can_see(owner);
   end if;
   return false;
 end $$;

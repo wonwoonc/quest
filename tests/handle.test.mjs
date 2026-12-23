@@ -29,27 +29,44 @@ test('로그인: @ 없으면 ID 로그인(우리 서버), 있으면 이메일 �
   const h = authView({view:'login'}); assert.match(h, /이메일 또는 ID<\/span><input type="text" autocapitalize="off" spellcheck="false" id="auth-email" autocomplete="username"/);
 });
 
-test('ID 로그인 서버: 이메일은 돌려주지 않고, 실제 사용자 주소를 넘기고, 실패는 모두 같은 문구', async () => {
+test('ID 로그인 서버: 응답은 화이트리스트(토큰·만료·user.id)만, 이메일은 돌려주지 않고, 실제 사용자 주소를 넘기고, 실패는 모두 같은 문구', async () => {
   const real = globalThis.fetch, seen = [];
+  let extraToken = null;
   globalThis.fetch = async (url, o = {}) => { seen.push([url, o]);
     if (url.endsWith('/rpc/user_for_handle')) return {ok:true, json:async () => JSON.parse(o.body).h === 'kim.minji' ? 'u1' : null};
-    if (url.includes('/auth/v1/admin/users/u1')) return {ok:true, json:async () => ({id:'u1', email:'secret@mail.com'})};
-    if (url.includes('grant_type=password')) { const b = JSON.parse(o.body); return b.password === 'right-pw' ? {ok:true, status:200, json:async () => ({access_token:'T', refresh_token:'R', user:{id:'u1'}})} : {ok:false, status:400, json:async () => ({error_code:'invalid_credentials'})}; }
+    if (url.includes('/auth/v1/admin/users/u1')) return {ok:true, json:async () => ({id:'u1', email:'secret@mail.com', aud:'authenticated'})};
+    if (url.includes('grant_type=password')) { const b = JSON.parse(o.body); return b.password === 'right-pw'
+      ? {ok:true, status:200, json:async () => extraToken || {access_token:'T', refresh_token:'R', expires_at:1700000000, expires_in:3600, token_type:'bearer', provider_token:'p', user:{id:'u1', email:'secret@mail.com', aud:'authenticated'}}}
+      : {ok:false, status:400, json:async () => ({error_code:'invalid_credentials'})}; }
     return {ok:false, json:async () => ({})}; };
   const req = body => new Request('https://app/api/auth/id-login', {method:'POST', headers:{'CF-Connecting-IP':'1.2.3.4'}, body:JSON.stringify(body)});
   try {
     const env = {SUPABASE_SECRET_KEY:'sb_secret_x'};
     let r = await onRequestPost({request:req({id:'Kim.Minji', password:'right-pw'}), env}); assert.equal(r.status, 200);
-    const j = await r.json(); assert.equal(j.access_token, 'T'); assert.doesNotMatch(JSON.stringify(j), /secret@mail\.com/);
+    const j = await r.json();
+    assert.deepEqual(j, {access_token:'T', refresh_token:'R', expires_at:1700000000, user:{id:'u1'}}, '성공 응답은 access_token·refresh_token·expires_at·user.id만');
+    assert.deepEqual(Object.keys(j.user), ['id'], 'user.email 등 나머지 필드는 밖으로 나가지 않는다');
+    assert.doesNotMatch(JSON.stringify(j), /secret@mail\.com|provider_token|token_type|aud/, '화이트리스트 밖 필드는 응답에 없다');
     assert.ok(seen.every(([, o]) => !(o.headers || {}).Authorization), '비밀 키는 apikey 헤더에만(Bearer로 보내면 Invalid JWT)');
     const tk = seen.find(([u]) => u.includes('grant_type=password')); assert.equal(tk[1].headers['Sb-Forwarded-For'], '1.2.3.4'); assert.equal(tk[1].headers.apikey, 'sb_secret_x');
     const a = await (await onRequestPost({request:req({id:'kim.minji', password:'wrong'}), env})).json();
     const b = await (await onRequestPost({request:req({id:'nobody1', password:'wrong'}), env})).json();
     assert.deepEqual(a, b, '없는 ID와 틀린 비밀번호가 같은 답'); assert.doesNotMatch(JSON.stringify(a), /secret@mail/);
     assert.equal((await onRequestPost({request:req({id:'kim.minji', password:'right-pw'}), env:{}})).status, 503, '비밀 키가 없으면 안내');
-    globalThis.fetch = async url => url.endsWith('/rpc/user_for_handle') ? {ok:false, status:401, text:async () => '{"message":"Invalid API key"}'} : {ok:false, json:async () => ({})};
-    const c1 = await onRequestPost({request:req({id:'kim.minji', password:'x'}), env}); assert.equal(c1.status, 503);
-    assert.match((await c1.json()).error, /단계 1 · 401 · Invalid API key/, '설정 문제는 단계와 이유를 보여 준다');
+    extraToken = {access_token:'T2', refresh_token:'R2', expires_in:60, user:{id:'u1', email:'secret@mail.com'}};
+    const before = Math.floor(Date.now() / 1000), j2 = await (await onRequestPost({request:req({id:'kim.minji', password:'right-pw'}), env})).json();
+    assert.deepEqual(Object.keys(j2).sort(), ['access_token', 'expires_at', 'refresh_token', 'user']);
+    assert.ok(j2.expires_at >= before + 50 && j2.expires_at <= before + 70, 'expires_at이 없으면 expires_in으로 채운다');
+    extraToken = null;
+    let logged = ''; const oldErr = console.error; console.error = (...args) => { logged += args.join(' '); };
+    try {
+      globalThis.fetch = async url => url.endsWith('/rpc/user_for_handle') ? {ok:false, status:401, text:async () => '{"message":"Invalid API key"}'} : {ok:false, json:async () => ({})};
+      const c1 = await onRequestPost({request:req({id:'kim.minji', password:'x'}), env}); assert.equal(c1.status, 503);
+      const e1 = await c1.json();
+      assert.doesNotMatch(JSON.stringify(e1), /단계|Invalid API key|401/, '설정 오류 상세는 응답에 내보내지 않는다');
+      assert.match(e1.error, /지금은 ID로 로그인할 수 없어요/);
+      assert.match(logged, /"step":1/); assert.match(logged, /Invalid API key/, '상세는 서버 로그에만 남긴다');
+    } finally { console.error = oldErr; }
   } finally { globalThis.fetch = real; }
 });
 
