@@ -6726,12 +6726,12 @@ function questPop(o){ const live = x => x.status !== "done" && !isCx(x) && !isPl
     ${many ? `<input class="qsfind" type="search" placeholder="퀘스트 찾기" aria-label="퀘스트 찾기" data-qfind>` : ""}
     <div class="qslist">${list || `<p class="empty-row">진행 중인 ${o.onlyMain ? "메인 " : ""}퀘스트가 없어요.</p>`}</div>${o.cur && !o.noOff ? `<button class="qsoff" data-act="${o.set}" data-v="">연결 안 함</button>` : ""}</div></div>`; }
 document.addEventListener("input", e => { if (!e.target || !e.target.matches || !e.target.matches("[data-qfind]")) return; const q = e.target.value.trim().toLowerCase(); e.target.closest(".qsheet").querySelectorAll(".qsc").forEach(el => { el.hidden = !!q && !(el.dataset.qt || "").toLowerCase().includes(q); }); });
-/* 미션·일일·스토리·스테이지 화면에서 띄우는 퀘스트 팝업(c.qp) */
+/* 미션·일일·스토리·스테이지 화면에서 띄우는 퀘스트 팝업(c.qp). 모두 화면 가운데(2026-12-23) */
 function sheetQPop(c){ const q = c && c.qp; if (!q) return "";
-  if (q.kind === "pp") return questPop({title:"메인 퀘스트 선택", cur:c.parentId, onlyMain:true, noOff:true, set:"ppset", close:"qpclose"});
+  if (q.kind === "pp") return questPop({title:"메인 퀘스트 선택", cur:c.parentId, onlyMain:true, noOff:true, center:true, set:"ppset", close:"qpclose"});
   const drill = !q.m && ["taskadd","tedit"].includes(c.type) || (c.type === "add" && c.kind === "once" && !q.m);
   if (drill) q.drillPick = true;
-  return questPop({title:q.m === "main" ? "메인 퀘스트 연결" : "퀘스트 연결", cur:q.m === "ref" ? (c.ref || {}).id : c.projectId, onlyMain:q.m === "main", sub:q.sub, drill, center:drill, set:"tqset", subAct:"tqsub", close:"qpclose"}); }
+  return questPop({title:q.m === "main" ? "메인 퀘스트 연결" : "퀘스트 연결", cur:q.m === "ref" ? (c.ref || {}).id : c.projectId, onlyMain:q.m === "main", sub:q.sub, drill, center:true, set:"tqset", subAct:"tqsub", close:"qpclose"}); }
 const ppWrap = (t, close, body) => `<div class="dppop" data-act="dpstay"><div class="dppop-in" data-act="dpstay" role="dialog" aria-label="${t}"><div class="dppop-h"><b class="dppop-t">${t}</b><button class="iconbtn" data-act="${close}" aria-label="닫기">${I.close}</button></div>${body}</div></div>`;
 function planPop(c){
   const k = c._pp, after = k === "after";
@@ -7048,7 +7048,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     return sheetWrap(c.t || "어떤 퀘스트의 미션인가요?", "", `<div class="sheetlist mlist">${body || `<p class="empty-row">진행 중인 ${onlyMain ? "메인 " : ""}퀘스트가 없어요.</p>`}</div>${cur ? `<button class="btn sec full" data-act="tqset" data-v="">연결 안 함</button>` : ""}`); }
   if (c.type === "ntpick"){ const it = (k, ic, l) => `<button class="ntkp" data-act="nt-kind" data-v="${k}">${nic(ic)}<b>${esc(l)}</b></button>`;
     $("#overlay").innerHTML = `<div class="ntqpop" data-act="sheet-close"><div class="ntqpop-in ntpickpop" data-act="dpstay" role="dialog" aria-label="서랍 고르기"><div class="ntqpop-h"><b>어떤 서랍에 담을까요?</b><button class="iconbtn" data-act="sheet-close" aria-label="닫기">${I.close}</button></div><div class="ntpgrid">${noteDrawers(S).filter(K => !K.hidden).map(K => it(K.k, K.ic, K.l)).join("")}${it("journal", "journal", "저널")}</div></div></div>`; return; }
-  if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
+  if (c.type === "qpick"){ $("#overlay").innerHTML = questPop({title:"퀘스트 연결", cur:S.inRef, sub:c.sub, center:true, set:"inref", subAct:"qpsub", close:"sheet-close"}); return; }
   if (c.type === "buyconf"){ const r = S.mine[c.id]; if (!r){ closeSheet(); return; } const img = r.img && (r.img.startsWith("data:") ? r.img : mediaSrc(r.img));
     return sheetWrap("", "", `<div class="reward rbuy">${img ? `<div class="bimg"${posOk(r.imgPos) ? ` style="${posCss(r.imgPos)}"` : ""}><img src="${esc(img)}" alt=""></div>` : `<div class="big">🎁</div>`}<h2 style="justify-content:center">'${esc(r.name)}'<br>구매할까요?</h2>
       <div class="btnrow" style="margin-top:20px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
