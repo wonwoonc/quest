@@ -2156,7 +2156,7 @@ test('Q-M12/M13/M25: profile sheet refills each time with counters, backup asks 
   h.route('settings');const set=h.nodes.get('app').innerHTML;assert.match(set,/data-act="bkexp-ask"/);assert.doesNotMatch(set,/data-act="bkexp"[ >]/);
   assert.match(set,/데이터<\/p><section class="card tight">[\s\S]*?파일에서 기록 불러오기[\s\S]*?<\/section>[\s\S]*?데이터 삭제[\s\S]*?dangerzone[\s\S]*?data-act="bkreset-ask"/);
   h.click('bkexp-ask');assert.match(ov(),/내 기록을 파일로 저장할까요\?[\s\S]*?data-act="sheet-close">취소<[\s\S]*?data-act="bkexp">파일로 저장</);h.click('sheet-close');
-  h.click('bkreset-ask');assert.match(ov(),/기록을 모두 삭제할까요\?[\s\S]*?id="rs-ok" data-act="bkreset" data-confirmed="1" disabled>기록만 삭제/);
+  h.click('bkreset-ask');assert.match(ov(),/기록을 모두 삭제할까요\?[\s\S]*?id="rs-ok" data-act="bkreset" data-confirmed="1" disabled>기록 삭제/);
 });
 
 test('Q-M30: help and guide-again rows in settings, help sheet explains how things connect',async()=>{
