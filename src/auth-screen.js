@@ -24,8 +24,8 @@ export function authView(st) {
     case 'restore': body = `${head('이전 기록으로 되돌릴까요?', `<b>${esc(st.when)}</b>에 저장된 기록으로 돌아가요. 그 뒤에 쓴 내용은 빠져요. 지금 기록도 서버에 따로 보관해 둬요.`)}${msg}<button type="button" class="btn big full" data-auth="restore-ok"${busy}>${st.busy ? '되돌리는 중…' : '되돌리기'}</button><button type="button" class="btn big full sec" data-auth="retry">취소</button>`; break;
     case 'signup': body = `${head('이메일로 가입하기', '')}
       <form data-auth-form="signup" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', `비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}
-      <div class="authagree"><div class="agrow"><label class="toggle"><input type="checkbox" id="auth-all"> <b>모두 동의</b></label></div><p class="aghint">필수 항목과 선택 항목을 모두 포함해요. 선택 항목은 하지 않아도 가입할 수 있어요.</p>
-      ${req('auth-age', '만 14세 이상이에요 (필수)', '', st)}
+      <div class="authagree"><div class="agrow"><label class="toggle"><input type="checkbox" id="auth-all"> <b>모두 동의</b></label></div><p class="aghint">아래 필수 항목에 모두 동의해야 가입할 수 있어요.</p>
+      ${req('auth-age', '본인은 만 14세 이상입니다 (필수)', '', st)}
       ${req('auth-terms', '이용약관에 동의해요 (필수)', '/terms', st)}
       ${req('auth-privacy', '개인정보 수집·이용에 동의해요 (필수)', '/privacy', st)}</div>
       ${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '가입하는 중…' : '가입하기'}</button></form>
