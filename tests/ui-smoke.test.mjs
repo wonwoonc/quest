@@ -1585,7 +1585,7 @@ test('mission add: one date button that starts on today, no today/tomorrow chips
     assert.doesNotMatch(ov,/cdue1|>오늘<\/button>|>내일<\/button>/);
     assert.match(ov,/data-act="dpopen" data-k="due" aria-pressed="true">📅 오늘</);
     h.click('dppick',{k:'due',v:'2099-12-31'});ov=h.nodes.get('overlay').innerHTML;
-    assert.match(ov,/data-act="dpopen" data-k="due" aria-pressed="true">📅 (2099년 12월 31일|12\/31)/); /* 휴대폰 폭에선 12/31 */
+    assert.match(ov,/data-act="dpopen" data-k="due" aria-pressed="true">📅 (2099년 12월 31일|12월 31일)/); /* 휴대폰 폭에선 요일 없이 */
     h.click('sheet-close');
   }
   h.click('taskadd');h.nodes.set('ta-name',{value:'오늘 할 일'});h.click('tmset');h.click('submit-taskadd');await h.settle();
