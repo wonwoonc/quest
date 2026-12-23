@@ -140,6 +140,8 @@ export function createCloud({fetch, ls, url = CLOUD_URL, key = CLOUD_KEY, site =
     upload:(path, bytes, type) => call('/storage/v1/object/media/' + path, {method:'POST', body:bytes, raw:true, type, upsert:true, auth:true}),
     sign:async paths => { const rows = await call('/storage/v1/object/sign/media', {method:'POST', body:{expiresIn:3600, paths}, auth:true});
       return (Array.isArray(rows) ? rows : []).filter(r => r && r.signedURL && !r.error).map(r => ({path:r.path, url:url + '/storage/v1' + (r.signedURL.startsWith('/') ? '' : '/') + r.signedURL})); },
+    // 기록 전체 삭제: 내 커뮤니티 기록·공개 프로필·랭킹을 서버에서 지운다(supabase/reset-my-data.sql)
+    resetMine:() => call('/rest/v1/rpc/reset_my_data', {method:'POST', body:{}, auth:true}),
     async deleteAccount(){ await call('/rest/v1/rpc/delete_my_account', {method:'POST', body:{}, auth:true}); keep(null); },
     // 서버에 보관된 이전 버전(supabase/fix-2026-11.sql): 목록, 하나 받기, 되돌리기
     versions:async () => { const r = await call('/rest/v1/rpc/my_state_versions', {method:'POST', body:{}, auth:true}); return Array.isArray(r) ? r : []; },

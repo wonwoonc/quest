@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {installBackups} from '../src/backups.js';
 import {createStorage,emptySnapshot} from '../src/storage.js';
-function setup(getDownloads) {
+function setup(getDownloads, extra = {}) {
   const data = new Map(), alerts = [], downloads = []; let handler, input, reloads = 0;
   const storage = createStorage({driver:{getItem:k=>data.get(k) ?? null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}});
   const state = emptySnapshot(); storage.save(state);
   const document = {body:{appendChild(){}},addEventListener:(n,fn)=>{handler=fn;},removeEventListener(){},
     createElement(tag) { const el = {click(){if(tag==='a') downloads.push(el);},remove(){}}; if(tag==='input') input=el; return el; }};
-  installBackups({document,storage,getState:()=>state,confirm:()=>true,alert:x=>alerts.push(x),reload:()=>reloads++,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},Blob,...(getDownloads?{getDownloads}:{})});
+  installBackups({document,storage,getState:()=>state,confirm:()=>true,alert:x=>alerts.push(x),reload:()=>reloads++,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},Blob,...(getDownloads?{getDownloads}:{}),...extra});
   return {storage,state,alerts,downloads,get input(){return input;},get reloads(){return reloads;},click:act=>handler({target:{closest:()=>({dataset:{act}})}})};
 }
 test('backup UI export captures current runtime state, not a stale delayed snapshot',async () => {
@@ -50,4 +50,11 @@ test('export records the backup time so the app can stop reminding', async () =>
   installBackups({document, storage, getState:() => ({}), confirm:async () => false, alert(){}, reload(){}, URL:{createObjectURL:() => 'blob:x', revokeObjectURL(){}}, Blob:class {}, onExport:() => refreshed++});
   await clickFn({target:{closest:() => ({dataset:{act:'bkexp'}})}});
   assert.ok(prefs.lastBackup > 0); assert.equal(refreshed, 1);
+});
+
+test('reset with an account clears the server part first; if that fails, nothing local is wiped', async () => {
+  let calls = 0; const ok = setup(null, {beforeReset:async () => { calls++; }}); ok.state.mine.x = {kind:'diary'}; ok.storage.save(ok.state);
+  await ok.click('bkreset'); assert.equal(calls, 1); assert.deepEqual(ok.storage.load().mine, {}); assert.equal(ok.reloads, 1);
+  const bad = setup(null, {beforeReset:async () => { throw new Error('서버 오류'); }}); bad.state.mine.x = {kind:'diary'}; bad.storage.save(bad.state);
+  await bad.click('bkreset'); assert.deepEqual(bad.storage.load().mine, {x:{kind:'diary'}}); assert.equal(bad.reloads, 0); assert.match(bad.alerts[0], /서버 오류/);
 });

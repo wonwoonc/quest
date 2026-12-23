@@ -14,7 +14,7 @@ export function bootstrap({mode = 'empty', seed = null, host = window, driver = 
     const app = startLegacyApp({runtime:{createAPI}, storage, seed, account, community, ranking, telemetry});
     installBackups({document:host.document, storage, getState:() => app.state,
       confirm:app.confirm || host.confirm.bind(host), alert:app.notify || host.alert.bind(host), reload:reload || (() => host.location.reload()), URL:host.URL, Blob:host.Blob,
-      onExport:() => app.refresh && app.refresh(),
+      onExport:() => app.refresh && app.refresh(), beforeReset:account && typeof account.resetData === 'function' ? () => account.resetData() : null,
       getDownloads:async () => { const rt = host.claude; return rt && typeof rt.use === 'function' ? rt.use('downloads') : null; }});
     return app;
   } catch (error) {

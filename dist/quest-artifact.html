@@ -3134,7 +3134,7 @@ function bootstrap({mode = 'empty', seed = null, host = window, driver = null, a
     const app = startLegacyApp({runtime:{createAPI}, storage, seed, account, community, ranking, telemetry});
     installBackups({document:host.document, storage, getState:() => app.state,
       confirm:app.confirm || host.confirm.bind(host), alert:app.notify || host.alert.bind(host), reload:reload || (() => host.location.reload()), URL:host.URL, Blob:host.Blob,
-      onExport:() => app.refresh && app.refresh(),
+      onExport:() => app.refresh && app.refresh(), beforeReset:account && typeof account.resetData === 'function' ? () => account.resetData() : null,
       getDownloads:async () => { const rt = host.claude; return rt && typeof rt.use === 'function' ? rt.use('downloads') : null; }});
     return app;
   } catch (error) {
@@ -5939,7 +5939,7 @@ function viewSettings(){
     ${contact ? `<a class="row" href="${esc(contact)}" target="_blank" rel="noopener noreferrer"><span class="t"><b>문의하기</b></span>${I.chev}</a>` : `<a class="row" href="mailto:${esc(LEGAL_META.email)}"><span class="t"><b>문의하기</b><small>${esc(LEGAL_META.email)}</small></span>${I.chev}</a>`}
     <button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b></span>${I.chev}</button></section>`;
   h += `<p class="sect3 setgap danger-h">데이터 삭제</p><section class="card tight dangerzone">
-    <button class="row" data-act="bkreset-ask"><span class="t"><b class="warn-t">기록 전체 삭제</b><small>기록만 지워요. 계정은 그대로예요.</small></span>${I.chev}</button>
+    <button class="row" data-act="bkreset-ask"><span class="t"><b class="warn-t">기록 전체 삭제</b><small>기록과 커뮤니티·랭킹 기록을 지워요. 계정은 그대로예요.</small></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-delete"><span class="t"><b class="warn-t">회원 탈퇴</b><small>계정과 모든 기록을 지워요.</small></span>${I.chev}</button>` : ""}</section>`;
   return h;
 }
@@ -6929,7 +6929,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   </div><button class="btn big full" data-act="sheet-close">확인</button>`);
   if (c.type === "bkask") return sheetWrap("", "", `<div class="cfbox"><h3>내 기록을 파일로 저장할까요?</h3><p>퀘스트·저널 등 내 기록이 파일로 저장돼요. 안전한 곳에 보관해 주세요.</p><div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="bkexp">파일로 저장</button></div></div>`);
   if (c.type === "resetask"){ const okw = String(S.drafts["rs-word"] || "").trim() === "삭제";
-    return sheetWrap("", "", `<div class="cfbox"><h3>기록을 모두 삭제할까요?</h3><p>퀘스트, 미션, 저널, 자료실, 상점 기록이 삭제되고 되돌릴 수 없어요. 로그인 계정은 삭제되지 않아요. 계정을 지우려면 회원 탈퇴를 이용해 주세요. 필요하면 먼저 기록 파일로 저장해 두세요.</p>
+    return sheetWrap("", "", `<div class="cfbox"><h3>기록을 모두 삭제할까요?</h3><p>퀘스트, 미션, 저널, 자료실, 상점 기록${account ? "과 스토리·답글·공감·팔로우·프로필·랭킹 기록이" : "이"} 삭제되고 되돌릴 수 없어요. 로그인 계정은 삭제되지 않아요. 계정을 지우려면 회원 탈퇴를 이용해 주세요. 필요하면 먼저 기록 파일로 저장해 두세요.</p>
       <div class="field"><label class="lab" for="rs-word">확인을 위해 <b>삭제</b>라고 적어 주세요</label><input type="text" id="rs-word" autocomplete="off" value="${esc(S.drafts["rs-word"] || "")}"></div>
       <div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big cfdel" id="rs-ok" data-act="bkreset" data-confirmed="1" ${okw ? "" : "disabled"}>기록만 삭제</button></div></div>`); }
   if (c.type === "metricon"){ const pj = S.projects[c.pid]; if (!pj){ closeSheet(); return; }
@@ -8494,7 +8494,7 @@ Object.assign(__exports,{activityDate,isOwnPrivateEntry,buildDayActivityIndex,se
 "use strict";
 const {parseBackup} = __require("storage.js");
 /** Explicit file actions only. Uses the SAME storage instance as the UI runtime. */
-function installBackups({document, storage, getState, confirm, alert, reload, URL, Blob, getDownloads = async () => null, onExport = () => {}}) {
+function installBackups({document, storage, getState, confirm, alert, reload, URL, Blob, getDownloads = async () => null, onExport = () => {}, beforeReset = null}) {
   // The app reminds trial users to back up; it needs to know when the last export happened.
   const exported = () => { try { storage.preferences.set('lastBackup', Date.now()); } catch {} onExport(); };
   async function handle(event) {
@@ -8528,6 +8528,7 @@ function installBackups({document, storage, getState, confirm, alert, reload, UR
           } catch (error) { alert('백업 가져오기 실패: '+error.message); }
         }; input.click();
       } else if (b.disabled) { return; } else if (b.dataset.confirmed === '1' || await confirm('모든 기록을 지우고 처음부터 시작할까요? 되돌릴 수 없어요.')) { // 앱 안 확인 창(‘삭제’ 입력)을 거친 버튼은 다시 묻지 않는다
+        if (beforeReset) await beforeReset(); // 로그인 계정: 서버의 커뮤니티·랭킹 기록을 먼저 지운다(실패하면 여기서 멈춘다)
         storage.reset(); reload();
       }
     } catch (error) { alert('백업 작업 실패: '+error.message); }

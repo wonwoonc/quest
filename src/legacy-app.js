@@ -2139,7 +2139,7 @@ function viewSettings(){
     ${contact ? `<a class="row" href="${esc(contact)}" target="_blank" rel="noopener noreferrer"><span class="t"><b>문의하기</b></span>${I.chev}</a>` : `<a class="row" href="mailto:${esc(LEGAL_META.email)}"><span class="t"><b>문의하기</b><small>${esc(LEGAL_META.email)}</small></span>${I.chev}</a>`}
     <button class="row" data-act="sheet" data-k="oss"><span class="t"><b>오픈소스 라이선스</b></span>${I.chev}</button></section>`;
   h += `<p class="sect3 setgap danger-h">데이터 삭제</p><section class="card tight dangerzone">
-    <button class="row" data-act="bkreset-ask"><span class="t"><b class="warn-t">기록 전체 삭제</b><small>기록만 지워요. 계정은 그대로예요.</small></span>${I.chev}</button>
+    <button class="row" data-act="bkreset-ask"><span class="t"><b class="warn-t">기록 전체 삭제</b><small>기록과 커뮤니티·랭킹 기록을 지워요. 계정은 그대로예요.</small></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-delete"><span class="t"><b class="warn-t">회원 탈퇴</b><small>계정과 모든 기록을 지워요.</small></span>${I.chev}</button>` : ""}</section>`;
   return h;
 }
@@ -3129,7 +3129,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   </div><button class="btn big full" data-act="sheet-close">확인</button>`);
   if (c.type === "bkask") return sheetWrap("", "", `<div class="cfbox"><h3>내 기록을 파일로 저장할까요?</h3><p>퀘스트·저널 등 내 기록이 파일로 저장돼요. 안전한 곳에 보관해 주세요.</p><div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="bkexp">파일로 저장</button></div></div>`);
   if (c.type === "resetask"){ const okw = String(S.drafts["rs-word"] || "").trim() === "삭제";
-    return sheetWrap("", "", `<div class="cfbox"><h3>기록을 모두 삭제할까요?</h3><p>퀘스트, 미션, 저널, 자료실, 상점 기록이 삭제되고 되돌릴 수 없어요. 로그인 계정은 삭제되지 않아요. 계정을 지우려면 회원 탈퇴를 이용해 주세요. 필요하면 먼저 기록 파일로 저장해 두세요.</p>
+    return sheetWrap("", "", `<div class="cfbox"><h3>기록을 모두 삭제할까요?</h3><p>퀘스트, 미션, 저널, 자료실, 상점 기록${account ? "과 스토리·답글·공감·팔로우·프로필·랭킹 기록이" : "이"} 삭제되고 되돌릴 수 없어요. 로그인 계정은 삭제되지 않아요. 계정을 지우려면 회원 탈퇴를 이용해 주세요. 필요하면 먼저 기록 파일로 저장해 두세요.</p>
       <div class="field"><label class="lab" for="rs-word">확인을 위해 <b>삭제</b>라고 적어 주세요</label><input type="text" id="rs-word" autocomplete="off" value="${esc(S.drafts["rs-word"] || "")}"></div>
       <div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big cfdel" id="rs-ok" data-act="bkreset" data-confirmed="1" ${okw ? "" : "disabled"}>기록만 삭제</button></div></div>`); }
   if (c.type === "metricon"){ const pj = S.projects[c.pid]; if (!pj){ closeSheet(); return; }

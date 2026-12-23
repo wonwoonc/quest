@@ -1,6 +1,6 @@
 import {parseBackup} from './storage.js';
 /** Explicit file actions only. Uses the SAME storage instance as the UI runtime. */
-export function installBackups({document, storage, getState, confirm, alert, reload, URL, Blob, getDownloads = async () => null, onExport = () => {}}) {
+export function installBackups({document, storage, getState, confirm, alert, reload, URL, Blob, getDownloads = async () => null, onExport = () => {}, beforeReset = null}) {
   // The app reminds trial users to back up; it needs to know when the last export happened.
   const exported = () => { try { storage.preferences.set('lastBackup', Date.now()); } catch {} onExport(); };
   async function handle(event) {
@@ -34,6 +34,7 @@ export function installBackups({document, storage, getState, confirm, alert, rel
           } catch (error) { alert('백업 가져오기 실패: '+error.message); }
         }; input.click();
       } else if (b.disabled) { return; } else if (b.dataset.confirmed === '1' || await confirm('모든 기록을 지우고 처음부터 시작할까요? 되돌릴 수 없어요.')) { // 앱 안 확인 창(‘삭제’ 입력)을 거친 버튼은 다시 묻지 않는다
+        if (beforeReset) await beforeReset(); // 로그인 계정: 서버의 커뮤니티·랭킹 기록을 먼저 지운다(실패하면 여기서 멈춘다)
         storage.reset(); reload();
       }
     } catch (error) { alert('백업 작업 실패: '+error.message); }
