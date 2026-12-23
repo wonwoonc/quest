@@ -3123,6 +3123,8 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 /* 기한 지남 덮개: 글자 조금 크게, 버튼은 조금 아래로 */
 .pgc .ovlay b{font-size:17px}.pgc .ovlay small{font-size:14px;margin-top:2px}
 .pgc .ovlay .ovbtns{margin-top:18px}
+/* 휴대폰 대시보드: 퀘스트 카드와 일퀘·미션·저널 칩 사이는 선 없이 간격만 넓게(4px → 14px) */
+@media (max-width:1023px){html body #app .wd-chips{margin-top:-6px}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
