@@ -3170,6 +3170,10 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
   .plan .planlead .chips .rmchip[aria-pressed="true"] .rmw{display:none}
 }
 @media (max-width:359.98px){.plan .planlead .chips{flex-wrap:wrap}.plan .planlead .chips > .pchip:not(.rmchip){min-width:0}} /* 아주 작은 폰은 두 줄 허용 */
+/* 알림 '몇 분 전' 바퀴: 한 칸짜리라 좁게, 가운데 */
+.tw.rbw .twwrap{width:150px;margin:0 auto}.tw.rbw .twc{flex:1;text-align:center}
+.tw2:has(.rbw){width:210px;max-width:100%}.tw2:has(.rbw) .evtw{display:block}.tw2:has(.rbw) .evtw > div{display:flex;flex-direction:column;align-items:center}.tw2:has(.rbw) .evtw .tw{width:100%}
+.dppop-in:has(.rbw){width:min(100%,260px)}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

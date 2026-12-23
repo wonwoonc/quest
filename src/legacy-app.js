@@ -97,7 +97,7 @@ function dueLabel(m){ if (m.period && m.due){ if (m.done) return ""; return perE
   const d = dueOf(m); if (!d || m.done) return ""; const t = today(); if (d < t) return `<span class="tday late">기한 지남</span>`; if (d === t) return S._noToday ? "" : `<span class="tday">오늘</span>`; if (d === tomorrow()) return `<span class="tday soft">내일</span>`; const x = new Date(d+"T00:00"); return `<span class="tday soft">${x.getMonth()+1}/${x.getDate()}</span>`; }
 /* 미션 날짜: 버튼 하나. 새 미션은 오늘이 기본값이고, 누르면 달력이 열린다. */
 const dueField = (c, extra = "", bare = false) => { const t = today(), tm = tomorrow(), lab = !c.due || c.period ? "날짜" : c.due === t ? "오늘" : c.due === tm ? "내일" : WEB.matches ? fmtD(c.due) : `${+c.due.slice(5, 7)}/${+c.due.slice(8)}`; /* 휴대폰은 칩이 한 줄에 들어가게 짧게(12/27) */
-  return `<div class="field">${bare ? "" : `<span class="lab">날짜 ${reqMark} · 시간</span>`}<div class="chips"><button class="chip" data-act="dpopen" data-k="due" aria-pressed="${!!(c.due && !c.period)}">📅 ${lab}</button><button class="chip" data-act="tmset" data-tk="time" aria-pressed="${!!c.time}">🕒 <span class="tmval" data-tk="time">${c.time ? tmLabel(c.time) : "시간"}</span>${c.time && c.etime ? `–<span class="tmval" data-tk="etime">${tmLabel(c.etime)}</span>` : ""}</button>${extra}</div>${c._dp === "due" ? miniCal(c, "due") : ""}${c._tw && TK(c) === "remind" ? `<div class="tw2"><div class="evtw"><div><span class="evpl">알림</span>${timeWheel(c, "remind", false)}</div></div><button class="tw2ok" data-act="tmdone">완료</button></div>` : c._tw ? `<div class="tw2"><div class="evtw"><div><span class="evpl">시작</span>${timeWheel(c, "time", false)}</div><span class="evdash">–</span><div><span class="evpl">종료</span>${timeWheel(c, "etime", false)}</div></div><button class="tw2ok" data-act="tmdone">완료</button></div>` : ""}${fe(c, "due")}</div>`; };
+  return `<div class="field">${bare ? "" : `<span class="lab">날짜 ${reqMark} · 시간</span>`}<div class="chips"><button class="chip" data-act="dpopen" data-k="due" aria-pressed="${!!(c.due && !c.period)}">📅 ${lab}</button><button class="chip" data-act="tmset" data-tk="time" aria-pressed="${!!c.time}">🕒 <span class="tmval" data-tk="time">${c.time ? tmLabel(c.time) : "시간"}</span>${c.time && c.etime ? `–<span class="tmval" data-tk="etime">${tmLabel(c.etime)}</span>` : ""}</button>${extra}</div>${c._dp === "due" ? miniCal(c, "due") : ""}${c._tw && TK(c) === "remind" ? `<div class="tw2"><div class="evtw"><div><span class="evpl">알림</span>${remWheel(c, false)}</div></div><button class="tw2ok" data-act="tmdone">완료</button></div>` : c._tw ? `<div class="tw2"><div class="evtw"><div><span class="evpl">시작</span>${timeWheel(c, "time", false)}</div><span class="evdash">–</span><div><span class="evpl">종료</span>${timeWheel(c, "etime", false)}</div></div><button class="tw2ok" data-act="tmdone">완료</button></div>` : ""}${fe(c, "due")}</div>`; };
 /* 미션 시간: 시작을 고르면 종료가 자동으로 1시간 뒤로 잡히고, 같은 창에서 바로 고칠 수 있다(dueField 위 참고) */
 const TW_H = 36;
 /* Q-M06 새 시간 기본값: 오늘이면 지금 이후 가장 가까운 정각, 다른 날이면 9:00 */
@@ -152,7 +152,7 @@ document.addEventListener("click", e => { const sp = e.target.closest(".twc span
   inp.addEventListener("keydown", ev => { if (ev.key === "Enter"){ ev.preventDefault(); twCommit(inp); } else if (ev.key === "Escape"){ inp._done = true; inp.remove(); } });
   inp.addEventListener("blur", () => twCommit(inp)); }, true);
 document.addEventListener("scroll", e => { const el = e.target; if (!el.classList || !el.classList.contains("twc")) return; const c = S.compose; if (!c) return;
-  if (el.dataset.dw){ const spans = el.querySelectorAll("span"), idx = Math.max(0, Math.min(spans.length - 1, Math.round(el.scrollTop / TW_H))); spans.forEach((x, i) => x.classList.toggle("on", i === idx)); c[el.dataset.dw] = (+el.dataset.lo) + idx; return; } /* 하고 쉬기 일 수 휠 */
+  if (el.dataset.dw){ const spans = el.querySelectorAll("span"), idx = Math.max(0, Math.min(spans.length - 1, Math.round(el.scrollTop / TW_H))); spans.forEach((x, i) => x.classList.toggle("on", i === idx)); c[el.dataset.dw] = (+el.dataset.lo) + idx; if (el.dataset.dw === "rbi"){ const v = document.querySelector('#overlay .rmchip .tmval'); if (v) v.textContent = rbLab(idx * 5); } return; } /* 하고 쉬기 일 수 휠 */
   const bx0 = el.closest(".tw"); if ((S._twQuiet && Date.now() - S._twQuiet < 400) || (bx0 && bx0._quiet && Date.now() - bx0._quiet < 400)){ const idx0 = Math.round(el.scrollTop / TW_H); el.querySelectorAll("span").forEach((x, i) => x.classList.toggle("on", i === idx0)); return; }
   const idx = Math.max(0, Math.min(el.querySelectorAll("span").length - 1, Math.round(el.scrollTop / TW_H))); el.querySelectorAll("span").forEach((x, i) => x.classList.toggle("on", i === idx));
   const box = el.closest(".tw"), hs = box.querySelector('[data-tw="h"]'), ms = box.querySelector('[data-tw="m"]');
@@ -2893,16 +2893,26 @@ const CALI = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 /* 시작 | 종료를 좌우로 항상 보여 준다(누른 칸의 날짜·시간이 기본값). 날짜를 누르면 달력, 시간을 누르면 시간 바퀴가 아래에 열린다. */
 const evCol = (c, lab, dk2, tk) => `<div class="evcol"><span class="evpl">${lab}</span><button class="evdb ${c._dp === dk2 ? "on" : ""}" data-act="dpopen" data-k="${dk2}" aria-expanded="${c._dp === dk2}">${CALI}<span class="num">${evDL(c[dk2] || c.due)}</span></button>${c.allday ? "" : `<button class="evdb ${c._tw && TK(c) === tk ? "on" : ""}" data-act="tmset" data-tk="${tk}" aria-expanded="${!!(c._tw && TK(c) === tk)}">${CLOCK}<span class="tmval num" data-tk="${tk}">${tmLabel(c[tk] || "09:00")}</span></button>`}</div>`;
 const evWhen = c => `<div class="field evwhen1"><div class="evtw">${evCol(c, "시작", "due", "time")}<span class="evdash">–</span>${evCol(c, "종료", "edate", "etime")}</div>
-  ${c._dp ? miniCal(c, c._dp) : ""}${c._tw && (TK(c) === "remind" || !c.allday) ? timeWheel(c, TK(c), true) : ""}
+  ${c._dp ? miniCal(c, c._dp) : ""}${c._tw && TK(c) === "remind" ? remWheel(c, true) : c._tw && !c.allday ? timeWheel(c, TK(c), true) : ""}
   <div class="evopt">${remChip(c)}<button class="chip" data-act="ev-allday" aria-pressed="${!!c.allday}">종일</button><button class="chip" data-act="ev-more" aria-pressed="${!!c._evx}" aria-expanded="${!!c._evx}">장소·메모</button></div></div>`;
 const evSwitch = c => c.evOK ? `<div class="chips evtype" role="group" aria-label="종류">${[["ms","미션"],["ev","일정"]].map(([v,l]) => `<button class="chip" data-act="ev-type" data-v="${v}" aria-pressed="${(v === "ev") === !!c.ev}">${l}</button>`).join("")}</div>` : "";
 const keepEvFields = c => { const p = $("#ev-place"), n = $("#ev-note"); if (p) c.place = p.value; if (n) c.note = n.value; };
+/* 알림 '몇 분 전'(2026-12-24 A안): 할 시간이 있으면 5분 단위 바퀴(정시~2시간 전)로 고르고 rb(분)로 저장한다.
+   시간이 없는 미션·종일 일정은 예전처럼 알림 시각을 직접 고른다(remind "HH:MM") */
+const RB_N = 25, rbLab = m => m === 0 ? "정시" : m < 60 ? `${m}분 전` : m % 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분 전` : `${m / 60}시간 전`;
+const rbMode = c => (!!c.time || !!c._daily) && !(c.ev && c.allday); /* 일일 퀘스트는 시간이 필수라 처음부터 몇 분 전 */
+const rbOf = c => rbMode(c) && c.rbi != null ? Math.max(0, Math.min(RB_N - 1, +c.rbi)) * 5 : null;
+/* 저장된 항목 → 바퀴 칸 번호. 예전 알림 시각만 있으면 할 시간과의 차이를 5분 단위로 맞춘다 */
+const rbInit = x => { if (Number.isInteger(x.rb)) return Math.max(0, Math.min(RB_N - 1, Math.round(x.rb / 5)));
+  if (!x.remind || !x.time) return null; const d = hmm(x.time) - hmm(x.remind); return d >= 0 && d <= (RB_N - 1) * 5 ? Math.round(d / 5) : null; };
+const leadWheel = (c, ok) => `<div class="tw rbw"><div class="twwrap"><div class="twband"></div><div class="twc" data-dw="rbi" data-lo="0" data-sel="${c.rbi ?? 2}" role="listbox" aria-label="알림">${"<i></i><i></i>"}${Array.from({length:RB_N}, (_, i) => `<span>${rbLab(i * 5)}</span>`).join("")}<i></i><i></i></div></div>${ok ? `<button class="tw-ok" data-act="tmdone">완료</button>` : ""}</div>`;
+const remWheel = (c, ok) => rbMode(c) ? leadWheel(c, ok) : timeWheel(c, "remind", ok);
 /* 알림 칩(2026-12-21): 누르면 시간 바퀴로 알림 시각을 직접 정한다. 정하면 옆의 x로 지운다 */
 const BELL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>`;
-const remChip = c => { const on = !!c.remind, b = `<button class="chip pchip rmchip${c._tw && TK(c) === "remind" ? " on" : ""}" data-act="tmset" data-tk="remind" aria-pressed="${on}">${BELL_SVG} <span>${on ? `<i class="rmw">알림 </i><span class="tmval num" data-tk="remind">${tmLabel(c.remind)}</span>` : "알림"}</span></button>`;
+const remChip = c => { const lead = rbMode(c), on = lead ? c.rbi != null : !!c.remind, b = `<button class="chip pchip rmchip${c._tw && TK(c) === "remind" ? " on" : ""}" data-act="tmset" data-tk="remind" aria-pressed="${on}">${BELL_SVG} <span>${on ? `<i class="rmw">알림 </i><span class="tmval num" data-tk="remind">${lead ? rbLab(rbOf(c)) : tmLabel(c.remind)}</span>` : "알림"}</span></button>`;
   return on ? `<span class="hdwrap">${b}<button class="hdx" data-act="remclear" aria-label="알림 지우기" title="알림 지우기">${I.close}</button></span>` : b; };
 function planField(c, daily){
-  const after = afterLabel(c);
+  c._daily = !!daily; const after = afterLabel(c);
   const chip = (act, v, icon, label, val, on = !!val) => `<button class="chip pchip" data-act="${act}"${v ? ` data-v="${v}"` : ""} aria-pressed="${on}">${icon} <span>${val ? esc(val) : label}</span></button>`;
   const chips = [daily ? chip("tmset", "", "🕒", "시간", c.time ? (c.onDate ? `매일 ${tmLabel(c.time)}` : tmLabel(c.time)) : "", !!c.time && !(c.onDate && c.dayT)) : "", chip("ppopen", "place", "📍", "장소", c.place || ""), daily ? chip("ppopen", "after", "↪", "앞 행동", after) : "", remChip(c)].join("");
   const sent = planSentence(planName(c), (c.onDate && c.dayT) || c.time, c.place || "", after).trim(); /* 그날만 바꾼 시간이 있으면 미리보기도 그 시간 */
@@ -2910,14 +2920,14 @@ function planField(c, daily){
     ${daily ? `<div class="chips pchips">${chips}${c.type === "hedit" && c.onDate ? (() => { const dl = c.onDate === today() ? "오늘" : `${+c.onDate.slice(5, 7)}/${+c.onDate.slice(8)}`; /* PC: 그날만 바꾼 시간도 이 자리에 그대로 둔다 */
       return c.dayT ? `<span class="hdwrap"><button class="chip pchip ${c._tw && TK(c) === "dayT" ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span>${dl} <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></span></button><button class="hdx" data-act="hrevert" aria-label="${dl} 시간 취소" title="${dl} 시간 취소">${I.close}</button></span>`
         : `<button class="chip pchip" data-act="hday">🕒 <span>${dl}만 시간 변경</span></button>`; })() : ""}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
-    ${daily && c._tw && TK(c) !== "dayT" ? (TK(c) === "remind" ? ppWrap("알림 시간", "tmdone", timeWheel(c, "remind")) : ppWrap(c.onDate ? "매일 시간" : "시간 선택", "tmdone", timeWheel(c, "time"))) : ""}${c._pp ? planPop(c) : ""}
+    ${daily && c._tw && TK(c) !== "dayT" ? (TK(c) === "remind" ? ppWrap(rbMode(c) ? "알림" : "알림 시간", "tmdone", remWheel(c, true)) : ppWrap(c.onDate ? "매일 시간" : "시간 선택", "tmdone", timeWheel(c, "time"))) : ""}${c._pp ? planPop(c) : ""}
     ${fe(c, "time")}<p class="planprev" id="plprev"${sent ? "" : " hidden"}>${esc(sent)}</p></div>`;
 }
 function readPlan(c, daily){
-  const place = (c.place || "").trim(), remind = /^\d{2}:\d{2}$/.test(c.remind || "") ? c.remind : null; /* 알림 시각(2026-12-21): 항목마다 직접 정한다 */
-  if (!daily) return {place, remind};
+  const place = (c.place || "").trim(), rb = rbOf(c), remind = rb != null ? addMin(c.time, -rb) : /^\d{2}:\d{2}$/.test(c.remind || "") ? c.remind : null; /* 몇 분 전(rb)이 있으면 그것을 따르고, remind는 참고용 시각 */
+  if (!daily) return {place, remind, rb};
   const afterId = c.afterId && S.mine[c.afterId] && !chainsTo(c.afterId, c.id || "_") ? c.afterId : null;
-  return {place, after:afterId ? "" : (c.after || "").trim(), afterId, remind};
+  return {place, after:afterId ? "" : (c.after || "").trim(), afterId, remind, rb};
 }
 function planPrev(){ const c = S.compose, el = $("#plprev"); if (!c || !el) return; const v = id => (($("#"+id) || {}).value || "").trim();
   const t = planSentence(v("ta-name") || v("te-name") || v("he-name") || v("ad-name"), (c.onDate && c.dayT) || c.time, c.place || "", afterLabel(c)).trim(); el.textContent = t; el.hidden = !t; }
@@ -3753,7 +3763,7 @@ document.addEventListener("click", e => {
       if (c.ev){ if (formErr({...(!name ? {name:"일정 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : {})})) return;
         const ed = c.edate && c.edate >= c.due ? c.edate : c.due;
         if (!c.allday && ed === c.due && (c.etime || "") <= (c.time || "")){ toast("종료 시간이 시작보다 늦어야 해요"); return; }
-        const ev = {kind:"event", name, date:c.due, edate:ed, time:c.allday ? "" : (c.time || "09:00"), etime:c.allday ? "" : (c.etime || addMin(c.time, 60)), dur:0, place:(($("#ev-place") || {}).value ?? c.place ?? "").trim(), note:(($("#ev-note") || {}).value ?? c.note ?? "").trim(), remind:/^\d{2}:\d{2}$/.test(c.remind || "") ? c.remind : null};
+        const ev = {kind:"event", name, date:c.due, edate:ed, time:c.allday ? "" : (c.time || "09:00"), etime:c.allday ? "" : (c.etime || addMin(c.time, 60)), dur:0, place:(($("#ev-place") || {}).value ?? c.place ?? "").trim(), note:(($("#ev-note") || {}).value ?? c.note ?? "").trim(), remind:rbOf(c) != null ? addMin(c.time, -rbOf(c)) : /^\d{2}:\d{2}$/.test(c.remind || "") ? c.remind : null, rb:rbOf(c)};
         const old = c.eid && S.mine[c.eid];
         run(() => api.putMine(c.eid || uid8(), {...(old || {createdAt:Date.now()}), ...ev}), () => { delete S.drafts["ta-name"]; closeSheet(); dumpDone(c); delete S.drafts["ev-place"]; delete S.drafts["ev-note"]; toast(old ? "일정을 고쳤어요" : "일정을 추가했어요"); }); return; }
       if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return; const pj = c.projectId || null;
@@ -3764,7 +3774,7 @@ document.addEventListener("click", e => {
     case "ev-allday": preserveSheetDrafts(); keepEvFields(c); c.allday = !c.allday; c._tw = false; renderSheet(); return;
     case "ev-more": preserveSheetDrafts(); keepEvFields(c); c._evx = !c._evx; renderSheet(); return;
     case "evedit": { e.stopPropagation(); const ev = S.mine[id]; if (!ev || !S.canWrite) return; S.drafts["ta-name"] = ev.name; delete S.drafts["ev-place"]; delete S.drafts["ev-note"];
-      openSheet({type:"taskadd", eid:id, remind:ev.remind || null, evOK:true, ev:true, due:ev.date, edate:evEDate(ev), allday:!ev.time, time:ev.time || "09:00", etime:evEnd(ev) || addMin(ev.time || "09:00", 60), place:ev.place || "", note:ev.note || "", _evx:!!(ev.place || ev.note), lv:"normal", period:"", projectId:null}); return; }
+      openSheet({type:"taskadd", eid:id, remind:ev.remind || null, rbi:rbInit(ev), evOK:true, ev:true, due:ev.date, edate:evEDate(ev), allday:!ev.time, time:ev.time || "09:00", etime:evEnd(ev) || addMin(ev.time || "09:00", 60), place:ev.place || "", note:ev.note || "", _evx:!!(ev.place || ev.note), lv:"normal", period:"", projectId:null}); return; }
     case "evcheck": { e.stopPropagation(); const ev = S.mine[id]; if (!ev || !S.canWrite) return; const d = {...ev, done:!ev.done}; if (d.done) d.doneAt = Date.now(); else delete d.doneAt; delete d.id;
       run(() => api.putMine(id, d), () => {}); return; }
     case "evdel": { const ev = S.mine[c.eid]; if (!ev) return; ask({t:"이 일정을 삭제할까요?", d:ev.name, ok:"삭제"}, () => run(() => api.delMine(c.eid), () => { closeSheet(); toast("일정을 삭제했어요"); })); return; }
@@ -3920,8 +3930,8 @@ document.addEventListener("click", e => {
     case "qm-clear": QM().sel = []; break;
     case "qm-do": qmDo(b.dataset.v); return;
     case "qm-open": { const k = b.dataset.k; if (k === "goal"){ openGoal(id); return; } if (k === "daily"){ const q0 = S.mine[id]; if (!q0) return; S.drafts["he-name"] = q0.name; const r0 = qRepeat(q0);
-        openSheet({type:"hedit", id, remind:q0.remind || null, place:q0.place || "", after:q0.afterId ? "" : (q0.after || ""), afterId:q0.afterId || null, days:((r0.days||q0.days||[])).slice(), hlv:lvKey(q0.lv), time:q0.time||"09:00", rpt:r0.type, rweeks:r0.weeks||2, revery:r0.every||3, rday:r0.day||15, rmonths:r0.months||3, ron:r0.on||2, roff:r0.off||1, ranchor:r0.anchor || activityDate(q0.createdAt) || today()}); return; }
-      const m0 = S.mine[id]; if (!m0) return; S.drafts["te-name"] = m0.name; S.drafts["te-note"] = m0.note || ""; openSheet({type:"tedit", id, remind:m0.remind || null, area:areasOf(m0).length ? areasOf(m0) : (m0.projectId ? areaUp(m0.projectId).slice(0, 2) : []), time:m0.time || "", lv:m0.lv || "normal", due:m0.period ? m0.due : dueOf(m0), period:m0.period || "", projectId:m0.projectId || null}); return; }
+        openSheet({type:"hedit", id, remind:q0.remind || null, rbi:rbInit(q0), place:q0.place || "", after:q0.afterId ? "" : (q0.after || ""), afterId:q0.afterId || null, days:((r0.days||q0.days||[])).slice(), hlv:lvKey(q0.lv), time:q0.time||"09:00", rpt:r0.type, rweeks:r0.weeks||2, revery:r0.every||3, rday:r0.day||15, rmonths:r0.months||3, ron:r0.on||2, roff:r0.off||1, ranchor:r0.anchor || activityDate(q0.createdAt) || today()}); return; }
+      const m0 = S.mine[id]; if (!m0) return; S.drafts["te-name"] = m0.name; S.drafts["te-note"] = m0.note || ""; openSheet({type:"tedit", id, remind:m0.remind || null, rbi:rbInit(m0), area:areasOf(m0).length ? areasOf(m0) : (m0.projectId ? areaUp(m0.projectId).slice(0, 2) : []), time:m0.time || "", lv:m0.lv || "normal", due:m0.period ? m0.due : dueOf(m0), period:m0.period || "", projectId:m0.projectId || null}); return; }
     case "pstat": { const p = S.projects[pid]; if (!p || p.status === "done") return; const toPlan = !isPlanned(p), doc = {...p, status:toPlan ? "planned" : "active", ...(toPlan ? {} : {start:today()})}; delete doc.id;
       run(() => api.putProject(pid, doc), () => { closeSheet(); toast(toPlan ? "예정으로 바꿨어요" : "▶ 진행을 시작했어요"); }); return; }
     case "gedit": { const p = S.projects[pid]; if (!p) return; S.drafts["ge-title"] = p.title;
@@ -4037,15 +4047,15 @@ document.addEventListener("click", e => {
     case "actmore": S.actN = (S.actN || 10) + 10; break;
     case "jfold": { const k = b.dataset.k; if (!S.jOpen) S.jOpen = new Set(); S.jOpen.has(k) ? S.jOpen.delete(k) : S.jOpen.add(k); if (S.compose && S.compose.type === "logs"){ renderSheet(); return; } break; }
     case "tmset": { preserveSheetDrafts(); keepEvFields(c); const tk = b.dataset.tk || "time";
-      if (tk === "remind"){ if (!c.remind) c.remind = c.time ? addMin(c.time, -10) : "09:00"; c._tw = !(c._tw && TK(c) === "remind"); c._tk = "remind"; if (c._tw){ c._dp = null; c._pp = null; } renderSheet(); return; } if (!c.time) c.time = c.type === "hedit" || c.kind === "daily" ? "09:00" : defT(c.due); if ((tk === "etime" || ((c.type === "taskadd" || c.type === "tedit") && !c.ev)) && (!c.etime || c.etime <= c.time)) c.etime = addMin(c.time, 60);
+      if (tk === "remind"){ if (rbMode(c)){ if (c.rbi == null) c.rbi = 2; } else if (!c.remind) c.remind = "09:00"; c._tw = !(c._tw && TK(c) === "remind"); c._tk = "remind"; if (c._tw){ c._dp = null; c._pp = null; } renderSheet(); return; } if (!c.time) c.time = c.type === "hedit" || c.kind === "daily" ? "09:00" : defT(c.due); if ((tk === "etime" || ((c.type === "taskadd" || c.type === "tedit") && !c.ev)) && (!c.etime || c.etime <= c.time)) c.etime = addMin(c.time, 60);
       if (c.etime && c._tw && TK(c) === "time" && tk !== "time" && (c.edate || c.due) === c.due && (c.etime || "") <= (c.time || "")) c.etime = addMin(c.time, 60);
       c._tw = !(c._tw && TK(c) === tk); c._tk = tk; if (c._tw){ c._dp = null; c._pp = null; } renderSheet(); return; }
-    case "remclear": preserveSheetDrafts(); keepEvFields(c); c.remind = null; if (TK(c) === "remind") c._tw = false; renderSheet(); return;
+    case "remclear": preserveSheetDrafts(); keepEvFields(c); c.remind = null; c.rbi = null; if (TK(c) === "remind") c._tw = false; renderSheet(); return;
     case "tmdone": c._tw = false; if (c.etime && TK(c) === "time" && (c.edate || c.due) === c.due && (c.etime || "") <= (c.time || "")) c.etime = addMin(c.time, 60); renderSheet(); return;
     case "suggest": { const n = b.dataset.v, lv = (SUGGEST.find(x => x[0] === n)||[])[1] || "easy"; if (dupQ(n)){ toast(DUPMSG); return; } b.disabled = true;
       run(() => api.putMine(uid8(), {kind:"quest", name:n, days:[0,1,2,3,4,5,6], lv, active:true, done:{}, createdAt:Date.now()}), () => toast(`🔥 '${esc(n)}' 추가`)); return; }
     case "hedit": { e.stopPropagation(); const q = S.mine[id]; if (!q || !S.canWrite) return; S.drafts["he-name"] = q.name; const r = qRepeat(q), onD = b.dataset.d || null, ovT = onD ? (q.timeOn || {})[onD] : null;
-    openSheet({type:"hedit", id, remind:q.remind || null, projectId:q.projectId && S.projects[q.projectId] ? q.projectId : null, onDate:onD, dayT:ovT || null, place:q.place || "", after:q.afterId ? "" : (q.after || ""), afterId:q.afterId || null, area:areasOf(q), days:((r.days||q.days||[])).slice(), hlv:lvKey(q.lv), time:q.time||"09:00", rpt:r.type,
+    openSheet({type:"hedit", id, remind:q.remind || null, rbi:rbInit(q), projectId:q.projectId && S.projects[q.projectId] ? q.projectId : null, onDate:onD, dayT:ovT || null, place:q.place || "", after:q.afterId ? "" : (q.after || ""), afterId:q.afterId || null, area:areasOf(q), days:((r.days||q.days||[])).slice(), hlv:lvKey(q.lv), time:q.time||"09:00", rpt:r.type,
       rweeks:r.weeks||2, revery:r.every||3, rday:r.day||15, rmonths:r.months||3, ron:r.on||2, roff:r.off||1, roffd:(r.offDays || []).slice(),
       ranchor:r.anchor || activityDate(q.createdAt) || today()}); return; }
     case "submit-hedit": { const q = S.mine[c.id], name = String(fval("he-name")).trim(), errs = {}; if (!name) errs.name = "이름을 적어 주세요."; else if (dupQ(name, c.id)) errs.name = DUPMSG;
@@ -4081,7 +4091,7 @@ document.addEventListener("click", e => {
       const pidN = uid8(), end = c.end || "";
       run(async () => await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posFull(cvPos(c)) || null, owner:S.me, title:name, ...(c.noteId ? {noteId:c.noteId} : {}), start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric, progress:{done:0,total:0}, createdAt:Date.now()}),
         r => { done0(); toast(gainTxt(r) ? `🎯 첫 메인 퀘스트를 만들었어요 · <b class="num">${gainTxt(r)}</b>` : "🎯 메인 퀘스트를 만들었어요"); openGoal(pidN); }); return; }
-    case "tedit": { e.stopPropagation(); const m = S.mine[id]; if (!m || !S.canWrite) return; S.drafts["te-name"] = m.name; S.drafts["te-note"] = m.note || ""; openSheet({type:"tedit", id, remind:m.remind || null, area:areasOf(m).length ? areasOf(m) : (m.projectId ? areaUp(m.projectId).slice(0, 2) : []), place:m.place || "", time:m.time || "", etime:m.etime || "", lv:m.lv || "normal", due:m.period ? m.due : dueOf(m), period:m.period || "", projectId:m.projectId || null}); return; }
+    case "tedit": { e.stopPropagation(); const m = S.mine[id]; if (!m || !S.canWrite) return; S.drafts["te-name"] = m.name; S.drafts["te-note"] = m.note || ""; openSheet({type:"tedit", id, remind:m.remind || null, rbi:rbInit(m), area:areasOf(m).length ? areasOf(m) : (m.projectId ? areaUp(m.projectId).slice(0, 2) : []), place:m.place || "", time:m.time || "", etime:m.etime || "", lv:m.lv || "normal", due:m.period ? m.due : dueOf(m), period:m.period || "", projectId:m.projectId || null}); return; }
     case "submit-tedit": { const m = S.mine[c.id], name = String(fval("te-name")).trim(); if (formErr({...(!name ? {name:"미션 이름을 적어 주세요."} : {}), ...(!c.due ? {due:"날짜를 골라 주세요."} : !c.time ? {time:"시간을 골라 주세요."} : {})})) return;
       const old = m.projectId, nm = {...m, name, ...readPlan(c, false), note:($("#te-note").value||"").trim(), lv:c.lv, area:(c.area||[]).slice(0,2), projectId:c.projectId || null, due:c.due || "", time:c.due ? (c.time||"") : "", etime:c.due && c.time && c.etime > c.time ? c.etime : "", period:c.due ? (c.period||"") : "", today:false};
       run(() => api.putMine(c.id, nm), () => { closeSheet(); toast("저장했어요"); if (old) syncProgress(old); if (nm.projectId && nm.projectId !== old) syncProgress(nm.projectId); }); return; }

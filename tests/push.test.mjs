@@ -34,6 +34,20 @@ test('알림 목록: 알림 시각을 직접 정한 일퀘·미션·일정만, �
   assert.equal(leadOf(7), 10); assert.equal(leadOf(60), 60);
 });
 
+test('알림 몇 분 전(rb): 할 시간에서 빼서 알리고, 그날만 바꾼 시간·자정 넘김도 따라감. 시간이 없으면 remind 시각', () => {
+  const sn = {mine:{
+    a:{kind:'quest', name:'달리기', time:'07:00', rb:10, remind:'06:50', days:[0,1,2,3,4,5,6], timeOn:{'2026-11-26':'20:00'}},
+    b:{kind:'mission', name:'보고서', due:'2026-11-26', time:'14:30', rb:0, remind:'14:00', done:false},
+    c:{kind:'event', name:'새벽 기차', date:'2026-11-27', time:'00:10', rb:30},
+    d:{kind:'mission', name:'시간 없음', due:'2026-11-26', rb:15, remind:'13:00', done:false}}};
+  const r = planReminders(sn, NOW, 10, 2), f = (t, d) => r.find(x => x.title === t && x.key.includes(d)).fire_at;
+  assert.equal(f('달리기', '2026-11-26'), '2026-11-26T10:50:00.000Z', '그날만 바꾼 20:00의 10분 전');
+  assert.equal(f('달리기', '2026-11-27'), '2026-11-26T21:50:00.000Z', '평소 07:00의 10분 전');
+  assert.equal(f('보고서', '2026-11-26'), '2026-11-26T05:30:00.000Z', '정시(rb 0)는 remind보다 우선');
+  assert.equal(f('새벽 기차', '2026-11-27'), '2026-11-26T14:40:00.000Z', '00:10의 30분 전 = 전날 23:40 KST');
+  assert.equal(f('시간 없음', '2026-11-26'), '2026-11-26T04:00:00.000Z', '시간이 없으면 remind 13:00');
+});
+
 test('알림 목록 올리기: 켠 계정만, 3초 모아서, 같은 목록은 다시 안 올림', async () => {
   const calls = []; let fire = null;
   const p = createPushPlan({rest:async (path, o) => { calls.push([path, o.body.rows.length]); }, setTimer:f => { fire = f; return 1; }, clearTimer:() => {}});

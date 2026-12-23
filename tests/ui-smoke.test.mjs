@@ -2228,3 +2228,13 @@ test('month-in-review: banner only on the 1st, list to reopen and month key',asy
   const src=await readFile(root+'/src/legacy-app.js','utf8');
   assert.match(src,/const wrapMonth = /);assert.match(src,/k\.slice\(8\) === "01" \? ymAdd/);assert.match(src,/case "wrap-list"/);assert.match(src,/function wrapSum\(p\)/);
 });
+test('알림 몇 분 전: 시간이 있는 미션은 5분 단위 바퀴(정시~2시간 전)로 고르고 rb로 저장, 칩은 \'N분 전\'',async()=>{
+  const h=await profileUI();h.click('taskadd');h.nodes.set('ta-name',{value:'알림 미션'});
+  h.click('tmset',{tk:'time'});h.click('tmdone');
+  h.click('tmset',{tk:'remind'});let ov=h.nodes.get('overlay').innerHTML;
+  assert.match(ov,/data-dw="rbi"/);assert.match(ov,/<span>정시<\/span><span>5분 전<\/span><span>10분 전<\/span>/);assert.match(ov,/<span>2시간 전<\/span>/);assert.match(ov,/10분 전<\/span><\/span><\/button>/);
+  h.click('tmdone');h.click('submit-taskadd');await h.settle();
+  const m=Object.values(h.snapshot().mine).find(x=>x.name==='알림 미션');assert.equal(m.rb,10);
+  h.click('tedit',{id:Object.keys(h.snapshot().mine).find(k=>h.snapshot().mine[k].name==='알림 미션')});ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/10분 전/);
+});
+
