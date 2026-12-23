@@ -3239,11 +3239,11 @@ function mainLink(c){ const p = c.projectId && S.projects[c.projectId], t = "어
   return `<div class="field"><span class="lab">연결할 메인 퀘스트</span><div class="dprow">${p ? `<button class="btn soft sm qpb" data-act="tqpick" data-m="main" data-t="${t}">🎯 ${esc(p.title)}</button><button class="qx" data-act="tqclear" aria-label="퀘스트 연결 빼기">×</button>` : `<button class="btn sec sm" data-act="tqpick" data-m="main" data-t="${t}">🎯 퀘스트</button>`}</div></div>`; }
 function linkPick(c, lab = "퀘스트", t = ""){ const p = c.projectId && S.projects[c.projectId];
   return `<div class="field"><span class="lab">${lab}</span><div class="dprow">${p ? `<button class="btn soft sm qpb" data-act="tqpick" data-t="${esc(t)}">${esc(goalLabel(p))}</button><button class="qx" data-act="tqclear" aria-label="퀘스트 연결 빼기">×</button>` : `<button class="btn sec sm" data-act="tqpick" data-t="${esc(t)}">🎯 퀘스트</button>`}</div></div>`; }
-/* 미션·일일 퀘스트: '연결' 한 줄에 퀘스트 + 영역 칩. 영역 칩을 누르면 바로 아래 6칸 상자가 펼쳐진다(2026-12-23 사용자 결정 B-2) */
+/* 미션·일일·메인·스테이지: '연결' 줄에 퀘스트 + 영역 칩. 영역 칩을 누르면 6칸 팝업(2026-12-23) */
 const AREA_TAG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>`;
 function withArea(f, c, title = "연결"){ const on = (c.area || []).filter(k => AREA_KEYS.includes(k)), open = !!c._ap, lab = k => (AREAS.find(a => a[0] === k) || [])[3] || "";
   const chip = `<button class="btn ${on.length ? "soft" : "sec"} sm archip" data-act="aptog" aria-expanded="${open}">${on.length ? on.map(k => `${aIcon(k)}<span>${lab(k)}</span>`).join("<i>·</i>") : `${AREA_TAG}<span>영역</span>`}</button>`;
-  const pop = open ? `<div class="appop">${AREAS.map(([k,,,l]) => `<button class="apopt" data-act="aset" data-v="${k}" aria-pressed="${on.includes(k)}">${aIcon(k)}<span>${l}</span></button>`).join("")}<small>2개까지 고를 수 있어요</small></div>` : "";
+  const pop = open ? ppWrap("영역 선택", "apclose", `<div class="appop">${AREAS.map(([k,,,l]) => `<button class="apopt" data-act="aset" data-v="${k}" aria-pressed="${on.includes(k)}">${aIcon(k)}<span>${l}</span></button>`).join("")}</div><p class="aphint">2개까지 고를 수 있어요</p><div class="ppbtns"><button class="btn primary" data-act="apclose">확인</button></div>`) : "";
   const g = f.replace(/<span class="lab">[\s\S]*?<\/span>(?=<div class="dprow">)/, m => `<span class="lab">${title}${m.includes('class="req"') ? " " + reqMark : ""}</span>`), i = g.indexOf("</div>", g.indexOf('class="dprow"'));
   return g.slice(0, i) + chip + "</div>" + pop + g.slice(i + 6); }
 /* 메인 퀘스트: 연결할 퀘스트가 없어 영역 칩만 한 줄 */
@@ -3912,6 +3912,7 @@ document.addEventListener("click", e => {
       if (v === "drop") ask({t:"이 생각을 버릴게요", ok:"확인", safe:true}, () => bdDrop(id)); else { const c0 = L.charCodeAt(L.length - 1) - 0xAC00, jong = c0 >= 0 && c0 < 11172 ? c0 % 28 : 0; /* 받침 없거나 ㄹ이면 '로', 아니면 '으로' */
         ask({t:`${L}${jong && jong !== 8 ? "으로" : "로"} 분류할게요`, ok:"확인", safe:true}, () => bdSend(id, v)); } return; }
     case "aptog": preserveSheetDrafts(); c._ap = !c._ap; renderSheet(); return;
+    case "apclose": preserveSheetDrafts(); c._ap = false; renderSheet(); return;
     case "aset": { preserveSheetDrafts(); const a = (c.area || []).slice(), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; renderSheet(); return; }
     case "wrap-open": { const p = String(b.dataset.v || ""); if (/^\d{4}(-\d{2})?$/.test(p)) openSheet({type:"wrap", p, i:0}); return; }
     case "wrap-list": openSheet({type:"wraplist"}); return;
