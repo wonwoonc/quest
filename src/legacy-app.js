@@ -2979,12 +2979,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "add"){ const K = c.kind;
     let more = "";
     {
-      if (K === "once") more = `${difficultySelector(c,'mission')}
+      if (K === "once") more = `<i class="shnarrow" hidden></i>${difficultySelector(c,'mission')}
         ${planField(c, false)}
         ${withArea(linkPick(c), c)}`;
       else if (K === "sub"){ const gs = goalsOf(S.me).filter(g => g.status !== "done");
         more = gs.length ? `${datePick(c, "end", "마감일")}${statusField(c)}${withArea(parentPick(c), c)}${metricFields(c)}` : `<p class="empty-row" style="padding:4px 0 14px">스테이지는 메인 퀘스트 아래에 만들어요. 먼저 메인 퀘스트를 만들어 주세요.</p>`; }
-      else if (K === "daily"){ more = `${repeatField(c)}
+      else if (K === "daily"){ more = `<i class="shnarrow" hidden></i>${repeatField(c)}
         ${planField(c, true)}
         ${withArea(mainLink(c), c)}
         ${difficultySelector(c,'quest','hlv')}`; }
