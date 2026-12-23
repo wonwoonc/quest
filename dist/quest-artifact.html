@@ -3134,6 +3134,8 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 .aiback{display:inline-flex;align-items:center;gap:4px;margin:0 0 12px;padding:6px 10px 6px 6px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}.aiback svg{width:18px;height:18px}
 /* 메인 퀘스트 화면 스테이지 카드: 사진을 접으면 내용을 세로 가운데로(아래가 비어 보이지 않게) */
 .plgrid .pgc:has(> .cvopen){display:flex;flex-direction:column;justify-content:center}
+/* 창 제목 왼쪽 뒤로(<) 버튼 */
+#sh-title .shback{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 4px 0 -6px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;vertical-align:-6px}#sh-title .shback svg{width:22px;height:22px}#sh-title .shback:hover{background:var(--fill)}
 </style>
 <script>
 (function(){"use strict";
@@ -6925,7 +6927,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "areainfo"){ const A = AREAS.find(a => a[0] === c.k); if (!A){ closeSheet(); return; } const [k, n, , l] = A;
     const gs = Object.values(S.projects).filter(p => !isCx(p) && p.owner === S.me && p.status !== "done" && areasOf(p).includes(k)), qs = mineOf("quest").filter(q => q.active !== false && areasOf(q).includes(k));
     const rows = [...gs.map(p => `<button class="row" data-act="project" data-p="${p.id}"><span class="ic sq ok">${p.parentId ? "🔗" : "🎯"}</span><span class="t"><b>${esc(p.title)}</b><small>${p.parentId ? "스테이지" : "메인 퀘스트"}</small></span>${I.chev}</button>`), ...qs.map(q => `<button class="row" data-act="hedit" data-id="${q.id}"><span class="ic sq"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="t"><b>${esc(q.name)}</b><small>일일 퀘스트</small></span>${I.chev}</button>`)].join("");
-    return sheetWrap(`${n} · ${l}`, "", `${c.back ? `<button class="aiback" data-act="ai-back">${I.back}<span>능력치로 돌아가기</span></button>` : ""}<div class="aihead"><span class="aiic">${aIcon(k)}</span><p class="aidesc">${AREA_DESC[k]}</p></div>
+    return sheetWrap(`${c.back ? `<button class="shback" data-act="ai-back" aria-label="능력치로 돌아가기">${I.back}</button>` : ""}${n} · ${l}`, "", `<div class="aihead"><span class="aiic">${aIcon(k)}</span><p class="aidesc">${AREA_DESC[k]}</p></div>
       <p class="sect3">${l} 영역 퀘스트</p><section class="card tight">${rows || `<p class="empty-row">아직 ${l} 영역을 붙인 퀘스트가 없어요.</p>`}</section>`); }
   if (c.type === "note") return noteSheet(c);
   if (c.type === "tpled") return tplEdSheet(c);
