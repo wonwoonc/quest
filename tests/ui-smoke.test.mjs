@@ -1529,13 +1529,13 @@ test('release info: terms, privacy policy and contact in main edition only; shee
 test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the top bar next to notifications; drawer + PC sidebar list everything plus settings; reorder and reset',async()=>{
   const h=await profileUI();h.route('shop');let nav=h.nodes.get('nav').innerHTML;
   const order=()=>[...h.nodes.get('nav').innerHTML.matchAll(/<a href="#(\w+)"(?: class="(nm|nset)")? aria-label="[^"]*"/g)].map(m=>m[1]+(m[2]?'*':''));
-  assert.deepEqual(order(),['qmanage*','dash','feed','shop','notes','cal*','me*','settings*'],'PC sidebar: 퀘스트 first; bottom bar: dash/feed/shop/notes; 인벤토리 메뉴 없음');
+  assert.deepEqual(order(),['dash','feed','shop','notes','qmanage*','cal*','me*','settings*'],'PC sidebar = 메뉴 편집 기본 순서; bottom bar: dash/feed/shop/notes; 인벤토리 메뉴 없음');
   assert.doesNotMatch(nav,/navmore|더보기/);assert.match(nav,/<a href="#me" class="nm" aria-label="프로필"[^>]*>[\s\S]*?<span>프로필<\/span><\/a>\s*<a href="#settings" class="nset"/,'PC 사이드바: 설정 위에 프로필(휴대폰 하단 메뉴에는 숨김 nm)');
   assert.match(nav,/href="#feed"[^>]*>[\s\S]*?<\/a><a href="#write" class="nwr" aria-label="스토리 쓰기"[^>]*>[\s\S]*?<\/a><a href="#shop"/,'+ sits in the middle');
   const top=h.nodes.get('topbar').innerHTML;assert.match(top,/class="iconbtn menubtn" data-act="drawer" aria-label="메뉴 열기"/);assert.match(top,/<h1 class="tmain">상점/);assert.doesNotMatch(top,/data-v="settings"/,'gear moved to the menu');
   assert.match(top,/<a class="iconbtn" href="#me" aria-label="프로필">/);
   const drw=h.nodes.get('drawer').innerHTML;
-  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['qmanage','dash','feed','shop','notes','cal','me','settings'],'서랍: 설정 위에 프로필');
+  assert.deepEqual([...drw.matchAll(/data-act="navgo" data-v="(\w+)"/g)].map(m=>m[1]),['dash','feed','shop','notes','qmanage','cal','me','settings'],'서랍: 기본 순서, 설정 위에 프로필');
   assert.match(drw,/data-v="shop" aria-current="page"/);
   h.route('me');assert.match(h.nodes.get('topbar').innerHTML,/<h1 class="tmain">프로필/);assert.match(h.nodes.get('topbar').innerHTML,/aria-label="프로필" aria-current="page"/,'profile button stays on the profile page, marked current');assert.match(h.nodes.get('topbar').innerHTML,/aria-label="알림"/);
   h.route('settings');assert.match(h.nodes.get('topbar').innerHTML,/data-act="back"[\s\S]*<h1>설정/,'sub pages keep back + title');assert.doesNotMatch(h.nodes.get('topbar').innerHTML,/menubtn/);
@@ -1543,10 +1543,10 @@ test('menu: bottom bar = dash/community/+write/shop/notes; profile moved to the 
   h.click('nav-mv',{v:'#qmanage',d:'-1'});
   assert.deepEqual(order(),['dash','feed','shop','qmanage','notes*','cal*','me*','settings*'],'직접 바꾼 순서는 사이드바·서랍에 그대로');
   const prefs=JSON.parse(h.data.get('quest:foundation:empty:v2:preferences'));assert.deepEqual(prefs.navOrder,['#dash','#feed','#shop','#qmanage','#notes','#cal','#me']);
-  h.click('nav-reset');assert.deepEqual(order(),['qmanage*','dash','feed','shop','notes','cal*','me*','settings*']);
+  h.click('nav-reset');assert.deepEqual(order(),['dash','feed','shop','notes','qmanage*','cal*','me*','settings*']);
   h.click('sheet-close');h.click('navgo',{v:'shop'});assert.equal(h.context.location.hash,'#shop');assert.equal(h.nodes.get('overlay').innerHTML,'');
   // 메뉴 편집 값은 계정에 저장된다: 기기에 남은 예전 값보다 계정 값이 먼저
-  h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['qmanage*','dash','feed','shop']);
+  h.data.set('quest:foundation:empty:v2:preferences',JSON.stringify({navOrder:['#me','#notes','#dash']}));h.route('dash');assert.deepEqual(order().slice(0,4),['dash','feed','shop','notes']);
 });
 test('write page (+) is the same story box as the profile (퀘스트 button lists main quests with their stages, 사진, 공유하기) and goes to the community after sharing',async()=>{
   const base=await profileUI(),saved=base.snapshot();
