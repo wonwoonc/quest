@@ -11,7 +11,8 @@
 3. **시안·캡처·적용은 출시판(로그인 계정) 기준이 우선이다.** 문구·화면이 체험판·데모와 다르면 출시판 모습으로 보여 주고, 데모로만 확인했으면 그렇다고 말한다.
 4. **캡처는 PC 1장과 폰 1장, 모두 2장이 기본이다.** 작은 폰(320px)은 문제와 관련 있을 때만 더 찍는다.
 5. **커밋은 수정마다 한다. 푸시와 테스트판 갱신은 사용자가 "올려"라고 할 때만 한다.**
-   - 올릴 때: `npm run build` → `npm test` → 커밋 → `git push origin HEAD:main` → 테스트판 artifact(`dist/quest-artifact.html`, 이름 "퀘스트 테스트판") 다시 게시. 주소: https://claude.ai/artifact/VecMpSALhBcdGdRZqWgfVq (새로 만들지 말고 이 주소에 게시).
+   - 올릴 때: `npm run build` → `npm test` → 커밋 → `git push origin HEAD:main` (출시판에만 반영).
+   - **테스트판 갱신은 멈춤(2026-12-23부터).** 사용자가 테스트판도 올리라고 할 때만 artifact(`dist/quest-artifact.html`, 이름 "퀘스트 테스트판")를 다시 게시한다. 주소: https://claude.ai/artifact/VecMpSALhBcdGdRZqWgfVq (새로 만들지 말고 이 주소에 게시).
 6. 시안·검사용 스크립트는 저장소 밖(scratchpad)에 둔다. 저장소에 캡처 파일을 넣지 않는다.
 7. **Supabase에서 실행할 SQL은 파일만 주지 않는다.** 채팅에 전체를 코드 블록으로 띄워 바로 복사할 수 있게 하고, 실행 절차(어느 화면 → 어느 버튼 → 성공하면 무엇이 보이는지)를 번호를 붙여 구체적으로 적는다. 환경 변수·대시보드 설정도 같은 방식으로 적는다.
 
