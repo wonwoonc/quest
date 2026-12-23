@@ -362,9 +362,9 @@ for (const projectId of [null,'main','sub']) {
 test('taskadd sheet orders date/time, area, quest, difficulty and saves task area',async () => {
   const h = await linkedUI(); h.click('taskadd',{});
   const html = h.nodes.get('overlay').innerHTML;
-  const at = [html.indexOf('언제 할까요?'), html.indexOf('data-act="aset"'), html.indexOf('data-act="tqpick"'), html.indexOf('난이도')];
+  const at = [html.indexOf('언제 할까요?'), html.indexOf('data-act="tqpick"'), html.indexOf('data-act="aptog"'), html.indexOf('난이도')];
   assert.ok(at.every(i => i >= 0), String(at)); assert.deepEqual([...at].sort((a,b)=>a-b), at);
-  h.nodes.set('ta-name',{value:'영역 미션'}); h.click('aset',{v:'health'});
+  h.nodes.set('ta-name',{value:'영역 미션'}); h.click('aptog'); h.click('aset',{v:'health'});
   h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();
   const task = Object.values(h.snapshot().mine).find(m => m.name === '영역 미션');
   assert.ok(task); assert.deepEqual(task.area,['health']);
@@ -1223,12 +1223,12 @@ test('stats: single life-area chip on main/daily feeds numeric area XP; sub task
   const h=await profileUI(saved);
   h.click('gedit',{p:'m1'});assert.match(h.nodes.get('overlay').innerHTML,/data-act="aset" data-v="health"/);h.click('aset',{v:'health'});h.nodes.set('ge-title',{value:'마라톤'});h.click('submit-gedit');await h.settle();
   assert.deepEqual(h.snapshot().projects.m1.area,['health']);
-  h.click('hedit',{id:'qa'});h.click('aset',{v:'growth'});h.click('aset',{v:'money'});h.click('aset',{v:'career'});h.nodes.set('he-name',{value:'독서'});h.click('submit-hedit');await h.settle();
+  h.click('hedit',{id:'qa'});h.click('aptog');h.click('aset',{v:'growth'});h.click('aset',{v:'money'});h.click('aset',{v:'career'});h.nodes.set('he-name',{value:'독서'});h.click('submit-hedit');await h.settle();
   assert.deepEqual(h.snapshot().mine.qa.area,['growth','money'],'at most two areas');
   h.route('dash');assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="statcard"|class="card wdp/,'대시보드에는 프로필 칸 없음');h.route('me');assert.match(h.nodes.get('app').innerHTML,/data-act="statsheet"/);h.route('stats');assert.match(h.nodes.get('app').innerHTML,/능력치[\s\S]*체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);
   /* 여섯째 능력치 활력(영역: 여가): 능력치 목록·육각형 그래프·영역 칩 */
   {const st=h.nodes.get('app').innerHTML;assert.match(st,/data-v="leisure" aria-label="활력 정보 보기"/);assert.equal((st.match(/<polygon points="([^"]*)" fill="none"/)||['',''])[1].trim().split(/\s+/).length,6,'hexagon');}
-  h.click('hedit',{id:'qa'});assert.match(h.nodes.get('overlay').innerHTML,/data-act="aset" data-v="leisure"[^>]*>[\s\S]*?여가/);h.click('sheet-close');
+  h.click('hedit',{id:'qa'});h.click('aptog');assert.match(h.nodes.get('overlay').innerHTML,/data-act="aset" data-v="leisure"[^>]*>[\s\S]*?여가/);h.click('sheet-close');
   // 능력치는 모아 두었다가 레벨 업 때 적용(정책 3: 경험치 25마다 1). 아주 어려운 미션 5개 = 50 XP = 능력치 2
   h.click('mcheck',{id:'t1'});await h.settle();h.route('stats'); // 10 XP: 아직 Lv1(Lv2는 20 XP)assert.match(h.nodes.get('app').innerHTML,/체력<\/b><\/button><b class="stl num">0<\/b><\/div>/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/모은 능력치|class="stp"/);
   // 레벨 업하면 적용된다(경험치를 넉넉히 더해 Lv.2로)
@@ -1796,7 +1796,7 @@ test('daily quests link to a main quest: main-only picker, checkable on the main
 
   H.click('gmtoday',{p:'main'});
   assert.match(app(),/data-act="sheet" data-k="add" data-v="daily" data-p="main"/);
-  H.click('sheet',{k:'add',v:'daily',p:'main'}); assert.match(ov(),/연결할 메인 퀘스트[\s\S]*?🎯 메인 연결 대상/);
+  H.click('sheet',{k:'add',v:'daily',p:'main'}); assert.match(ov(),/연결[\s\S]*?🎯 메인 연결 대상/);
   H.click('tqpick',{m:'main',t:'어떤 메인 퀘스트를 위한 습관인가요?'}); assert.match(ov(),/data-act="tqset" data-v="main"/); assert.doesNotMatch(ov(),/data-act="tqsub"|data-v="sub"/);
   H.click('sheet-close'); H.click('sheet-close');
   H.click('pcancel',{p:'main'}); assert.match(ov(),/연결된 일일 퀘스트 1개도 보관하기/);
@@ -1813,11 +1813,11 @@ test('main quest can be achieved only when every stage and mission is done; earl
 test('missions inherit the linked main/stage area and the mission edit sheet has an area field', async () => {
   const snap = (await linkedUI()).snapshot(); snap.projects.main.area = ['health'];
   const H = await profileUI(snap), ov = () => H.nodes.get('overlay').innerHTML;
-  H.click('taskadd',{p:'main'}); assert.match(ov(),/data-act="aset" data-v="health" aria-pressed="true"/);
+  H.click('taskadd',{p:'main'}); H.click('aptog'); assert.match(ov(),/data-act="aset" data-v="health" aria-pressed="true"/);
   H.click('sheet-close');
-  H.click('taskadd'); assert.doesNotMatch(ov(),/data-v="health" aria-pressed="true"/); H.click('tqpick'); H.click('tqsub',{v:'main'}); H.click('tqset',{v:'sub'}); assert.match(ov(),/data-act="aset" data-v="health" aria-pressed="true"/,'stage inherits main area');
+  H.click('taskadd'); assert.doesNotMatch(ov(),/data-v="health" aria-pressed="true"/); H.click('tqpick'); H.click('tqsub',{v:'main'}); H.click('tqset',{v:'sub'}); if (!/class="appop"/.test(ov())) H.click('aptog'); assert.match(ov(),/data-act="aset" data-v="health" aria-pressed="true"/,'stage inherits main area');
   H.click('sheet-close');
-  H.click('tedit',{id:'tm'}); assert.match(ov(),/영역[\s\S]*data-act="aset" data-v="health" aria-pressed="true"/);
+  H.click('tedit',{id:'tm'}); H.click('aptog'); assert.match(ov(),/연결[\s\S]*data-act="aset" data-v="health" aria-pressed="true"/);
 });
 
 test('daily quest cards show this month as small squares (done days orange) and open the whole year', async () => {

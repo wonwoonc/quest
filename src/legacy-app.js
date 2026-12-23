@@ -665,10 +665,10 @@ async function idSave(v){ const h = normHandle(v); if (S.handle && S.handle.hand
   if (r === "saved" || r === "same"){ S.handle = {handle:h, next_change:new Date(Date.now() + 14 * DAY).toISOString()}; return ""; }
   if (r === "too_soon") return "ID는 14일에 한 번만 바꿀 수 있어요."; if (r === "taken") return "이미 쓰는 ID예요."; return handleError(h) || "쓸 수 없는 ID예요."; }
 function charCard(uid, extra = "", nameExtra = "", under = ""){
-  const s = statsOf(uid), fbOut = handleOf(uid) ? (nameExtra.match(/<button class="editp fbtn[^>]*>[^<]*<\/button>/) || [""])[0] : ""; /* 다른 사람 프로필: 팔로우 버튼은 ID 옆(2026-12-22) */
+  const s = statsOf(uid), fbOut = handleOf(uid) ? (nameExtra.match(/<button class="editp (?:fbtn|pedit)[^>]*>[^<]*<\/button>/) || [""])[0] : ""; /* 팔로우(다른 사람)·프로필 편집(내 프로필) 버튼은 ID 옆(2026-12-22, 12-23) */
   return `<section class="card pcard">
     <div class="char"><div class="stage pf">${face(uid)}</div>
-      <div style="min-width:0;flex:1"><h2 class="cname"><span class="cnm">${esc(nameOf(uid))}</span><span class="pillLv num">Lv${s.L}</span>${fbOut ? nameExtra.replace(fbOut, "") : nameExtra}</h2>${handleOf(uid) ? `<p class="hnd${fbOut ? " hfb" : ""}">${fbOut ? `<span class="hndt">${esc(handleOf(uid))}</span>${fbOut}` : esc(handleOf(uid))}${nameExtra.includes('class="editp pedit"') ? `<button class="editp pedit-m" data-act="sheet" data-k="profile">프로필 편집</button>` : ""}</p>` : ""}
+      <div style="min-width:0;flex:1"><h2 class="cname"><span class="cnm">${esc(nameOf(uid))}</span><span class="pillLv num">Lv${s.L}</span>${fbOut ? nameExtra.replace(fbOut, "") : nameExtra}</h2>${handleOf(uid) ? `<p class="hnd${fbOut ? " hfb" : ""}">${fbOut ? `<span class="hndt">${esc(handleOf(uid))}</span>${fbOut}` : esc(handleOf(uid))}</p>` : ""}
         <div class="bar" role="progressbar" aria-label="레벨 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><i style="width:${s.pct}%"></i></div>
         <div class="barmeta lft"><span class="num">${s.need===0?'MAX':`${fmt(s.cur)} / ${fmt(s.need)} XP`}</span><span class="num coinm">🪙 ${fmt(s.gold)}</span></div>${under}</div></div>
     ${extra}</section>`;
@@ -2981,13 +2981,12 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     {
       if (K === "once") more = `${difficultySelector(c,'mission')}
         ${planField(c, false)}
-        ${linkPick(c)}`;
+        ${withArea(linkPick(c), c)}`;
       else if (K === "sub"){ const gs = goalsOf(S.me).filter(g => g.status !== "done");
         more = gs.length ? `${datePick(c, "end", "마감일")}${statusField(c)}${areaField(c)}${metricFields(c)}${parentPick(c)}` : `<p class="empty-row" style="padding:4px 0 14px">스테이지는 메인 퀘스트 아래에 만들어요. 먼저 메인 퀘스트를 만들어 주세요.</p>`; }
       else if (K === "daily"){ more = `${repeatField(c)}
         ${planField(c, true)}
-        ${mainLink(c)}
-        ${areaField(c)}
+        ${withArea(mainLink(c), c)}
         ${difficultySelector(c,'quest','hlv')}`; }
       else more = `${datePick(c, "end", "마감일", false, true)}${statusField(c)}${areaField(c)}${metricFields(c)}`;
     }
@@ -3004,9 +3003,8 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     ${repeatField(c)}
     ${planField(c, true)}
     ${hScope(c)}
-    ${mainLink(c)}
+    ${withArea(mainLink(c), c)}
     ${difficultySelector(c,'quest','hlv')}
-    ${areaField(c)}
     <button class="btn big full" data-act="submit-hedit" ${S.busy?"disabled":""}>저장</button>
     <div class="btnrow">${dn ? `<button class="btn soft" data-act="shareq" data-id="${q.id}">공유</button>` : ""}<button class="btn sec" data-act="htoggle">${q.active === false ? "보관 해제" : "보관"}</button><button class="btn sec" style="color:var(--warn)" data-act="hdel">${S.armed === "hd"+c.id ? "정말 삭제" : "삭제"}</button></div>`); }
   if (c.type === "post") return postSheet(quick);
@@ -3036,8 +3034,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     <div class="field"><label class="lab" for="te-note">메모</label><textarea id="te-note" rows="5" maxlength="2000" placeholder="자유롭게 적어 두세요">${D("te-note")}</textarea></div>
     ${difficultySelector(c,'mission')}
     ${planField(c, false)}
-    ${areaField(c)}
-    ${linkPick(c)}
+    ${withArea(linkPick(c), c)}
     ${m.done && m.projectId && S.projects[m.projectId] ? `<button class="btn soft full" style="margin-bottom:10px" data-act="sharem" data-id="${m.id}">커뮤니티에 공유하기</button>` : ""}
     <button class="btn big full" data-act="submit-tedit" ${S.busy?"disabled":""}>저장</button>
     <button class="btn full sec" style="margin-top:10px;color:var(--warn)" data-act="tdel">${S.armed === "td"+c.id ? "한 번 더 누르면 삭제" : "삭제"}</button>`); }
@@ -3119,8 +3116,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
     ${evSwitch(c)}
     <div class="field"><label class="lab" for="ta-name">미션 이름 ${reqMark}</label><input type="text" id="ta-name" maxlength="80" placeholder="무엇을 할까요?" value="${D("ta-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     ${planField(c, false)}
-    ${areaField(c)}
-    ${linkPick(c)}
+    ${withArea(linkPick(c), c)}
     ${difficultySelector(c,'mission')}
     <button class="btn big full" data-act="submit-taskadd" ${S.busy?"disabled":""}>추가</button>`);
   if (c.type === "flist"){ const fol = c.kind === "followers", ids0 = Object.values(S.follows).filter(f => fol ? f.to === c.uid : f.from === c.uid).sort((a,b) => (b.at||0) - (a.at||0)).map(f => fol ? f.from : f.to).filter(x => x !== c.uid);
@@ -3244,6 +3240,12 @@ function mainLink(c){ const p = c.projectId && S.projects[c.projectId], t = "어
   return `<div class="field"><span class="lab">연결할 메인 퀘스트</span><div class="dprow">${p ? `<button class="btn soft sm qpb" data-act="tqpick" data-m="main" data-t="${t}">🎯 ${esc(p.title)}</button><button class="qx" data-act="tqclear" aria-label="퀘스트 연결 빼기">×</button>` : `<button class="btn sec sm" data-act="tqpick" data-m="main" data-t="${t}">🎯 퀘스트</button>`}</div></div>`; }
 function linkPick(c, lab = "퀘스트", t = ""){ const p = c.projectId && S.projects[c.projectId];
   return `<div class="field"><span class="lab">${lab}</span><div class="dprow">${p ? `<button class="btn soft sm qpb" data-act="tqpick" data-t="${esc(t)}">${esc(goalLabel(p))}</button><button class="qx" data-act="tqclear" aria-label="퀘스트 연결 빼기">×</button>` : `<button class="btn sec sm" data-act="tqpick" data-t="${esc(t)}">🎯 퀘스트</button>`}</div></div>`; }
+/* 미션·일일 퀘스트: '연결' 한 줄에 퀘스트 + 영역 칩. 영역 칩을 누르면 바로 아래 6칸 상자가 펼쳐진다(2026-12-23 사용자 결정 B-2) */
+const AREA_TAG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>`;
+function withArea(f, c){ const on = (c.area || []).filter(k => AREA_KEYS.includes(k)), open = !!c._ap, lab = k => (AREAS.find(a => a[0] === k) || [])[3] || "";
+  const chip = `<button class="btn ${on.length ? "soft" : "sec"} sm archip" data-act="aptog" aria-expanded="${open}">${on.length ? on.map(k => `${aIcon(k)}<span>${lab(k)}</span>`).join("<i>·</i>") : `${AREA_TAG}<span>영역</span>`}</button>`;
+  const pop = open ? `<div class="appop">${AREAS.map(([k,,,l]) => `<button class="apopt" data-act="aset" data-v="${k}" aria-pressed="${on.includes(k)}">${aIcon(k)}<span>${l}</span></button>`).join("")}<small>2개까지 고를 수 있어요</small></div>` : "";
+  return f.replace(/<span class="lab">[^<]*<\/span>/, '<span class="lab">연결</span>').replace(/<\/div><\/div>$/, chip + "</div>" + pop + "</div>"); }
 /* 스토리에 퀘스트 연결: 칩 대신 버튼 하나 → 팝업에서 고르기 */
 function refPick(c){ const r = c.ref, p = r && r.type === "project" && S.projects[r.id];
   return `<div class="field"><span class="lab">연결</span><div class="dprow">${p ? `<button class="btn soft sm qpb" data-act="tqpick" data-m="ref" data-t="어떤 퀘스트의 스토리인가요?">${esc(goalLabel(p))}</button><button class="qx" data-act="cref" data-v="" aria-label="퀘스트 연결 빼기">×</button>` : `<button class="btn sec sm" data-act="tqpick" data-m="ref" data-t="어떤 퀘스트의 스토리인가요?">🎯 퀘스트</button>`}</div></div>`; }
@@ -3907,6 +3909,7 @@ document.addEventListener("click", e => {
     case "bd-ask": { const v = b.dataset.v, L = {big:"메인 퀘스트", task:"미션", daily:"일일 퀘스트", note:"자료실"}[v];
       if (v === "drop") ask({t:"이 생각을 버릴게요", ok:"확인", safe:true}, () => bdDrop(id)); else { const c0 = L.charCodeAt(L.length - 1) - 0xAC00, jong = c0 >= 0 && c0 < 11172 ? c0 % 28 : 0; /* 받침 없거나 ㄹ이면 '로', 아니면 '으로' */
         ask({t:`${L}${jong && jong !== 8 ? "으로" : "로"} 분류할게요`, ok:"확인", safe:true}, () => bdSend(id, v)); } return; }
+    case "aptog": preserveSheetDrafts(); c._ap = !c._ap; renderSheet(); return;
     case "aset": { preserveSheetDrafts(); const a = (c.area || []).slice(), v = b.dataset.v, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= 2){ toast("영역은 2개까지 고를 수 있어요"); return; } a.push(v); } c.area = a; renderSheet(); return; }
     case "wrap-open": { const p = String(b.dataset.v || ""); if (/^\d{4}(-\d{2})?$/.test(p)) openSheet({type:"wrap", p, i:0}); return; }
     case "wrap-list": openSheet({type:"wraplist"}); return;
@@ -4074,7 +4077,7 @@ document.addEventListener("click", e => {
       const big0 = K !== "once" && K !== "daily"; if (big0 && !c.end) errs.end = "마감일을 골라 주세요."; if (K === "sub" && !c.parentId) errs.parentId = "메인 퀘스트를 골라 주세요.";
       const mt0 = big0 ? readMetric(c, errs) : null; if (formErr(errs)) return;
       const nid0 = c.noteId, done0 = () => { ["ad-name","ad-end","pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); dumpDone(c); if (nid0) markNoteSent(nid0); };
-      if (K === "once"){ const pj = c.projectId || null; run(() => api.putMine(uid8(), {kind:"mission", name, ...readPlan(c, false), lv:c.lv||"normal", due:c.due||"", time:c.due ? (c.time||"") : "", period:c.due ? (c.period||"") : "", today:false, projectId:pj, done:false, createdAt:Date.now()}), () => { done0(); toast("✅ 미션을 추가했어요"); if (pj) syncProgress(pj); }); return; }
+      if (K === "once"){ const pj = c.projectId || null; run(() => api.putMine(uid8(), {kind:"mission", name, ...readPlan(c, false), lv:c.lv||"normal", area:(c.area||[]).slice(0,2), due:c.due||"", time:c.due ? (c.time||"") : "", period:c.due ? (c.period||"") : "", today:false, projectId:pj, done:false, createdAt:Date.now()}), () => { done0(); toast("✅ 미션을 추가했어요"); if (pj) syncProgress(pj); }); return; }
       if (K === "daily"){ const rp = buildRepeat(c); run(() => api.putMine(uid8(), {kind:"quest", name, ...(c.noteId ? {noteId:c.noteId} : {}), ...readPlan(c, true), time:c.time, repeat:rp, days:rp.days||[], lv:c.hlv||"easy", area:c.area||[], projectId:c.projectId || null, active:true, done:{}, ...(c.noteId ? {noteId:c.noteId} : {}), createdAt:Date.now()}), () => { done0(); toast("🔥 일일 퀘스트를 만들었어요"); }); return; }
       if (K === "sub"){ const mt = mt0; const pidN = uid8(), par = c.parentId, end = c.end || "";
         run(async () => { await api.putProject(pidN, {cover:await saveCover(c), coverPos:c.cover && posFull(cvPos(c)) || null, owner:S.me, parentId:par, title:name, start:today(), end, status:c.pstat === "planned" ? "planned" : "active", area:c.area||[], metric:mt, progress:{done:0,total:0}, createdAt:Date.now()}); },

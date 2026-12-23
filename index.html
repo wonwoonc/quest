@@ -2808,8 +2808,6 @@ html.hlon{overflow:hidden}
 /* 로고(Q 표시 + "퀘스트")는 테마 색과 상관없이 처음 색(초록)으로 고정(2026-12-20). 미션 체크와 같은 초록 */
 .login-brand{color:var(--mission)}
 /* 휴대폰 내 프로필: '프로필 편집'은 ID 옆(ID가 없으면 이름 줄 그대로)(2026-12-20) */
-.pcard .editp.pedit-m{display:none}
-@media (max-width:1023px){.pcard .hnd:has(.pedit-m){display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pcard .editp.pedit-m{display:inline-block}.pcard .cname:has(+ .hnd .pedit-m) .pedit{display:none}}
 /* 스토리 수정: 사진 칸(2026-12-20) */
 .epthumbs{margin-bottom:10px}
 /* 휴대폰 하이라이트 뱃지: 7개가 한 줄에 다 보이게 작게(시안 A, 2026-12-20). 아주 좁은 폰은 옆으로 민다 */
@@ -3082,7 +3080,7 @@ html body .sxls .sxi .sxim img{position:absolute;inset:0;width:100%;height:100%;
 @media (max-width:1023px){#app[data-v="feed"] .feedcard .txt,#app[data-v="profile"] .feedcard .txt,#app[data-v="post"] .feedcard .focus .txt,#app[data-v="post"] .tp.focus .txt,#app[data-v="post"] .reply .txt{font-weight:500}}
 /* 프로필 이름: 휴대폰은 한 줄(긴 이름은 글자를 줄임), 팔로우 버튼은 ID 옆 */
 .cname .cnm{min-width:0}
-.pcard .hnd.hfb{display:flex;align-items:center;gap:8px}.pcard .hnd.hfb .hndt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcard .hnd.hfb .fbtn{flex:none}
+.pcard .hnd.hfb{display:flex;align-items:center;gap:8px}.pcard .hnd.hfb .hndt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcard .hnd.hfb .fbtn,.pcard .hnd.hfb .pedit{flex:none}
 @media (max-width:1023px){.pcard .cname{flex-wrap:nowrap}.pcard:has(> .pdots) .cname{padding-right:26px}.pcard .cname .cnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}}
 /* 키보드가 올라온 동안: 팝업 배경을 보이는 화면(키보드 위)에만 두고, 팝업은 그 안에서 스크롤 */
 html.kbup .scrim{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);padding-top:8px;padding-bottom:8px}
@@ -3142,6 +3140,13 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 .aidesc b{display:block;font-size:15px;font-weight:800;color:var(--ink);margin-bottom:3px}.aidesc small{display:block;font-size:13px;color:var(--sub);line-height:1.5}
 /* 메인 퀘스트 화면 미션 주 보기: 칸 높이 150 → 220px */
 .gmwk .wgc.cell{min-height:220px}
+/* 연결 줄의 영역 칩 + 펼침 상자(6칸) */
+.archip{display:inline-flex;align-items:center;gap:6px}.archip svg{width:17px;height:17px;flex:none}.archip i{font-style:normal;color:var(--sub);margin:0 1px}
+.appop{margin-top:10px;padding:12px;border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / .14);display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+:root[data-theme="dark"] .appop{box-shadow:0 8px 24px rgb(0 0 0 / .5);border:1px solid var(--line)}
+.apopt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:2px solid transparent;border-radius:14px;background:var(--fill);color:var(--sub);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.apopt svg{width:20px;height:20px}.apopt[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:800}
+.appop small{grid-column:1/-1;text-align:center;color:var(--sub);font-size:12px}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
