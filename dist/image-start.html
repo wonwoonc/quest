@@ -3125,6 +3125,11 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 .pgc .ovlay .ovbtns{margin-top:18px}
 /* 휴대폰 대시보드: 퀘스트 카드와 일퀘·미션·저널 칩 사이는 선 없이 간격만 넓게(4px → 14px) */
 @media (max-width:1023px){html body #app .wd-chips{margin-top:-6px}}
+/* 설명 없는 짧은 확인 창(예: 완료를 취소할까요?)은 좁게 */
+.sheet:has(.cfbox.sm){max-width:340px;margin-left:auto;margin-right:auto}
+@media (max-width:1023px){.sheet:has(.cfbox.sm){max-width:300px}}
+/* 창을 열 때 읽기 순서용으로 포커스만 받는 제목 자리: 테두리 상자가 보이지 않게 */
+#sh-title:focus{outline:none}
 </style>
 <script>
 (function(){"use strict";
@@ -6946,7 +6951,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
       return `<div class="fl-row">${av(u, 44)}<button class="t" data-act="profile" data-u="${esc(u)}"><b>${esc(nameOf(u))}${me0 ? " (나)" : ""} <span class="pillLv num">Lv${statsOf(u).L}</span></b>${p.bio ? `<small>${esc(p.bio)}</small>` : ""}</button>${!me0 && hasProfile() && S.canWrite ? `<button class="btn ${f || pendingTo(u) ? "sec" : "soft"} sm" data-act="follow" data-u="${esc(u)}">${folLabel(u)}</button>` : ""}</div>`; }).join("")}</div>` : `<p class="empty-row">${fol ? "아직 팔로워가 없어요." : "아직 팔로잉하는 사람이 없어요."}</p>`); }
   if (c.type === "confirm"){ const par = S.parentSheet; /* 작성 화면에서 묻는 확인 창은 그 화면 위에 바로 띄운다 */
     if (par && (par.type === "note" || par.type === "diary")){ const box = `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">${c.no || "취소"}</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`; S.compose = par; renderSheet(); S.compose = c; const pop = `<div class="ntqpop cfpop" data-act="cfno"><div class="ntqpop-in" data-act="dpstay" role="alertdialog">${box}</div></div>`, sh = $("#overlay .sheet") || $("#overlay"); if (sh){ if (sh.insertAdjacentHTML) sh.insertAdjacentHTML("beforeend", pop); else sh.innerHTML += pop; } return; } }
-  if (c.type === "confirm") return sheetWrap("", "", `<div class="cfbox"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">${c.no || "취소"}</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`);
+  if (c.type === "confirm") return sheetWrap("", "", `<div class="cfbox${!c.d && !c.chk ? " sm" : ""}"><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.chk ? `<button class="cfchk" data-act="cfchk" aria-pressed="${c.chk.on}"><i aria-hidden="true"></i>${c.chk.label}</button>` : ""}<div class="btnrow">${c.alert ? `<button class="btn big full" data-act="cfno">확인</button>` : `<button class="btn sec big" data-act="cfno">${c.no || "취소"}</button>${c.alt ? `<button class="btn sec big" data-act="cfalt">${c.alt}</button>` : ""}<button class="btn big ${c.safe ? "" : "cfdel"}" data-act="cfok">${c.ok}</button>`}</div></div>`);
   /* Q-M25 저장 전 확인 · 기록 전체 삭제 확인('삭제'를 직접 적어야 버튼이 켜진다) */
   /* Q-M30 도움말 */
   if (c.type === "help") return sheetWrap("도움말", "", `<div class="helplist legal">
