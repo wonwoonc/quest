@@ -24,7 +24,7 @@ begin
         || E'\n대상: ' || case when new.target_type = 'user' then kind else new.target_type || ' ' || new.target_id end
         || E'\n사유: ' || coalesce(nullif(new.reason, ''), '(없음)')
         || E'\n시각: ' || to_char(new.created_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')
-        || E'\n\n처리: Supabase → Table Editor → reports 에서 이 신고의 target_type·target_id 를 확인해, 스토리·답글이면 posts·replies 에서 hidden 을 true 로 바꾸고, 계정이면 필요에 따라 조치한 뒤 reports 의 status 를 done 으로 바꿔 주세요.');
+        || E'\n\n처리: Supabase → Table Editor → reports 에서 이 신고의 target_type·target_id 를 확인해, 스토리·답글이면 posts·replies 에서 hidden 을 true 로 바꾸고, 계정이면 필요에 따라 조치한 뒤 reports 의 status 를 done 으로 바꿔 주세요.'));
   return new;
 end $$;
 drop trigger if exists reports_notify on public.reports;
