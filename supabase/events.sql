@@ -24,6 +24,7 @@ create table if not exists public.events (
 );
 create index if not exists events_name_day on public.events (event_name, kst_date);
 create index if not exists events_user_time on public.events (user_id, received_at);
+create index if not exists events_received_at on public.events (received_at); -- 90일 지난 행 파기용(2026-12-23)
 alter table public.events enable row level security;
 revoke all on public.events from anon, authenticated;
 grant insert on public.events to authenticated;
@@ -84,9 +85,24 @@ begin
 end $$;
 revoke all on function public.daily_integrity() from public, anon, authenticated;
 
--- 4) 매일 한국 시간 04:00(UTC 19:00)에 자동 실행. pg_cron 확장이 꺼져 있으면 이 부분만 실패하니,
---    Database → Extensions에서 pg_cron을 켠 뒤 아래 두 줄을 다시 실행하세요.
--- create extension if not exists pg_cron;
--- select cron.schedule('daily-integrity', '0 19 * * *', $$select public.daily_integrity()$$);
---
--- 확인: select public.daily_integrity();  →  select * from public.integrity_issues order by id desc limit 50;
+-- 4) 매일 자동 실행(pg_cron). 2026-12-23: 주석을 풀고 90일 지난 이벤트 파기 스케줄을 추가했다.
+--    pg_cron 확장이 꺼져 있으면 이 부분만 실패한다. Supabase 대시보드 → Database → Extensions에서 pg_cron을 켠 뒤
+--    아래를 다시 실행하세요(SQL Editor에서 create extension 줄이 성공해도 된다).
+--    시간은 UTC 기준이다: 19:00 UTC = 다음 날 04:00 KST, 19:30 UTC = 다음 날 04:30 KST.
+create extension if not exists pg_cron;
+
+-- 매일 한국 시간 04:00 정합성 점검
+select cron.schedule('daily-integrity', '0 19 * * *', $$select public.daily_integrity()$$);
+
+-- 매일 한국 시간 04:30 서비스 이용 기록(이벤트) 90일 보관 후 파기 — 처리방침 3항 문구와 맞춘다
+select cron.schedule('events-retention-90d', '30 19 * * *', $$delete from public.events where received_at < now() - interval '90 days'$$);
+
+-- 실행할 때 한 번 바로 정리해 둔다(이후로는 위 스케줄이 매일 지운다)
+delete from public.events where received_at < now() - interval '90 days';
+
+-- 확인:
+--   select extname from pg_extension where extname = 'pg_cron';
+--   select jobname, schedule, active, command from cron.job where jobname in ('daily-integrity', 'events-retention-90d');
+--   select count(*) filter (where received_at < now() - interval '90 days') as older_than_90d, count(*) as total from public.events;
+--   select public.daily_integrity();  →  select * from public.integrity_issues order by id desc limit 50;
+--   select jobid, status, start_time, end_time from cron.job_run_details order by start_time desc limit 10;

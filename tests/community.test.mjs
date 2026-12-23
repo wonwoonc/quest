@@ -256,3 +256,14 @@ test('스토리 수정으로 사진을 바꾸면 새 판 경로로 올리고 예
   assert.deepEqual(del && del.body.prefixes, [A + '/s/e1.0', A + '/s/e1.1'], 'old photos are removed');
   assert.equal(cleanPost({text:'a', imgs:1, pv:3}).pv, 3);
 });
+test('events SQL: pg_cron 정합성 점검과 90일 지난 이벤트 파기 스케줄이 주석 없이 들어 있다', async () => {
+  const fs = await import('node:fs');
+  const sql = fs.readFileSync(new URL('../supabase/events.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create extension if not exists pg_cron;/);
+  assert.match(sql, /select cron\.schedule\('daily-integrity', '0 19 \* \* \*', \$\$select public\.daily_integrity\(\)\$\$\);/);
+  assert.match(sql, /select cron\.schedule\('events-retention-90d', '30 19 \* \* \*', \$\$delete from public\.events where received_at < now\(\) - interval '90 days'\$\$\);/);
+  assert.match(sql, /delete from public\.events where received_at < now\(\) - interval '90 days';/, '실행할 때 90일 지난 행을 바로 정리');
+  assert.match(sql, /create index if not exists events_received_at on public\.events \(received_at\)/);
+  assert.doesNotMatch(sql, /^--\s*(?:create extension if not exists pg_cron|select cron\.schedule)/m, '스케줄이 주석 처리돼 있지 않다');
+  assert.match(sql, /\(2\) 토스트 = 지급액|reverse_symmetry/, '정합성 점검 함수 본문은 그대로 유지');
+});
