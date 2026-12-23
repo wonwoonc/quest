@@ -2344,9 +2344,9 @@ function ovLay(g, html){ if (!g || g.owner !== S.me || !S.canWrite) return html;
   const btns = x => `<div class="ovbtns"><button class="btn xs gold" data-act="pdue" data-p="${x.id}">연장</button><button class="btn xs sec" data-act="pcancel" data-p="${x.id}">포기</button></div>`;
   const ic = `<span class="ovi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>`;
   let in_ = "";
-  if (isOver(g)) in_ = `${ic}<b>기한이 지났어요</b><small class="num">${dday(g.end)}</small>${btns(g)}`;
+  if (isOver(g)) in_ = `<b>기한이 지났어요</b><small class="num">${dday(g.end)}</small>${btns(g)}`;
   else { const st = isProj(g) ? null : subsOf(g.id).find(isOver);
-    if (st) in_ = `${ic}<b>스테이지 기한이 지났어요</b><small>${esc(st.title)} · ${dday(st.end)}</small>${btns(st)}`; }
+    if (st) in_ = `<b>스테이지 기한이 지났어요</b><small>${esc(st.title)} · ${dday(st.end)}</small>${btns(st)}`; }
   return in_ ? html.replace('class="card pgc', 'class="card pgc isover').replace(/<\/section>\s*$/, `<div class="ovlay">${in_}</div></section>`) : html; }
 /* 메인 퀘스트에 연결된(보관 안 한) 일일 퀘스트 */
 /* 메인 퀘스트 화면의 일일 퀘스트: 다음에 할 날(오늘 → 내일 → 그 뒤) 순, 같은 날이면 시간 순.
