@@ -4573,7 +4573,7 @@ function renderNav(){
   // 휴대폰 하단: 앞의 두 메뉴 · 스토리 쓰기(+) · 다음 두 메뉴. PC 사이드바에서는 +를 숨긴다.
   // PC 사이드바·서랍은 퀘스트를 맨 위에(하단 메뉴에 퀘스트가 없을 때). 하단 메뉴는 메뉴 순서의 앞 4개 그대로.
   const bar = order.slice(0, NAV_BAR), own = (navGet(NAVK(pc)) || []).length > 0; /* 직접 순서를 바꿨으면 사이드바·서랍은 그 순서 그대로 */
-  let list = own || bar.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")];
+  let list = own || bar.includes("#qmanage") || !order.includes("#qmanage") ? order : ["#qmanage", ...order.filter(h => h !== "#qmanage")]; /* 숨긴 퀘스트 메뉴는 기본 순서여도 넣지 않는다 */
   return {bar, list}; };
   const pcNow = navPC(), {bar, list} = lists(pcNow), mob = pcNow ? lists(false) : {bar, list};
   const write = hasProfile() && S.canWrite ? `<a href="#write" class="nwr" aria-label="스토리 쓰기" ${cur(v === "write")}>${PLUS_SVG}</a>` : "";
