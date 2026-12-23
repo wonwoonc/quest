@@ -6336,6 +6336,11 @@ function replyRow(c, child, line){
 }
 
 /* ================= goal ================= */
+/* 달성했는데 보상이 없을 때 이유(2026-12-23, Q-B03 보상 조건): 연결된 미션 완료·수치 기록(메인은 보상받은 스테이지)이 하나도 없으면 0 */
+function gateWhy(p){ const ids = new Set([p.id, ...(p.parentId ? [] : subsOf(p.id).map(x => x.id))]);
+  const doneLinked = mineOf("mission").some(m => m.done && ids.has(m.projectId));
+  if (doneLinked) return "완료한 미션이 쉬는 날 기록이거나 연결하기 전에 끝낸 것이라 보상은 없어요";
+  return p.parentId ? "연결된 미션 완료나 수치 기록이 없어서 보상은 없어요" : "연결된 미션 완료, 수치 기록, 보상받은 스테이지가 없어서 보상은 없어요"; }
 /* 대시보드·퀘스트 화면 카드: 기한이 지났으면 카드를 어둡게 덮고 그 위에서 연장 / 포기(달성은 퀘스트 화면에서). 스테이지만 지났으면 그 스테이지를 같은 자리에서 처리. */
 function ovLay(g, html){ if (!g || g.owner !== S.me || !S.canWrite) return html;
   const btns = x => `<div class="ovbtns"><button class="btn xs gold" data-act="pdue" data-p="${x.id}">연장</button><button class="btn xs sec" data-act="pcancel" data-p="${x.id}">포기</button></div>`;
@@ -6371,7 +6376,7 @@ function lhRow(q){ const done = !!(q.done || {})[today()], st = streakOf(q), nd 
 const habitChk = pid => { const n = isProj(S.projects[pid]) ? 0 : linkedHabits(pid).length; return n ? {label:`연결된 일일 퀘스트 ${n}개도 보관하기`, on:false} : null; };
 async function archiveLinked(pid){ for (const q of linkedHabits(pid)) await api.putMine(q.id, {...q, active:false}); }
 function doneProject(pid){ const p = S.projects[pid], sp = isProj(p); if (!p) return; { const L = goalLeft(p); if (L.st || L.m){ toast(goalLeftMsg(L), 3200); return; } }
-  run(() => api.putProject(pid, {...p, status:"done", doneAt:Date.now(), progress:goalProgress(p)}), r => { S.quietXp = true; if (sp) syncProgress(p.parentId); const gated = !(r && (r.xp || r.coins)) && (r && r.events || []).some(x => x.type === "gate"); rewardSheet({emoji:"🏆", title:sp ? "스테이지 완료!" : "메인 퀘스트 달성!", desc:esc(p.title) + (gated ? `<br><small class="rwgate">기록했어요 · 보상 조건 전이라 보상은 없어요</small>` : ""), xp:r && r.xp, g:r && r.coins, pubPid:!sp && ranking && !TRIAL ? pid : null, share:{ref:{type:"project_done", id:pid, label:p.title, sub:sp}, title:sp ? "🔗 스테이지<br>완료!" : "🏆 메인 퀘스트<br>달성!"}}); }); }
+  run(() => api.putProject(pid, {...p, status:"done", doneAt:Date.now(), progress:goalProgress(p)}), r => { S.quietXp = true; if (sp) syncProgress(p.parentId); const gated = !(r && (r.xp || r.coins)) && (r && r.events || []).some(x => x.type === "gate"); rewardSheet({emoji:"🏆", title:sp ? "스테이지 완료!" : "메인 퀘스트 달성!", desc:esc(p.title) + (gated ? `<br><small class="rwgate">기록했어요 · ${gateWhy(p)}</small>` : ""), xp:r && r.xp, g:r && r.coins, pubPid:!sp && ranking && !TRIAL ? pid : null, share:{ref:{type:"project_done", id:pid, label:p.title, sub:sp}, title:sp ? "🔗 스테이지<br>완료!" : "🏆 메인 퀘스트<br>달성!"}}); }); }
 /* 포기: 퀘스트(와 끝내지 않은 스테이지)는 '포기'로 보관, 끝내지 않은 미션은 정리. 끝낸 미션·스토리·수치 기록은 그대로 남는다. 보상 없음. */
 function cancelProject(pid){ const p = S.projects[pid]; if (!p) return; const sp = isProj(p), at = Date.now();
   const kids = sp ? [] : subsOf(pid).filter(x => x.status !== "done"), ids = [pid, ...kids.map(x => x.id)];
@@ -6659,7 +6664,7 @@ function viewActivity(){
     else if (x.type === "rlike"){ title = `${nm}님이 내 답글에 공감했어요`; sub = x.text; right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
     else if (x.type === "reply"){ title = x.toMe ? `${nm}님이 내 답글에 답했어요` : `${nm}님이 답글을 남겼어요`; sub = x.text; }
     else if (x.type === "due"){ const sp = isProj(x.g);
-      return `<div class="row ${x.at > S.actSeenView ? "new":""}" data-act="project" data-p="${esc(x.g.id)}" role="button" tabindex="0"><span class="acdue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="t"><b style="white-space:normal;font-weight:500">${sp ? "스테이지" : "메인 퀘스트"} <b style="font-weight:700;display:inline">${esc(x.g.title)}</b>의 기한이 지났어요</b><small>${dday(x.g.end).replace(/<[^>]*>/g, "")} · 연장하거나 포기할 수 있어요</small></span></div>`; }
+      return `<div class="row ${x.at > S.actSeenView ? "new":""}" data-act="project" data-p="${esc(x.g.id)}" role="button" tabindex="0"><span class="acdue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="t"><b style="white-space:normal;font-weight:700">${esc(x.g.title)}</b><small>${sp ? "스테이지" : "메인 퀘스트"} 기한 지남 · ${dday(x.g.end).replace(/<[^>]*>/g, "")}</small></span></div>`; }
     else { title = `${nm}님이 회원님을 팔로우해요`; sub = ago(x.at); right = isFollowing(S.me, x.who) || !S.canWrite ? "" : `<button class="btn soft sm" data-act="follow" data-u="${esc(x.who)}">맞팔로우</button>`; }
     return `<div class="row ${x.at > S.actSeenView ? "new":""}" ${x.p?`data-act="open" data-p="${x.p.id}" role="button" tabindex="0"`:""}>${av(x.who, 42)}<span class="t"><b style="white-space:normal;font-weight:500">${title}</b><small>${esc(sub)}${x.type!=="follow"?` · ${ago(x.at)}`:""}</small></span>${right}</div>`;
   };
