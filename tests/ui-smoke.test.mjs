@@ -1608,6 +1608,18 @@ test('reward form has a repeat switch; once rewards sell one time and show the b
   app=g.nodes.get('app').innerHTML;assert.doesNotMatch(app,new RegExp(`data-id="${r.id}"`),'한 번만 받는 보상은 구매하면 목록에서 빠짐');g.click('rwsub',{v:'hist'});app=g.nodes.get('app').innerHTML;assert.match(app,/<span class="sxst">구매 · \d+\/\d+<\/span>/,'구매 내역 탭에 날짜와 함께');assert.equal(g.nodes.get('toast').innerHTML,'<span class="num">−5코인</span>','구매 알림은 쓴 코인만');assert.doesNotMatch(app,new RegExp(`data-act="buy" data-id="${r.id}"`));
 });
 
+test('shop history lists every purchase, including repeat rewards (one row per purchase)',async()=>{
+  const base=await profileUI();const saved=base.snapshot();
+  saved.mine.tm={id:'tm',kind:'mission',name:'코인 벌기',lv:'epic',due:new Date(Date.now()+9*3600000).toISOString().slice(0,10),time:'09:00',done:false,createdAt:1};
+  const h=await profileUI(saved);h.route('dash');h.click('mcheck',{id:'tm'});await h.settle();h.route('shop');
+  h.click('sheet',{k:'reward'});h.nodes.set('rw-name',{value:'커피 한 잔'});h.nodes.set('rw-cost',{value:'100'});h.click('submit-reward');await h.settle();
+  const s2=h.snapshot();const rid=Object.keys(s2.mine).find(k=>s2.mine[k].kind==='reward');assert.notEqual(s2.mine[rid].repeat,'once');s2.mine[rid]={...s2.mine[rid],cost:5};
+  const g=await profileUI(s2);g.route('shop');
+  for(let i=0;i<2;i++){g.click('buy',{id:rid});g.click('buyok');await g.settle();await g.settle();}
+  let app=g.nodes.get('app').innerHTML;assert.match(app,new RegExp(`data-id="${rid}"`),'반복 보상은 목록에 그대로');
+  g.click('rwsub',{v:'hist'});app=g.nodes.get('app').innerHTML;assert.equal((app.match(new RegExp(`data-id="${rid}"`,'g'))||[]).length,2,'두 번 산 반복 보상은 구매 내역에 두 줄');assert.match(app,/<span class="sxst">구매 · \d+\/\d+<\/span>/);
+});
+
 test('another member story: quest chip is not clickable and metric graph uses the snapshot saved on the story',async()=>{
   const base = await profileUI(), saved = base.snapshot(), at = Date.now();
   saved.profiles = {...(saved.profiles || {}), other:{nick:'다른 회원'}};
