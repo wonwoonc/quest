@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, difficultyIcon, activityReward, activityRewardPreview, koreaDate} from '../src/economy.js';
 
-test('both kinds share five names and fixed ascending SVG geometry with one theme hue',()=>{
-  assert.deepEqual(TIERS,['tiny','easy','normal','hard','epic']);
-  const names=['아주 쉬움','쉬움','보통','어려움','아주 어려움'];
-  const descriptions=['부담 거의 없음','가벼운 노력','적당한 집중','상당한 노력','큰 시간·집중 필요'];
+test('both kinds share three names and fixed ascending SVG geometry with one theme hue',()=>{
+  assert.deepEqual(TIERS,['easy','normal','hard']);
+  const names=['쉬움','보통','어려움'];
+  const descriptions=['','',''];
   let geometry;
   for(const metadata of [DAILY_DIFFICULTY,TASK_DIFFICULTY]){
     assert.deepEqual(Object.keys(metadata),TIERS);
@@ -17,9 +17,9 @@ test('both kinds share five names and fixed ascending SVG geometry with one them
       assert.equal(e,difficultyIcon(key));
       assert.match(e,/width="24" height="16" viewBox="0 0 24 16"[^>]*aria-hidden="true"[^>]*focusable="false"/);
       const bars=[...e.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" fill="([^"]+)"\/>/g)];
-      assert.equal(bars.length,5);
+      assert.equal(bars.length,3);
       assert.equal(bars.filter(b=>b[5]==='var(--accent)').length,i+1);
-      assert.equal(bars.filter(b=>b[5]==='var(--track)').length,4-i);
+      assert.equal(bars.filter(b=>b[5]==='var(--track)').length,2-i);
       const coords=bars.map(b=>b.slice(1,5));
       if(geometry)assert.deepEqual(coords,geometry);else geometry=coords;
       bars.forEach((b,j)=>{assert.equal(+b[2]+ +b[4],16);if(j)assert.ok(+b[4]>+bars[j-1][4]);});
@@ -28,8 +28,8 @@ test('both kinds share five names and fixed ascending SVG geometry with one them
   }
   assert.equal(difficultyIcon('gold'),difficultyIcon('normal'));
   assert.equal(difficultyIcon('\"><script>'),difficultyIcon('normal'));
-  assert.deepEqual(TIERS.map(lv=>activityReward('quest',lv)),[[1,20],[2,40],[3,60],[4,80],[5,100]].map(([xp,coins])=>({xp,coins})));
-  assert.deepEqual(TIERS.map(lv=>activityReward('mission',lv)),[[2,40],[4,80],[6,120],[8,160],[10,200]].map(([xp,coins])=>({xp,coins})));
+  assert.deepEqual(TIERS.map(lv=>activityReward('quest',lv)),[[1,20],[3,60],[5,100]].map(([xp,coins])=>({xp,coins})));
+  assert.deepEqual(TIERS.map(lv=>activityReward('mission',lv)),[[2,40],[6,120],[10,200]].map(([xp,coins])=>({xp,coins})));
 });
 
 test('preview is uncapped regardless of historical claims, without mutating or counting extras',()=>{

@@ -796,11 +796,11 @@ test('economy shop tabs and reward form omit guidance while price constraints st
   h.nodes.set('rw-cost',{value:'1'});h.click('submit-reward');await h.settle();
   assert.equal(h.snapshot().mine[r.id].cost,1,'minimum valid price 1 saves');
 });
-test('all activity creation/edit choices contain five tiers and retain legacy tier keys',async()=>{
+test('all activity creation/edit choices contain three tiers and legacy keys map onto them',async()=>{
   const h=await linkedUI();
   for(const [k,v] of [['add','once'],['add','daily'],['quest',null],['mission',null]]){
     h.click('sheet',{k,...(v?{v}:{})});const m=h.nodes.get('overlay').innerHTML;
-    for(const tier of ['tiny','easy','normal','hard','epic'])assert.ok(m.includes(`data-v="${tier}"`));
+    for(const tier of ['easy','normal','hard'])assert.ok(m.includes(`data-v="${tier}"`));assert.ok(!m.includes('data-v="tiny"')&&!m.includes('data-v="epic"'));
   }
   h.click('tedit',{id:'tm'});assert.match(h.nodes.get('overlay').innerHTML,/data-v="normal" aria-pressed="true"/);
 });
@@ -814,7 +814,7 @@ function assertDifficultySelector(html,kind){
   const own=kind==='quest'?DAILY_DIFFICULTY:TASK_DIFFICULTY;
   const buttons=[...html.matchAll(/<button class="opt"[^>]*data-act="cset"[^>]*data-f="(?:h?lv)"[^>]*data-v="([^"]+)"[^>]*>[\s\S]*?<\/button>/g)];
   assert.deepEqual(buttons.map(x=>x[1]),TIERS);
-  assert.equal((buttons.map(x=>x[0]).join('').match(/<rect\b/g)||[]).length,25);
+  assert.equal((buttons.map(x=>x[0]).join('').match(/<rect\b/g)||[]).length,9);
   assert.doesNotMatch(buttons.map(x=>x[0]).join(''),/[🔰🥉🥈🥇👑🟢🔵🟡🟠🔴]/u);
   for(const [markup,key] of buttons){
     assert.ok(markup.includes(`<span class="e">${own[key].e}</span>`));
@@ -828,7 +828,7 @@ function assertDifficultySelector(html,kind){
   }
 }
 for(const [route,kind] of [['add-daily','quest'],['hedit','quest'],['add-once','mission'],['taskadd','mission'],['tedit','mission']]){
-  test(`${route}: shared five labels/icons and correct kind-specific selected tier`,async()=>{
+  test(`${route}: shared three labels/icons and correct kind-specific selected tier`,async()=>{
     let h=await linkedUI();const saved=h.snapshot();
     saved.mine.daily={id:'daily',kind:'quest',name:'기존 일일',lv:'epic',days:[1,2,3,4,5,6,0],done:{}};
     h=await profileUI(saved);const before=h.snapshot();
@@ -837,7 +837,7 @@ for(const [route,kind] of [['add-daily','quest'],['hedit','quest'],['add-once','
     else if(route==='taskadd')h.click(route);
     else h.click('sheet',{k:route});
     assertDifficultySelector(h.nodes.get('overlay').innerHTML,kind);
-    if(route==='hedit')assert.match(h.nodes.get('overlay').innerHTML,/data-v="epic" aria-pressed="true"/);
+    if(route==='hedit')assert.match(h.nodes.get('overlay').innerHTML,/data-v="hard" aria-pressed="true"/,'예전 아주 어려움은 어려움으로');
     if(route==='tedit')assert.match(h.nodes.get('overlay').innerHTML,/data-v="normal" aria-pressed="true"/);
     assert.deepEqual(h.snapshot(),before,'viewing existing records does not mutate storage');
   });
@@ -951,11 +951,11 @@ test('selectors omit cap/rest details and retain base button payouts without cha
 for(const field of ['lv','hlv'])test(`${field}: difficulty chips rerender the selection without discarding the draft`,async()=>{
   const h=await profileUI(),daily=field==='hlv';h.click('sheet',{k:'add',v:daily?'daily':'once'});
   for(const fn of h.events.input||[])fn({target:{id:'ad-name',value:'반응형 초안'}});
-  h.click('cset',{f:field,v:'epic'});
-  assert.match(h.nodes.get('overlay').innerHTML,/data-v="epic" aria-pressed="true"/);
+  h.click('cset',{f:field,v:'hard'});
+  assert.match(h.nodes.get('overlay').innerHTML,/data-v="hard" aria-pressed="true"/);
   assert.match(h.nodes.get('overlay').innerHTML,/value="반응형 초안"/);
-  h.click('cset',{f:field,v:'tiny'});
-  assert.match(h.nodes.get('overlay').innerHTML,/data-v="tiny" aria-pressed="true"/);
+  h.click('cset',{f:field,v:'easy'});
+  assert.match(h.nodes.get('overlay').innerHTML,/data-v="easy" aria-pressed="true"/);
 });
 test('completion UI uses approved amounts, confirmation protects undo, manual goal completion is possible',async()=>{
   const h=await linkedUI();h.route('today');h.click('mcheck',{id:'tm'});await h.settle();

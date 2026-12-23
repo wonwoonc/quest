@@ -29,25 +29,25 @@ test('Korean midnight, Monday weekly anchor and level thresholds',()=>{
 });
 for(const [i,lv] of TIERS.entries())for(const kind of ['quest','mission'])test(`${kind} ${lv} exact tier values`,async()=>{
   const h=setup();const r=kind==='quest'?await h.api.putMine('q',{kind,name:'q',lv,done:{'2026-11-02':1}}):await putTask(h,'t',lv);
-  const xp=(kind==='quest'?[1,2,3,4,5]:[2,4,6,8,10])[i],coins=(kind==='quest'?DC:TC)[i];
+  const xp=(kind==='quest'?[1,3,5]:[2,6,10])[i],coins=(kind==='quest'?DC:TC)[i];
   delta(r,xp,coins+F);assert.deepEqual(activityReward(kind,lv),{xp,coins});
 });
 test('daily caps (policy 3): 15 missions and 10 daily quests pay per Korean day, then 0; undo frees a slot, re-check over the cap restores 0, next day resets',async()=>{
   const h=setup();for(let i=0;i<20;i++){
-    delta(await putTask(h,'epic'+i,'epic'),i<15?10:0,i<15?TC[4]+(i===0?F:0):0);
-    delta(await h.api.putMine('daily'+i,{kind:'quest',lv:'epic',done:{'2026-11-02':1}}),i<10?5:0,i<10?DC[4]:0);
+    delta(await putTask(h,'epic'+i,'epic'),i<15?10:0,i<15?TC[2]+(i===0?F:0):0);
+    delta(await h.api.putMine('daily'+i,{kind:'quest',lv:'epic',done:{'2026-11-02':1}}),i<10?5:0,i<10?DC[2]:0);
   }
   assert.equal(h.state.economy.events.at(-1).rule,'daily_cap');
   delta(await h.api.putMine('journal',{kind:'diary',date:'2026-11-02'}),2,JR.coins);
-  const q=economySummary(h.state,Date.parse('2026-11-02T03:00:00Z'));assert.equal(q.dailyXP,15*10+10*5+2);assert.equal(q.dailyCoins,15*TC[4]+10*DC[4]+JR.coins);assert.equal(q.gold,15*TC[4]+10*DC[4]+JR.coins+F);
+  const q=economySummary(h.state,Date.parse('2026-11-02T03:00:00Z'));assert.equal(q.dailyXP,15*10+10*5+2);assert.equal(q.dailyCoins,15*TC[2]+10*DC[2]+JR.coins);assert.equal(q.gold,15*TC[2]+10*DC[2]+JR.coins+F);
   assert.ok(q.dailyCoins>=4000,'한도를 모두 가장 어렵게 채운 날의 활동 코인(정책 5: 경험치 1당 20코인)');
-  delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:false}),-10,-(TC[4]+F));
-  delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:true,lv:'tiny'}),10,TC[4]+F);
-  delta(await h.api.putMine('epic5',{...h.state.mine.epic5,done:false}),-10,-TC[4]);
-  delta(await putTask(h,'new','epic'),10,TC[4]);
+  delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:false}),-10,-(TC[2]+F));
+  delta(await h.api.putMine('epic0',{...h.state.mine.epic0,done:true,lv:'tiny'}),10,TC[2]+F);
+  delta(await h.api.putMine('epic5',{...h.state.mine.epic5,done:false}),-10,-TC[2]);
+  delta(await putTask(h,'new','epic'),10,TC[2]);
   delta(await h.api.putMine('epic5',{...h.state.mine.epic5,done:true}),0,0); // 취소했다 다시 체크해도 한도를 넘지 못한다
-  h.at('2026-11-03');delta(await putTask(h,'tomorrow','epic'),10,TC[4]);
-  delta(await h.api.putMine('daily-next',{kind:'quest',lv:'epic',done:{'2026-11-03':1}}),5,DC[4]);
+  h.at('2026-11-03');delta(await putTask(h,'tomorrow','epic'),10,TC[2]);
+  delta(await h.api.putMine('daily-next',{kind:'quest',lv:'epic',done:{'2026-11-03':1}}),5,DC[2]);
 });
 test('difficulty changes never recalculate; reversal and restoration use original amounts across dates',async()=>{
   const h=setup();await putTask(h,'a','tiny');delta(await h.api.putMine('a',{...h.state.mine.a,lv:'epic'}),0,0);
@@ -56,8 +56,8 @@ test('difficulty changes never recalculate; reversal and restoration use origina
   assert.equal(economySummary(h.state,Date.parse('2026-11-03T03:00:00Z')).dailyXP,0);assert.equal(balances(h.state).gold,TC[0]+F);
 });
 test('deleting a done mission reverses it, recreating restores only the original; diary deletion keeps growth',async()=>{
-  const h=setup();delta(await putTask(h,'a'),6,TC[2]+F);delta(await h.api.delMine('a'),-6,-(TC[2]+F));
-  delta(await putTask(h,'a'),6,TC[2]+F);assert.equal(balances(h.state).xp,6);assert.equal(balances(h.state).raw,TC[2]+F);
+  const h=setup();delta(await putTask(h,'a'),6,TC[1]+F);delta(await h.api.delMine('a'),-6,-(TC[1]+F));
+  delta(await putTask(h,'a'),6,TC[1]+F);assert.equal(balances(h.state).xp,6);assert.equal(balances(h.state).raw,TC[1]+F);
   delta(await h.api.putMine('d',{kind:'diary',date:'2026-11-02',text:'private'}),2,JR.coins);
   await h.api.delMine('d');delta(await h.api.putMine('other-d',{kind:'diary',date:'2026-11-02'}),0,0);
 });
@@ -163,7 +163,7 @@ test('fallback legacy arithmetic is frozen, not new tier arithmetic',async()=>{
 test('coin debt displayed separately and future earnings offset; purchase cannot overdraft',async()=>{
   const c0=TC[0]+F,h=setup();await putTask(h,'t','tiny');await h.api.putMine('r',{kind:'reward',name:'reward',cost:c0});await h.api.redeem('r','purchase');await h.api.purchaseAction('purchase','use');
   await h.api.putMine('t',{...h.state.mine.t,done:false});assert.equal(balances(h.state).raw,-c0);assert.equal(balances(h.state).gold,0);assert.equal(balances(h.state).debt,c0);
-  await assert.rejects(h.api.redeem('r','bad'),/부족/);await putTask(h,'offset','epic');await putTask(h,'offset2','epic');assert.equal(balances(h.state).debt,0);assert.equal(balances(h.state).gold,2*TC[4]-c0);
+  await assert.rejects(h.api.redeem('r','bad'),/부족/);await putTask(h,'offset','epic');await putTask(h,'offset2','epic');assert.equal(balances(h.state).debt,0);assert.equal(balances(h.state).gold,2*TC[2]-c0);
 });
 test('personal price validation, planned cancellation only, hiding and deletion never refund',async()=>{
   const h=setup({gold:100});for(const cost of [0,7.5,-5,NaN,'7'])await assert.rejects(h.api.putMine('bad',{kind:'reward',name:'bad',cost}));
@@ -196,7 +196,7 @@ test('quota rollback covers task + events + first bonus, purchase/refund/equipme
 }));
 test('append-only event prefixes preserved across normal writes and reload',async()=>{
   const h=setup();await putTask(h,'a');const prefix=clone(h.state.economy.events);await h.api.putMine('a',{...h.state.mine.a,done:false});assert.deepEqual(h.state.economy.events.slice(0,prefix.length),prefix);
-  const saved=h.storage.load(),fresh=createAPI({state:saved,storage:h.storage,id:()=> 'unused',now:()=>Date.parse('2026-11-03T03:00:00Z')});delta(await fresh.putMine('a',{...saved.mine.a,done:true}),6,TC[2]+F);assert.equal(saved.economy.events.filter(r=>r.type==='baseline').length,1);
+  const saved=h.storage.load(),fresh=createAPI({state:saved,storage:h.storage,id:()=> 'unused',now:()=>Date.parse('2026-11-03T03:00:00Z')});delta(await fresh.putMine('a',{...saved.mine.a,done:true}),6,TC[1]+F);assert.equal(saved.economy.events.filter(r=>r.type==='baseline').length,1);
 });
 test('catalog prices are multiples of five; new event increments are whole numbers',async()=>{const h=setup();for(const lv of TIERS)await putTask(h,lv,lv);assert.ok(CATALOG.filter(x=>x.cost).every(x=>x.cost%5===0));assert.ok(h.state.economy.events.every(r=>Number.isInteger(r.xp)&&Number.isInteger(r.coins)));});
 test('migration quota failure does not stamp baseline or lose old records',async()=>{
@@ -205,7 +205,7 @@ test('migration quota failure does not stamp baseline or lose old records',async
 test('empty migration never invents profile or activity',async()=>{const h=setup();delete h.state.profiles.me;await h.api.initEconomy();assert.deepEqual(h.state.profiles,{});assert.deepEqual(h.state.mine,{});assert.deepEqual(h.state.projects,{});assert.equal(balances(h.state).xp,0);});
 test('future habits reject atomically while undo never limits new sources',async()=>{
   const h=setup();await h.api.initEconomy();const before=clone(h.state);await assert.rejects(h.api.putMine('q',{kind:'quest',done:{'2026-11-03':1}}),/미래/);assert.deepEqual(h.state,before);
-  for(let i=0;i<3;i++)await putTask(h,'t'+i,'epic');await h.api.putMine('t0',{...h.state.mine.t0,done:false});delta(await putTask(h,'new','epic'),10,TC[4]);
+  for(let i=0;i<3;i++)await putTask(h,'t'+i,'epic');await h.api.putMine('t0',{...h.state.mine.t0,done:false});delta(await putTask(h,'new','epic'),10,TC[2]);
 });
 test('rest cancellation never promotes prior resting completion into weekly activity',async()=>{
   const h=setup();await h.api.putMine('rest',{kind:'rest',days:{'2026-11-02':1}});await putTask(h,'t');await h.api.putMine('rest',{kind:'rest',days:{}});assert.equal(economySummary(h.state,Date.parse('2026-11-02T03:00:00Z')).weeklyDays,0);await h.api.putMine('t',{...h.state.mine.t,done:false});delta(await h.api.putMine('t',{...h.state.mine.t,done:true}),0,0);
@@ -219,7 +219,7 @@ test('level 99, 100 and huge XP preserve curve, bounded milestones and accumulat
   for(const xp of [levelStart(100),levelStart(100)+1,Number.MAX_SAFE_INTEGER])assert.deepEqual(economyLevel(xp),{L:100,cur:0,need:0,pct:100});
   const h=setup({xp:levelStart(100)-2});await h.api.initEconomy();delta(await putTask(h,'reach','tiny'),2,TC[0]+F);
   assert.equal(balances(h.state).L,100);assert.ok(h.state.economy.milestones['[100]']);
-  const prefix=clone(h.state.economy.milestones);delta(await putTask(h,'beyond','epic'),10,TC[4]);
+  const prefix=clone(h.state.economy.milestones);delta(await putTask(h,'beyond','epic'),10,TC[2]);
   assert.equal(balances(h.state).xp,levelStart(100)+10);assert.deepEqual(h.state.economy.milestones,prefix);
   const imported=setup({xp:Number.MAX_SAFE_INTEGER});await imported.api.initEconomy();
   assert.equal(balances(imported.state).xp,Number.MAX_SAFE_INTEGER);assert.equal(Object.keys(imported.state.economy.milestones).length,22);
@@ -248,9 +248,9 @@ test('version 1 ledger amounts including partial and zero claims survive import,
       delta(await h.api.putMine(id,{...h.state.mine[id],done:kind==='habit'?{[date]:1}:true}),xp,coins);
     }
   }
-  delta(await putTask(h,'new','normal'),6,TC[2]);
+  delta(await putTask(h,'new','normal'),6,TC[1]);
   assert.deepEqual(h.state.economy.events.slice(0,prefix.length),prefix);
-  assert.equal(h.state.economy.claims['["task","new"]'].policyVersion,5);
+  assert.equal(h.state.economy.claims['["task","new"]'].policyVersion,6);
   assert.equal(h.state.economy.version,1);
 });
 test('goal lifetime dedupe survives deletion, rename, duplicate IDs and repeated undo',async()=>{
@@ -278,13 +278,13 @@ test('study sessions are tracked without XP/coins; completing every chapter comp
 });
 test('deleting a completed mission takes back its XP and coins (incl. first bonus and weekly bonus); undone or open missions change nothing',async()=>{
   const h=setup();
-  delta(await putTask(h,'a','normal'),6,TC[2]+F); // 미션 코인 + 첫 완료 보너스
-  delta(await h.api.delMine('a'),-6,-(TC[2]+F));
+  delta(await putTask(h,'a','normal'),6,TC[1]+F); // 미션 코인 + 첫 완료 보너스
+  delta(await h.api.delMine('a'),-6,-(TC[1]+F));
   delta(await putTask(h,'b','easy',null,false),0,0);delta(await h.api.delMine('b'),0,0);
   await putTask(h,'c','tiny');await h.api.putMine('c',{...h.state.mine.c,done:false});delta(await h.api.delMine('c'),0,0);
   // 주간 활동 보너스는 없다: 지워도 그 미션 몫만 빠진다
   h.at('2026-11-03');await putTask(h,'d1');h.at('2026-11-04');await putTask(h,'d2');h.at('2026-11-05');await putTask(h,'d3');
-  delta(await h.api.delMine('d3'),-6,-TC[2]);
+  delta(await h.api.delMine('d3'),-6,-TC[1]);
   assert.equal(balances(h.state).xp,6+6);
 });
 
