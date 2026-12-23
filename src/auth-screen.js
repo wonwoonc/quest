@@ -23,11 +23,11 @@ export function authView(st) {
     /* 기록이 깨졌을 때: 서버에 보관된 가장 최근의 멀쩡한 기록으로 되돌리기 확인 */
     case 'restore': body = `${head('이전 기록으로 되돌릴까요?', `<b>${esc(st.when)}</b>에 저장된 기록으로 돌아가요. 그 뒤에 쓴 내용은 빠져요. 지금 기록도 서버에 따로 보관해 둬요.`)}${msg}<button type="button" class="btn big full" data-auth="restore-ok"${busy}>${st.busy ? '되돌리는 중…' : '되돌리기'}</button><button type="button" class="btn big full sec" data-auth="retry">취소</button>`; break;
     case 'signup': body = `${head('이메일로 가입하기', '')}
-      <form data-auth-form="signup" novalidate><div class="authscroll">${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', `비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}
+      <form data-auth-form="signup" novalidate>${field('auth-email', '이메일', 'email', 'email', st.email, E(st)['auth-email'])}${field('auth-pw', `비밀번호 (${MIN_PW}자 이상)`, 'password', 'new-password', '', E(st)['auth-pw'])}${field('auth-pw2', '비밀번호 확인', 'password', 'new-password', '', E(st)['auth-pw2'])}
       <div class="authagree"><div class="agrow"><label class="toggle"><input type="checkbox" id="auth-all"> <b>모두 동의</b></label></div><p class="aghint">아래 필수 항목에 모두 동의해야 가입할 수 있어요.</p>
       ${req('auth-age', '본인은 만 14세 이상입니다 (필수)', '', st)}
       ${req('auth-terms', '이용약관에 동의해요 (필수)', '/terms', st)}
-      ${req('auth-privacy', '개인정보 수집·이용에 동의해요 (필수)', '/privacy', st)}</div></div>
+      ${req('auth-privacy', '개인정보 수집·이용에 동의해요 (필수)', '/privacy', st)}</div>
       ${msg}<button type="submit" class="btn big full"${busy}>${st.busy ? '가입하는 중…' : '가입하기'}</button></form>
       <button type="button" class="link authlink" data-auth="go" data-v="login">이미 계정이 있어요. 로그인하기</button>${FOOT}`; break;
     case 'sent': body = `${head('인증 메일을 보냈어요', `<b>${esc(st.email)}</b>로 보낸 메일의 링크를 누르면 가입이 끝나요. 메일이 안 보이면 스팸함도 확인해 주세요.`)}
