@@ -25,7 +25,7 @@
 | 13 | `rank-weekly-activity.sql` | 2026-12-21 | 주간 랭킹은 활동 경험치만·전체 하루 상한 4,000(rank_calc) | achieve-area, fix-2026-11 | (미확인) | 미확인 |
 | 14 | `nick-12.sql` | 2026-12-22 | 프로필 이름 12자(새로 정하거나 바꿀 때만) | community-2, profile-limits | (미기록) | 적용 확인 |
 | 15 | `security-2026-12-23.sql` | 2026-12-23 | 나만 보기 글·사진 차단 + 사진 경로 '.' 규칙(media_visible) + user_state 10MB 상한 | setup, community, community-2 | (Y 실행 대기) | 미적용 → Y가 SQL Editor에서 실행 |
-| 16 | `reset-my-data.sql` | 2026-12-23 | 기록 전체 삭제 때 내 스토리·답글·공감·팔로우·차단·공개 프로필·랭킹을 지우는 함수(reset_my_data) | community, ranking | (미실행) | 미적용. 실행 전에는 로그인 계정의 기록 전체 삭제가 서버 오류로 멈춘다(기기 기록도 지우지 않음) |
+| 16 | `reset-my-data.sql` | 2026-12-23 | 기록 전체 삭제 때 내 스토리·답글·공감·팔로우·차단·공개 프로필·랭킹·이전 버전 보관본을 지우는 함수(reset_my_data, clear_my_versions) | community, ranking | (미실행) | 미적용. 실행 전에는 로그인 계정의 기록 전체 삭제가 서버 오류로 멈춘다(기기 기록도 지우지 않음) |
 
 ## 실행 순서 메모
 

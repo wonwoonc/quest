@@ -86,19 +86,21 @@ function start(notice, st, view){
   bar = saveBar();
   sync = createSync({cloud, ls, key:KEY, initial:st.text, at:st.at, onMerged:adoptMerged, onState:s => { if ((s === 'error' || s === 'offline') && telemetry) telemetry.track('save_failed', {src:'record', state:s}); bar('rec', s); }, shape:ownOnly, onChange:text => { try { const snap = JSON.parse(text); comm.change(snap); if (push) push.plan(snap); } catch { /* 다음 저장 때 */ } }});
   const leave = go => { leaving = true; go(); };
+  let wiped = false; /* 기록 전체 삭제 중: 빈 기록을 저장한 뒤 이전 버전 보관본까지 지운다 */
   const account = {
     email:cloud.user().email,
     handle:cloud.handle, /* ID 정하기·확인(supabase/handles.sql) */
     async signOut(){ await Promise.all([sync.flush(), comm.flush()]); if ((sync.pending() || comm.pending()) && !(await app.confirm('아직 저장하지 못한 기록이 있어요. 지금 로그아웃하면 저장하지 못한 내용은 사라져요. 그래도 로그아웃할까요?'))) return;
       await cloud.signOut(); leave(() => host.location.replace(site)); },
     /* 기록 전체 삭제 전에 서버 몫부터: 사진 파일 → 스토리·답글·공감·팔로우·공개 프로필·랭킹. 실패하면 기기 기록도 지우지 않는다 */
-    async resetData(){ await comm.flush(); await comm.purgeMedia(); await cloud.resetMine(); },
+    async resetData(){ await comm.flush(); await comm.purgeMedia(); await cloud.resetMine(); wiped = true; },
     async deleteAccount(){ await comm.purgeMedia(); await cloud.deleteAccount(); leave(() => host.location.replace(site)); }
   };
   // 백업 불러오기·전체 삭제 뒤 새로고침: 서버에 저장한 다음에 새로고침한다(기록이 메모리에만 있으므로).
   const reload = async () => {
     await sync.flush();
     while (sync.pending() && await app.confirm('서버에 저장하지 못했어요. 다시 시도할까요? 취소하면 이번 변경은 반영되지 않아요.')) await sync.flush();
+    if (wiped && !sync.pending()) { try { await cloud.clearVersions(); } catch {} wiped = false; }
     leave(() => host.location.reload());
   };
   const community = {
