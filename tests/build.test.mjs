@@ -55,6 +55,26 @@ test('Cloudflare build carries the Supabase login; the artifact/tester builds ne
   assert.match(sql, /enable row level security/); assert.match(sql, /security definer set search_path = ''/); assert.match(sql, /on delete cascade/);
 });
 
+
+test('CSP header allows only self/Google Fonts/Supabase and hashes every inline script', async () => {
+  const h = await readFile(new URL('../dist/cloudflare/_headers', import.meta.url), 'utf8');
+  const csp = (/Content-Security-Policy: ([^\n]+)/.exec(h) || [])[1] || '';
+  assert.match(csp, /default-src 'self'/); assert.match(csp, /script-src 'self' 'sha256-/);
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/); assert.doesNotMatch(csp, /'unsafe-eval'/);
+  assert.match(csp, /object-src 'none'/); assert.match(csp, /base-uri 'none'/); assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com/);
+  assert.match(csp, /font-src 'self' https:\/\/fonts\.gstatic\.com/);
+  assert.match(csp, /img-src 'self' data: blob: https:\/\/rqoghflmyxpoqrhydgce\.supabase\.co/);
+  assert.match(csp, /connect-src 'self' https:\/\/rqoghflmyxpoqrhydgce\.supabase\.co/);
+  const html = await readFile(new URL('../dist/cloudflare/index.html', import.meta.url), 'utf8');
+  let n = 0;
+  for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)){
+    const hash = `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`;
+    assert.ok(csp.includes(hash), 'inline script hash is in CSP'); n++;
+  }
+  assert.ok(n >= 3, 'boot + character bundle + app script');
+});
+
 test('public pages for store listings: /privacy renders the full policy, /delete-account explains in-app and email deletion', async () => {
   const {readFile} = await import('node:fs/promises');
   const pv = await readFile(new URL('../dist/cloudflare/privacy.html', import.meta.url), 'utf8');

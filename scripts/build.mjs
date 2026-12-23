@@ -1,6 +1,7 @@
 // Dependency-free, restricted ESM bundler for this project's named imports/exports.
 // Each module gets its OWN function scope; no concatenated implicit shared globals.
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,16 +61,33 @@ export async function build() {
   cfShell = cfShell.replace('<title>퀘스트</title>', '<title>퀘스트</title><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-title" content="퀘스트">');
   for (const f of ['manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png']) await writeFile(path.join(cf,f), await readFile(path.join(root,'pwa',f)));
   // 새 캐릭터(v2) 그림은 출시판에도 넣는다(2026-11-29 결정). 앱 코드보다 먼저 window.__DOLL2 를 둔다
-  await writeFile(path.join(cf,'index.html'),cfShell.replace('<!--APP_ENTRY-->', () => '<script>window.__DOLL2='+doll2.replace(/<\//g,'<\\/')+';</script>\n<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>'));
+  const cfHtml = cfShell.replace('<!--APP_ENTRY-->', () => '<script>window.__DOLL2='+doll2.replace(/<\//g,'<\\/')+';</script>\n<script>\n'+cloudJs.replace(/<\/script/gi,'<\\/script')+'\n</script>');
+  await writeFile(path.join(cf,'index.html'), cfHtml);
   // 앱 없이 열리는 공개 페이지(앱스토어 등록용): /privacy, /delete-account
   const {publicPages} = await import('./public-pages.mjs');
   for (const [file, html] of Object.entries(await publicPages(root))) await writeFile(path.join(cf, file), html);
+  // CSP(2026-12-23): 인라인 스크립트(부팅·캐릭터 그림·앱)는 이 빌드가 만든 내용의 sha256 해시로만 허용한다.
+  // 외부 출처는 Google Fonts(스타일·글꼴)와 Supabase(API·사진)만 허용한다.
+  const {CLOUD_URL} = await import(new URL('../src/cloud.js', import.meta.url).href);
+  const supa = new URL(CLOUD_URL).origin;
+  const scriptHashes = [...cfHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(m => m[1]).filter(s => s.length).map(s => `'sha256-${createHash('sha256').update(s, 'utf8').digest('base64')}'`);
+  const csp = [
+    "default-src 'self'",
+    ["script-src 'self'", ...scriptHashes].join(' '),
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    `img-src 'self' data: blob: ${supa}`,
+    `connect-src 'self' ${supa}`,
+    "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'", "script-src-attr 'none'",
+  ].join('; ');
   await writeFile(path.join(cf,'_headers'),`/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), payment=()
   Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: ${csp}
 /
   Cache-Control: no-cache
 /index.html
