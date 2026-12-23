@@ -3113,6 +3113,13 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 .car.multi .pimg{flex-basis:auto;max-width:none}
 .car.multi .pimg img{height:var(--pmhm);max-height:none;max-width:none}
 .car .pimg:empty{width:min(100%, 260px);height:260px;background:var(--fill)}.car.multi .pimg:empty{width:var(--pmhm);height:var(--pmhm)}
+/* 알림: 기한 지난 퀘스트·스테이지 아이콘 */
+.acdue{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#FDECEC;color:#DC2626}.acdue svg{width:22px;height:22px}
+:root[data-theme="dark"] .acdue{background:rgba(229,72,77,.18);color:#F04438}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .acdue{background:rgba(229,72,77,.18);color:#F04438}}
+/* 대시보드·퀘스트 카드 기한 지남 덮개: 접어서 카드가 낮아져도 문구·버튼이 잘리지 않게 */
+.pgc.isover{min-height:172px}
+.pgc .ovlay{justify-content:safe center;overflow-y:auto;padding-top:12px;padding-bottom:12px}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

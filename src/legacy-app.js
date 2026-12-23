@@ -2635,6 +2635,8 @@ function activityItems(){
     if (c.author === S.me) for (const [u,t] of Object.entries(c.likes||{})) if (on(t) && u !== S.me) out.push({type:"rlike", who:u, text:c.text, at:t, p});
   }
   for (const f of Object.values(S.follows)) if (f.to === S.me && f.from !== S.me) out.push({type:"follow", who:f.from, at:f.at});
+  /* 기한이 지난 내 메인 퀘스트·스테이지(2026-12-23): 마감 다음 날 0시에 알림 하나 */
+  for (const g of Object.values(S.projects)) if (g.owner === S.me && !isCx(g) && isOver(g)) out.push({type:"due", g, at:pd(addD(g.end, 1)).getTime()});
   const N = getSet().notif, key = {like:"like", rlike:"like", reply:"reply", follow:"follow"};
   return out.filter(x => N[key[x.type]] !== false && !isBlocked(x.who)).sort((a,b) => b.at - a.at).slice(0, 120);
 }
@@ -2654,6 +2656,8 @@ function viewActivity(){
     if (x.type === "like"){ title = `${nm}님이 내 기록에 공감했어요`; sub = snippet(x.p); right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
     else if (x.type === "rlike"){ title = `${nm}님이 내 답글에 공감했어요`; sub = x.text; right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
     else if (x.type === "reply"){ title = x.toMe ? `${nm}님이 내 답글에 답했어요` : `${nm}님이 답글을 남겼어요`; sub = x.text; }
+    else if (x.type === "due"){ const sp = isProj(x.g);
+      return `<div class="row ${x.at > S.actSeenView ? "new":""}" data-act="project" data-p="${esc(x.g.id)}" role="button" tabindex="0"><span class="acdue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="t"><b style="white-space:normal;font-weight:500">${sp ? "스테이지" : "메인 퀘스트"} <b style="font-weight:700;display:inline">${esc(x.g.title)}</b>의 기한이 지났어요</b><small>${dday(x.g.end).replace(/<[^>]*>/g, "")} · 연장하거나 포기할 수 있어요</small></span></div>`; }
     else { title = `${nm}님이 회원님을 팔로우해요`; sub = ago(x.at); right = isFollowing(S.me, x.who) || !S.canWrite ? "" : `<button class="btn soft sm" data-act="follow" data-u="${esc(x.who)}">맞팔로우</button>`; }
     return `<div class="row ${x.at > S.actSeenView ? "new":""}" ${x.p?`data-act="open" data-p="${x.p.id}" role="button" tabindex="0"`:""}>${av(x.who, 42)}<span class="t"><b style="white-space:normal;font-weight:500">${title}</b><small>${esc(sub)}${x.type!=="follow"?` · ${ago(x.at)}`:""}</small></span>${right}</div>`;
   };
