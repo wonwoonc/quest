@@ -6405,18 +6405,19 @@ function photoBlock(fc){
 async function storeFace(face){ if (!face) return face === "" ? null : undefined; const k = "face-" + uid8(); await api.putMedia(k, face); S.media[k] = face; return k; }
 function loginScreen(){
   return `<section class="card login-card" aria-labelledby="login-title">
-    <h1 id="login-title" class="login-brand only">${logoWord("qll")}<span class="sr-only">퀘스트</span></h1><div class="login-avatar" aria-hidden="true">${dollFig(seedDoll("ob"), 96)}</div>
+    <h1 id="login-title" class="login-brand only">${logoWord("qll")}<span class="sr-only">퀘스트</span></h1>
     ${TRIAL ? `<button type="button" class="btn big full" data-act="preview-login">바로 시작하기</button>
     <p class="facehint login-note">회원가입 없이 바로 쓸 수 있는 체험판이에요.<br>기록은 이 기기의 이 브라우저에만 저장돼요.</p>` : `<button type="button" class="btn big full" data-act="preview-login">로그인</button>
     <p class="login-divider">처음 오셨나요?</p><button type="button" class="btn big full kakao-signup" data-act="preview-kakao">카카오톡으로 가입하기</button>
-    <p class="facehint login-note">두 버튼 모두 계정 생성 없이 캐릭터 만들기로 이동해요.</p>`}</section>`;
+    <p class="facehint login-note">두 버튼 모두 계정 생성 없이 프로필 만들기로 이동해요.</p>`}</section>`;
 }
+/* 처음 시작: 프로필 만들기(사진은 골라도 되고 안 골라도 된다 + 이름). 캐릭터 기능은 없앴다(2026-12-23) */
 function onboarding(){
-  return `<h1 class="hello">캐릭터 만들기</h1>
-    <section class="card" aria-label="캐릭터 만들기"><form data-form="profile">
-      ${faceBlock(S.ob.face, S.ob.making, S.swatch, S.ob)}
+  return `<h1 class="hello">프로필 만들기</h1>
+    <section class="card" aria-label="프로필 만들기"><form data-form="profile">
+      ${photoBlock(S.ob.face || "")}
       <div class="field"><label class="lab" for="nick">이름</label><input type="text" id="nick" maxlength="12" data-cnt="12" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/12</p></div>
-      <button class="btn big full" type="submit" ${S.busy || S.ob.making ? "disabled":""}>모험 시작하기</button></form></section>`;
+      <button class="btn big full" type="submit" ${S.busy || S.ob.making ? "disabled":""}>시작하기</button></form></section>`;
 }
 
 /* ================= activity ================= */
@@ -7346,8 +7347,8 @@ document.addEventListener("click", e => {
       "bd-del":["이 생각을 삭제할까요?", "되돌릴 수 없어요."], "bd-rm":["이 생각을 삭제할까요?", "되돌릴 수 없어요."], rdelreply:["답글을 삭제할까요?", "삭제한 답글은 되돌릴 수 없어요."]}[a];
     if (c && (c.type === "note" || c.type === "diary")) preserveSheetDrafts(); S.pend = {key, data:{...b.dataset}}; S.parentSheet = c || null; S.compose = {type:"confirm", t:msg[0], d:msg[1], ok:a === "block" ? "차단" : "삭제"}; renderSheet(); return; }
   switch (a){
-    case "preview-login":
-    case "preview-kakao": entryScreen = 'character'; S.compose = null; $('#overlay').innerHTML = ''; schedule(); scrollTo(0,0); if (!TRIAL) toast(a === 'preview-kakao' ? '실제 카카오 가입은 연결되지 않았어요. 캐릭터 만들기를 미리 볼 수 있어요.' : '인증 없이 캐릭터 만들기로 이동했어요.'); return;
+    case "preview-login": if (hasProfile()){ entryScreen = null; S.compose = null; $('#overlay').innerHTML = ''; go('dash'); schedule(); scrollTo(0,0); return; } /* 이미 프로필이 있으면 바로 들어간다 */
+    case "preview-kakao": entryScreen = 'character'; S.compose = null; $('#overlay').innerHTML = ''; schedule(); scrollTo(0,0); if (!TRIAL) toast(a === 'preview-kakao' ? '실제 카카오 가입은 연결되지 않았어요. 프로필 만들기를 미리 볼 수 있어요.' : '인증 없이 프로필 만들기로 이동했어요.'); return;
     case "cfchk": if (c && c.chk){ c.chk.on = !c.chk.on; renderSheet(); } return;
     case "cfok": { if (c && c.cb){ const cb = c.cb, chk = c.chk && c.chk.on; S.compose = S.parentSheet; S.parentSheet = null; renderSheet(); cb(chk); return; } const P = S.pend; S.pend = null; S.compose = S.parentSheet; S.parentSheet = null; renderSheet(); if (!P) return; S.armed = P.key;
       const fb = document.createElement("button"); fb.hidden = true; Object.assign(fb.dataset, P.data, {confirmed:"1"}); document.body.appendChild(fb); fb.click(); fb.remove(); return; }
@@ -7898,9 +7899,11 @@ document.addEventListener("click", e => {
       run(() => api.addPost(post, c.photos), () => { const np = (c.photos || []).length; ["po-text","po-val"].forEach(k => delete S.drafts[k]); closeSheet(); toast(community && np ? `커뮤니티에 공유했어요 · 사진 ${np}장을 올리는 중이에요` : "커뮤니티에 공유했어요"); if (S.view.name !== "project") go("feed"); }); return; }
     case "submit-reply": { const text = ($("#rp-text").value||"").trim(); if (!text){ toast("답글을 적어 주세요"); return; }
       run(() => api.addReply(c.pid, text, c.cid), () => { delete S.drafts["rp-text"]; const p0 = c.pid; closeSheet(); toast("답글을 남겼어요"); if (!(S.view.name === "post" && S.view.pid === p0)) openPost(p0); }); return; }
-    case "pf-pick": choosePhotos(false, async list => { if (!S.compose || S.compose.type !== "profile") return; ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; });
+    case "pf-pick": if (!S.compose || S.compose.type !== "profile"){ const n = $("#nick"); if (n) S.drafts.nick = n.value; choosePhotos(false, async list => { S.ob = {...S.ob, face:await shrinkImg(list[0], 480, 60000), avatarStyle:"photo"}; schedule(); }); return; } /* 프로필 만들기 화면 */
+      choosePhotos(false, async list => { if (!S.compose || S.compose.type !== "profile") return; ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; });
       S.compose.face = await shrinkImg(list[0], 480, 60000); S.compose.avatarStyle = "photo"; renderSheet(); }); return;
-    case "pf-del": { ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); c.face = ""; c.avatarStyle = null; renderSheet(); return; }
+    case "pf-del": if (!S.compose || S.compose.type !== "profile"){ const n = $("#nick"); if (n) S.drafts.nick = n.value; S.ob = {...S.ob, face:"", avatarStyle:null}; schedule(); return; }
+    { ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); c.face = ""; c.avatarStyle = null; renderSheet(); return; }
     case "doll-open": { const fromOb = !(c && c.type === "profile"), base = fromOb ? (S.ob && S.ob.doll) : (c.doll || prof(S.me).doll); if (c && c.type === "profile") ["ep-nick","ep-bio"].forEach(k => { const el = $("#"+k); if (el) S.drafts[k] = el.value; }); else { const n = $("#nick"); if (n) S.drafts.nick = n.value; }
       openSheet({type:"doll", cfg:cleanDoll(base) || (fromOb ? seedDoll("ob") : dollOf(S.me)), tab:"face", fromOb, back:fromOb ? null : c,
         step:DOLL2 && PART_N.gender > 1 && !(base && base.v === 2 && Number.isInteger(base.gender)) ? "gender" : null}); return; }
@@ -7963,7 +7966,7 @@ document.addEventListener("change", e => { if (e.target.id === "set-lead"){ cons
 document.addEventListener("submit", e => {
   e.preventDefault(); if (!S.canWrite) return; const f = e.target;
   if (f.dataset.form === "profile"){ if (entryScreen === 'login' || S.ob.making) return; const nick = $("#nick").value.trim(); if (!nick) return;
-    run(async () => { const fk = await storeFace(S.ob.face); await api.saveProfile({nick, color:S.swatch, bio:"", face:fk || null, avatarStyle:S.ob.avatarStyle || null, ...(S.ob.avatarStyle === "doll" && S.ob.doll ? {doll:cleanDoll(S.ob.doll)} : {})}); }, () => { entryScreen = null; delete S.drafts.nick; S.ob = {face:"", making:false}; if (!LS.get("firstSeen", 0)) LS.set("firstSeen", Date.now()); go('qmanage'); openSheet({type:"welcome"}); }); }
+    run(async () => { const fk = await storeFace(S.ob.face); await api.saveProfile({nick, color:S.swatch, bio:"", face:fk || null, avatarStyle:fk ? "photo" : null}); }, () => { entryScreen = null; delete S.drafts.nick; S.ob = {face:"", making:false}; if (!LS.get("firstSeen", 0)) LS.set("firstSeen", Date.now()); go('qmanage'); openSheet({type:"welcome"}); }); }
   else if (f.dataset.form === "hide"){ const w = ($("#set-hide").value||"").trim(); if (!w) return; const st = getSet();
     run(() => api.putMine("settings", {kind:"settings", ...st, hidden:[...new Set([...st.hidden, w])]}), () => { delete S.drafts["set-hide"]; }); }
 });

@@ -69,7 +69,7 @@ test('onboarding uses the actual profile/story CSS wrapper on dashboard and prof
   for (const route of ['dash','me','feed']) {
     h.route(route);
     assert.equal(h.nodes.get('app').dataset.v,'profile');
-    assert.match(h.nodes.get('app').innerHTML,/캐릭터 만들기/);
+    assert.match(h.nodes.get('app').innerHTML,/프로필 만들기/);
     assert.doesNotMatch(h.nodes.get('app').innerHTML,/새벽러너|id="nick"[^>]*placeholder=/);
   }
   assert.match(html,/#app\[data-v="feed"\],#app\[data-v="profile"\][^{]*\{[^}]*max-width:600px;margin:0 auto/);
@@ -128,10 +128,10 @@ for (const action of ['preview-login','preview-kakao']) {
     const before = h.snapshot(); let calls = 0; h.context.fetch = () => {calls++; throw new Error('No auth/network allowed');};
     h.click(action);
     const creation = h.nodes.get('app').innerHTML;
-    assert.match(creation,/<h1 class="hello">캐릭터 만들기<\/h1>/);
-    assert.match(creation,/id="nick"/); assert.match(creation,/모험 시작하기/);
+    assert.match(creation,/<h1 class="hello">프로필 만들기<\/h1>/);
+    assert.match(creation,/id="nick"/); assert.match(creation,/>시작하기<\/button>/);
     assert.doesNotMatch(creation,/개발용 코드|character-consent|크레딧|서버 시작/);
-    assert.doesNotMatch(creation,/data-act="faceupload"|사진 업로드|data-act="facedel"|기본 캐릭터로/,'캐릭터 하나로만');assert.match(creation,/data-act="doll-open">캐릭터 꾸미기/);assert.match(creation,/<label class="lab" for="nick">이름<\/label>/);assert.doesNotMatch(creation,/data-act="faceshot"|사진 촬영/);assert.doesNotMatch(creation,/옷 색|data-act="swatch"/);
+    assert.doesNotMatch(creation,/data-act="doll-open"|캐릭터 꾸미기|기본 캐릭터로/,'캐릭터 기능 없음');assert.match(creation,/data-act="pf-pick">사진 올리기/);assert.match(creation,/<label class="lab" for="nick">이름<\/label>/);assert.doesNotMatch(creation,/data-act="faceshot"|사진 촬영/);assert.doesNotMatch(creation,/옷 색|data-act="swatch"/);
     assert.equal(calls,0); assert.deepEqual(h.snapshot(),before);
     h.nodes.set('nick',{value:'일반 모험가'});
     for (const fn of h.events.submit) fn({preventDefault(){},target:{dataset:{form:'profile'}}});
@@ -142,13 +142,13 @@ for (const action of ['preview-login','preview-kakao']) {
     assert.doesNotMatch(reloaded.nodes.get('app').innerHTML,/data-act="preview-login"|data-form="profile"/);
   });
 }
-test('screen=login resets only UI, keeps all saved profile/progress; login still opens creation',async () => {
+test('screen=login resets only UI, keeps all saved profile/progress; login with a profile goes straight in',async () => {
   const base = await profileUI(), saved = base.snapshot(); saved.mine.keep = {id:'keep',kind:'mission',name:'보존',done:true};
   const h = await profileUI(saved,'?screen=login');
   assert.match(h.nodes.get('app').innerHTML,/data-act="preview-login"/);
   assert.deepEqual(h.snapshot(),saved); h.route('cal');
   assert.match(h.nodes.get('app').innerHTML,/data-act="preview-login"/);
-  h.click('preview-login'); assert.match(h.nodes.get('app').innerHTML,/data-form="profile"/);
+  h.click('preview-login'); assert.doesNotMatch(h.nodes.get('app').innerHTML,/data-form="profile"|data-act="preview-login"/); assert.equal(h.context.location.hash,'#dash');
   assert.deepEqual(h.snapshot(),saved);
 });
 test('photo-based character creation is removed for every devCharacter flag value',async () => {
@@ -156,7 +156,7 @@ test('photo-based character creation is removed for every devCharacter flag valu
     const h = harness(undefined,'?screen=character&devCharacter='+flag), html = await readFile(root+'/dist/quest.html','utf8');
     vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
     const markup = h.nodes.get('app').innerHTML;
-    assert.match(markup,/캐릭터 만들기/);
+    assert.match(markup,/프로필 만들기/);
     assert.doesNotMatch(markup,/character-dev-code|character-consent|크레딧|data-act="faceshot"/);
   }
 });
@@ -2198,7 +2198,7 @@ test('journal: after editing a past journal in its sheet, closing it leaves toda
 
 test('profile sheet: pick a photo, then delete it',async()=>{
   const src=await readFile(root+'/src/legacy-app.js','utf8');
-  assert.match(src,/case "pf-pick": choosePhotos\(false/); assert.match(src,/case "pf-del":[^\n]*c\.face = ""/);
+  assert.match(src,/case "pf-pick":[^\n]*\n\s*choosePhotos\(false/); assert.match(src,/case "pf-del":[^\n]*\n[^\n]*c\.face = ""/);
   const h=await profileUI(); h.route('dash'); h.click('sheet',{k:'profile'}); const ov=h.nodes.get('overlay').innerHTML;
   assert.match(ov,/data-act="pf-pick">사진 올리기/); assert.doesNotMatch(ov,/data-act="pf-del"/,'사진이 없으면 지우기 없음');
 });
