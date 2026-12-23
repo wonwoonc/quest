@@ -2232,9 +2232,7 @@ function refHtml0(p){
    메인 퀘스트 화면에만 작은 추이 그래프를 붙인다. 아직 기록이 없으면 시작값 기준(0%). */
 function msim(m, cur, vals, o = {}){ const u = esc(m.unit), span = m.target - m.start;
   const mp = o.pct != null ? o.pct : span ? Math.round(Math.max(0, Math.min(100, (cur - m.start)/span*100))) : 0;
-  /* 수치 없는 퀘스트(미션 기준)는 '미션 0/0' 한 덩어리로(2026-12-23) */
-  const head = m.unit === "미션" ? `<b class="num msm">미션 ${numFmt(cur)}/${numFmt(m.target)}</b>` : `<b class="num">${numFmt(cur)}</b><span>${u}</span><small class="num">/ ${numFmt(m.target)}${u}</small>`;
-  return `<span class="msim"><span class="msim-t">${head}${vals ? spark(vals, 56, 20) : ""}<em class="num${mp === 0 ? " zero" : ""}">${mp}%</em></span><span class="bar green"><i style="width:${mp}%"></i></span>${o.basis ? `<span class="pbasis">${o.basis}</span>` : ""}</span>`; }
+  return `<span class="msim"><span class="msim-t"><b class="num">${numFmt(cur)}</b><span>${u}</span><small class="num">/ ${numFmt(m.target)}${u}</small>${vals ? spark(vals, 56, 20) : ""}<em class="num${mp === 0 ? " zero" : ""}">${mp}%</em></span><span class="bar green"><i style="width:${mp}%"></i></span>${o.basis ? `<span class="pbasis">${o.basis}</span>` : ""}</span>`; }
 /* Q-H01: 퀘스트 진행률은 이 함수 하나로 계산한다(목록·상세·대시보드·예정·스테이지 카드 공통).
    계산 기준(시작값부터)은 결정 #14 전까지 그대로 두고, 무엇을 기준으로 셌는지 숫자 아래에 보여 준다. 달성·완료한 것은 100%. */
 function progressOf(g){ const done = g.status === "done", m = g.metric, pr = goalProgress(g), subs = g.parentId ? [] : subsOf(g.id), sd = subs.filter(x => x.status === "done").length;
