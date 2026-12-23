@@ -2012,7 +2012,7 @@ test('Q-B03: achieving an empty main quest shows the no-reward notice and pays n
   h.click('pdone',{p:'eg'});await h.settle();
   assert.equal(h.snapshot().projects.eg.status,'done');
   assert.equal(h.snapshot().economy.events.reduce((n,x)=>n+x.xp,0),xp0,'no XP for an empty achievement');
-  assert.match(h.nodes.get('overlay').innerHTML,/기록했어요 · 연결된 미션 완료[^<]*없어서 보상은 없어요/);
+  assert.match(h.nodes.get('overlay').innerHTML,/보상 조건 전이라 보상은 없어요/);
 });
 test('Q-H01: one progress rule everywhere, no basis line on cards or detail, achieved stages at 100%',async()=>{
   const base=await profileUI(),s=base.snapshot();
