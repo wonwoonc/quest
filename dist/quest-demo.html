@@ -3136,6 +3136,8 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 .plgrid .pgc:has(> .cvopen){display:flex;flex-direction:column;justify-content:center}
 /* 창 제목 왼쪽 뒤로(<) 버튼 */
 #sh-title .shback{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 4px 0 -6px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;flex:none}#sh-title:has(.shback){display:inline-flex;align-items:center}#sh-title .shback svg{width:22px;height:22px}#sh-title .shback:hover{background:var(--fill)}
+/* 영역 창: 'OO 영역 퀘스트' 제목이 아래 상자 선과 겹치지 않게 */
+.sheet .sect3.aisect{margin:18px 4px 10px;line-height:1.3}
 </style>
 <script>
 (function(){"use strict";
@@ -6928,10 +6930,10 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "wrap") return sheetWrap(`${wrapName(c.p)} 결산`, "", wrapSheet(c));
   if (c.type === "levelup") return sheetWrap(`Lv ${c.L} 달성!`, "", `<div class="lvup">${viewStats(c.gains)}</div>`);
   if (c.type === "areainfo"){ const A = AREAS.find(a => a[0] === c.k); if (!A){ closeSheet(); return; } const [k, n, , l] = A;
-    const gs = Object.values(S.projects).filter(p => !isCx(p) && p.owner === S.me && p.status !== "done" && areasOf(p).includes(k)), qs = mineOf("quest").filter(q => q.active !== false && areasOf(q).includes(k));
-    const rows = [...gs.map(p => `<button class="row" data-act="project" data-p="${p.id}"><span class="ic sq ok">${p.parentId ? "🔗" : "🎯"}</span><span class="t"><b>${esc(p.title)}</b><small>${p.parentId ? "스테이지" : "메인 퀘스트"}</small></span>${I.chev}</button>`), ...qs.map(q => `<button class="row" data-act="hedit" data-id="${q.id}"><span class="ic sq"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="t"><b>${esc(q.name)}</b><small>일일 퀘스트</small></span>${I.chev}</button>`)].join("");
+    const gs = Object.values(S.projects).filter(p => !isCx(p) && !p.parentId && p.owner === S.me && p.status !== "done" && areasOf(p).includes(k)), /* 스테이지는 빼고 메인 퀘스트·일일 퀘스트만(2026-12-23) */ qs = mineOf("quest").filter(q => q.active !== false && areasOf(q).includes(k));
+    const rows0 = [...gs.map(p => `<button class="row" data-act="project" data-p="${p.id}"><span class="ic sq ok">${p.parentId ? "🔗" : "🎯"}</span><span class="t"><b>${esc(p.title)}</b><small>${p.parentId ? "스테이지" : "메인 퀘스트"}</small></span>${I.chev}</button>`), ...qs.map(q => `<button class="row" data-act="hedit" data-id="${q.id}"><span class="ic sq"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="t"><b>${esc(q.name)}</b><small>일일 퀘스트</small></span>${I.chev}</button>`)]; const rows = (c.all ? rows0 : rows0.slice(0, 3)).join("") + (!c.all && rows0.length > 3 ? `<button class="morebtn" data-act="ai-more">더 보기 <span class="num">${rows0.length - 3}</span></button>` : "");
     return sheetWrap(`${c.back ? `<button class="shback" data-act="ai-back" aria-label="능력치로 돌아가기">${I.back}</button>` : ""}${n} · ${l}`, "", `<div class="aihead"><span class="aiic">${aIcon(k)}</span><p class="aidesc">${AREA_DESC[k]}</p></div>
-      <p class="sect3">${l} 영역 퀘스트</p><section class="card tight">${rows || `<p class="empty-row">아직 ${l} 영역을 붙인 퀘스트가 없어요.</p>`}</section>`); }
+      <p class="sect3 aisect">${l} 영역 퀘스트</p><section class="card tight">${rows || `<p class="empty-row">퀘스트를 만들 때 ${l} 영역을 고르면 여기에 모이고, 완료할 때마다 이 능력치가 올라요.</p>`}</section>`); }
   if (c.type === "note") return noteSheet(c);
   if (c.type === "tpled") return tplEdSheet(c);
   if (c.type === "bdsort") return bdSortSheet(c);
@@ -7744,6 +7746,7 @@ document.addEventListener("click", e => {
     case "wrap-nav": { const c = S.compose; if (!c || c.type !== "wrap") return; c.i = Math.max(0, Math.min(4, (c.i || 0) + (+b.dataset.v || 0))); renderSheet(); return; }
     case "statsheet": if (WEB.matches && hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* PC는 좁은 팝업, 폰은 화면 전체 */
     case "areainfo": openSheet({type:"areainfo", k:b.dataset.v, back:c && c.type === "stats" ? c : null}); return; /* 능력치 창에서 열면 돌아갈 수 있게(2026-12-23) */
+    case "ai-more": if (c && c.type === "areainfo"){ c.all = true; renderSheet(); } return;
     case "ai-back": if (c && c.back) openSheet(c.back); else closeSheet(); return;
     case "qm-tab": { const Q = QM(); if (Q.tab !== b.dataset.v){ Q.tab = b.dataset.v; Q.sel = []; } break; }
     case "qm-sel": { const Q = QM(), s0 = new Set(Q.sel); if (s0.has(id)) s0.delete(id); else s0.add(id); Q.sel = [...s0]; break; }
