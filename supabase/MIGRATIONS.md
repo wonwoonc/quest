@@ -26,10 +26,11 @@
 | 14 | `nick-12.sql` | 2026-12-22 | 프로필 이름 12자(새로 정하거나 바꿀 때만) | community-2, profile-limits | (미기록) | 적용 확인 |
 | 15 | `security-2026-12-23.sql` | 2026-12-23 | 나만 보기 글·사진 차단 + 사진 경로 '.' 규칙(media_visible) + user_state 10MB 상한 | setup, community, community-2 | (Y 실행 대기) | 미적용 → Y가 SQL Editor에서 실행 |
 | 16 | `reset-my-data.sql` | 2026-12-23 | 기록 전체 삭제 때 내 스토리·답글·공감·팔로우·차단·공개 프로필·랭킹·이전 버전 보관본을 지우는 함수(reset_my_data, clear_my_versions) | community, ranking | (미실행) | 미적용. 실행 전에는 로그인 계정의 기록 전체 삭제가 서버 오류로 멈춘다(기기 기록도 지우지 않음) |
+| 17 | `reports-notify-2026-12-23.sql` | 2026-12-23 | 신고 알림 메일 최소화 A안: `reports_notify()`가 신고 번호·대상 종류·대상 id(계정 신고는 생략)·신고 사유·시각·처리 안내만 발송(이메일·계정 ID·글 내용 제거) | community, community-2 | (Y 실행 대기) | 미적용 → Y가 SQL Editor에서 실행 |
 
 ## 실행 순서 메모
 
-- 처음부터 새로 올릴 때: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11(또는 15) → 12 → 13 → 14 → 15 → 16.
+- 처음부터 새로 올릴 때: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11(또는 15) → 12 → 13 → 14 → 15 → 16 → 17.
 - 11번(`story-only-me.sql`)과 15번(`security-2026-12-23.sql`)은 둘 다 나만 보기 규칙을 담고 있습니다. 15번에는 2026-12-23 사진 경로 규칙과 기록 크기 상한이 함께 있으므로, **지금은 15번을 한 번 실행하면 11번 내용까지 함께 적용됩니다.**
 - `ranking.sql`·`fix-2026-11.sql`·`achieve-area.sql`은 서로 `rank_calc` 함수를 다시 정의합니다. 나중에 파일을 다시 실행하면 최신 순서(achieve-area → rank-weekly-activity)를 지켜 주세요.
 - 구판 `community.sql`에는 나만 보기 조건이 없습니다. 다시 실행하면 15번(또는 11번)을 이어서 실행해야 합니다.
@@ -47,6 +48,9 @@ select prosrc from pg_proc where proname = 'media_visible';
 
 -- 기록 크기 상한 제약이 있는지
 select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.user_state'::regclass and conname = 'user_state_data_size';
+
+-- 신고 메일 함수에 이메일·글 내용 조회가 없는지(A안: auth.users·posts·replies 문자 없음)
+select prosrc from pg_proc where proname = 'reports_notify';
 
 -- pg_cron 확장과 스케줄 두 개가 등록됐는지
 select extname from pg_extension where extname = 'pg_cron';

@@ -74,35 +74,30 @@ create policy "posts read" on public.posts for select to authenticated
 --    먼저 SQL Editor에서 아래 한 줄을 직접 실행해 API 키를 금고(Vault)에 넣는다. 키는 채팅이나 코드에 넣지 않는다.
 --      select vault.create_secret('re_여기에_키', 'resend_api_key');
 --    키를 바꿀 때: select vault.update_secret((select id from vault.secrets where name = 'resend_api_key'), 're_새_키');
+--    2026-12-23 A안(Y 선택): 메일에는 신고 번호·대상 종류·대상 id·신고 사유·시각·처리 안내만 담는다.
+--    이메일 주소·계정 ID·글/답글 내용은 넣지 않으므로 함수가 auth.users·posts·replies 를 읽지 않는다.
+--    계정 신고(target_type = 'user')는 대상 id가 계정 UUID라서 메일 본문에 넣지 않고 대상 종류('계정')만 보낸다.
 create extension if not exists pg_net with schema extensions;
 
 create or replace function public.reports_notify() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare k text; what text := ''; who text := '';
+declare k text; kind text;
 begin
   select decrypted_secret into k from vault.decrypted_secrets where name = 'resend_api_key' limit 1;
   if k is null then return new; end if;
-  select coalesce(u.email, '') into who from auth.users u where u.id = new.reporter;
-  if new.target_type = 'post' then
-    select '작성자: ' || coalesce(a.email, p.author::text) || E'\n내용: ' || left(coalesce(p.data->>'text', ''), 300)
-      into what from public.posts p left join auth.users a on a.id = p.author where p.id = new.target_id;
-  elsif new.target_type = 'reply' then
-    select '답글 쓴 사람: ' || coalesce(a.email, r.author::text) || E'\n답글: ' || left(r.text, 300) || E'\n스토리 id: ' || r.post_id
-      into what from public.replies r left join auth.users a on a.id = r.author where r.id = new.target_id;
-  elsif new.target_type = 'user' then
-    select '계정: ' || coalesce(a.email, new.target_id) || ' (' || coalesce(pp.data->>'nick', '') || ')'
-      into what from auth.users a left join public.profiles_pub pp on pp.user_id = a.id where a.id::text = new.target_id;
-  end if;
+  kind := case new.target_type when 'post' then '스토리' when 'reply' then '답글' when 'user' then '계정' else new.target_type end;
   perform net.http_post(
     url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Content-Type', 'application/json'),
     body := jsonb_build_object(
       'from', '퀘스트 신고 알림 <onboarding@resend.dev>',
       'to', jsonb_build_array('wonwoonc10@gmail.com'),
-      'subject', '[퀘스트] 새 신고 #' || new.id || ' (' || case new.target_type when 'post' then '스토리' when 'reply' then '답글' when 'user' then '계정' else new.target_type end || ')',
-      'text', '신고 번호: ' || new.id || E'\n대상: ' || new.target_type || ' ' || new.target_id || E'\n' || coalesce(what, '(이미 지워진 대상)')
-        || E'\n신고한 계정: ' || who || E'\n시각: ' || to_char(new.created_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')
-        || E'\n\n처리: Supabase → Table Editor → posts(스토리) 또는 replies(답글) 에서 hidden 을 true 로 바꾸고, reports 의 status 를 done 으로 바꿔 주세요.'));
+      'subject', '[퀘스트] 새 신고 #' || new.id || ' (' || kind || ')',
+      'text', '신고 번호: ' || new.id
+        || E'\n대상: ' || case when new.target_type = 'user' then kind else new.target_type || ' ' || new.target_id end
+        || E'\n사유: ' || coalesce(nullif(new.reason, ''), '(없음)')
+        || E'\n시각: ' || to_char(new.created_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')
+        || E'\n\n처리: Supabase → Table Editor → reports 에서 이 신고의 target_type·target_id 를 확인해, 스토리·답글이면 posts·replies 에서 hidden 을 true 로 바꾸고, 계정이면 필요에 따라 조치한 뒤 reports 의 status 를 done 으로 바꿔 주세요.'));
   return new;
 end $$;
 drop trigger if exists reports_notify on public.reports;
