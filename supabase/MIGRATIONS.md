@@ -14,7 +14,7 @@
 | 2 | `community.sql` | 2026-11-11 | 커뮤니티 표(스토리·답글·공감·팔로우·차단·신고)와 RLS | setup | (미기록) | 적용 확인(구판) |
 | 3 | `community-2.sql` | 2026-11-11 | 사진 저장소·열람 함수(media_visible)·운영자 숨김·신고 메일 | community | (미기록) | 적용 확인(2026-12-17 이전 판본) |
 | 4 | `ranking.sql` | 2026-11-22 | 랭킹·경험치 서버 계산(rank_stats·rank_daily) | setup, community | (미기록) | 적용 확인 |
-| 5 | `events.sql` | 2026-11-22 | 사용 이벤트 표(events)·정합성 점검·**2026-12-23 추가: pg_cron `daily-integrity` + 90일 지난 이벤트 파기 `events-retention-90d`** | setup, ranking | (미기록) | 구판 적용 확인. **2026-12-23 추가분(스케줄·파기)은 미적용 → Y가 pg_cron 켠 뒤 `events.sql` 다시 실행** |
+| 5 | `events.sql` | 2026-11-22 | 사용 이벤트 표(events)·정합성 점검·**2026-12-23 추가: pg_cron `daily-integrity` + 90일 지난 이벤트 파기 `events-retention-90d`** | setup, ranking | (미기록·추가분 2026-12-23) | 구판 적용 확인. **2026-12-23 추가분(스케줄·파기) 적용 확인(2026-12-23 Y 실행): pg_cron 설치, `daily-integrity`(0 19 * * *)·`events-retention-90d`(30 19 * * *) 둘 다 active, `older_than_90d=0`(전체 2,260건)** |
 | 6 | `profile-limits.sql` | 2026-11-22 | 프로필 이름 20자·소개 80자 상한 | community | (미기록) | 적용 확인(서버 상한 동작) |
 | 7 | `future-time.sql` | 2026-11-22 | 스토리·답글 미래 시각 보정 | community | (미기록) | 적용 확인(미래 시각 보정 동작) |
 | 8 | `fix-2026-11.sql` | 2026-11-26 | 사용 통계(log_events)·랭킹 조작 방지·이전 기록 보관(user_state_versions) | setup, community, ranking, events | (미기록) | 적용 확인(사용자 확인 2026-11-26) |
@@ -34,7 +34,7 @@
 - 11번(`story-only-me.sql`)과 15번(`security-2026-12-23.sql`)은 둘 다 나만 보기 규칙을 담고 있습니다. 15번에는 2026-12-23 사진 경로 규칙과 기록 크기 상한이 함께 있으므로, **지금은 15번을 한 번 실행하면 11번 내용까지 함께 적용됩니다.**
 - `ranking.sql`·`fix-2026-11.sql`·`achieve-area.sql`은 서로 `rank_calc` 함수를 다시 정의합니다. 나중에 파일을 다시 실행하면 최신 순서(achieve-area → rank-weekly-activity)를 지켜 주세요.
 - 구판 `community.sql`에는 나만 보기 조건이 없습니다. 다시 실행하면 15번(또는 11번)을 이어서 실행해야 합니다.
-- `events.sql`은 2026-12-23에 `daily-integrity` 주석을 풀고 90일 지난 이벤트 파기(`events-retention-90d`, UTC 19:30 = KST 04:30) 스케줄을 추가했습니다. 운영 DB에 반영하려면 **pg_cron 확장을 켠 뒤 `events.sql`을 다시 실행**해야 합니다(표·함수는 그대로, 스케줄만 추가). SQL의 마지막 `delete`가 실행 시점에 90일 지난 행을 한 번 정리합니다.
+- `events.sql`은 2026-12-23에 `daily-integrity` 주석을 풀고 90일 지난 이벤트 파기(`events-retention-90d`, UTC 19:30 = KST 04:30) 스케줄을 추가했습니다. 같은 날 Y가 pg_cron을 켜고 `events.sql`을 다시 실행해 운영 DB에 적용됐습니다(두 스케줄 `active=true`, `older_than_90d=0`/전체 2,260건 확인, 2026-12-23). events 표가 2026-11-22에 만든 주석까지 90일이 지난 행이 아직 없어 실행 시 정리는 0건이었고, 이르면 2027-02-20 무렵부터 매일 KST 04:30 스케줄이 90일 넘은 행을 지웁니다. 첫 자동 실행은 2026-12-24 KST 04:00(`daily-integrity`)·04:30(`events-retention-90d`)이므로 다음 날 `cron.job_run_details`에 `succeeded` 기록이 남는지 한 번 확인합니다.
 
 ## 적용 확인 방법
 
