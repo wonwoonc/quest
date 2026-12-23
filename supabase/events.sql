@@ -45,6 +45,7 @@ create table if not exists public.integrity_issues (
   user_id   uuid,
   detail    jsonb not null default '{}'::jsonb
 );
+create index if not exists integrity_issues_run_at on public.integrity_issues (run_at); -- 90일 지난 행 파기용(2026-12-23)
 alter table public.integrity_issues enable row level security;
 revoke all on public.integrity_issues from anon, authenticated;
 
@@ -86,8 +87,10 @@ end $$;
 revoke all on function public.daily_integrity() from public, anon, authenticated;
 
 -- 4) 매일 자동 실행(pg_cron). 2026-12-23: 주석을 풀고 90일 지난 이벤트 파기 스케줄을 추가했다.
+--    같은 날 integrity_issues 도 90일 지난 행을 파기하도록 스케줄을 더했다(처리방침 3항).
 --    pg_cron 확장이 꺼져 있으면 이 부분만 실패한다. Supabase 대시보드 → Database → Extensions에서 pg_cron을 켠 뒤
 --    아래를 다시 실행하세요(SQL Editor에서 create extension 줄이 성공해도 된다).
+--    같은 jobname으로 cron.schedule을 다시 실행하면 기존 잡의 schedule·command가 그 자리에서 갱신된다(중복 잡이 생기지 않는다).
 --    시간은 UTC 기준이다: 19:00 UTC = 다음 날 04:00 KST, 19:30 UTC = 다음 날 04:30 KST.
 create extension if not exists pg_cron;
 
@@ -97,12 +100,17 @@ select cron.schedule('daily-integrity', '0 19 * * *', $$select public.daily_inte
 -- 매일 한국 시간 04:30 서비스 이용 기록(이벤트) 90일 보관 후 파기 — 처리방침 3항 문구와 맞춘다
 select cron.schedule('events-retention-90d', '30 19 * * *', $$delete from public.events where received_at < now() - interval '90 days'$$);
 
+-- 매일 한국 시간 04:30 정합성 점검 기록(integrity_issues)도 90일 보관 후 파기 — 처리방침 3항 문구와 맞춘다
+select cron.schedule('integrity-issues-retention-90d', '30 19 * * *', $$delete from public.integrity_issues where run_at < now() - interval '90 days'$$);
+
 -- 실행할 때 한 번 바로 정리해 둔다(이후로는 위 스케줄이 매일 지운다)
 delete from public.events where received_at < now() - interval '90 days';
+delete from public.integrity_issues where run_at < now() - interval '90 days';
 
 -- 확인:
 --   select extname from pg_extension where extname = 'pg_cron';
---   select jobname, schedule, active, command from cron.job where jobname in ('daily-integrity', 'events-retention-90d');
+--   select jobname, schedule, active, command from cron.job where jobname in ('daily-integrity', 'events-retention-90d', 'integrity-issues-retention-90d');
 --   select count(*) filter (where received_at < now() - interval '90 days') as older_than_90d, count(*) as total from public.events;
+--   select count(*) filter (where run_at < now() - interval '90 days') as older_than_90d, count(*) as total from public.integrity_issues;
 --   select public.daily_integrity();  →  select * from public.integrity_issues order by id desc limit 50;
 --   select jobid, status, start_time, end_time from cron.job_run_details order by start_time desc limit 10;

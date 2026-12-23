@@ -267,6 +267,16 @@ test('events SQL: pg_cron 정합성 점검과 90일 지난 이벤트 파기 스�
   assert.doesNotMatch(sql, /^--\s*(?:create extension if not exists pg_cron|select cron\.schedule)/m, '스케줄이 주석 처리돼 있지 않다');
   assert.match(sql, /\(2\) 토스트 = 지급액|reverse_symmetry/, '정합성 점검 함수 본문은 그대로 유지');
 });
+test('integrity_issues 90일 파기: events.sql과 운영용 SQL에 인덱스·스케줄·즉시 삭제가 들어 있다', async () => {
+  const fs = await import('node:fs');
+  for (const f of ['events.sql', 'integrity-retention-2026-12-23.sql']){
+    const sql = fs.readFileSync(new URL('../supabase/' + f, import.meta.url), 'utf8');
+    assert.match(sql, /create index if not exists integrity_issues_run_at on public\.integrity_issues \(run_at\)/, f + ': run_at 인덱스');
+    assert.match(sql, /select cron\.schedule\('integrity-issues-retention-90d', '30 19 \* \* \*', \$\$delete from public\.integrity_issues where run_at < now\(\) - interval '90 days'\$\$\);/, f + ': 90일 지난 정합성 점검 기록 파기 스케줄');
+    assert.match(sql, /delete from public\.integrity_issues where run_at < now\(\) - interval '90 days';/, f + ': 실행할 때 90일 지난 행을 바로 정리');
+    assert.doesNotMatch(sql, /^--\s*(?:create index if not exists integrity_issues_run_at|select cron\.schedule)/m, f + ': 파기 설정이 주석 처리돼 있지 않다');
+  }
+});
 test('신고 메일 최소화 A안: reports_notify는 신고 번호·대상·사유·시각만 보내고 이메일·계정·글 내용을 읽지 않는다', async () => {
   const fs = await import('node:fs');
   for (const f of ['community-2.sql', 'reports-notify-2026-12-23.sql']){
