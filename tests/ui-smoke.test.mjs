@@ -2133,7 +2133,7 @@ test('Q-M22/M23/M24/X-16: going public asks first and the lock chip shows, block
   const h=await profileUI(),ov=()=>h.nodes.get('overlay').innerHTML;
   h.route('settings');h.click('setpriv');await h.settle();assert.equal(h.snapshot().profiles.me.private,true,'비공개로는 바로');
   h.route('me');assert.match(h.nodes.get('app').innerHTML,/<h2 class="cname">[\s\S]*?<span class="plock" role="img" aria-label="비공개 계정"[^>]*><svg class="lockic"/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/class="privchip"|class="counts ccl"/);assert.match(h.nodes.get('app').innerHTML,/<div class="pcnt"><button data-act="dstory"[^>]*><span>스토리<\/span><b class="num">\d+<\/b>[\s\S]*?<span>팔로우<\/span>/);
-  h.route('settings');h.click('setpriv');assert.match(ov(),/계정을 공개로 바꿀까요\?[\s\S]*?이름, 캐릭터, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.[\s\S]*?공개로 바꾸기/);
+  h.route('settings');h.click('setpriv');assert.match(ov(),/계정을 공개로 바꿀까요\?[\s\S]*?이름, 프로필 사진, 공유한 스토리가 다른 이용자의 피드에 보일 수 있고, 랭킹에 오를 수 있어요.[\s\S]*?공개로 바꾸기/);
   assert.equal(h.snapshot().profiles.me.private,true,'묻기 전에는 그대로');h.click('cfok');await h.settle();assert.equal(h.snapshot().profiles.me.private,false);
   h.route('settings');h.click('toggle',{k:'blk'});assert.match(h.nodes.get('app').innerHTML,/차단한 계정이 없어요/);
   assert.match(h.nodes.get('app').innerHTML,/data-k="policy"><span class="t"><b>커뮤니티 운영정책<\/b>/);h.click('sheet',{k:'policy'});assert.match(ov(),/커뮤니티 운영정책[\s\S]*?올리면 안 되는 내용[\s\S]*?문의하기로 이의를 제기할 수 있어요/);
