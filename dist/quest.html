@@ -6045,11 +6045,13 @@ function viewShop(){
 /* ================= feed ================= */
 /* 다른 회원 스토리의 퀘스트 칩은 누를 수 없다(그 퀘스트는 내 기기에 없어서 열 수 없음). 이름만 보여 준다. */
 /* 수치 기록이 붙은 스토리는 퀘스트 칩 안에 수치 그래프를 함께 넣는다. 수치가 없는 퀘스트·스테이지는 빈 그래프로 자리를 맞춘다. */
-const EMPTY_MSIM = `<span class="msim none"><span class="msim-t"><small>수치 기록 없음</small></span><span class="bar green"><i style="width:0%"></i></span></span>`;
+/* (2026-12-23) 수치 켜진 퀘스트 스토리에 값이 없으면 시작값 기준으로 보여 준다. 예전 "수치 기록 없음" 줄은 쓰지 않는다 */
 function refHtml(p){ let h = refHtml0(p); if (!h) return h;
   if (p.author !== S.me) h = h.replace(/ data-act="project" data-p="[^"]*"( role="button" tabindex="0")?/, "").split(I.chev).join("").replace(/^<button /, "<div ").replace(/<\/button>$/, "</div>");
   const pj0 = S.projects[p.ref.id], X0 = p.ref.extra || {}, hasMetric = pj0 ? !!pj0.metric : typeof X0.ms === "number" && typeof X0.mt === "number"; /* 수치 기록이 없는 퀘스트는 수치 줄을 아예 안 보인다 */
-  const mt = metricFor(p) || ((p.ref.type === "project" || p.ref.type === "project_done") && hasMetric ? EMPTY_MSIM : ""); if (mt) h = h.replace(/<\/(button|div)>$/, mt + "</$1>").replace(/^<(button|div) class="ref/, '<$1 class="ref hasm');
+  /* 수치가 켜져 있는데 이 스토리에 값이 없으면 '수치 기록 없음' 대신 시작값 기준(예: 0 / 72kg · 0%)으로(2026-12-23) */
+  const mDef = pj0 && pj0.metric ? pj0.metric : hasMetric ? {start:X0.ms, target:X0.mt, unit:X0.mu || ""} : null;
+  const mt = metricFor(p) || ((p.ref.type === "project" || p.ref.type === "project_done") && mDef ? msim(mDef, num(mDef.start), null, {pct:0}) : ""); if (mt) h = h.replace(/<\/(button|div)>$/, mt + "</$1>").replace(/^<(button|div) class="ref/, '<$1 class="ref hasm');
   return h; }
 function refHtml0(p){
   const r = p.ref; if (!r) return "";
