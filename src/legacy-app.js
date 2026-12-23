@@ -2208,7 +2208,8 @@ function viewShop(){
 const EMPTY_MSIM = `<span class="msim none"><span class="msim-t"><small>수치 기록 없음</small></span><span class="bar green"><i style="width:0%"></i></span></span>`;
 function refHtml(p){ let h = refHtml0(p); if (!h) return h;
   if (p.author !== S.me) h = h.replace(/ data-act="project" data-p="[^"]*"( role="button" tabindex="0")?/, "").split(I.chev).join("").replace(/^<button /, "<div ").replace(/<\/button>$/, "</div>");
-  const mt = metricFor(p) || (p.ref.type === "project" || p.ref.type === "project_done" ? EMPTY_MSIM : ""); if (mt) h = h.replace(/<\/(button|div)>$/, mt + "</$1>").replace(/^<(button|div) class="ref/, '<$1 class="ref hasm');
+  const pj0 = S.projects[p.ref.id], X0 = p.ref.extra || {}, hasMetric = pj0 ? !!pj0.metric : typeof X0.ms === "number" && typeof X0.mt === "number"; /* 수치 기록이 없는 퀘스트는 수치 줄을 아예 안 보인다 */
+  const mt = metricFor(p) || ((p.ref.type === "project" || p.ref.type === "project_done") && hasMetric ? EMPTY_MSIM : ""); if (mt) h = h.replace(/<\/(button|div)>$/, mt + "</$1>").replace(/^<(button|div) class="ref/, '<$1 class="ref hasm');
   return h; }
 function refHtml0(p){
   const r = p.ref; if (!r) return "";
