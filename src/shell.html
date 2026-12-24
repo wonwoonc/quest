@@ -3168,6 +3168,16 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
   .plan .planlead .chips > .hdwrap > .chip{max-width:100%}
   .plan .planlead .chips .pchip>span:not(.ei){max-width:100%}
 }
+/* 일일 퀘스트 '실행 계획' 칩도 한 줄(2026-12-24): 시간·알림은 그대로, 장소·앞 행동이 줄어든다 */
+@media (max-width:1023.98px){
+  .plan .pchips{flex-wrap:nowrap;gap:4px}
+  .plan .pchips .chip{padding:9px 7px;gap:3px;font-size:13px}
+  .plan .pchips > .chip[data-act="tmset"],.plan .pchips > .rmchip,.plan .pchips > .hdwrap{flex:none}
+  .plan .pchips > .pchip[data-act="ppopen"]{flex:0 1 auto;min-width:46px}
+  .plan .pchips .pchip>span:not(.ei){max-width:100%}
+}
+@media (max-width:1023.98px){.plan .pchips .pchip,.plan .planlead .chips .pchip{display:inline-flex;align-items:center}.plan .pchips .pchip>span:not(.ei),.plan .planlead .chips .pchip>span:not(.ei){display:block;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plan .pchips .pchip>svg,.plan .planlead .chips .pchip>svg,.plan .pchips .pchip>.ei,.plan .planlead .chips .pchip>.ei{flex:none}}
+@media (max-width:359.98px){.plan .pchips{flex-wrap:wrap}.plan .pchips > .pchip[data-act="ppopen"]{min-width:0}}
 @media (max-width:359.98px){.plan .planlead .chips{flex-wrap:wrap}.plan .planlead .chips > .pchip:not(.rmchip){min-width:0}} /* 아주 작은 폰은 두 줄 허용 */
 /* 알림 '몇 분 전' 바퀴: 한 칸짜리라 좁게, 가운데 */
 .tw.rbw .twwrap{width:150px;margin:0 auto}.tw.rbw .twc{flex:1;text-align:center}
