@@ -1,0 +1,14 @@
+{
+  "appId": "dev.pages.myquestline",
+  "appName": "Quest",
+  "webDir": "www",
+  "server": {
+    "url": "https://myquestline.pages.dev/",
+    "errorPath": "index.html",
+    "androidScheme": "https"
+  },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#FFFFFF", "showSpinner": false }
+  }
+}
