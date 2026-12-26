@@ -3287,6 +3287,25 @@ body:has(input:focus,textarea:focus) .authfoot{display:none!important}
 /* 대시보드 메인 퀘스트 생성 카드의 + 도 미션 추가 버튼처럼: 투명 바탕 + 얇은 테두리(2026-12-26) */
 html body #app .wd-addcard .wd-plus{background:transparent!important;color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
 html body #app .wd-addcard:hover .wd-plus{background:var(--fill)!important}
+/* PC도 스토리 크게 보기는 앱 버전과 같은 배치(2026-12-26) */
+@media (min-width:1024px){
+  html body #app[data-v="post"] > .feedcard > .tp{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;grid-template-rows:auto!important;column-gap:10px!important;row-gap:0!important;padding-left:0!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .body{display:contents!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail{grid-column:1!important;grid-row:1!important;align-items:center!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > .ph{grid-column:2!important;grid-row:1!important;align-self:start;min-height:48px;margin:0!important;display:flex;align-items:center}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > :not(.ph):not(.ref),html body #app[data-v="post"] > .feedcard > .tp > .body > .ref:not(.ph){grid-column:1 / -1!important;grid-row:auto!important;margin-left:0!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > .ref{margin-top:10px!important}
+  html body #app[data-v="post"] > .feedcard > .tp{grid-template-rows:25px 23px!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail{display:contents!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail > .av{grid-column:1;grid-row:1 / span 2;align-self:start}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail > .ln{display:none}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > .ph{grid-row:1 / span 2!important;align-self:center!important;min-height:0!important}
+  html body #app[data-v="post"] > .feedcard > .tp:has(> .rail > .pfrk) > .body > .ph{grid-row:1!important;min-height:0!important;align-self:end!important;padding-top:0;margin-bottom:-2px!important;line-height:1.2}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov){grid-column:2;grid-row:2;align-self:start;width:auto!important;margin:-2px 0 0!important;line-height:1}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov) .rkc{width:auto!important;padding:2px 6px!important;font-size:9px!important;gap:1px!important;letter-spacing:-.4px!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov) .rkc svg{width:8px!important;height:8px!important}
+  html body #app[data-v="post"] > .feedcard > .tp{padding-left:12px!important;padding-right:4px!important}
+}
 </style>
 <script>
 (function(){"use strict";
