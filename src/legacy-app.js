@@ -1519,7 +1519,7 @@ function noteSheet(c){
     return `<span class="ntpl${x.t === "choice" && !x.bottom && c.pk === x.k ? " jtop" : ""}">${esc(x.l)}</span><div class="ntpv">${ctl}${tg}</div>`; };
   const block = x => { if (!shown(x)) return ""; const id = "nf-" + x.k;
     if (x.task){ const mk = c.drop === "mk"; /* 실행할 일: 작은 한 줄. '퀘스트로' 누르면 아래로 미션·일일·메인 중 고르는 목록 */
-      return `<div class="ntbox task ntmk"><div class="nttask"><span class="ntbl">${esc(x.l)}${xb(x)}</span><input type="text" id="${id}" maxlength="200" placeholder="${esc(x.p || "")}" value="${D(id)}"><button class="ntmkb" data-act="nt-drop" data-v="mk" aria-expanded="${mk}">실현${chev(!mk)}</button></div>
+      return `<div class="ntbox task ntmk"><div class="nttask"><span class="ntbl">${esc(x.l)}${xb(x)}</span><input type="text" id="${id}" maxlength="200" placeholder="${esc(x.p || "")}" value="${D(id)}"><button class="ntmkb" data-act="nt-drop" data-v="mk" aria-expanded="${mk}">실행${chev(!mk)}</button></div>
         ${mk ? `<div class="ntmkl"><p class="ntmkq">어떤 퀘스트로 만들까요?</p>${[["task","미션","한 번 하면 끝나는 일"],["daily","일일 퀘스트","꾸준히 반복하는 일"],["big","메인 퀘스트","몇 주 이상 걸리는 큰 목표"]].map(([k, l, d]) => `<button data-act="nt-mk" data-f="${x.k}" data-v="${k}"><b>${l}</b><small>${d}</small></button>`).join("")}</div>` : ""}</div>`; }
     const box = x.k === "summary";
     return `<div class="${box ? "ntbox sum" : "ntblk"}"><span class="ntbl">${esc(x.l)}${xb(x)}</span><textarea id="${id}" data-grow rows="${box ? 3 : 2}" maxlength="10000" placeholder="${esc(x.p || "")}">${D(id)}</textarea></div>`; };
@@ -3158,7 +3158,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "help") return sheetWrap("도움말", "", `<div class="helplist legal">
     <div class="helpitem"><b>이렇게 이어져 있어요</b><ul><li><b>메인 퀘스트</b> 마감일이 있는 큰 목표</li><li><b>스테이지</b> 메인 퀘스트를 나눈 중간 목표</li><li><b>미션</b> 메인 퀘스트를 이루기 위해 하는 일</li><li><b>일일 퀘스트</b> 정한 주기마다 반복하는 일</li></ul></div>
     <div class="helpitem"><b>습관은 어디서 관리하나요?</b><p><span class="ln">일일 퀘스트에서 관리해요.</span><span class="ln">반복하는 요일과 시간을 정할 수 있어요.</span></p></div>
-    <div class="helpitem"><b>XP와 코인은 어떻게 받나요?</b><p><span class="ln">미션·일일 퀘스트를 끝내거나 스테이지를 완료하거나 메인 퀘스트를 달성하면 받아요.</span><span class="ln">완료를 취소하면 받은 만큼 빠져요.</span></p></div>
+    <div class="helpitem"><b>XP와 코인은 어떻게 받나요?</b><p><span class="ln">퀘스트·스테이지·미션을 끝낼 때마다 받아요.</span><span class="ln">아이디어를 실행하거나 학습을 완료할 때마다 받아요.</span><span class="ln">완료를 취소하면 받은 만큼 빠져요.</span></p></div>
     <div class="helpitem"><b>코인은 어디에 쓰나요?</b><p><span class="ln">상점에서 내가 정한 보상을 살 때 써요.</span><span class="ln">코인은 앱 안의 기록용 점수라 현금 가치가 없어요.</span></p></div>
     <div class="helpitem"><b>메인 퀘스트 '달성'이 안 눌려요</b><p><span class="ln">남은 스테이지나 미션이 있으면 달성할 수 없어요.</span><span class="ln">버튼 아래에 무엇이 남았는지 보여요.</span></p></div>
     <div class="helpitem"><b>내 글은 누가 보나요?</b><p><span class="ln">계정이 공개면 스토리가 다른 이용자 피드에 보일 수 있어요.</span><span class="ln">설정 → 개인정보 보호에서 계정을 비공개로 바꿀 수 있어요.</span></p></div>
