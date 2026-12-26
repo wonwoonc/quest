@@ -3494,6 +3494,10 @@ html body #app#app .card.thead .msim .bar{margin-top:8px!important}
 html body #app#app .card.thead .btnrow{margin-top:16px!important}
 html body #overlay#overlay .sheet{padding:20px!important}
 @media (min-width:1024px){html body #overlay#overlay .sheet{padding:24px!important}}
+
+/* 체크 박스 누르는 곳(2026-12-26 B안): 모양은 그대로, 눌리는 범위(44px 원)를 체크 박스 가운데에 맞춘다. 위아래 줄과 겹치지 않게 앞에 둔다 */
+html body .check{position:relative;z-index:2}
+html body .check::after{width:44px!important;height:44px!important;inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;border-radius:50%}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
