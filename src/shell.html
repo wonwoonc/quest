@@ -3514,6 +3514,10 @@ html body .gmchip{min-height:32px!important}
 :root[data-theme="light"]{--c-sat:#3974D4;--c-sun:#D24246;--now-line:#D24246}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body .req{color:var(--warn)}}
 :root[data-theme="dark"] body .req{color:var(--warn)}
+
+/* 목록 한 줄·펼치는 메뉴(2026-12-26 B안): 목록 줄 최소 48px, 펼치는 메뉴 모서리 16px */
+html body #app#app .card.tight > .row{min-height:48px;box-sizing:border-box}
+html body .ddmenu{border-radius:16px!important}
 </style>
 <!--APP_ENTRY-->
 </body></html>
