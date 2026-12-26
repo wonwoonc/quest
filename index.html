@@ -3398,8 +3398,8 @@ html body .rppop2 .rpapply{margin-top:6px}
 /* < > 표시: 어떤 상태(누름·초점·마우스 올림)에서도 바탕·테두리 없이 화살표만 */
 html body .planarw,html body .planarw:hover,html body .planarw:active,html body .planarw:focus,html body .planarw:focus-visible{background:none!important;box-shadow:none!important;border:0!important;outline:none!important;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}
 html body .planarw::before,html body .planarw::after{display:none!important}
-html body .planbox:has(> .planarw.r:not([hidden])) > :is(.pchips,.chips){margin-right:18px!important}
-html body .planbox:has(> .planarw.l:not([hidden])) > :is(.pchips,.chips){margin-left:18px!important}
+
+
 /* 수정 팝업의 지금·목표 수치 칸(두 칸 나란히): 팝업 폭 안에 들어오게 입력 칸이 남는 폭만큼만 */
 html body #overlay .sheet .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 html body #overlay .sheet .two .numrow{min-width:0}
@@ -3437,8 +3437,8 @@ html body .apapply{margin-top:14px}
 html body .field .dprow.lnrow{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:12px 10px 3px 3px!important;margin:-12px -10px -3px -3px!important;gap:8px}
 html body .field .dprow.lnrow::-webkit-scrollbar{display:none}
 html body .field .dprow.lnrow > *{flex:none!important}
-html body .planbox:has(> .planarw.r:not([hidden])) > .dprow.lnrow{margin-right:18px!important}
-html body .planbox:has(> .planarw.l:not([hidden])) > .dprow.lnrow{margin-left:18px!important}
+
+
 /* 보상: 반복 구매 칩 */
 html body .rwrepc{display:inline-flex;align-items:center;gap:6px}
 html body .rwrepc svg{width:16px;height:16px}
@@ -3548,6 +3548,14 @@ html body #app .chead .cst:not(.fwd){order:1;margin:0!important}
 html body #app .chead .ctt{order:2;flex:0 1 108px!important;width:108px!important;min-width:0!important;overflow:hidden;text-align:center!important;justify-content:center!important;display:inline-flex!important;white-space:nowrap;margin:0!important}
 html body #app .chead .cst.fwd{order:3;margin:0!important}
 html body #app .chead .csp{order:4}html body #app .chead .cvt{order:5}html body #app .chead .ctoday{order:6}
+
+/* 실행 계획·연결 줄 < > (2026-12-26): 칩 줄을 줄이지 않고 끝까지 둔다. 화살표는 바탕 없이 칩 위에 겹쳐 보인다 */
+/* N일 하고 쉬기(2026-12-26 C안): 하는 날·쉬는 날·쉬는 요일 세 칸을 같은 폭으로 한 줄에. 요일이 길면 끝을 … 로 */
+html body #overlay#overlay .rrrow:has(.roffc){display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:6px!important}
+html body #overlay#overlay .rrrow:has(.roffc) .rstp{width:100%;justify-content:space-between}
+html body #overlay#overlay .rrrow:has(.roffc) .rstp button{width:24px!important}
+html body #overlay#overlay .rrrow:has(.roffc) .rstp b{padding:0!important}
+html body #overlay#overlay .rrrow:has(.roffc) .roffc{width:100%;min-width:0;justify-content:center;padding:0 6px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
