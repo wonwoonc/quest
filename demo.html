@@ -3183,6 +3183,9 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 .tw.rbw .twwrap{width:150px;margin:0 auto}.tw.rbw .twc{flex:1;text-align:center}
 .tw2:has(.rbw){width:210px;max-width:100%}.tw2:has(.rbw) .evtw{display:block}.tw2:has(.rbw) .evtw > div{display:flex;flex-direction:column;align-items:center}.tw2:has(.rbw) .evtw .tw{width:100%}
 .dppop-in:has(.rbw){width:min(100%,260px)}
+/* 앱 버전(터치 폰): 스크롤 막대가 자리를 차지하지 않게(2026-12-26). 위의 ::-webkit-scrollbar 꾸밈 때문에 폰에서도 10px 막대가 폭을 먹어,
+   키보드가 올라와 창이 스크롤되면 칩 글자가 잘렸다. 터치 폰에서는 꾸밈을 끄고 폰 기본(겹쳐 뜨는) 막대를 쓴다 */
+@media (hover:none) and (pointer:coarse){::-webkit-scrollbar{display:none;width:0;height:0}*{scrollbar-width:none}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
