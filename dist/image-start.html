@@ -3539,6 +3539,12 @@ html body .ddmenu{border-radius:16px!important}
 .pview .pvar{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
 .pview .pvar.l{left:12px}.pview .pvar.r{right:12px}.pview .pvar:disabled{opacity:.3}
 .pview .pvn{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);color:#fff;font-size:var(--fs3);font-weight:700;background:rgba(255,255,255,.14);padding:4px 12px;border-radius:999px}
+
+/* 캘린더 머리줄(2026-12-26 A안): < 날짜 > 순서, 날짜 칸 폭 고정(가운데 맞춤)으로 보기를 바꿔도 이동 버튼·일주월연·오늘이 움직이지 않게 */
+html body #app .chead .cst:not(.fwd){order:1;margin:0!important}
+html body #app .chead .ctt{order:2;flex:0 0 108px!important;width:108px!important;min-width:0!important;text-align:center!important;justify-content:center!important;display:inline-flex!important;white-space:nowrap;margin:0!important}
+html body #app .chead .cst.fwd{order:3;margin:0!important}
+html body #app .chead .csp{order:4}html body #app .chead .cvt{order:5}html body #app .chead .ctoday{order:6}
 </style>
 <script>
 (function(){"use strict";
