@@ -3731,6 +3731,8 @@ html body #app#app[data-v] .chead .ctt .cwd.cwd,html body #app#app[data-v] secti
 html body #overlay button.wrx[data-act=sheet-close],html body button.wrx[data-act=sheet-close]{position:absolute!important}
 /* 2026-12-26 PC 요일은 16px (앱은 14px 유지) */
 @media (min-width:1024px){html body #app#app[data-v] .chead .ctt .cwd.cwd,html body #app#app[data-v] section.dcal.dcal.dcal.dcal.dcal.dcal .chead .ctt span.cwd.cwd{font-size:16px!important}}
+/* 2026-12-26 PC 일 보기: 요일이 작아 오른쪽이 넓어 보여서 > 단추를 4px 당겨 양쪽이 같아 보이게 */
+@media (min-width:1024px){html body #app#app .chead:has(.cwd) > .cst.fwd{margin-left:-4px!important}}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
