@@ -3306,6 +3306,21 @@ html body #app .wd-addcard:hover .wd-plus{background:var(--fill)!important}
   html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov) .rkc svg{width:8px!important;height:8px!important}
   html body #app[data-v="post"] > .feedcard > .tp{padding-left:12px!important;padding-right:4px!important}
 }
+/* 라이트 모드 박스 테두리를 더 연하게(B안, 2026-12-26). 다크 모드는 그대로 */
+@media (prefers-color-scheme: light){
+:root:not([data-theme="dark"]){--boxline:color-mix(in srgb,var(--line) 35%,transparent)}
+:root:not([data-theme="dark"]) body #app .wd-goals .wd-ggrid > section.card.pgc{box-shadow:0 0 0 1px var(--boxline),0 4px 14px rgba(16,24,40,.06)!important}
+:root:not([data-theme="dark"]) body #app .dcal,:root:not([data-theme="dark"]) body #app .card.stcard2{border-color:var(--boxline)!important}
+:root:not([data-theme="dark"]) body #app .seg,:root:not([data-theme="dark"]) body #app .rkst{border-color:var(--boxline)!important}
+}
+:root[data-theme="light"]{--boxline:color-mix(in srgb,var(--line) 35%,transparent)}
+:root[data-theme="light"] body #app .wd-goals .wd-ggrid > section.card.pgc{box-shadow:0 0 0 1px var(--boxline),0 4px 14px rgba(16,24,40,.06)!important}
+:root[data-theme="light"] body #app .dcal,:root[data-theme="light"] body #app .card.stcard2{border-color:var(--boxline)!important}
+:root[data-theme="light"] body #app .seg,:root[data-theme="light"] body #app .rkst{border-color:var(--boxline)!important}
+/* 스토리 크게 보기: 랭킹 칩을 이름·레벨 옆 한 줄로(A안, 2026-12-26) */
+html body #app .ph > .pfrk.phrk{display:inline-flex;align-items:center;width:auto!important;margin:0!important;flex:none}
+html body #app .ph > .pfrk.phrk .rkc{width:auto!important;padding:2px 7px!important;font-size:10px!important;gap:2px!important;letter-spacing:-.3px}
+html body #app .ph > .pfrk.phrk .rkc svg{width:9px!important;height:9px!important}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

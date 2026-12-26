@@ -2280,9 +2280,9 @@ function spark(vals, w = 96, h = 40){
 function postRow(p, o = {}){
   const a = p.author, s = statsOf(a), lk = liked(p), n0 = likeN(p), n = p.hideLikes && a !== S.me ? 0 : n0, reps = repliesOf(p.id), imgs = p.imgs || 0;
   return `<div class="tp ${o.focus?"focus":""}">
-    <div class="rail">${av(a, 40)}${S.view.name === "profile" ? "" : rkBest(a, "div", false, true)}${o.line ? '<span class="ln"></span>' : ""}</div>
+    <div class="rail">${av(a, 40)}${S.view.name === "profile" || o.focus ? "" : rkBest(a, "div", false, true)}${o.line ? '<span class="ln"></span>' : ""}</div>
     <div class="body">
-      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span><time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>${p.onlyMe && a === S.me ? `<span class="ponly" role="img" aria-label="비공개 스토리" title="비공개 스토리">${LOCK}</span>` : ""}
+      <div class="ph"><button class="nm" data-act="profile" data-u="${esc(a)}">${esc(nameOf(a))}</button><span class="pillLv">Lv${s.L}</span>${o.focus && S.view.name !== "profile" ? rkBest(a, "span", false, true).replace('class="pfrk', 'class="pfrk phrk') : ""}<time>${ago(p.createdAt)}${p.editedAt ? " · 수정됨" : ""}</time>${p.onlyMe && a === S.me ? `<span class="ponly" role="img" aria-label="비공개 스토리" title="비공개 스토리">${LOCK}</span>` : ""}
         ${hasProfile() && S.canWrite ? `<button class="pmenu" data-act="pmenu" data-p="${p.id}" aria-label="게시물 메뉴">${I.menu}</button>` : ""}</div>
       ${p.modHidden && a === S.me ? `<p class="modnote">운영자가 숨긴 스토리예요. 지금은 나에게만 보여요.</p>` : ""}${refHtml(p)}
 
