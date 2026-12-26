@@ -1140,7 +1140,7 @@ function viewCal(){
   const cnt = d => { const l = (by[d] || []).filter(m => !m._ghost); return {n:l.length, done:l.filter(m => m.done).length, late:l.some(m => !m.done && d < t)}; };
   const D0 = pd(date);
   // 캘린더에는 퀘스트 카드를 두지 않는다(일정·미션만 보여 준다).
-  const title = mode === "day" ? `${D0.getMonth()+1}월 ${D0.getDate()}일 <span class="${D0.getDay() === 6 ? "sat" : D0.getDay() === 0 ? "sun" : ""}">${WD[D0.getDay()]}</span>` : mode === "week" ? (() => { const a = pd(sunStart(date)), b2 = pd(addD(sunStart(date), 6)); return `${a.getMonth()+1}.${a.getDate()} – ${a.getMonth() === b2.getMonth() ? "" : b2.getMonth()+1 + "."}${b2.getDate()}`; })() : mode === "month" ? `${D0.getMonth()+1}월${D0.getFullYear() !== pd(t).getFullYear() ? ` <small>${D0.getFullYear()}</small>` : ""}` : `${D0.getFullYear()}년`;
+  const title = mode === "day" ? `${D0.getMonth()+1}월 ${D0.getDate()}일` /* 2026-12-26: 날짜 제목에서 요일 뺌 */ : mode === "week" ? (() => { const a = pd(sunStart(date)), b2 = pd(addD(sunStart(date), 6)); return `${a.getMonth()+1}.${a.getDate()} – ${a.getMonth() === b2.getMonth() ? "" : b2.getMonth()+1 + "."}${b2.getDate()}`; })() : mode === "month" ? `${D0.getMonth()+1}월${D0.getFullYear() !== pd(t).getFullYear() ? ` <small>${D0.getFullYear()}</small>` : ""}` : `${D0.getFullYear()}년`;
   /* 한 줄 머리: 제목(누르면 한 단계 넓게: 일·주→월→연) ‹ › · 작은 보기 전환 · 오늘 (투두이스트·틱틱 참고) */
   /* PC: 옆 칸(필터·작은 달력·브레인 덤프)을 메뉴 바처럼 접고 펴는 단추(연 보기는 옆 칸이 없다) */
   const sideOff = !!LS.get("calside", false), sideBtn = WEB.matches && pg && mode !== "year" && sideOff ? `<button class="iconbtn cstog" data-act="calside" aria-label="${sideOff ? "옆 칸 펼치기" : "옆 칸 접기"}" title="${sideOff ? "펼치기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="${sideOff ? "M13.5 10l2 2-2 2" : "M16 10l-2 2 2 2"}" stroke-linecap="round"/></svg></button>` : "";
@@ -2128,7 +2128,7 @@ const PUSH_LEADS = [[0,"정시"],[5,"5분 전"],[10,"10분 전"],[30,"30분 전"
 const pushRows = st => `<div class="row"><span class="t"><b>푸시 알림</b></span>${sw("pushtog", st.push)}</div>
     
     <div class="rowdiv"></div>`;
-const notifSection = st => `<p class="sect3">알림</p><section class="card tight">${pushRows(st)}${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
+const notifSection = st => `<p class="sect3">알림</p><section class="card tight">${pushRows(st)}${[["like","좋아요","내 글과 답글에 좋아요를 눌렀을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
 /* Q-M24: 펼치면 0명일 때도 빈 상태를 보인다 */
 const blkRows = st => st.blocked.length ? st.blocked.map(u => `<div class="row nested">${av(u, 36, false)}<span class="t"><b>${esc(nameOf(u))}</b></span><button class="btn sec xs" data-act="unblock" data-u="${esc(u)}">차단 해제</button></div>`).join("") : `<p class="empty-row nested">차단한 계정이 없어요</p>`;
 const LOCK = `<svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -2171,7 +2171,7 @@ function viewSettingsTrial(){
   let h = `<p class="sect3">계정</p><section class="card tight">
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     </section>`;
-  if (!TRIAL) h += `<p class="sect3">알림</p><section class="card tight">${[["like","공감","내 글과 답글에 공감했을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
+  if (!TRIAL) h += `<p class="sect3">알림</p><section class="card tight">${[["like","좋아요","내 글과 답글에 좋아요를 눌렀을 때"],["reply","답글","내 글에 답글이 달렸을 때"],["follow","팔로우","새 팔로워가 생겼을 때"]].map(([k,l,d]) => `<div class="row"><span class="t"><b>${l}</b></span>${sw("setn", st.notif[k], `data-k="${k}"`)}</div>`).join("")}</section>`;
   h += `<p class="sect3">메뉴</p><section class="card tight"><button class="row" data-act="navedit"><span class="t"><b>메뉴 편집</b><small>${navShown().slice(0, NAV_BAR).map(h0 => NAV[h0][0]).join(" · ")}</small></span>${I.chev}</button></section>`;
   h += `<p class="sect3">도움말</p><section class="card tight"><button class="row" data-act="tour-again"><span class="t"><b>튜토리얼 다시 보기</b></span>${I.chev}</button></section>`;
   h += `<p class="sect3">화면</p><section class="card"><div class="ch" style="margin-bottom:10px"><h2 style="font-size:16px">화면 모드</h2></div><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div><div class="ch" style="margin:16px 0 10px"><h2 style="font-size:16px">테마 색</h2></div><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c, cd]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--cl:${c};--cd:${cd}"></button>`).join("")}</div></section>`;
@@ -2295,7 +2295,7 @@ function postRow(p, o = {}){
       ${p.text ? `<div class="txtwrap"><p class="txt${o.focus || (S.openPosts && S.openPosts[p.id]) ? "" : " pclamp"}" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}>${esc(p.text)}</p><button class="tmore" data-act="pmore" data-p="${p.id}" hidden>더보기</button><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
       ${imgs ? `<div class="media" data-dt="${p.id}" ${o.focus?"":`data-open="${p.id}"`}><div class="car ${imgs>1?"multi":""}">${Array.from({length:imgs}, (_,i) => { const k = imgKey(p, i); return `<div class="pimg" data-k="${k}">${mediaSrc(k)?`<img src="${esc(mediaSrc(k))}" alt="" draggable="false">`:""}</div>`; }).join("")}</div><span class="burst" aria-hidden="true">${I.burst}</span></div>` : ""}
       <div class="acts">
-        <button class="ab ${lk?"on":""}" data-act="like" data-p="${p.id}" ${canAct() && a !== S.me ? "" : "disabled"} aria-pressed="${lk}" aria-label="공감">${lk ? I.heartOn : I.heart}${n?`<span class="num">${n}</span>`:""}</button>
+        <button class="ab ${lk?"on":""}" data-act="like" data-p="${p.id}" ${canAct() && a !== S.me ? "" : "disabled"} aria-pressed="${lk}" aria-label="좋아요">${lk ? I.heartOn : I.heart}${n?`<span class="num">${n}</span>`:""}</button>
         <button class="ab" data-act="${o.focus && !p.noReply ? "reply" : "open"}" data-p="${p.id}" aria-label="답글" ${o.focus && p.noReply ? "disabled" : ""}>${I.reply}${reps.length?`<span class="num">${reps.length}</span>`:""}</button>
       </div>
       ${n && o.focus ? likersLine(p, n) : ""}
@@ -2305,7 +2305,7 @@ function likersLine(p, n){
   const likers = Object.entries(p.reactions||{}).filter(([,r]) => on(r)).sort((a,b) => b[1].at - a[1].at).map(([u]) => u);
   const lead = likers.find(u => u !== S.me) || likers[0];
   const who = lead === S.me ? "내가" : `<b>${esc(nameOf(lead))}</b>님${n > 1 ? "" : "이"}`;
-  return `<div class="likers"><span class="stackav">${likers.slice(0,3).map(u => av(u, 20, false)).join("")}</span><span>${who}${n > 1 ? ` 외 ${n-1}명이` : ""} 공감했어요</span></div>`;
+  return `<div class="likers"><span class="stackav">${likers.slice(0,3).map(u => av(u, 20, false)).join("")}</span><span>${who}${n > 1 ? ` 외 ${n-1}명이` : ""} 좋아요를 눌렀어요</span></div>`;
 }
 function viewFeed(){
   if (S.me && !hasProfile() && S.canWrite && S.mode !== "loading") return onboarding();
@@ -2353,7 +2353,7 @@ function replyRow(c, child, line){
   return `<div class="reply ${child?"child":""}"${canAct() && (c.author === S.me || !TRIAL) ? ` data-rid="${esc(c.id)}"` : ""}><div class="rail">${av(c.author, child?28:36)}${line ? '<span class="ln"></span>' : ""}</div>
     <div class="body"><div class="ph"><button class="nm" data-act="profile" data-u="${esc(c.author)}">${esc(nameOf(c.author))}</button><span class="pillLv">Lv${statsOf(c.author).L}</span><time>${ago(c.createdAt)}${c.editedAt ? " · 수정됨" : ""}</time></div>
       ${parent && child ? `<div class="to">${esc(nameOf(parent.author))}님에게 답글</div>` : ""}${c.modHidden && c.author === S.me ? `<p class="modnote">운영자가 숨긴 답글이에요. 지금은 나에게만 보여요.</p>` : ""}<p class="txt">${esc(c.text)}</p>
-      <div class="acts"><button class="ab ${lk?"on":""}" data-act="rlike" data-c="${c.id}" ${canAct() && c.author !== S.me ? "" : "disabled"} aria-pressed="${lk}" aria-label="답글 공감">${lk?I.heartOn:I.heart}${n?`<span class="num">${n}</span>`:""}</button>
+      <div class="acts"><button class="ab ${lk?"on":""}" data-act="rlike" data-c="${c.id}" ${canAct() && c.author !== S.me ? "" : "disabled"} aria-pressed="${lk}" aria-label="답글 좋아요">${lk?I.heartOn:I.heart}${n?`<span class="num">${n}</span>`:""}</button>
         <button class="ab" data-act="reply" data-p="${c.postId}" data-c="${parent ? c.parentId : c.id}" data-to="${c.id}" ${canAct()?"":"disabled"} aria-label="답글 달기">${I.reply}<span>답글</span></button></div></div></div>`;
 }
 
@@ -2672,7 +2672,7 @@ function activityItems(){
 }
 function actText(x){
   const nm = `<b>${esc(nameOf(x.who))}</b>`;
-  return x.type === "like" ? `❤️ ${nm}님이 공감했어요` : x.type === "rlike" ? `❤️ ${nm}님이 내 답글에 공감했어요` : x.type === "reply" ? `💬 ${nm}님: ${esc(x.text)}` : `👋 ${nm}님이 팔로우했어요`;
+  return x.type === "like" ? `❤️ ${nm}님이 좋아요를 눌렀어요` : x.type === "rlike" ? `❤️ ${nm}님이 내 답글에 좋아요를 눌렀어요` : x.type === "reply" ? `💬 ${nm}님: ${esc(x.text)}` : `👋 ${nm}님이 팔로우했어요`;
 }
 const snippet = p => p.text || (p.ref ? p.ref.label : "") || "사진";
 function viewActivity(){
@@ -2683,8 +2683,8 @@ function viewActivity(){
   if (!items.length) return h + (reqs.length ? "" : `<div class="card empty">아직 알림이 없어요.</div>`);
   const row = x => {
     const nm = `<b style="font-weight:700;display:inline">${esc(nameOf(x.who))}</b>`; let title = "", sub = "", right = "";
-    if (x.type === "like"){ title = `${nm}님이 내 기록에 공감했어요`; sub = snippet(x.p); right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
-    else if (x.type === "rlike"){ title = `${nm}님이 내 답글에 공감했어요`; sub = x.text; right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
+    if (x.type === "like"){ title = `${nm}님이 내 기록에 좋아요를 눌렀어요`; sub = snippet(x.p); right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
+    else if (x.type === "rlike"){ title = `${nm}님이 내 답글에 좋아요를 눌렀어요`; sub = x.text; right = `<span style="color:var(--heart);display:flex;width:22px">${I.heartOn}</span>`; }
     else if (x.type === "reply"){ title = x.toMe ? `${nm}님이 내 답글에 답했어요` : `${nm}님이 답글을 남겼어요`; sub = x.text; }
     else if (x.type === "due"){ const sp = isProj(x.g);
       return `<div class="row ${x.at > S.actSeenView ? "new":""}" data-act="project" data-p="${esc(x.g.id)}" role="button" tabindex="0"><span class="acdue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="t"><b style="white-space:normal;font-weight:700">${esc(x.g.title)}</b><small>${sp ? "스테이지" : "메인 퀘스트"} · 기한 ${dday(x.g.end).replace(/<[^>]*>/g, "")}</small></span></div>`; }
@@ -3106,7 +3106,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(pla
     const IC = {editpost:"M4 20h4L19 9l-4-4L4 16v4z", only:"M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20a7 7 0 0 1 14 0", reply:"M21 12a8 8 0 0 1-12 7l-5 1 1-4A8 8 0 1 1 21 12z", likes:"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z", del:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", follow:"M12 5v14M5 12h14", hide:"M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 4l16 16", block:"M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", report:"M5 21V4h12l-2 4 2 4H5"};
     const item = (act, ic, label, warn) => `<button class="${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}" data-u="${esc(a)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[ic]}"/></svg>${label}</button>`;
     const list = mine
-      ? item("editpost", "editpost", "수정") + item("ptoggle-only", "only", p.onlyMe ? "공개로 바꾸기" : "비공개로 바꾸기") + item("ptoggle-reply", "reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기") + item("ptoggle-likes", "likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기") + `<hr>` + item("delpost", "del", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", true)
+      ? item("editpost", "editpost", "수정") + item("ptoggle-only", "only", p.onlyMe ? "공개로 바꾸기" : "비공개로 바꾸기") + item("ptoggle-reply", "reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기") + item("ptoggle-likes", "likes", p.hideLikes ? "좋아요 수 보이기" : "좋아요 수 숨기기") + `<hr>` + item("delpost", "del", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", true)
       : item("follow", "follow", f ? "팔로우 취소" : "팔로우") + item("phide", "hide", "이 스토리 숨기기") + `<hr>` + item("block", "block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", true) + (TRIAL ? "" : item("preport", "report", "신고", true));
     const r = c.rect || {top:80, bottom:80, right:innerWidth - 16}, below = innerHeight - r.bottom > (mine ? 300 : 240);
     const pos = `right:${Math.max(8, Math.round(innerWidth - r.right))}px;${below ? `top:${Math.round(r.bottom + 4)}px` : `bottom:${Math.round(innerHeight - r.top + 4)}px`}`;
@@ -3237,7 +3237,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(pla
     </div><button class="btn big full" data-act="sheet-close">확인</button>`);
   if (c.type === "ptabhelp"){ const it = (k, t, body) => `<div class="helpitem ${S.profTab === k ? "on" : ""}"><b>${t}</b>${body}</div>`;
     return sheetWrap("스토리 탭 안내", "", `<div class="helplist">
-      ${it("posts", "스토리", `<p>퀘스트를 하면서 남긴 기록을 다른 사람과 나누는 곳이에요. 사진과 수치 기록을 함께 올리고, 공감과 답글을 받을 수 있어요.</p>`)}
+      ${it("posts", "스토리", `<p>퀘스트를 하면서 남긴 기록을 다른 사람과 나누는 곳이에요. 사진과 수치 기록을 함께 올리고, 좋아요와 답글을 받을 수 있어요.</p>`)}
       ${it("goals", "퀘스트", `<p>도전하고 있는 일을 네 가지로 나눠 관리해요.</p><ul><li><b style="display:inline;font-size:13px">메인 퀘스트</b> 달성하고 싶은 큰 목표</li><li><b style="display:inline;font-size:13px">스테이지</b> 큰 목표를 나눈 중간 단계</li><li><b style="display:inline;font-size:13px">미션</b> 목표 달성을 위한 할 일</li><li><b style="display:inline;font-size:13px">일일 퀘스트</b> 주기적으로 반복하는 습관</li></ul>`)}
       ${c.mine ? it("diary", "저널", `<p>하루를 돌아보며 쓰는 나만의 일기예요. 그날의 컨디션과 감정을 함께 남길 수 있고, 깜빡한 날은 날짜를 골라 나중에 써도 돼요. 다른 사람에게는 보이지 않고, 원할 때만 커뮤니티에 공유할 수 있어요.</p>`) : ""}
     </div><button class="btn big full" data-act="sheet-close">확인</button>`); }
@@ -3392,7 +3392,7 @@ const QUIET = [/^미션(을 추가했어요|으로 바꿨어요|을 삭제했어
   /^일일 퀘스트를 (만들었어요|삭제했어요)$/, /^(그날 시간을 바꿨어요|원래 시간으로 되돌렸어요|못 함을 취소했어요|오늘은 못 한 걸로 표시했어요 · 연속 기록이 끊겨요)$/, /^'.*' (보관을 해제했어요|추가)$/,
   /^(스테이지|메인 퀘스트)를 (만들었어요|삭제했어요|포기했어요)$/, /^(예정으로 바꿨어요|진행을 시작했어요|완료를 취소했어요|달성을 취소했어요|대표 사진을 바꿨어요|수치 기록을 (켰|껐)어요|프로필에 공개했어요|공개를 껐어요)$/, /까지 연장했어요$/,
   /^[\d.,-]+\S* 기록했어요$/, /^기록(을 수정했어요|을 삭제했어요|하고 커뮤니티에 공유했어요)$/, /^스토리는 남기고 수치만 뺐어요$/,
-  /^(스토리를 (공유|수정|삭제|숨겼)|커뮤니티에 공유)했어요$/, /^스토리를 숨겼어요$/, /^답글(을 (남겼|수정했|삭제했)어요| 기능을 (켰|껐)어요)$/, /^공감 수를 (숨겼어요|다시 보여줘요)$/,
+  /^(스토리를 (공유|수정|삭제|숨겼)|커뮤니티에 공유)했어요$/, /^스토리를 숨겼어요$/, /^답글(을 (남겼|수정했|삭제했)어요| 기능을 (켰|껐)어요)$/, /^좋아요 수를 (숨겼어요|다시 보여줘요)$/,
   /님을 팔로우했어요$/, /님 팔로우를 취소했어요$/, /님에게 팔로우를 요청했어요$/, /님을 차단했어요$/, /^(차단을 해제했어요|팔로우 요청을 (수락|거절)했어요|계정을 (비공개|공개)로 바꿨어요)$/,
   /^보상을 (등록|수정|삭제)했어요$/, /^(지난 )?저널을 (저장|수정|삭제)했어요$/, /^(자료를 (저장|삭제)했어요|자료실에 담았어요)$/, /^템플릿을 (만들었|수정했|삭제했)어요$/, /^(.+ )?서랍을 (만들었|수정했|삭제했)어요$/,
   /^\d+개를 털어 넣었어요$/, /^필요 없는 생각을 덜어 냈어요$/, /^자료실 '.*'로 옮겼어요$/, /^「.*」 칸으로 옮겼어요$/, /^파일 \d+개를 붙였어요$/, /^(프로필을 저장했어요|시작 가이드를 다시 보여 드려요)$/,
@@ -3652,7 +3652,7 @@ document.addEventListener("click", e => {
   if (CONF[a] && !b.dataset.confirmed){ e.stopPropagation();
     const sp = a === "pdel" && isProj(S.projects[pid]);
     const key = {pdel:"px"+pid, tdel:"td"+(c && c.id), hdel:"hd"+(c && c.id), delpost:"dp"+pid, rdel:"rd"+(c && c.id), block:"bl"+u, ldel:"ld"+id, rolldel:"rolldel", "nt-del":"nd"+id, "dr-del":"dd"+(c && c.edit), "bd-del":"bd"+id, "bd-rm":"bx"+id, rdelreply:"rx"+b.dataset.c}[a];
-    const msg = {pdel:sp ? ["스테이지를 삭제할까요?", "연결된 미션도 함께 삭제돼요."] : ["메인 퀘스트를 삭제할까요?", "아래 스테이지와 연결된 미션도 함께 삭제돼요."], tdel:["미션을 삭제할까요?", ""], hdel:["일일 퀘스트를 삭제할까요?", "지금까지 쌓은 연속 기록도 함께 사라져요."], delpost:["스토리를 삭제할까요?", "공감과 답글도 함께 삭제돼요."], rdel:["보상을 삭제할까요?", ""], block:["이 사람을 차단할까요?", "이 사람의 스토리와 답글이 모두 안 보여요."], rolldel:[`지난 미션 ${mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < today() && m.due === today()).length}개를 삭제할까요?`, "오늘로 넘어온 미션만 삭제돼요. 되돌릴 수 없어요."], ldel:["저널을 삭제할까요?", diaryPost(id) ? "커뮤니티에 공유한 스토리도 함께 삭제돼요." : ""],
+    const msg = {pdel:sp ? ["스테이지를 삭제할까요?", "연결된 미션도 함께 삭제돼요."] : ["메인 퀘스트를 삭제할까요?", "아래 스테이지와 연결된 미션도 함께 삭제돼요."], tdel:["미션을 삭제할까요?", ""], hdel:["일일 퀘스트를 삭제할까요?", "지금까지 쌓은 연속 기록도 함께 사라져요."], delpost:["스토리를 삭제할까요?", "좋아요와 답글도 함께 삭제돼요."], rdel:["보상을 삭제할까요?", ""], block:["이 사람을 차단할까요?", "이 사람의 스토리와 답글이 모두 안 보여요."], rolldel:[`지난 미션 ${mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < today() && m.due === today()).length}개를 삭제할까요?`, "오늘로 넘어온 미션만 삭제돼요. 되돌릴 수 없어요."], ldel:["저널을 삭제할까요?", diaryPost(id) ? "커뮤니티에 공유한 스토리도 함께 삭제돼요." : ""],
       "nt-del":["자료를 삭제할까요?", "첨부한 파일도 함께 삭제돼요. 되돌릴 수 없어요."], "dr-del":["서랍을 삭제할까요?", "서랍 안의 자료는 메모 서랍으로 옮겨져요."],
       "bd-del":["이 생각을 삭제할까요?", "되돌릴 수 없어요."], "bd-rm":["이 생각을 삭제할까요?", "되돌릴 수 없어요."], rdelreply:["답글을 삭제할까요?", "삭제한 답글은 되돌릴 수 없어요."]}[a];
     if (c && (c.type === "note" || c.type === "diary")) preserveSheetDrafts(); S.pend = {key, data:{...b.dataset}}; S.parentSheet = c || null; S.compose = {type:"confirm", t:msg[0], d:msg[1], ok:a === "block" ? "차단" : "삭제"}; renderSheet(); return; }
@@ -4052,7 +4052,7 @@ document.addEventListener("click", e => {
       const doc = {...p, metric:mt}; delete doc.id; run(() => api.putProject(c.pid, doc), () => { ["pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); toast("수치 기록을 켰어요"); }); return; }
     case "ptoggle-reply": { const p = S.feed[pid]; run(() => api.editPost(pid, {noReply:!p.noReply}), () => { closeSheet(); toast(p.noReply ? "답글 기능을 켰어요" : "답글 기능을 껐어요"); }); return; }
     case "ptoggle-only": { const p = S.feed[pid]; run(() => api.editPost(pid, {onlyMe:!p.onlyMe}), () => { closeSheet(); toast(p.onlyMe ? "공개로 바꿨어요" : "비공개로 바꿨어요"); }); return; }
-    case "ptoggle-likes": { const p = S.feed[pid]; run(() => api.editPost(pid, {hideLikes:!p.hideLikes}), () => { closeSheet(); toast(p.hideLikes ? "공감 수를 다시 보여줘요" : "공감 수를 숨겼어요"); }); return; }
+    case "ptoggle-likes": { const p = S.feed[pid]; run(() => api.editPost(pid, {hideLikes:!p.hideLikes}), () => { closeSheet(); toast(p.hideLikes ? "좋아요 수를 다시 보여줘요" : "좋아요 수를 숨겼어요"); }); return; }
     case "phide": ask({t:"이 스토리를 숨길까요?", d:"커뮤니티와 프로필에서 이 스토리가 더 이상 보이지 않아요.", ok:"숨기기"}, () => { const st = getSet(); run(() => api.putMine("settings", {kind:"settings", ...st, hidePosts:[...st.hidePosts, pid].slice(-500)}), () => { closeSheet(); toast("스토리를 숨겼어요"); if (S.view.name === "post") history.back(); }); }); return;
     case "editpost": { e.stopPropagation(); const p = S.feed[pid]; if (!p) return; S.drafts["ep-text"] = p.text || ""; if (typeof p.value === "number") S.drafts["ep-val"] = String(p.value); else delete S.drafts["ep-val"]; openSheet({type:"postedit", pid, ref:p.ref && p.ref.type === "project" ? {type:"project", id:p.ref.id, label:p.ref.label} : null, photos:Array.from({length:p.imgs || 0}, (_, i) => mediaSrc(imgKey(p, i))), phChanged:false}); return; }
     case "ep-addph": preserveSheetDrafts(); choosePhotos(true, list => { const cc = S.compose; if (!cc || cc.type !== "postedit") return; cc.photos = (cc.photos || []).concat(list).slice(0, MAX_IMGS); cc.phChanged = true; renderSheet(); }); return;
