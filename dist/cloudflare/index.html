@@ -6647,7 +6647,7 @@ function ovLay(g, html){ if (!g || g.owner !== S.me || !S.canWrite) return html;
    '앞 행동'으로 붙인 습관은 그 습관 바로 뒤(대시보드와 같은 순서) */
 const linkedHabits = pid => chainSort(mineOf("quest").filter(q => q.projectId === pid && q.active !== false).map(q => [q, nextOn(q) || "9999-99-99"]).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || habitOrder(a[0], b[0])).map(x => x[0]));
 /* 미션 목록을 날짜별로 묶는다(날짜 머리글 + 그날 미션) */
-function mDayLabel(d){ if (!d) return "날짜 없음"; const t = today(), D0 = pd(d), md = `${D0.getMonth()+1}/${D0.getDate()} (${WD[D0.getDay()]})`; return d === t ? "오늘" : d === addD(t, 1) ? "내일" : d < t ? `지난 날짜 · ${md}` : md; }
+function mDayLabel(d){ if (!d) return "날짜 없음"; const t = today(), D0 = pd(d), md = `${D0.getMonth()+1}/${D0.getDate()}`; return d === t ? "오늘" : d === addD(t, 1) ? "내일" : md; } /* 날짜 칩은 12/20처럼 짧게(지난 날짜·요일 표시 없음, 2026-12-26) */
 function nextOn(q){ const r = qRepeat(q), t = today(); for (let i = 0; i < 120; i++){ const d = addD(t, i); if (occursOn(r, d)) return d; } return ""; }
 /* 메인·스테이지 미션: 주/월 보기(캘린더처럼). 날짜를 누르면 그날 미션만, 미션을 누르면 수정. */
 function gmPeriod(list, gv){ const t = today(), by = {}, P = S.gmV.p; for (const m of list){ const d = dueOf(m); if (d) (by[d] = by[d] || []).push(m); }
