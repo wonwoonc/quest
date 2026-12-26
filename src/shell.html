@@ -3485,6 +3485,15 @@ html body .chip,html body .opt,html body .btn.sm{height:36px!important;min-heigh
 html body .field input:not([type=checkbox]):not([type=radio]):not([type=range]),html body .sheet input:not([type=checkbox]):not([type=radio]):not([type=range]),html body .dpbtn{height:48px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box}
 html body .btn.big{height:48px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important}
 html body .btn.full.sec:not(.big){height:44px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important}
+
+/* 카드 안 간격(2026-12-26 기획서 B안): 사진 → 16 → 제목 → 8 → 칩 → 12 → 내용(줄 사이 8) → 16 → 버튼. 팝업 안쪽 폰 20·PC 24px */
+html body #app#app .card.thead .gth h2{margin-top:0!important;margin-bottom:8px!important}
+html body #app#app .card.thead .prog{margin-top:12px!important}
+html body #app#app .card.thead .msim{margin-top:8px!important}
+html body #app#app .card.thead .msim .bar{margin-top:8px!important}
+html body #app#app .card.thead .btnrow{margin-top:16px!important}
+html body #overlay#overlay .sheet{padding:20px!important}
+@media (min-width:1024px){html body #overlay#overlay .sheet{padding:24px!important}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
