@@ -3008,7 +3008,7 @@ document.addEventListener("keydown", e => { if (e.key !== "Tab" || !S.compose) r
   const fs = [...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,[contenteditable=true],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null || x === document.activeElement); if (!fs.length) return;
   const first = fs[0], last = fs[fs.length - 1], ae = document.activeElement; if (!sh.contains(ae)){ e.preventDefault(); first.focus(); } else if (e.shiftKey && ae === first){ e.preventDefault(); last.focus(); } else if (!e.shiftKey && ae === last){ e.preventDefault(); first.focus(); } });
 /* 실행 계획 칩 줄(2026-12-26): 넘치면 끝을 흐리게 해 '옆으로 더 있다'를 알리고, PC에서는 마우스 휠·끌기로 옆으로 민다 */
-const PLAN_ROW = ".plan .pchips, .plan .planlead .chips, .field .dprow.lnrow"; /* 실행 계획 칩 줄 + 연결 줄 */
+const PLAN_ROW = ".plan .pchips, .plan .planlead .chips, .field .dprow.lnrow, #overlay .chips, #overlay .appop, #overlay .opts"; /* 2026-12-26: 팝업의 모든 칩 줄도 한 줄 + 넘치면 옆으로 넘기기 */ /* 실행 계획 칩 줄 + 연결 줄 */
 const PLAN_ARW = d => `<button type="button" class="planarw ${d}" data-act="planarw" data-v="${d}" aria-label="${d === "l" ? "앞 칩 보기" : "뒤 칩 보기"}" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d === "l" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"}"/></svg></button>`;
 function planClip(r){ for (const k of r.children) k.style.visibility = ""; } /* 끝에 걸친 칩도 그대로 보여 준다(2026-12-26: 스크롤할 때 칩이 사라지지 않게) */
 function planFade(){ document.querySelectorAll(".field .dprow").forEach(r => { if (r.querySelector('[data-act="tqpick"],[data-act="aptog"],[data-act="ppick"]')) r.classList.add("lnrow"); });
