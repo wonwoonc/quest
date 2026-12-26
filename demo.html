@@ -3395,6 +3395,12 @@ html body .plan .pchips.fr,html body .plan .planlead .chips.fr{-webkit-mask-imag
 html body .plan .pchips.fl,html body .plan .planlead .chips.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
 html body .plan .pchips.fl.fr,html body .plan .planlead .chips.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 @media (hover:hover) and (pointer:fine){html body .plan .pchips.fr,html body .plan .pchips.fl,html body .plan .planlead .chips.fr,html body .plan .planlead .chips.fl{cursor:grab}html body .plan .drag{cursor:grabbing;user-select:none}}
+/* 실행 계획 칩 줄의 작은 < > 표시(원 없이) */
+html body .planbox{position:relative}
+html body .planarw{position:absolute;transform:translateY(-50%);z-index:2;width:22px;height:34px;padding:0;border:0;background:none;color:var(--sub);display:grid;place-items:center;cursor:pointer}
+html body .planarw.r{right:-6px}html body .planarw.l{left:-6px}
+html body .planarw svg{width:14px;height:14px}
+html body .planarw[hidden]{display:none}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

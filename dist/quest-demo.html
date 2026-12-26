@@ -3395,6 +3395,12 @@ html body .plan .pchips.fr,html body .plan .planlead .chips.fr{-webkit-mask-imag
 html body .plan .pchips.fl,html body .plan .planlead .chips.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
 html body .plan .pchips.fl.fr,html body .plan .planlead .chips.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 @media (hover:hover) and (pointer:fine){html body .plan .pchips.fr,html body .plan .pchips.fl,html body .plan .planlead .chips.fr,html body .plan .planlead .chips.fl{cursor:grab}html body .plan .drag{cursor:grabbing;user-select:none}}
+/* 실행 계획 칩 줄의 작은 < > 표시(원 없이) */
+html body .planbox{position:relative}
+html body .planarw{position:absolute;transform:translateY(-50%);z-index:2;width:22px;height:34px;padding:0;border:0;background:none;color:var(--sub);display:grid;place-items:center;cursor:pointer}
+html body .planarw.r{right:-6px}html body .planarw.l{left:-6px}
+html body .planarw svg{width:14px;height:14px}
+html body .planarw[hidden]{display:none}
 </style>
 <script>
 (function(){"use strict";
@@ -7089,7 +7095,12 @@ document.addEventListener("keydown", e => { if (e.key !== "Tab" || !S.compose) r
   const first = fs[0], last = fs[fs.length - 1], ae = document.activeElement; if (!sh.contains(ae)){ e.preventDefault(); first.focus(); } else if (e.shiftKey && ae === first){ e.preventDefault(); last.focus(); } else if (!e.shiftKey && ae === last){ e.preventDefault(); first.focus(); } });
 /* 실행 계획 칩 줄(2026-12-26): 넘치면 끝을 흐리게 해 '옆으로 더 있다'를 알리고, PC에서는 마우스 휠·끌기로 옆으로 민다 */
 const PLAN_ROW = ".plan .pchips, .plan .planlead .chips";
-function planFade(){ document.querySelectorAll(PLAN_ROW).forEach(r => { const max = r.scrollWidth - r.clientWidth; r.classList.toggle("fl", max > 2 && r.scrollLeft > 2); r.classList.toggle("fr", max > 2 && r.scrollLeft < max - 2); }); }
+const PLAN_ARW = d => `<button type="button" class="planarw ${d}" data-act="planarw" data-v="${d}" aria-label="${d === "l" ? "앞 칩 보기" : "뒤 칩 보기"}" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d === "l" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"}"/></svg></button>`;
+function planFade(){ document.querySelectorAll(PLAN_ROW).forEach(r => { const max = r.scrollWidth - r.clientWidth, L = max > 2 && r.scrollLeft > 2, R = max > 2 && r.scrollLeft < max - 2; r.classList.toggle("fl", L); r.classList.toggle("fr", R);
+  const box = r.parentElement; if (!box) return; box.classList.add("planbox"); /* 옆에 더 있으면 작은 > (앞에 더 있으면 <) */
+  for (const [d, on] of [["l", L], ["r", R]]){ let a = box.querySelector(`:scope > .planarw.${d}`); if (!a){ box.insertAdjacentHTML("beforeend", PLAN_ARW(d)); a = box.querySelector(`:scope > .planarw.${d}`); }
+    a.hidden = !on; a.style.top = (r.offsetTop + r.offsetHeight / 2) + "px"; a._row = r; } }); }
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest(".planarw"); if (!a) return; e.preventDefault(); e.stopPropagation(); const r = a._row || a.parentElement.querySelector(PLAN_ROW); if (r) r.scrollBy({left:(a.dataset.v === "l" ? -1 : 1) * Math.max(120, r.clientWidth * .6), behavior:"smooth"}); }, true);
 document.addEventListener("scroll", e => { if (e.target && e.target.matches && e.target.matches(PLAN_ROW)) planFade(); }, true);
 addEventListener("resize", () => requestAnimationFrame(planFade));
 document.addEventListener("wheel", e => { const r = e.target.closest && e.target.closest(PLAN_ROW); if (!r || r.scrollWidth <= r.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); r.scrollLeft += e.deltaY; }, {passive:false});
