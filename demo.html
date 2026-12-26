@@ -3721,6 +3721,9 @@ html body #app .chead .ctt .cwd{font-weight:inherit}
 html body #app#app .chead > .iconbtn.cst,html body #app#app .chead > .iconbtn.cst:hover,html body #app#app .chead > .iconbtn.cst:active{background:transparent!important;box-shadow:none!important;border-color:transparent!important;-webkit-tap-highlight-color:transparent}
 /* 2026-12-26 PC 캘린더 날짜 칸: 날짜 길이에 맞춤 (> 단추가 날짜 바로 옆에) */
 @media (min-width:1024px){html body #app#app .chead .ctt.ctt,html body #app#app .chead .ctt.ctt:has(.cwd){flex:0 0 auto!important;width:auto!important;overflow:visible!important;padding:0 4px!important}}
+/* 2026-12-26 앱 캘린더: 요일 글자 작게, 날짜 칸은 날짜 길이에 맞춤 (PC와 같게) */
+@media (max-width:1023.98px){html body #app#app .chead .ctt.ctt,html body #app#app .chead .ctt.ctt:has(.cwd){flex:0 0 auto!important;width:auto!important;padding:0 2px!important}
+html body #app#app .chead .ctt .cwd{font-size:.8em;margin-left:-1px}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
