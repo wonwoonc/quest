@@ -3377,6 +3377,14 @@ html body #app .tags .tag svg{opacity:.85}
 html body .mcd.tdy > span,html body .dpgrid button.tdy:not(.sel),html body .gmd.today b,html body .jmc.today .num{box-sizing:border-box!important;width:1.75em!important;min-width:0!important;height:1.75em!important;min-height:0!important;padding:0!important;border-radius:.3em!important;background:#000!important;color:#fff!important;box-shadow:none!important;outline:0!important;text-decoration:none!important;font-weight:800!important;display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;justify-self:center;align-self:center}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .mcd.tdy > span,:root:not([data-theme="light"]) body .dpgrid button.tdy:not(.sel),:root:not([data-theme="light"]) body .gmd.today b,:root:not([data-theme="light"]) body .jmc.today .num{background:#fff!important;color:#000!important}}
 :root[data-theme="dark"] body .mcd.tdy > span,:root[data-theme="dark"] body .dpgrid button.tdy:not(.sel),:root[data-theme="dark"] body .gmd.today b,:root[data-theme="dark"] body .jmc.today .num{background:#fff!important;color:#000!important}
+/* PC 팝업 너비를 유형별로 통일하고 전체적으로 좁게(2026-12-26)
+   읽기(도움말·약관 등) 460px · 입력(만들기·수정·보상·프로필) 400px · 작은 확인·고르기 340px. 전체 화면(page)·큰 표(dwrap)는 그대로 */
+@media (min-width:1024px){
+  #overlay .sheet:not(.page):not(:has(> .dwrap)):not(:has(.wrapc)){width:min(460px,100%)!important;max-width:460px!important}
+  #overlay .sheet:not(.page):has(#rw-name,#ad-name,#ge-title,#ep-nick,#nick,.shnarrow,[data-act="submit-taskadd"],[data-act="submit-tedit"],[data-act="submit-hedit"],.stsheet,.statcard,#dr-l){width:min(400px,100%)!important;max-width:400px!important}
+  #overlay .sheet:not(.page):has(.cfbox,.rbuy,.rsm,.mlrow,.gmcal){width:min(340px,100%)!important;max-width:340px!important}
+  #overlay .ntqpop-in{width:min(340px,calc(100vw - 32px))!important;max-width:340px!important}
+}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
