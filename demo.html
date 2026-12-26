@@ -3745,6 +3745,8 @@ html body button:is(.chip,.btn,.opt,.dpbtn,.sxadd,.ab,.cvbox) > svg + span,html 
 /* 2026-12-27 하이라이트: 비공개로 둔 달성 퀘스트 표시 */
 .hlbd .hlpriv{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;background:rgb(0 0 0 / .42);color:#fff;font-size:var(--fs2);font-weight:700;line-height:1}
 .hlbd .hlpriv svg{width:14px;height:14px}
+/* 2026-12-27 하이라이트: 가로·세로 밀기를 모두 앱이 받는다(아래로 밀어 닫기도 끊기지 않게) */
+#hlv .hlst{touch-action:none}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
