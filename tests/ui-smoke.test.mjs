@@ -232,7 +232,7 @@ for (const route of ['add']) {
 test('daily quest time is required, saved on edit and shown on its calendar days',async()=>{
   const h = await profileUI();
   h.click('sheet',{k:'add',v:'daily'}); h.nodes.set('ad-name',{value:'물 마시기'});
-  assert.match(h.nodes.get('overlay').innerHTML,/class="rpic"[\s\S]*?<\/svg>선택/); h.click('rpt',{v:'daily'});
+  assert.match(h.nodes.get('overlay').innerHTML,/class="rpic"[\s\S]*?<\/svg><span>반복<\/span>/); h.click('rpt',{v:'daily'});
   assert.match(h.nodes.get('overlay').innerHTML,/실행 계획 <span class="req"/);
   h.click('submit-add'); await h.settle();
   assert.match(h.nodes.get('overlay').innerHTML,/id="fe-time">시간을 골라 주세요./); assert.deepEqual(h.snapshot().mine,{});
@@ -327,7 +327,7 @@ for (const kind of ['once','sub','big','daily']) {
       h.click('ppick'); assert.match(h.nodes.get('overlay').innerHTML,/data-act="ppset" data-v="main"/);
       h.click('ppset',{v:'main'}); assert.match(h.nodes.get('overlay').innerHTML,/스테이지 생성/);
     } else if (kind === 'big') deadlineRequired(h);
-    else { assert.match(html,/data-act="rptopen"/); assert.doesNotMatch(html,/data-act="rpt"/); h.click("rptopen"); assert.match(h.nodes.get("overlay").innerHTML,/반복 선택[\s\S]*data-act="rpt" data-v="weekly"/); h.click("rpt",{v:"weekly"}); assert.doesNotMatch(h.nodes.get("overlay").innerHTML,/반복 선택/); assert.match(h.nodes.get("overlay").innerHTML,/data-act="qday"/); }
+    else { assert.match(html,/data-act="rptopen"/); assert.doesNotMatch(html,/data-act="rpt"/); h.click("rptopen"); assert.match(h.nodes.get("overlay").innerHTML,/aria-label="반복"[\s\S]*data-act="rpt" data-v="weekly"/); h.click("rpt",{v:"weekly"}); assert.doesNotMatch(h.nodes.get("overlay").innerHTML,/반복 선택/); assert.match(h.nodes.get("overlay").innerHTML,/data-act="qday"/); }
   });
 }
 test('closing mission/event add without saving drops the typed name',async () => {

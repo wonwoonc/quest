@@ -3400,6 +3400,11 @@ html body .planarw svg{width:14px;height:14px}
 html body .planarw[hidden]{display:none}
 html body .planbox:has(> .planarw.r:not([hidden])) > :is(.pchips,.chips){margin-right:14px!important}
 html body .planbox:has(> .planarw.l:not([hidden])) > :is(.pchips,.chips){margin-left:14px!important}
+/* 반복 팝업: 종류 칩 + 세부 설정 + 적용 */
+html body .rppop2{max-height:min(80vh,640px);overflow:auto}
+html body .rppop2 .rptypes{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+html body .rppop2 .field{margin:0 0 12px}
+html body .rppop2 .rpapply{margin-top:6px}
 </style>
 <script>
 (function(){"use strict";
@@ -6912,6 +6917,8 @@ const stepRow = (c, k, unit) => { const v = clampN(c[k] || STEPDEF[k], STEPLIM[k
 function rdayPopup(c){
   return `<div class="rdayscrim" data-act="rdayclose"><div class="rdaypop" role="dialog" aria-modal="true" aria-label="날짜 선택"><div class="rdhead"><b>날짜 선택</b><button class="link" data-act="rdayclose">닫기</button></div><div class="rdgrid">${Array.from({length:31}, (_, i) => i+1).map(d => `<button class="rdcell ${c.rday === d ? "on" : ""}" data-act="rday" data-v="${d}" aria-pressed="${c.rday === d}">${d}</button>`).join("")}</div></div></div>`;
 }
+const RPT_SHORT = {daily:"매일", weekly:"매주", biweekly:"격주", every:"N일", monthly:"매월", monthn:"N개월", runrest:"하고 쉬기"};
+const rptChip = c => `<button class="chip pchip rpsel" data-act="rptopen" aria-haspopup="dialog" aria-pressed="${!!c.rpt}"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg><span>${c.rpt ? RPT_SHORT[c.rpt] || "반복" : "반복"}</span></button>`;
 const startLabel = d => { const x = pd(d || today()); return d === today() ? "오늘부터" : `${x.getMonth()+1}월 ${x.getDate()}일부터`; };
 function repeatField(c){
   if (!c.days) c.days = [1,3,5];
@@ -6937,9 +6944,9 @@ function repeatField(c){
     const od = WDORD.filter(i => (c.roffd || []).includes(i));
     sub = `<div class="field"><span class="lab">하는 날 · 쉬는 날</span><div class="rrrow">${dw("ron","일 하기")}${dw("roff","일 쉬기")}<button type="button" class="roffc" data-act="roffpop" aria-expanded="${!!c._roffp}" aria-pressed="${od.length > 0}">${od.length ? od.map(i => WD[i]).join("·") + " 쉼" : "쉬는 요일"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>${c._roffp ? `<div class="roffpop" role="group" aria-label="쉬는 요일">${[1,2,3,4,5,6,0].map(i => `<button type="button" data-act="roffd" data-v="${i}" aria-pressed="${od.includes(i)}">${WD[i]}</button>`).join("")}</div>` : ""}</div>${datePick(c, "ranchor", "시작일", false, true)}`;
   }
-  const cur = t ? (RPTYPES.find(([k]) => k === t) || RPTYPES[0])[1] : "";
-  const pop = c._rp ? `<div class="dppop" data-act="dpstay"><div class="dppop-in rppop" data-act="dpstay" role="dialog" aria-label="반복 선택"><div class="dppop-h"><b class="dppop-t">반복 선택</b><button class="iconbtn" data-act="rptopen" aria-label="닫기">${I.close}</button></div><div class="rplist">${RPTYPES.map(([k,l]) => `<button class="row rpitem" data-act="rpt" data-v="${k}" aria-pressed="${t===k}"><span class="t"><b>${l}</b></span>${t === k ? `<span class="pick">✓</span>` : ""}</button>`).join("")}</div></div></div>` : "";
-  return `<div class="field"><span class="lab">반복 ${reqMark}</span><div class="chips"><button class="chip rpsel" data-act="rptopen" aria-haspopup="dialog" aria-pressed="${!!t}"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg>${cur || "선택"}</button></div>${fe(c, "rpt")}</div>${sub}${pop}`;
+  /* 반복(2026-12-26): 따로 칸을 두지 않고 실행 계획 줄 맨 앞 칩(rptChip). 누르면 팝업에서 종류와 세부 설정을 고르고 '적용' */
+  const pop = c._rp ? `<div class="dppop" data-act="dpstay"><div class="dppop-in rppop rppop2" data-act="dpstay" role="dialog" aria-label="반복"><div class="dppop-h"><b class="dppop-t">반복</b><button class="iconbtn" data-act="rptopen" aria-label="닫기">${I.close}</button></div><div class="chips rptypes">${RPTYPES.map(([k,l]) => `<button class="chip" data-act="rpt" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join("")}</div>${sub}<button class="btn big full rpapply" data-act="rptopen"${t ? "" : " disabled"}>적용</button></div></div>` : "";
+  return `${fe(c, "rpt")}${pop}`;
 }
 function buildRepeat(c){
   const t = c.rpt || "weekly";
@@ -7037,7 +7044,7 @@ const remChip = c => { const lead = rbMode(c), on = lead ? c.rbi != null : !!c.r
 function planField(c, daily){
   c._daily = !!daily; const after = afterLabel(c);
   const chip = (act, v, icon, label, val, on = !!val) => `<button class="chip pchip" data-act="${act}"${v ? ` data-v="${v}"` : ""} aria-pressed="${on}">${icon} <span>${val ? esc(val) : label}</span></button>`;
-  const chips = [daily ? chip("tmset", "", "🕒", "시간", c.time ? (c.onDate ? `매일 ${tmLabel(c.time)}` : tmLabel(c.time)) : "", !!c.time && !(c.onDate && c.dayT)) : "", chip("ppopen", "place", "📍", "장소", c.place || ""), daily ? chip("ppopen", "after", "↪", "앞 행동", after) : "", remChip(c)].join("");
+  const chips = [daily ? rptChip(c) : "", daily ? chip("tmset", "", "🕒", "시간", c.time ? (c.onDate ? `매일 ${tmLabel(c.time)}` : tmLabel(c.time)) : "", !!c.time && !(c.onDate && c.dayT)) : "", chip("ppopen", "place", "📍", "장소", c.place || ""), daily ? chip("ppopen", "after", "↪", "앞 행동", after) : "", remChip(c)].join("");
   const sent = planSentence(planName(c), (c.onDate && c.dayT) || c.time, c.place || "", after).trim(); /* 그날만 바꾼 시간이 있으면 미리보기도 그 시간 */
   return `<div class="field plan"><span class="lab plh">실행 계획 ${reqMark}</span>
     ${daily ? `<div class="chips pchips">${chips}${c.type === "hedit" && c.onDate ? (() => { const dl = c.onDate === today() ? "오늘" : `${+c.onDate.slice(5, 7)}/${+c.onDate.slice(8)}`; /* PC: 그날만 바꾼 시간도 이 자리에 그대로 둔다 */
@@ -7254,7 +7261,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(pla
     ${c.eid ? `<button class="btn sec full evdelb" data-act="evdel">일정 삭제</button>` : ""}`);
   if (c.type === "taskadd") return sheetWrap(c.eid ? "미션으로 바꾸기" : "미션 추가", "", `
     ${evSwitch(c)}
-    <div class="field"><label class="lab" for="ta-name">미션 이름 ${reqMark}</label><input type="text" id="ta-name" maxlength="80" placeholder="무엇을 할까요?" value="${D("ta-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
+    <div class="field"><label class="lab" for="ta-name">이름 ${reqMark}</label><input type="text" id="ta-name" maxlength="80" placeholder="무엇을 할까요?" value="${D("ta-name")}"${ia(c, "name")}>${fe(c, "name")}</div>
     ${planField(c, false)}
     ${withArea(linkPick(c), c)}
     ${difficultySelector(c,'mission')}
@@ -7860,7 +7867,7 @@ document.addEventListener("click", e => {
     case "ppok": { const k = c._pp, v = (($("#pp-in") || {}).value || "").trim(); preserveSheetDrafts(); if (k === "place") c.place = v; else if (k === "after"){ if (v || !c.afterId){ c.after = v; c.afterId = null; } } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
     case "ppclr": { preserveSheetDrafts(); if (c._pp === "place") c.place = ""; else { c.after = ""; c.afterId = null; } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
     case "rptopen": preserveSheetDrafts(); c._rp = !c._rp; renderSheet(); return;
-    case "rpt": { preserveSheetDrafts(); c._rp = false; const was = c.rpt; c.rpt = b.dataset.v;
+    case "rpt": { preserveSheetDrafts(); c._rp = true; const was = c.rpt; c.rpt = b.dataset.v;
       if (needsDays(c.rpt) && (c.days||[]).length >= 7) c.days = [];
       if (needsDays(c.rpt) && !(c.days||[]).length && needsDays(was)) c.days = [1,3,5];
       if (!c.ranchor) c.ranchor = today(); renderSheet(); return; }

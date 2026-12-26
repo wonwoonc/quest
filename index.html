@@ -3400,6 +3400,11 @@ html body .planarw svg{width:14px;height:14px}
 html body .planarw[hidden]{display:none}
 html body .planbox:has(> .planarw.r:not([hidden])) > :is(.pchips,.chips){margin-right:14px!important}
 html body .planbox:has(> .planarw.l:not([hidden])) > :is(.pchips,.chips){margin-left:14px!important}
+/* 반복 팝업: 종류 칩 + 세부 설정 + 적용 */
+html body .rppop2{max-height:min(80vh,640px);overflow:auto}
+html body .rppop2 .rptypes{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+html body .rppop2 .field{margin:0 0 12px}
+html body .rppop2 .rpapply{margin-top:6px}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
