@@ -3706,6 +3706,12 @@ html body .addline > .btn.sm,html body .mlrow > .btn.sm{height:48px!important;bo
 
 /* 스토리 자세히 보기: '○○님 외 N명이 좋아요를 눌렀어요'와 아래 구분선 사이 12px(2026-12-26, 붙어 있던 것) */
 html body #app[data-v=post] .feedcard .likers{padding-bottom:12px}
+/* 2026-12-26 일 보기 요일 (A안): 날짜 칸 폭을 가장 긴 "12월 26일 (토)" 기준으로 고정 */
+html body #app .chead .ctt:has(.cwd){flex:0 0 124px!important;width:124px!important;gap:4px}
+html body #app .chead .ctt .cwd{font-weight:inherit}
+@media (max-width:380px){html body #app .chead .ctt:has(.cwd){flex-basis:116px!important;width:116px!important}html body #app .chead:has(.cwd) > .iconbtn.cst{width:28px!important;min-width:28px!important}}
+@media (max-width:340px){html body #app .chead .ctt:has(.cwd){flex-basis:104px!important;width:104px!important}}
+@media (min-width:1024px){html body #app .chead .ctt:has(.cwd){flex-basis:150px!important;width:150px!important}}
 </style>
 <!--APP_ENTRY-->
 </body></html>

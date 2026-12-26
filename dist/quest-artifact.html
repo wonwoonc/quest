@@ -3706,6 +3706,12 @@ html body .addline > .btn.sm,html body .mlrow > .btn.sm{height:48px!important;bo
 
 /* 스토리 자세히 보기: '○○님 외 N명이 좋아요를 눌렀어요'와 아래 구분선 사이 12px(2026-12-26, 붙어 있던 것) */
 html body #app[data-v=post] .feedcard .likers{padding-bottom:12px}
+/* 2026-12-26 일 보기 요일 (A안): 날짜 칸 폭을 가장 긴 "12월 26일 (토)" 기준으로 고정 */
+html body #app .chead .ctt:has(.cwd){flex:0 0 124px!important;width:124px!important;gap:4px}
+html body #app .chead .ctt .cwd{font-weight:inherit}
+@media (max-width:380px){html body #app .chead .ctt:has(.cwd){flex-basis:116px!important;width:116px!important}html body #app .chead:has(.cwd) > .iconbtn.cst{width:28px!important;min-width:28px!important}}
+@media (max-width:340px){html body #app .chead .ctt:has(.cwd){flex-basis:104px!important;width:104px!important}}
+@media (min-width:1024px){html body #app .chead .ctt:has(.cwd){flex-basis:150px!important;width:150px!important}}
 </style>
 <script>
 (function(){"use strict";
@@ -5542,7 +5548,7 @@ function viewCal(){
   const cnt = d => { const l = (by[d] || []).filter(m => !m._ghost); return {n:l.length, done:l.filter(m => m.done).length, late:l.some(m => !m.done && d < t)}; };
   const D0 = pd(date);
   // 캘린더에는 퀘스트 카드를 두지 않는다(일정·미션만 보여 준다).
-  const title = mode === "day" ? `${D0.getMonth()+1}월 ${D0.getDate()}일` /* 2026-12-26: 날짜 제목에서 요일 뺌 */ : mode === "week" ? (() => { const a = pd(sunStart(date)), b2 = pd(addD(sunStart(date), 6)); return `${a.getMonth()+1}.${a.getDate()} – ${a.getMonth() === b2.getMonth() ? "" : b2.getMonth()+1 + "."}${b2.getDate()}`; })() : mode === "month" ? `${D0.getMonth()+1}월${D0.getFullYear() !== pd(t).getFullYear() ? ` <small>${D0.getFullYear()}</small>` : ""}` : `${D0.getFullYear()}년`;
+  const title = mode === "day" ? `${D0.getMonth()+1}월 ${D0.getDate()}일 <span class="cwd${D0.getDay()===6?" sat":D0.getDay()===0?" sun":""}">(${"일월화수목금토"[D0.getDay()]})</span>` /* 2026-12-26: 일 보기 요일 다시 표시 (A안) */ : mode === "week" ? (() => { const a = pd(sunStart(date)), b2 = pd(addD(sunStart(date), 6)); return `${a.getMonth()+1}.${a.getDate()} – ${a.getMonth() === b2.getMonth() ? "" : b2.getMonth()+1 + "."}${b2.getDate()}`; })() : mode === "month" ? `${D0.getMonth()+1}월${D0.getFullYear() !== pd(t).getFullYear() ? ` <small>${D0.getFullYear()}</small>` : ""}` : `${D0.getFullYear()}년`;
   /* 한 줄 머리: 제목(누르면 한 단계 넓게: 일·주→월→연) ‹ › · 작은 보기 전환 · 오늘 (투두이스트·틱틱 참고) */
   /* PC: 옆 칸(필터·작은 달력·브레인 덤프)을 메뉴 바처럼 접고 펴는 단추(연 보기는 옆 칸이 없다) */
   const sideOff = !!LS.get("calside", false), sideBtn = WEB.matches && pg && mode !== "year" && sideOff ? `<button class="iconbtn cstog" data-act="calside" aria-label="${sideOff ? "옆 칸 펼치기" : "옆 칸 접기"}" title="${sideOff ? "펼치기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path d="${sideOff ? "M13.5 10l2 2-2 2" : "M16 10l-2 2 2 2"}" stroke-linecap="round"/></svg></button>` : "";
