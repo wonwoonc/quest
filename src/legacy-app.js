@@ -3009,8 +3009,7 @@ document.addEventListener("keydown", e => { if (e.key !== "Tab" || !S.compose) r
 /* 실행 계획 칩 줄(2026-12-26): 넘치면 끝을 흐리게 해 '옆으로 더 있다'를 알리고, PC에서는 마우스 휠·끌기로 옆으로 민다 */
 const PLAN_ROW = ".plan .pchips, .plan .planlead .chips, .field .dprow.lnrow"; /* 실행 계획 칩 줄 + 연결 줄 */
 const PLAN_ARW = d => `<button type="button" class="planarw ${d}" data-act="planarw" data-v="${d}" aria-label="${d === "l" ? "앞 칩 보기" : "뒤 칩 보기"}" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d === "l" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"}"/></svg></button>`;
-function planClip(r){ const R = r.getBoundingClientRect(), over = r.scrollWidth - r.clientWidth > 2; /* 끝에 반쯤 걸친 칩은 감춰서 > 옆이 깔끔하게(스크롤하면 다시 보인다) */
-  for (const k of r.children){ if (!over){ k.style.visibility = ""; continue; } const q = k.getBoundingClientRect(); k.style.visibility = (q.right > R.right + 1 && q.left < R.right - 1) || (q.left < R.left - 1 && q.right > R.left + 1) ? "hidden" : ""; } }
+function planClip(r){ for (const k of r.children) k.style.visibility = ""; } /* 끝에 걸친 칩도 그대로 보여 준다(2026-12-26: 스크롤할 때 칩이 사라지지 않게) */
 function planFade(){ document.querySelectorAll(".field .dprow").forEach(r => { if (r.querySelector('[data-act="tqpick"],[data-act="aptog"],[data-act="ppick"]')) r.classList.add("lnrow"); });
   document.querySelectorAll(PLAN_ROW).forEach(r => { planClip(r); const max = r.scrollWidth - r.clientWidth, L = max > 2 && r.scrollLeft > 2, R = max > 2 && r.scrollLeft < max - 2; r.classList.toggle("fl", L); r.classList.toggle("fr", R);
   const box = r.parentElement; if (!box) return; box.classList.add("planbox"); /* 옆에 더 있으면 작은 > (앞에 더 있으면 <) */
