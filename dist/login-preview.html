@@ -4186,9 +4186,9 @@ function dday(end){ if (!end) return ""; const n = Math.round((dayStart(new Date
 const isToday = m => m.period ? perAnchor(m.period, today()) === m.due : m.due ? m.due <= today() : (m.today === true || (m.today == null && (m.pri === "focus" || m.pri === "p1")));
 const dueOf = m => m.due || (!m.done && isToday(m) ? today() : "");
 /* 메인 퀘스트 달성 조건: 포기하지 않은 스테이지가 모두 완료되고, 메인·스테이지의 미션이 모두 끝나야 한다. */
-function goalLeft(p){ if (!p || p.parentId) return {st:0, m:0}; const st = subsOf(p.id).filter(x => x.status !== "done").length, ids = famIds(p);
+function goalLeft(p){ if (!p) return {st:0, m:0}; if (p.parentId) return {st:0, m:mineOf("mission").filter(m => m.projectId === p.id && !m.done).length, sp:true}; /* 스테이지도 남은 미션이 있으면 완료할 수 없다(2026-12-26) */ const st = subsOf(p.id).filter(x => x.status !== "done").length, ids = famIds(p);
   return {st, m:mineOf("mission").filter(m => ids.includes(m.projectId) && !m.done).length}; }
-const goalLeftMsg = L => `아직 ${[L.st ? `스테이지 ${L.st}개` : "", L.m ? `미션 ${L.m}개` : ""].filter(Boolean).join(" · ")}가 남았어요. 모두 끝내면 달성할 수 있어요.`;
+const goalLeftMsg = L => `아직 ${[L.st ? `스테이지 ${L.st}개` : "", L.m ? `미션 ${L.m}개` : ""].filter(Boolean).join(" · ")}가 남았어요. 모두 끝내면 ${L.sp ? "완료" : "달성"}할 수 있어요.`;
 /* 예전에 조건 없이 달성한 메인 퀘스트는 진행 중으로 되돌린다(앱을 열 때 한 번). 보상은 되돌려지고, 나중에 달성하면 다시 받는다. */
 function fixGoals(){ if (S._goalFix || !S.me || !S.canWrite || !api || S.mode === "loading") return; S._goalFix = true;
   const bad = goalsOf(S.me).filter(p => p.status === "done" && (goalLeft(p).st || goalLeft(p).m)); if (!bad.length) return;

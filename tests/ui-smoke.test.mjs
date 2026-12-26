@@ -967,7 +967,7 @@ test('completion UI uses approved amounts, confirmation protects undo, manual go
   assert.doesNotMatch(h.nodes.get('toast').innerHTML,/완료를 취소했어요|XP|코인/,'완료 취소 알림도 없다');
   h.click('project',{p:'main'});assert.doesNotMatch(h.nodes.get('app').innerHTML,/활동일·주간 횟수 제한 없음|지금 완료 시|같은 목표는 평생 한 번만 지급/);assert.doesNotMatch(h.nodes.get('app').innerHTML,/XP|코인/);
   h.click('pdone',{p:'main'});await h.settle();assert.notEqual(h.snapshot().projects.main.status,'done','open stage/missions block 달성');
-  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
+  await new Promise(r=>setTimeout(r,650));h.click('mcheck',{id:'tm'});await h.settle();h.click('pdone',{p:'sub'});await h.settle();assert.notEqual(h.snapshot().projects.sub.status,'done','스테이지도 남은 미션이 있으면 완료되지 않는다');h.click('mcheck',{id:'ts'});await h.settle();h.click('pdone',{p:'sub'});await h.settle();h.click('sheet-close');
   h.click('pdone',{p:'main'});await h.settle();
   assert.equal(h.snapshot().projects.main.status,'done');
   const claim=h.snapshot().economy.claims[JSON.stringify(['goal','main'])];const span=goalSpan(h.snapshot(),h.snapshot().projects.main,Date.now()),pay=goalReward('main',span);assert.equal(claim.xp,pay.xp);assert.equal(claim.coins,pay.coins);assert.ok(pay.xp>0);
