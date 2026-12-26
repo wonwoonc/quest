@@ -8,7 +8,9 @@ import {mountAuth} from './auth-screen.js';
 import {createRanking} from './ranking.js';
 import {createTelemetry} from './telemetry.js';
 import {createPushPlan} from './push.js';
+import {installStatusBar} from './statusbar.js';
 
+try { installStatusBar(window); } catch {}
 const host = window, ls = host.localStorage, KEY = NAMESPACES.empty, PREF_KEY = KEY + ':preferences';
 const site = host.location.origin + host.location.pathname;
 const cloud = createCloud({fetch:host.fetch.bind(host), ls, site});

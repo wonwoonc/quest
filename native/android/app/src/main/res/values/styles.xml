@@ -13,6 +13,9 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- 폰 위 상태 표시줄: 라이트 모드는 흰 바탕 + 어두운 글자(앱 화면 모드는 웹에서 다시 맞춘다) -->
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
 

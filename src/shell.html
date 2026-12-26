@@ -3360,6 +3360,13 @@ html body #app .card.pladdc b{font-size:14px;font-weight:700}
 /* 메인 퀘스트 화면 스테이지 카드: 내용 영역의 위아래 여백을 같게(이미지 끝~내용 = 내용~카드 끝) */
 html body #app .plgrid.hsc > .pgc{padding-bottom:18px!important}
 html body #app .plgrid.hsc > .pgc > .pgtl{margin-top:-4px!important}
+/* PC: 수치 기록·스토리 공유·달성 글자는 예전 크기(14px) */
+@media (min-width:1024px){html body #app .btnrow.three .btn{font-size:14px!important;height:38px!important}}
+/* 앱: 메인 퀘스트 화면 "스테이지" 제목을 다른 구역 제목(일일 퀘스트·미션)과 같게, 메인 퀘스트 제목보다 작게 */
+@media (max-width:1023.98px){html body #app .subhead:has(+ .plgrid.hsc) h2{font-size:15px!important}}
+/* 메인 퀘스트 화면 상태·디데이·영역 칩: 진한 회색 바탕 대신 투명 바탕 + 얇은 테두리(아래 버튼들과 같은 결) */
+html body #app .tags .tag{background:transparent!important;color:var(--sub)!important;box-shadow:inset 0 0 0 1px var(--line)!important;border:0!important;font-weight:600}
+html body #app .tags .tag svg{opacity:.85}
 </style>
 <!--APP_ENTRY-->
 </body></html>

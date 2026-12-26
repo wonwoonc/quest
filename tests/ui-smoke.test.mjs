@@ -1793,14 +1793,14 @@ test('daily quests link to a main quest: main-only picker, checkable on the main
   H.click('project',{p:'main'});
   assert.match(app(),/<h2>일일 퀘스트<\/h2>[\s\S]*?data-act="qcheck" data-id="hab"[\s\S]*?매일 달리기/); assert.doesNotMatch(app(),/이번 주 \d+\/\d+/); assert.match(app(),/매일 달리기<\/b><small class="task-meta"><span class="tday">오늘<\/span> <span class="tday soft">7:00<\/span> <span class="fire">🔥 0일<\/span>/); assert.doesNotMatch(app(),/일 연속/);
   assert.doesNotMatch(app(),/class="mday/,'no date headers: each mission row carries its own date tag');
-  assert.match(app(),/<h2>미션<\/h2><button class="gmchip on" data-act="gmall" data-p="main"[^>]*>전체<\/button><button class="gmchip" data-act="gmtoday" data-p="main"[^>]*>오늘<\/button>[\s\S]*?data-act="gmv" data-p="main" data-v="week"[^>]*>주<[\s\S]*?data-v="month"[^>]*>월</);
+  assert.match(app(),/<h2>미션<\/h2><button class="gmchip cur" data-act="gmpick" data-p="main">전체[\s\S]*?data-act="gmv" data-p="main" data-v="week"[^>]*>주<[\s\S]*?data-v="month"[^>]*>월</); assert.doesNotMatch(app(),/data-act="gmtoday"/);
   H.click('gmv',{p:'main',v:'week'}); assert.match(app(),/class="wgrid gmwk"><div class="wg"><button class="wgc head/); assert.doesNotMatch(app(),/class="wgc tlab/); H.click('gmnav',{v:'1'}); assert.match(app(),/class="gmnav"/);
-  H.click('gmv',{p:'main',v:'month'}); assert.match(app(),/class="mgrid mtask gmmo"><div class="wk">[\s\S]*class="mcell/); H.click('gmall',{p:'main'}); assert.doesNotMatch(app(),/class="mgrid mtask gmmo"/,'전체를 누르면 전체 목록');
-  H.click('gmtoday',{p:'main'}); assert.match(app(),/class="gmchip on" data-act="gmtoday" data-p="main"[^>]*>오늘<\/button>/); assert.doesNotMatch(app(),/class="mday/);
+  H.click('gmv',{p:'main',v:'month'}); assert.match(app(),/class="mgrid mtask gmmo"><div class="wk">[\s\S]*class="mcell/); H.click('gmpick',{p:'main'}); assert.doesNotMatch(app(),/class="mgrid mtask gmmo"/,'전체를 누르면 전체 목록');
+  H.click('gmpick',{p:'main'}); assert.match(ov(),/날짜로 보기[\s\S]*data-act="gmset" data-v="\d{4}-\d\d-\d\d">오늘<\/button>[\s\S]*data-act="gmset" data-v="">전체 보기/); { const d = ov().match(/data-act="gmset" data-v="(\d{4}-\d\d-\d\d)">오늘</)[1]; H.click('gmset',{v:d}); } assert.match(app(),/class="gmchip on" data-act="gmpick" data-p="main">오늘<\/button>/); assert.doesNotMatch(app(),/class="mday/);
 
-  H.click('gmtoday',{p:'main'}); assert.match(app(),/class="gmchip on" data-act="gmall"/,'오늘을 다시 누르면 전체로');
+  H.click('gmpick',{p:'main'}); assert.match(ov(),/날짜로 보기/); H.click('gmset',{v:''}); assert.match(app(),/class="gmchip cur" data-act="gmpick"/,'달력의 전체 보기로 전체');
 
-  H.click('gmtoday',{p:'main'});
+  H.click('gmpick',{p:'main'}); { const d = ov().match(/data-act="gmset" data-v="(\d{4}-\d\d-\d\d)">오늘</)[1]; H.click('gmset',{v:d}); }
   assert.match(app(),/data-act="sheet" data-k="add" data-v="daily" data-p="main"/);
   H.click('sheet',{k:'add',v:'daily',p:'main'}); assert.match(ov(),/연결[\s\S]*?🎯 메인 연결 대상/);
   H.click('tqpick',{m:'main',t:'어떤 메인 퀘스트를 위한 습관인가요?'}); assert.match(ov(),/data-act="tqset" data-v="main"/); assert.doesNotMatch(ov(),/data-act="tqsub"|data-v="sub"/);
