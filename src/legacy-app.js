@@ -1759,9 +1759,26 @@ function selPlace(bar, r){ bar.classList.toggle("dock", selDock());
   const w = bar.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), top = r.top - bar.offsetHeight - 8;
   bar.style.left = x + "px"; bar.style.top = (top < 60 ? r.bottom + 8 : top) + "px"; }
 /* 휴대폰 키보드가 올라오면 팝업을 보이는 화면 높이에 맞춘다. 그래야 키보드를 내리지 않고도 팝업 안을 스크롤해 다른 칸으로 갈 수 있다(2026-12-22) */
-try { const vv = window.visualViewport; if (vv){ const kbFit = () => { const r = document.documentElement, kb = innerHeight - vv.height > 120; r.style.setProperty("--vvh", vv.height + "px"); r.style.setProperty("--vvt", vv.offsetTop + "px"); const was = r.classList.contains("kbup"); r.classList.toggle("kbup", kb);
-    if (kb && !was){ const a = document.activeElement; if (a && a.closest && a.closest(".sheet") && a.scrollIntoView) setTimeout(() => { try { a.scrollIntoView({block:"center"}); } catch (_) {} }, 60); } };
-  vv.addEventListener("resize", kbFit); vv.addEventListener("scroll", kbFit); } } catch (_) {}
+/* 키보드가 올라올 때(2026-12-26 A안): 팝업은 제자리에 두고, 누른 입력 칸이 키보드에 가려질 때만 가려지지 않을 만큼만 올린다.
+   안드로이드 앱은 키보드가 올라오면 화면 높이 자체가 줄어서 팝업이 가운데로 다시 놓이므로, 키보드 전 높이(--fullh)를 기억해 그 높이로 둔다 */
+try { const vv = window.visualViewport; if (vv){ let fullH = Math.max(innerHeight, vv.height), fullW = innerWidth;
+  const kbFit = () => { const r = document.documentElement; if (innerWidth !== fullW){ fullW = innerWidth; fullH = Math.max(innerHeight, vv.height); }
+    const kb = fullH - vv.height > 120; if (!kb) fullH = Math.max(fullH, innerHeight, vv.height);
+    r.style.setProperty("--vvh", vv.height + "px"); r.style.setProperty("--vvt", vv.offsetTop + "px"); r.style.setProperty("--fullh", fullH + "px"); r.classList.toggle("kbup", kb);
+    const sh = document.querySelector("#overlay .sheet:not(.page)"); if (!sh) return;
+    if (!kb){ sh.style.transform = ""; sh.style.removeProperty("max-height"); return; }
+    const a = document.activeElement; if (!a || !sh.contains(a) || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.isContentEditable) return;
+    const cur = sh.style.transform; sh.style.transform = ""; const ar = a.getBoundingClientRect(), sr = sh.getBoundingClientRect();
+    const limit = vv.offsetTop + vv.height - 12, need = ar.bottom - limit;
+    if (need <= 0){ if (cur) sh.style.transform = cur.includes("-") && ar.top < vv.offsetTop + 8 ? "" : cur; return; }
+    const up = Math.min(need, Math.max(0, sr.top - (vv.offsetTop + 8))); sh.style.transform = up ? `translateY(${-up}px)` : "";
+    if (need > up){ const room = sh.scrollHeight - sh.clientHeight - sh.scrollTop;
+      if (need - up <= room) sh.scrollTop += need - up;
+      else { /* 팝업이 보이는 칸보다 길면: 보이는 칸 높이로 줄여 위에 붙이고, 입력 칸만 키보드 바로 위로 */
+        sh.style.setProperty("max-height", (vv.height - 16) + "px", "important"); sh.style.transform = ""; const t = sh.getBoundingClientRect().top; sh.style.transform = `translateY(${(vv.offsetTop + 8) - t}px)`;
+        const ar2 = a.getBoundingClientRect(), lim2 = vv.offsetTop + vv.height - 12; if (ar2.bottom > lim2) sh.scrollTop += ar2.bottom - lim2; } } };
+  vv.addEventListener("resize", kbFit); vv.addEventListener("scroll", kbFit);
+  document.addEventListener("focusin", () => setTimeout(kbFit, 50)); } } catch (_) {}
 try { window.visualViewport && ["resize","scroll"].forEach(ev => visualViewport.addEventListener(ev, () => { const bar = document.querySelector(".bksel:not([hidden])"); if (bar && selDock()) selBar(); })); } catch (_) {}
 function selBar(){ const bar = $(BKID().sel); if (!bar || bkRO()) { if (bar) bar.hidden = true; return; }
   bar.classList.toggle("ms", !!(LP && (LP.msel || crossSel()))); /* 여러 줄 선택일 때만 복사·지우기 버튼 */
