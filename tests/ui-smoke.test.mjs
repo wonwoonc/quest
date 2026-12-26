@@ -1620,6 +1620,10 @@ test('shop history lists every purchase, including repeat rewards (one row per p
   for(let i=0;i<2;i++){g.click('buy',{id:rid});g.click('buyok');await g.settle();await g.settle();}
   let app=g.nodes.get('app').innerHTML;assert.match(app,new RegExp(`data-id="${rid}"`),'반복 보상은 목록에 그대로');
   g.click('rwsub',{v:'hist'});app=g.nodes.get('app').innerHTML;assert.equal((app.match(new RegExp(`data-id="${rid}"`,'g'))||[]).length,2,'두 번 산 반복 보상은 구매 내역에 두 줄');assert.match(app,/<span class="sxst">구매 · \d+\/\d+<\/span>/);
+  /* 보상을 지워도 구매 내역은 남는다(2026-12-26) */
+  g.click('sheet-close');g.click('rwsub',{v:'do'});g.click('redit',{id:rid});g.click('rdel');g.click('cfok');await g.settle();
+  assert.equal(g.snapshot().mine[rid],undefined,'보상은 지워짐');
+  g.click('rwsub',{v:'hist'});app=g.nodes.get('app').innerHTML;assert.equal((app.match(/<b class="sxnm">커피 한 잔<\/b>/g)||[]).length,2,'지운 보상도 구매 내역에 두 줄 그대로');assert.doesNotMatch(app,new RegExp(`data-act="redit" data-id="${rid}"`),'지운 보상은 눌러도 수정 창이 안 열림');
 });
 
 test('another member story: quest chip is not clickable and metric graph uses the snapshot saved on the story',async()=>{
@@ -1691,7 +1695,7 @@ test('overdue quest: card overlay (dashboard + quest screen), extend, give up (a
   assert.equal(h.snapshot().projects.m.status,'active');
   h.click('pdone2',{p:'m'}); await h.settle(); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/달성할까요/,'바로 달성'); assert.equal(h.snapshot().projects.m.status,'done');
   const xp0=h.snapshot().economy?.claims?.['goal:m']; 
-  h.click('project',{p:'m'}); assert.match(app(),/data-act="pundone" data-p="m">달성 취소/); h.click('pundone',{p:'m'}); assert.match(ov(),/메인 퀘스트 달성을 취소할까요/); assert.match(ov(),/진행 중으로 돌아가요/); assert.doesNotMatch(ov(),/경험치|코인|회수/);
+  h.click('project',{p:'m'}); assert.doesNotMatch(app(),/data-act="pundone"/); h.click('gmenu',{p:'m'}); assert.match(ov(),/data-act="pundone" data-p="m"><span class="t"><b>달성 취소/); h.click('pundone',{p:'m'}); assert.match(ov(),/메인 퀘스트 달성을 취소할까요/); assert.match(ov(),/진행 중으로 돌아가요/); assert.doesNotMatch(ov(),/경험치|코인|회수/);
   h.click('cfok'); await h.settle(); const s2=h.snapshot(); assert.equal(s2.projects.m.status,'active'); assert.ok(!s2.projects.m.doneAt);
   const g=Object.entries(s2.economy?.claims||{}).find(([k])=>k.includes('m')&&k.startsWith('goal')); if(g) assert.equal(g[1].active,false);
 });
