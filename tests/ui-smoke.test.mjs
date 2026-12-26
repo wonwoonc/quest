@@ -2096,7 +2096,7 @@ test('Q-M04/M09/M10/M34: number checks per field, number record popup as before,
   h.click('mlog',{p:'mm'});assert.match(ov(),/수치 기록[\s\S]*?오늘의 수치 <span class="hint">지난 기록 200개[\s\S]*?기록하기/);
   h.nodes.set('ml-val',{value:'0'});h.click('submit-mlog');await h.settle();assert.equal(h.snapshot().mine['ml-mm'].logs.at(-1).v,0);assert.doesNotMatch(h.nodes.get('toast').innerHTML,/기록했어요/);
   // Q-M34
-  h.click('project',{p:'nm'});assert.match(h.nodes.get('app').innerHTML,/data-act="mon" data-p="nm">📈 수치 켜기/);h.click('mon',{p:'nm'});
+  h.click('project',{p:'nm'});assert.match(h.nodes.get('app').innerHTML,/data-act="mon" data-p="nm">수치 켜기/);h.click('mon',{p:'nm'});
   assert.match(ov(),/수치 켜기/);assert.doesNotMatch(ov(),/삭제|data-act="pdel"/);
   h.click('submit-metricon');assert.match(ov(),/id="fe-unit">단위를 골라 주세요./);
   h.click('cset',{f:'unit',v:'개'});assert.doesNotMatch(ov(),/id="fe-unit"/);
