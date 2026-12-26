@@ -1361,7 +1361,7 @@ a.row{color:inherit;text-decoration:none}
 
 /* 일 보기 일퀘 줄: 미션과 같은 모양, 주황 체크 */
 .qrow.hbq .check.hbck{border-color:var(--c-habit)}.qrow.hbq .check.hbck.on{background:var(--c-habit);border-color:var(--c-habit);color:#fff}.qrow.hbq .check.hbck:disabled{opacity:.6}
-.qrow.hbq .t b{color:#C2610C}.qrow.hbq .t b.done{color:var(--muted)}.qrow.hbq .task-meta{color:var(--c-habit)}
+.qrow.hbq .t b{color:#AD570B}.qrow.hbq .t b.done{color:var(--muted)}.qrow.hbq .task-meta{color:var(--c-habit)}
 :root[data-theme="dark"] .qrow.hbq .t b{color:var(--c-habit-lt)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .qrow.hbq .t b{color:var(--c-habit-lt)}}
 
 /* 월 보기: 미션·일퀘도 일정과 같은 모양(연한 바탕 + 왼쪽 굵은 선 + 진한 글자). 미션 초록, 일퀘 주황, 일정 파랑 */
@@ -1380,7 +1380,7 @@ a.row{color:inherit;text-decoration:none}
 .wgc .wti.wck{background:transparent!important;border:0!important;padding:3px 2px;gap:5px;border-radius:6px}
 .wgc .wti.wck .wtx span{font-size:var(--fs2);font-weight:500;color:var(--ink);line-height:var(--lh2)}
 .wgc .wti.wev .wchk{border-color:var(--c-sat)}.wgc .wti.wev .wchk.on{background:var(--c-sat);border-color:var(--c-sat);color:#fff}.wgc .wti.wev .wtx span{color:var(--c-ev-ink)!important;font-weight:500!important}
-.wgc .wti.habit .wchk{border-color:var(--c-habit)}.wgc .wti.habit .wchk.on{background:var(--c-habit);border-color:var(--c-habit);color:#fff}.wgc .wti.habit .wtx span{color:#C2610C}
+.wgc .wti.habit .wchk{border-color:var(--c-habit)}.wgc .wti.habit .wchk.on{background:var(--c-habit);border-color:var(--c-habit);color:#fff}.wgc .wti.habit .wtx span{color:#AD570B}
 .wgc .wti.wck.done .wtx span{color:var(--muted)!important;text-decoration:line-through}
 :root[data-theme="dark"] .wgc .wti.wev .wtx span{color:var(--c-ev-ink-dk)!important}:root[data-theme="dark"] .wgc .wti.habit .wtx span{color:var(--c-habit-lt)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wgc .wti.wev .wtx span{color:var(--c-ev-ink-dk)!important}:root:not([data-theme="light"]) .wgc .wti.habit .wtx span{color:var(--c-habit-lt)}}
@@ -1959,7 +1959,7 @@ a.row{color:inherit;text-decoration:none}
 .rkpd.p1{padding-top:20px}
 .rkpd b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rkpd small{font-size:var(--fs2);color:var(--muted);line-height:var(--lh2)}
-.rkrk{font-size:var(--fs2);font-weight:800;color:#fff;border-radius:999px;padding:2px 8px;background:#9AA4A0;line-height:var(--lh2)}
+.rkrk{font-size:var(--fs2);font-weight:800;color:#1B1E22;border-radius:999px;padding:2px 8px;background:#9AA4A0;line-height:var(--lh2)}
 .rkpd.p1 .rkrk{background:#E2A400}.rkpd.p3 .rkrk{background:#C98A55}
 .rklist{padding:2px 0}
 .rkrow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
@@ -3507,6 +3507,12 @@ html body .pmenu::before,html body .sw::before,html body .wdh-t::before,html bod
 html body .cvt button{min-width:36px!important;min-height:36px!important}
 html body .ctoday{min-height:36px!important}
 html body .gmchip{min-height:32px!important}
+
+/* 글자 색 차이(2026-12-26 B안): 라이트 모드에서 토요일 파랑·일요일/지금 시각 빨강을 한 단계 진하게(바탕 대비 4.5배 이상). 다크 모드 필수 표시(*)는 밝은 경고색 */
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--c-sat:#3974D4;--c-sun:#D24246;--now-line:#D24246}}
+:root[data-theme="light"]{--c-sat:#3974D4;--c-sun:#D24246;--now-line:#D24246}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body .req{color:var(--warn)}}
+:root[data-theme="dark"] body .req{color:var(--warn)}
 </style>
 <script>
 (function(){"use strict";
