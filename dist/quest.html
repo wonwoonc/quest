@@ -5484,7 +5484,7 @@ const hlIcon = k => k === "etc" ? RANK_SVG : aIcon(k);
 function hlGroups(uid, items){ const g = {}; for (const x of items){ const ks = (x.a || []).filter(k => AREA_KEYS.includes(k)); for (const k of ks.length ? ks : ["etc"]) (g[k] || (g[k] = [])).push(x); }
   HL[uid] = g; return HL_ORDER.slice(); } /* 영역 6개 + 기타(영역을 고르지 않은 달성 퀘스트)를 늘 보인다. 달성 없으면 흐리게 */
 function hlRow(uid, items){ const ks = hlGroups(uid, items);
-  return `<div class="sect3 pdh"><span>달성 퀘스트</span></div><div class="hlz">${ks.map(k => { const n = (HL[uid][k] || []).length; return `<button class="hl${n ? "" : " off"}" ${n ? `data-act="hl-open" data-u="${esc(uid)}" data-k="${k}"` : "disabled"} aria-label="${hlLabel(k)} 달성 퀘스트 ${n}개${n ? " 보기" : ""}"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${n}</small></b></button>`; }).join("")}</div>`; }
+  return `<div class="hlz" aria-label="달성 퀘스트">${ks.map(k => { const n = (HL[uid][k] || []).length; return `<button class="hl${n ? "" : " off"}" ${n ? `data-act="hl-open" data-u="${esc(uid)}" data-k="${k}"` : "disabled"} aria-label="${hlLabel(k)} 달성 퀘스트 ${n}개${n ? " 보기" : ""}"><span class="ring"><span class="in">${hlIcon(k)}</span></span><b>${hlLabel(k)} <small class="num">${n}</small></b></button>`; }).join("")}</div>`; }
 function pubDoneHtml(uid){ if (!ranking || TRIAL) return "";
   if (uid === S.me){ const done = goalsOf(S.me).filter(p => p.status === "done" && !isCx(p)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
     return hlRow(uid, done.map(p => ({id:p.id, t:p.title, at:p.doneAt || 0, a:p.area || [], mine:true}))); }
