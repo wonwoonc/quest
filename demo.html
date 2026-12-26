@@ -3256,10 +3256,10 @@ html body #app .tadd-pill:hover,html body #app .morebtn.add:hover,html body #app
   html body #app .ymon{padding-left:10px!important;padding-right:10px!important}
   html body #app .ymon .ymini{gap:3px 1px}
   html body #app .ymon .ymini i{font-size:8.5px!important;font-weight:500!important;letter-spacing:-.3px}
-  /* 오늘: 숫자 정가운데 동그라미(칸이 세로로 길어도 정원), 색은 60%. 주말이면 주말 색(일 빨강·토 파랑)으로 채운다 */
+  /* 오늘: 숫자 정가운데 동그라미(칸이 세로로 길어도 정원), 색은 60%(늘 테마색). 주말이면 숫자만 주말 색(일 빨강·토 파랑) */
   html body #app .ymon .ymini i.t{outline:0!important;width:16px;height:16px;justify-self:center;align-self:center;line-height:16px;padding:0;border-radius:50%!important;background:color-mix(in srgb,var(--accent) 60%,transparent)!important;color:var(--accent-ink)!important;font-weight:800!important}
-  html body #app .ymon .ymini i.t:nth-child(7n+1){background:color-mix(in srgb,#E5484D 60%,transparent)!important;color:#fff!important}
-  html body #app .ymon .ymini i.t:nth-child(7n){background:color-mix(in srgb,#3D7BE0 60%,transparent)!important;color:#fff!important}
+  html body #app .ymon .ymini i.t:nth-child(7n+1){color:#E5484D!important}
+  html body #app .ymon .ymini i.t:nth-child(7n){color:#3D7BE0!important}
 }
 /* 스토리 공감·답글 버튼 사이를 붙인다(2026-12-26). 누르는 칸 폭(44px 이상)은 지킨다 */
 html body #app .feedcard .acts{gap:0!important}html body #app .feedcard .acts .ab{padding-left:8px!important;padding-right:8px!important}
