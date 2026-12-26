@@ -3742,6 +3742,9 @@ html body button:is(.chip,.btn,.opt,.dpbtn,.sxadd,.ab,.cvbox) > svg + span,html 
 /* 2026-12-26 앱 캘린더 날짜 양옆 < > 를 날짜 가까이 (B안, 글자와 화살표 사이 약 9px) */
 @media (max-width:1023.98px){html body #app#app .chead > .cst:not(.fwd){margin-right:-7px!important}html body #app#app .chead > .cst.fwd{margin-left:-9px!important}}
 @media (max-width:380px){html body #app#app .chead > .cst:not(.fwd){margin-right:-4px!important}html body #app#app .chead > .cst.fwd{margin-left:-10px!important}}
+/* 2026-12-27 하이라이트: 비공개로 둔 달성 퀘스트 표시 */
+.hlbd .hlpriv{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;background:rgb(0 0 0 / .42);color:#fff;font-size:var(--fs2);font-weight:700;line-height:1}
+.hlbd .hlpriv svg{width:14px;height:14px}
 </style>
 <script>
 (function(){"use strict";
@@ -5883,7 +5886,7 @@ function hlDraw(){ const h = S.hl; if (!h) return; let v = $("#hlv"); if (!v){ v
   v.innerHTML = `<div class="hlst${src ? " hasph" : ""}">${src ? `<div class="hlph"${posOk(p.coverPos) ? ` style="${posCss(p.coverPos)}"` : ""}><img src="${esc(src)}" alt=""></div>` : ""}
     <div class="hlbars">${h.list.map((_, j) => `<i class="${j < h.i ? "past" : j === h.i ? "now" : ""}"><b></b></i>`).join("")}</div>
     <div class="hlhd"><span class="a">${hlIcon(h.k)}</span>${hlLabel(h.k)} <small class="num">${h.i + 1}/${h.list.length}</small><span class="hlpz" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span>${p ? `<button class="x" data-act="hl-menu" aria-label="메뉴" aria-expanded="${!!h.menu}">${HL_MORE}</button>` : ""}</div>
-    <div class="hlbd${src ? " bot" : ""}">${src ? "" : `<span class="tr">${RANK_SVG}</span>`}<h3>${esc(x.t)}</h3><p>${when}</p></div>
+    <div class="hlbd${src ? " bot" : ""}">${src ? "" : `<span class="tr">${RANK_SVG}</span>`}<h3>${esc(x.t)}</h3><p>${when}</p>${p && !p.pub ? `<span class="hlpriv" title="나만 볼 수 있어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>비공개 · 나만 볼 수 있어요</span>` : ""}</div>
     ${p && h.menu ? `<div class="hlmenu" role="menu"><div class="hlmrow"><b>프로필에 공개</b>${sw("pub-done", !!p.pub, `data-id="${esc(p.id)}" aria-label="프로필에 공개"`)}</div>
       <button data-act="hl-view" role="menuitem">퀘스트 보기</button></div>` : ""}</div>
     <button class="hlnav l" data-act="hl-go" data-v="-1" aria-label="이전"${h.i ? "" : " disabled"}>${HL_ARROW}</button><button class="hlnav r" data-act="hl-go" data-v="1" aria-label="다음">${HL_ARROW}</button>`;
