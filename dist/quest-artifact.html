@@ -7387,9 +7387,10 @@ function syncSheetHist(){
 }
 if (HS) window.addEventListener("popstate", e => {
   if (popSkip){ popSkip = false; return; }
+  if (PV_CLOSE){ PV_CLOSE(true); return; } /* 사진 크게 보기: 뒤로가기는 사진만 닫는다 */
   if (S.hl){ hlClose(true); return; } /* 하이라이트 보기: 뒤로가기는 하이라이트만 닫는다 */
   if (S.compose){ sheetHist = false; closeSheet(); return; }
-  if (e.state && (e.state.qsheet || e.state.qhl)){ HS.back(); return; }
+  if (e.state && (e.state.qsheet || e.state.qhl || e.state.qpv)){ HS.back(); return; }
   // 같은 주소 안에서 보던 대상만 바뀐 기록(스테이지 → 메인 퀘스트, 다른 스토리 등)으로 돌아올 때
   const name = PARAMV[location.hash]; if (!name || S.view.name !== name) return; const q = e.state && e.state.qv;
   if (location.hash === "#goal" && S.vstack && S.vstack.length) S.view = S.vstack.pop(); else if (q && q.name === name && JSON.stringify(q) !== JSON.stringify(S.view)) S.view = {...q}; else return;
@@ -8021,7 +8022,8 @@ function photoViewer(pid, i0){ const p = S.feed[pid]; if (!p) return; const n = 
   const v = document.createElement("div"); v.className = "pview"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "사진 크게 보기");
   const X = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>', ar = d => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const draw = () => { v.innerHTML = `<button class="pvx" data-pv="x" aria-label="닫기">${X}</button><div class="pvimg"><img src="${esc(srcs[i])}" alt="" draggable="false" class="${zoom ? "z" : ""}"></div>${srcs.length > 1 ? `<button class="pvar l" data-pv="p" aria-label="이전 사진"${i ? "" : " disabled"}>${ar("M15 5l-7 7 7 7")}</button><button class="pvar r" data-pv="n" aria-label="다음 사진"${i < srcs.length - 1 ? "" : " disabled"}>${ar("M9 5l7 7-7 7")}</button><span class="pvn num">${i + 1} / ${srcs.length}</span>` : ""}`; };
-  const close = () => { v.remove(); document.removeEventListener("keydown", key, true); };
+  let hist = false; /* 뒤로가기를 누르면 크게 보기만 닫는다(기록을 하나 쌓아 둠) */
+  const close = fromPop => { if (!v.isConnected) return; v.remove(); document.removeEventListener("keydown", key, true); PV_CLOSE = null; if (hist && !fromPop){ hist = false; try { popSkip = true; history.back(); } catch(e){ popSkip = false; } } };
   const go = d => { const j = i + d; if (j < 0 || j >= srcs.length) return; i = j; zoom = false; draw(); };
   const key = e => { if (e.key === "Escape"){ e.stopPropagation(); close(); } else if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1); };
   v.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (b){ const a = b.dataset.pv; if (a === "x") close(); else go(a === "p" ? -1 : 1); return; }
@@ -8029,14 +8031,16 @@ function photoViewer(pid, i0){ const p = S.feed[pid]; if (!p) return; const n = 
     close(); });
   v.addEventListener("pointerdown", e => { sx = zoom ? null : e.clientX; });
   v.addEventListener("pointerup", e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50){ e.preventDefault(); go(dx < 0 ? 1 : -1); } });
-  document.addEventListener("keydown", key, true); draw(); document.body.appendChild(v); }
+  document.addEventListener("keydown", key, true); draw(); document.body.appendChild(v); PV_CLOSE = close;
+  try { if (history && history.pushState){ history.pushState({qpv:1}, ""); hist = true; } } catch(e){} }
+let PV_CLOSE = null;
 document.addEventListener("click", e => {
   const dt = e.target.closest("[data-dt]");
   if (dt && !e.target.closest("button")){
     const key = dt.dataset.dt;
     if (tapT && tapKey === key){ clearTimeout(tapT); tapT = null; const p = S.feed[key];
       if (canAct() && p && p.author !== S.me){ if (!liked(p)) run(() => api.like(key, true)); burstAt(dt); } return; }
-    tapKey = key; const openKey = dt.dataset.open, pim = e.target.closest(".media .pimg"); tapT = setTimeout(() => { tapT = null; if (openKey) openPost(openKey); else if (pim) photoViewer(key, [...pim.parentElement.children].indexOf(pim)); }, 280); return;
+    tapKey = key; const openKey = dt.dataset.open, pim = e.target.closest(".media .pimg"); tapT = setTimeout(() => { tapT = null; if (pim) photoViewer(key, [...pim.parentElement.children].indexOf(pim)); else if (openKey) openPost(openKey); }, 280); return; /* 사진을 누르면 목록에서도 바로 크게 보기(2026-12-26) */
   }
   if (e.target.closest("a.ntlink")) return;
   const b = e.target.closest("[data-act]"); if (!b) return;
