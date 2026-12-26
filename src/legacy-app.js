@@ -2412,7 +2412,7 @@ function viewGoal(){
   // 상단 표지는 늘 펼친 채(2026-12-23)
   let h = `<section class="card thead">
     <div class="cvwrap thcv">${coverHtml(p, {badge:false})}</div>
-    <div class="gth"><h2>${esc(p.title)}</h2>${mine ? `<button class="pmenu" data-act="gmenu" data-p="${p.id}" aria-label="${kind} 메뉴">${I.menu}</button>` : ""}</div>
+    <div class="gth"><h2>${esc(p.title)}</h2>${mine ? `<button class="pmenu" data-act="gedit" data-p="${p.id}" aria-label="${kind} 수정">${I.menu}</button>` : ""}</div>
     ${par ? `<button class="parentlink" data-act="project" data-p="${par.id}">🎯 ${esc(par.title)} ${I.chev}</button>` : ""}
     <div class="tags">${isCx(p) ? `<span class="tag">포기</span>` : p.status !== "done" ? (isPlanned(p) ? `<span class="tag">예정</span>` : `<span class="tag dd">진행 중</span>`) : ""}${p.end && p.status !== "done" && !isCx(p) ? `<span class="tag dd">${dday(p.end)}</span>` : ""}${(() => { const own = areasOf(p), inh = own.length ? own : areaUp(p.parentId); return inh.map(k => { const A = AREAS.find(a => a[0] === k); return `<span class="tag atag ${own.length ? "" : "inh"}" title="${own.length ? "영역" : "메인 퀘스트 영역"}">${aIcon(k)}${A[3]}</span>`; }).join(""); })()}</div>
     ${pr.total && p.metric ? `<div class="prog"><span class="num">미션 ${pr.done}/${pr.total}</span></div>` : ""}
@@ -3266,6 +3266,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(pla
     ${sp ? withArea(parentPick(c), c) : areaRow(c)}
     ${metricFields(c)}
     <button class="btn big full" data-act="submit-gedit" ${S.busy?"disabled":""}>저장</button>
+    ${p.status === "done" ? `<button class="btn full sec" style="margin-top:10px" data-act="pundone" data-p="${p.id}">${sp ? "완료 취소" : "달성 취소"}</button>` : ""}
     <button class="btn full sec" style="margin-top:10px;color:var(--warn)" data-act="pdel" data-p="${p.id}">${S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : sp ? "스테이지 삭제" : "메인 퀘스트 삭제"}</button>`); }
   if (c.type === "postedit"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; }
     /* 스토리 수정: 글·사진·퀘스트 연결·수치 기록. 퀘스트 연결은 메인 퀘스트·스테이지만 바꿀 수 있다(일일 퀘스트·저널 공유 글은 연결을 그대로 둔다) */
