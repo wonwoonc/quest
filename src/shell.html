@@ -3186,6 +3186,17 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
 /* 앱 버전(터치 폰): 스크롤 막대가 자리를 차지하지 않게(2026-12-26). 위의 ::-webkit-scrollbar 꾸밈 때문에 폰에서도 10px 막대가 폭을 먹어,
    키보드가 올라와 창이 스크롤되면 칩 글자가 잘렸다. 터치 폰에서는 꾸밈을 끄고 폰 기본(겹쳐 뜨는) 막대를 쓴다 */
 @media (hover:none) and (pointer:coarse){::-webkit-scrollbar{display:none;width:0;height:0}*{scrollbar-width:none}}
+/* 앱 버전 글자 크기(2026-12-26 B안): 일퀘·미션 목록 16→14px, 스토리 본문 16→14px, 스토리 이름 15→13.5px. 입력칸은 그대로(16px 밑이면 아이폰이 확대한다) */
+@media (max-width:1023.98px){
+  html body #app[data-v] .qrow .t,html body #app[data-v] .qrow .t b{font-size:14px}
+  html body #app[data-v] .feedcard .txt,html body #app[data-v] .reply .txt{font-size:14px;line-height:1.55}
+  html body #app[data-v] .feedcard .focus .txt,html body #app[data-v] .tp.focus .txt{font-size:15px}
+  html body #app[data-v] .feedcard .ph .nm{font-size:13.5px}
+  /* 랭킹 칩: 스토리 프로필 사진 아래, 사진과 같은 폭 */
+  html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov){width:100%;margin:6px 0 0;gap:0}
+  html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov) .rkc{width:100%;justify-content:center;padding:2px 0;font-size:10px;gap:1px;letter-spacing:-.3px}
+  html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov) .rkc svg{width:9px;height:9px}
+}
 </style>
 <!--APP_ENTRY-->
 </body></html>
