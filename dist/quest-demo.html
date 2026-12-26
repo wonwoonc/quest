@@ -3226,13 +3226,13 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc{box-shadow:0 0 0 1px var(-
 }
 /* 스토리 크게 보기(앱 버전): 랭킹 칩은 사진 아래가 아니라 이름 밑에(2026-12-26). 사진(+이름·칩) 줄 아래로 본문 전체 폭 */
 @media (max-width:1023.98px){
-  html body #app[data-v="post"] > .feedcard > .tp{grid-template-rows:auto auto!important}
+  html body #app[data-v="post"] > .feedcard > .tp{grid-template-rows:25px 23px!important}
   html body #app[data-v="post"] > .feedcard > .tp > .rail{display:contents!important}
   html body #app[data-v="post"] > .feedcard > .tp > .rail > .av{grid-column:1;grid-row:1 / span 2;align-self:start}
   html body #app[data-v="post"] > .feedcard > .tp > .rail > .ln{display:none}
-  html body #app[data-v="post"] > .feedcard > .tp > .body > .ph{grid-row:1 / span 2!important}
-  html body #app[data-v="post"] > .feedcard > .tp:has(> .rail > .pfrk) > .body > .ph{grid-row:1!important;min-height:0!important;align-self:end!important;padding-top:4px;margin-bottom:-2px!important}
-  html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov){grid-column:2;grid-row:2;align-self:start;width:auto!important;margin:0!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > .ph{grid-row:1 / span 2!important;align-self:center!important;min-height:0!important}
+  html body #app[data-v="post"] > .feedcard > .tp:has(> .rail > .pfrk) > .body > .ph{grid-row:1!important;min-height:0!important;align-self:end!important;padding-top:0;margin-bottom:-2px!important;line-height:1.2}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov){grid-column:2;grid-row:2;align-self:start;width:auto!important;margin:-2px 0 0!important;line-height:1}
   html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov) .rkc{width:auto!important;padding:2px 6px!important;font-size:9px!important;gap:1px!important;letter-spacing:-.4px!important}
   html body #app[data-v="post"] > .feedcard > .tp > .rail > .pfrk:not(.rkov) .rkc svg{width:8px!important;height:8px!important}
 }
