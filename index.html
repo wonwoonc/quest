@@ -3277,6 +3277,9 @@ html body #app .pcard .pedit{font-size:11px!important;padding:2px 8px!important;
 /* 로그인·가입: 약관 링크를 박스 밖 화면 맨 아래로(2026-12-26) */
 .authfoot{position:fixed!important;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0!important;text-align:center;font-size:12.5px;z-index:1}
 .login-card{padding-bottom:28px!important}
+/* 키보드가 올라오면(입력 중이거나 화면 높이가 줄면) 아래 약관 링크를 숨김: 폼과 겹치지 않게 */
+body:has(input:focus,textarea:focus) .authfoot{display:none!important}
+@media (max-height:620px){.authfoot{display:none!important}}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
