@@ -3410,6 +3410,10 @@ html body .planarw,html body .planarw:hover,html body .planarw:active,html body 
 html body .planarw::before,html body .planarw::after{display:none!important}
 html body .planbox:has(> .planarw.r:not([hidden])) > :is(.pchips,.chips){margin-right:18px!important}
 html body .planbox:has(> .planarw.l:not([hidden])) > :is(.pchips,.chips){margin-left:18px!important}
+/* 수정 팝업의 지금·목표 수치 칸(두 칸 나란히): 팝업 폭 안에 들어오게 입력 칸이 남는 폭만큼만 */
+html body #overlay .sheet .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+html body #overlay .sheet .two .numrow{min-width:0}
+html body #overlay .sheet .two .numrow input{width:auto!important;flex:1 1 0!important;min-width:0!important}
 </style>
 <script>
 (function(){"use strict";
