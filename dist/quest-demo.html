@@ -7336,7 +7336,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(pla
   if (c.type === "mlog"){ const pj = S.projects[c.pid]; if (!pj || !pj.metric){ closeSheet(); return; } const m = pj.metric, lv = ownVal(pj), u = esc(m.unit), sg = stageGain(pj);
     return sheetWrap(`수치 기록`, "", `<p class="mlog-t">${esc(pj.title)}</p>${sg ? `<p class="pbasis">스테이지에 남긴 +${numFmt(sg)}${u}는 따로 더해져요. 여기에는 메인 퀘스트에 직접 남길 값만 적어 주세요.</p>` : ""}
       <div class="field"><label class="lab" for="ml-val">오늘의 수치 <span class="hint">지난 기록 ${numFmt(lv)}${u} · 목표 ${numFmt(m.target)}${u}</span></label><div class="mlrow"><div class="numrow sm"><input type="text" inputmode="decimal" id="ml-val" placeholder="${numFmt(lv)}" value="${D("ml-val")}"><span>${u}</span></div><button class="btn sm" data-act="submit-mlog" ${S.busy?"disabled":""}>기록하기</button></div></div>
-      ${mlogHist(c, pj)}<button class="link mloff" data-act="mlog-off">수치 기록 끄기</button>`); }
+      ${mlogHist(c, pj)}`); } /* 수치 기록 끄기는 팝업에서 뺌(2026-12-26). 끄려면 퀘스트 수정의 "수치로 기록 · 안 함" */
   if (c.type === "report"){ const T = {post:"이 스토리를 신고할까요?", reply:"이 답글을 신고할까요?", user:"이 계정을 신고할까요?"}[c.kind] || "신고할까요?";
     return sheetWrap(T, "", `<p class="rpdesc">운영자가 내용을 확인하고, <a href="/community-policy" target="_blank" rel="noopener">커뮤니티 운영정책</a>에 어긋나면 숨기거나 제한할 수 있어요. 신고한 사실은 상대에게 알리지 않아요.</p>
       <fieldset class="rpreasons"><legend class="lab">신고 사유 <span class="req">*</span><span class="sr-only">필수</span></legend>${REPORT_REASONS.map(([k, l]) => `<button class="row rpopt" data-act="rp-reason" data-v="${k}" role="radio" aria-checked="${c.reason === k}"><i aria-hidden="true"></i><span>${l}</span></button>`).join("")}</fieldset>
