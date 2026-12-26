@@ -3373,6 +3373,10 @@ html body #app .tags .tag svg{opacity:.85}
 }
 @media (max-width:1023.98px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) body #app .mcell.is-today .mn,:root:not([data-theme="light"]) body #app .wgc.is-today b.num{background:#fff!important;color:#000!important}}
 @media (max-width:1023.98px){:root[data-theme="dark"] body #app .mcell.is-today .mn,:root[data-theme="dark"] body #app .wgc.is-today b.num{background:#fff!important;color:#000!important}}
+/* 모든 달력의 오늘 표시를 같은 둥근 정사각형으로(라이트 검정·다크 흰색, 2026-12-26): 옆·대시보드 달력, 날짜 고르기, 미션 날짜 보기, 저널 달력 */
+html body .mcd.tdy > span,html body .dpgrid button.tdy:not(.sel),html body .gmd.today b,html body .jmc.today .num{box-sizing:border-box!important;width:1.75em!important;min-width:0!important;height:1.75em!important;min-height:0!important;padding:0!important;border-radius:.3em!important;background:#000!important;color:#fff!important;box-shadow:none!important;outline:0!important;text-decoration:none!important;font-weight:800!important;display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;justify-self:center;align-self:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .mcd.tdy > span,:root:not([data-theme="light"]) body .dpgrid button.tdy:not(.sel),:root:not([data-theme="light"]) body .gmd.today b,:root:not([data-theme="light"]) body .jmc.today .num{background:#fff!important;color:#000!important}}
+:root[data-theme="dark"] body .mcd.tdy > span,:root[data-theme="dark"] body .dpgrid button.tdy:not(.sel),:root[data-theme="dark"] body .gmd.today b,:root[data-theme="dark"] body .jmc.today .num{background:#fff!important;color:#000!important}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
