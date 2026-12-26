@@ -1137,7 +1137,9 @@ test('week view: daily quests follow the same today/next-occurrence rule as mont
   saved.mine.qb = {id:'qb',kind:'quest',name:'한 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,done:{[T]:Date.now()},createdAt:old};
   const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
   const html = h.nodes.get('app').innerHTML, ds = id => [...html.matchAll(new RegExp(`class="wchk (?:on)?" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
-  const wk = d => html.includes(`data-v="${d}"`), miss = id => [...html.matchAll(new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
+  /* 주 보기는 일요일~토요일. 이번 주에 든 날인지는 날짜로 계산한다(화면 다른 곳의 data-v에 속지 않게, 2026-12-26 토요일에 잘못 통과/실패하던 것 수정) */
+  const sun = (d => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x.toISOString().slice(0,10); })(T), sat = new Date(Date.parse(sun + 'T00:00:00Z') + 6*DAYMS).toISOString().slice(0,10);
+  const wk = d => d >= sun && d <= sat, miss = id => [...html.matchAll(new RegExp(`class="wchk  miss" data-act="hcheckd" data-id="${id}" data-d="([^"]+)"`,'g'))].map(m => m[1]);
   assert.deepEqual(ds('qa'),[T,TM].filter(wk),'today + next occurrence even if today is not done'); assert.ok(miss('qa').every(d => d < T),'지난날 못 한 건 X로만'); const pastInWeek = [...html.matchAll(/data-act="hcheckd" data-id="qb" data-d="(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1]).filter(d => d < T); assert.ok(!miss('qb').includes(T) && !miss('qa').includes(T),'오늘은 X 아님'); if (pastInWeek.length) assert.ok(miss('qa').length > 0,'못 한 지난날은 X');
 });
 
@@ -1159,7 +1161,7 @@ test('week view uses a one-day time change (timeOn) for tomorrow, same as day vi
   saved.mine.qm = {id:'qm',kind:'quest',name:'시간 바꾼 일일',repeat:{type:'daily'},days:[],lv:'easy',active:true,time:'07:00',timeOn:{[TM]:'21:30'},done:{[T]:Date.now()},createdAt:old};
   const h = await profileUI(saved); h.route('cal'); h.click('cmode',{v:'week'});
   const html = h.nodes.get('app').innerHTML;
-  if (!html.includes(`data-v="${TM}"`)) return; // 이번 주 마지막 날이면 내일이 안 보인다
+  if (new Date(T + 'T00:00:00Z').getUTCDay() === 6) return; // 토요일이면 내일(일요일)은 다음 주라 안 보인다(주 보기는 일~토)
   const at = html.indexOf(`data-act="hcheckd" data-id="qm" data-d="${TM}"`); assert.ok(at > 0,'내일 칸에 보인다');
   const labs = [...html.slice(0, at).matchAll(/class="wgc tlab[^"]*" data-h="(\d+)"/g)].map(m => +m[1]);
   assert.equal(labs[labs.length - 1], 21, '내일 것은 그날만 바꾼 21시 줄에 있다');
