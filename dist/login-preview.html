@@ -6206,17 +6206,18 @@ try { const vv = window.visualViewport; if (vv){ let fullH = Math.max(innerHeigh
     const sh = document.querySelector("#overlay .sheet:not(.page)"); if (!sh) return;
     if (!kb){ sh.style.transform = ""; sh.style.removeProperty("max-height"); return; }
     const a = document.activeElement; if (!a || !sh.contains(a) || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.isContentEditable) return;
-    const cur = sh.style.transform; sh.style.transform = ""; const ar = a.getBoundingClientRect(), sr = sh.getBoundingClientRect();
-    const limit = vv.offsetTop + vv.height - 12, need = ar.bottom - limit;
-    if (need <= 0){ if (cur) sh.style.transform = cur.includes("-") && ar.top < vv.offsetTop + 8 ? "" : cur; return; }
-    const up = Math.min(need, Math.max(0, sr.top - (vv.offsetTop + 8))); sh.style.transform = up ? `translateY(${-up}px)` : "";
-    if (need > up){ const room = sh.scrollHeight - sh.clientHeight - sh.scrollTop;
-      if (need - up <= room) sh.scrollTop += need - up;
-      else { /* 팝업이 보이는 칸보다 길면: 보이는 칸 높이로 줄여 위에 붙이고, 입력 칸만 키보드 바로 위로 */
-        sh.style.setProperty("max-height", (vv.height - 16) + "px", "important"); sh.style.transform = ""; const t = sh.getBoundingClientRect().top; sh.style.transform = `translateY(${(vv.offsetTop + 8) - t}px)`;
-        const ar2 = a.getBoundingClientRect(), lim2 = vv.offsetTop + vv.height - 12; if (ar2.bottom > lim2) sh.scrollTop += ar2.bottom - lim2; } } };
+    /* 2026-12-26 고침: 매번 처음 상태에서 다시 잰다. 전에는 키보드가 올라오는 도중의 작은 높이로 팝업을 줄여 놓고 다시 안 늘려서,
+       팝업 아래에 뒤 화면이 크게 비어 보였다. 이제 팝업 아래 끝은 늘 키보드 바로 위에 맞춘다 */
+    const st0 = sh.scrollTop; sh.style.transition = "none"; sh.style.transform = ""; sh.style.removeProperty("max-height"); sh.scrollTop = st0; requestAnimationFrame(() => { sh.style.transition = ""; });
+    const visTop = vv.offsetTop + 8, visBot = vv.offsetTop + vv.height - 8; let sr = sh.getBoundingClientRect();
+    if (sr.bottom > visBot){ /* 키보드에 가리는 부분이 있으면: 위치는 그대로 두고 높이만 키보드 위까지로. 남는 높이가 너무 작으면 위로 붙여 보이는 칸 전체를 쓴다 */
+      let top = Math.max(sr.top, visTop); if (visBot - top < Math.min(320, visBot - visTop)) top = visTop;
+      sh.style.setProperty("max-height", Math.max(120, visBot - top) + "px", "important"); sr = sh.getBoundingClientRect();
+      if (Math.abs(sr.top - top) > 1) sh.style.transform = `translateY(${top - sr.top}px)`; }
+    const ar = a.getBoundingClientRect(), lim = visBot - 4;
+    if (ar.bottom > lim) sh.scrollTop += ar.bottom - lim; else if (ar.top < visTop) sh.scrollTop -= visTop - ar.top; };
   vv.addEventListener("resize", kbFit); vv.addEventListener("scroll", kbFit);
-  document.addEventListener("focusin", () => setTimeout(kbFit, 50)); } } catch (_) {}
+  document.addEventListener("focusin", () => { setTimeout(kbFit, 50); setTimeout(kbFit, 400); }); } } catch (_) {}
 try { window.visualViewport && ["resize","scroll"].forEach(ev => visualViewport.addEventListener(ev, () => { const bar = document.querySelector(".bksel:not([hidden])"); if (bar && selDock()) selBar(); })); } catch (_) {}
 function selBar(){ const bar = $(BKID().sel); if (!bar || bkRO()) { if (bar) bar.hidden = true; return; }
   bar.classList.toggle("ms", !!(LP && (LP.msel || crossSel()))); /* 여러 줄 선택일 때만 복사·지우기 버튼 */
