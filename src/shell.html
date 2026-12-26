@@ -3459,6 +3459,19 @@ html body .rwhint{margin:6px 2px 0;font-size:12.5px;color:var(--muted)}
 html body .bdq{flex-wrap:nowrap!important}
 html body .bdq .bdqt{min-width:0!important;word-break:keep-all}
 html body .bdq .bdqa{flex:none}
+
+/* 불러오는 중 화면(2026-12-26 B안): 로고 글자에만 빛이 지나가고, 아래 회색 칸이 카드 자리를 미리 보여 준다 */
+html body .qload{width:100%;max-width:560px;margin:0 auto;padding:max(12vh,56px) 18px 24px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:70vh}
+html body .qllogo .qlogo{height:52px;width:auto;display:block;overflow:visible}
+html body .qlinfo{margin:0;font-size:13px;color:var(--muted);text-align:center}
+html body .qlsks{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:16px}
+html body .qlsk{background:color-mix(in srgb,var(--fill) 70%,var(--card));border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+html body .qlsk i,html body .qlsk b{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line) 0,color-mix(in srgb,var(--line) 35%,var(--card)) 40%,var(--line) 80%);background-size:300% 100%;animation:qlskw 1.6s linear infinite}
+html body .qlsk i{height:16px}html body .qlsk b:last-child{width:70%}
+html body .qlsweep{animation:qlsw 1.6s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes qlsw{0%{transform:skewX(-18deg) translateX(80px)}70%,100%{transform:skewX(-18deg) translateX(900px)}}
+@keyframes qlskw{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){html body .qlsweep,html body .qlsk i,html body .qlsk b{animation:none}}
 </style>
 <!--APP_ENTRY-->
 </body></html>

@@ -29,7 +29,8 @@ export async function bundle(entry) {
 }
 async function replaceAsync(str, re, fn){ const parts = []; let last = 0; for (const m of str.matchAll(re)){ parts.push(str.slice(last, m.index), await fn(...m)); last = m.index + m[0].length; } parts.push(str.slice(last)); return parts.join(''); }
 export async function build() {
-  const shell = await readFile(path.join(root,'src/shell.html'),'utf8');
+  const {loadView} = await import('../src/loading.js');
+  const shell = (await readFile(path.join(root,'src/shell.html'),'utf8')).replace('<p class="empty">불러오는 중…</p>', () => loadView());
   await mkdir(path.join(root,'dist'),{recursive:true});
   for (const [entry, output, dev] of [['entry.js','quest.html','index.html'], ['demo-entry.js','quest-demo.html','demo.html']]) {
     const js = await bundle(entry);

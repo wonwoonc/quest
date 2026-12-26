@@ -1,4 +1,5 @@
 import {logoWord} from './logo.js';
+import {loadView} from './loading.js';
 import {TIERS, DAILY_DIFFICULTY, TASK_DIFFICULTY, activityReward, tierKey, economyLevel, levelStart, koreaDate, economySummary, migrateEconomy, GUIDE_REWARDS, CREATE_REWARD, FIRST_DONE_COINS, DAILY_CAPS, CAP_NAMES, STAT_PER_XP} from './economy.js';
 import {NOTE_POOL, noteDrawers, noteDrawer, noteNorm, noteComplete, noteTpls, noteTpl, noteTplFields, userTpls} from './notes.js';
 import {LEGAL_META, TERMS, PRIVACY, EFFECTIVE_LABEL, POLICY} from './legal.js';
@@ -483,7 +484,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
     return;
   }
   renderTop(); renderNav();
-  if (S.mode === "loading"){ $("#app").innerHTML = `<p class="empty">불러오는 중…</p>`; return; }
+  if (S.mode === "loading"){ $("#app").innerHTML = loadView(); return; }
   const a = document.activeElement, fid = a && a.id && a.closest && a.closest("#app") ? a.id : null;
   const sel = fid && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
   const v = S.view.name;
