@@ -3226,7 +3226,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
       <div class="btnrow" style="margin-top:20px"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big" data-act="buyok" ${S.busy?"disabled":""}>구매하기</button></div></div>`); }
   if (c.type === "gmenu"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; } const sp = isProj(p), kind = sp ? "스테이지" : "메인 퀘스트";
     const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
-    return sheetWrap(kind, "", `<div class="sheetlist mlist">${item("gedit", "수정", "")}${p.status !== "done" ? item("pstat", isPlanned(p) ? "진행 시작하기" : "예정으로 돌리기", "") : ""}${p.status !== "done" ? item("compose", "스토리 쓰기", "") : ""}${p.status === "done" ? item("pundone", sp ? "완료 취소" : "달성 취소", "진행 중으로 되돌려요") : ""}${item("pdel", S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)}</div>`); }
+    return sheetWrap(kind, "", `<div class="sheetlist mlist">${item("gedit", "수정", "")}${p.status !== "done" ? item("pstat", isPlanned(p) ? "진행 시작하기" : "예정으로 돌리기", "") : ""}${p.status !== "done" ? item("compose", "스토리 쓰기", "") : ""}${p.status === "done" ? item("pundone", sp ? "완료 취소" : "달성 취소", "") : ""}${item("pdel", S.armed === "px"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)}</div>`); }
   if (c.type === "pdue"){ const p = S.projects[c.pid]; if (!p){ closeSheet(); return; }
     return sheetWrap("기한 연장", esc(p.title), `
       ${datePick(c, "end", "새 기한", false, true)}<button class="btn full" data-act="pext-go">연장하기</button>`); }
