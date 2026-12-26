@@ -28,6 +28,7 @@
 | 16 | `reset-my-data.sql` | 2026-12-23 | 기록 전체 삭제 때 내 스토리·답글·공감·팔로우·차단·공개 프로필·랭킹·이전 버전 보관본을 지우는 함수(reset_my_data, clear_my_versions) | community, ranking | (미실행) | 미적용. 실행 전에는 로그인 계정의 기록 전체 삭제가 서버 오류로 멈춘다(기기 기록도 지우지 않음) |
 | 17 | `reports-notify-2026-12-23.sql` | 2026-12-23 | 신고 알림 메일 최소화 A안: `reports_notify()`가 신고 번호·대상 종류·대상 id(계정 신고는 생략)·신고 사유·시각·처리 안내만 발송(이메일·계정 ID·글 내용 제거) | community, community-2 | (Y 실행 대기) | 미적용 → Y가 SQL Editor에서 실행 |
 | 18 | `integrity-retention-2026-12-23.sql` | 2026-12-23 | 정합성 점검 기록(integrity_issues)을 `run_at` 기준 90일 보관 후 파기: 인덱스 `integrity_issues_run_at` + pg_cron `integrity-issues-retention-90d`(30 19 * * * = KST 04:30) + 실행 시 1회 삭제 | events | (Y 실행 대기) | 미적용 → Y가 SQL Editor에서 실행 |
+| 19 | `nick-10.sql` | 2026-12-26 | 프로필 이름 10자(새로 정하거나 바꿀 때만). nick-12 트리거를 지우고 바꾼다 | nick-12 | (미실행) | — |
 
 ## 실행 순서 메모
 

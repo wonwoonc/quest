@@ -3091,7 +3091,7 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc{border-top:5px solid color
 @media (max-width:1023px){.pcard .editp.fbtn{font-size:12.5px;padding:4px 11px;border-radius:9px}}
 /* 확정 로고(2026-12-22, 최종본): 로그인·메뉴 머리에 Q + uest 글자형. 다크 모드는 글자만 밝게 */
 .qlogo{display:block;width:auto;height:1em}
-.login-brand .qlogo{height:52px;margin:0 auto}.drw-brand .qlogo{height:26px}
+.login-brand .qlogo{height:52px;margin:0 auto}.drw-brand .qlogo{height:34px} /* 앱 메뉴(서랍) 로고 26→34px(2026-12-26) */
 :root[data-theme="dark"]{--logo-ink:#E6F4EC}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--logo-ink:#E6F4EC}}
 /* PC 사이드바 머리: '퀘스트' 글자 대신 확정 로고(Q + uest) */
@@ -3196,13 +3196,13 @@ html body #app .wd-goals .wd-ggrid > section.card.pgc:has(> .cvwrap:not(.shut)){
   html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov){width:100%;margin:6px 0 0;gap:0}
   html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov) .rkc{width:100%;justify-content:center;padding:2px 0;font-size:9px;font-weight:700;gap:1px;letter-spacing:-.4px}
   html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov) .rkc svg{width:8px;height:8px}
-  /* 스토리 카드(앱 버전): 윗줄은 프로필 사진(+랭킹 칩) 옆에 이름·레벨(사진 높이에 맞춰 가운데), 퀘스트·본문·사진·버튼은 그 아래 전체 폭 */
-  html body #app[data-v] > .feedcard > .tp{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;grid-template-rows:auto!important;column-gap:10px!important;row-gap:0!important;padding-left:0!important}
-  html body #app[data-v] > .feedcard > .tp > .body{display:contents!important}
-  html body #app[data-v] > .feedcard > .tp > .rail{grid-column:1!important;grid-row:1!important;align-items:center!important}
-  html body #app[data-v] > .feedcard > .tp > .body > .ph{grid-column:2!important;grid-row:1!important;align-self:start;min-height:48px;margin:0!important;display:flex;align-items:center}
-  html body #app[data-v] > .feedcard > .tp > .body > :not(.ph):not(.ref),html body #app[data-v] > .feedcard > .tp > .body > .ref:not(.ph){grid-column:1 / -1!important;grid-row:auto!important;margin-left:0!important}
-  html body #app[data-v] > .feedcard > .tp > .body > .ref{margin-top:10px!important}
+  /* 스토리를 눌러 크게 볼 때만(앱 버전, 2026-12-26 수정: 커뮤니티 목록은 예전대로): 윗줄은 프로필 사진(+랭킹 칩) 옆에 이름·레벨(사진 높이에 맞춰 가운데), 퀘스트·본문·사진·버튼은 그 아래 전체 폭 */
+  html body #app[data-v="post"] > .feedcard > .tp{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;grid-template-rows:auto!important;column-gap:10px!important;row-gap:0!important;padding-left:0!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .body{display:contents!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .rail{grid-column:1!important;grid-row:1!important;align-items:center!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > .ph{grid-column:2!important;grid-row:1!important;align-self:start;min-height:48px;margin:0!important;display:flex;align-items:center}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > :not(.ph):not(.ref),html body #app[data-v="post"] > .feedcard > .tp > .body > .ref:not(.ph){grid-column:1 / -1!important;grid-row:auto!important;margin-left:0!important}
+  html body #app[data-v="post"] > .feedcard > .tp > .body > .ref{margin-top:10px!important}
 }
 /* 대시보드 퀘스트 카드: 사진이 밝아도 경계가 보이게 얇은 회색 테두리 + 옅은 그림자(2026-12-26 A안) */
 html body #app .wd-goals .wd-ggrid > section.card.pgc{box-shadow:0 0 0 1px var(--line),0 4px 14px rgba(16,24,40,.06)!important}
