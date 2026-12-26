@@ -233,7 +233,7 @@ test('daily quest time is required, saved on edit and shown on its calendar days
   const h = await profileUI();
   h.click('sheet',{k:'add',v:'daily'}); h.nodes.set('ad-name',{value:'물 마시기'});
   assert.match(h.nodes.get('overlay').innerHTML,/class="rpic"[\s\S]*?<\/svg>선택/); h.click('rpt',{v:'daily'});
-  assert.match(h.nodes.get('overlay').innerHTML,/실행 계획 · 시간 <span class="req"/);
+  assert.match(h.nodes.get('overlay').innerHTML,/실행 계획 <span class="req"/);
   h.click('submit-add'); await h.settle();
   assert.match(h.nodes.get('overlay').innerHTML,/id="fe-time">시간을 골라 주세요./); assert.deepEqual(h.snapshot().mine,{});
   h.click('tmset'); h.click('submit-add'); await h.settle();
@@ -362,7 +362,7 @@ for (const projectId of [null,'main','sub']) {
 test('taskadd sheet orders date/time, area, quest, difficulty and saves task area',async () => {
   const h = await linkedUI(); h.click('taskadd',{});
   const html = h.nodes.get('overlay').innerHTML;
-  const at = [html.indexOf('언제 할까요?'), html.indexOf('data-act="tqpick"'), html.indexOf('data-act="aptog"'), html.indexOf('난이도')];
+  const at = [html.indexOf('실행 계획'), html.indexOf('data-act="tqpick"'), html.indexOf('data-act="aptog"'), html.indexOf('난이도')];
   assert.ok(at.every(i => i >= 0), String(at)); assert.deepEqual([...at].sort((a,b)=>a-b), at);
   h.nodes.set('ta-name',{value:'영역 미션'}); h.click('aptog'); h.click('aset',{v:'health'});
   h.click('dppick',{k:'due',v:'2099-12-31'}); h.click('tmset'); h.click('submit-taskadd'); await h.settle();

@@ -3385,6 +3385,11 @@ html body .mcd.tdy > span,html body .dpgrid button.tdy:not(.sel),html body .gmd.
   #overlay .sheet:not(.page):has(.cfbox,.rbuy,.rsm,.mlrow,.gmcal){width:min(340px,100%)!important;max-width:340px!important}
   #overlay .ntqpop-in{width:min(340px,calc(100vw - 32px))!important;max-width:340px!important}
 }
+/* 실행 계획 칩: 내용이 길어도 자르지 않고 한 줄로, 옆으로 밀어서 보기(2026-12-26) */
+html body .plan .pchips,html body .plan .planlead .chips{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:3px!important;margin:-3px!important}
+html body .plan .pchips::-webkit-scrollbar,html body .plan .planlead .chips::-webkit-scrollbar{display:none}
+html body .plan .pchips > *,html body .plan .planlead .chips > *{flex:none!important;min-width:0!important;max-width:none!important}
+html body .plan .pchips .pchip>span:not(.ei),html body .plan .planlead .chips .pchip>span:not(.ei){overflow:visible!important;text-overflow:clip!important;max-width:none!important}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>

@@ -2940,7 +2940,7 @@ function planField(c, daily){
   const chip = (act, v, icon, label, val, on = !!val) => `<button class="chip pchip" data-act="${act}"${v ? ` data-v="${v}"` : ""} aria-pressed="${on}">${icon} <span>${val ? esc(val) : label}</span></button>`;
   const chips = [daily ? chip("tmset", "", "🕒", "시간", c.time ? (c.onDate ? `매일 ${tmLabel(c.time)}` : tmLabel(c.time)) : "", !!c.time && !(c.onDate && c.dayT)) : "", chip("ppopen", "place", "📍", "장소", c.place || ""), daily ? chip("ppopen", "after", "↪", "앞 행동", after) : "", remChip(c)].join("");
   const sent = planSentence(planName(c), (c.onDate && c.dayT) || c.time, c.place || "", after).trim(); /* 그날만 바꾼 시간이 있으면 미리보기도 그 시간 */
-  return `<div class="field plan"><span class="lab plh">${daily ? `실행 계획 · 시간 ${reqMark}` : `언제 할까요? ${reqMark}`}</span>
+  return `<div class="field plan"><span class="lab plh">실행 계획 ${reqMark}</span>
     ${daily ? `<div class="chips pchips">${chips}${c.type === "hedit" && c.onDate ? (() => { const dl = c.onDate === today() ? "오늘" : `${+c.onDate.slice(5, 7)}/${+c.onDate.slice(8)}`; /* PC: 그날만 바꾼 시간도 이 자리에 그대로 둔다 */
       return c.dayT ? `<span class="hdwrap"><button class="chip pchip ${c._tw && TK(c) === "dayT" ? "on" : ""}" data-act="tmset" data-tk="dayT" aria-pressed="true">🕒 <span>${dl} <span class="tmval num" data-tk="dayT">${tmLabel(c.dayT)}</span></span></button><button class="hdx" data-act="hrevert" aria-label="${dl} 시간 취소" title="${dl} 시간 취소">${I.close}</button></span>`
         : `<button class="chip pchip" data-act="hday">🕒 <span>${dl}만 시간 변경</span></button>`; })() : ""}</div>` : `<div class="planlead">${dueField(c, chips, true)}</div>`}
