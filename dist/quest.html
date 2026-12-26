@@ -3713,11 +3713,9 @@ html body #app .chead .ctt .cwd{font-weight:inherit}
 @media (max-width:340px){html body #app .chead .ctt:has(.cwd){flex-basis:104px!important;width:104px!important}}
 @media (min-width:1024px){html body #app .chead .ctt:has(.cwd){flex-basis:150px!important;width:150px!important}}
 /* 2026-12-26 PC 캘린더 접기 버튼: 옆 칩과 같은 테두리의 동그란 버튼 (2안) */
-@media all{html body #app .cflt > .cstog.cstog,html body #app .chead > .cstog.cstog{width:32px!important;min-width:32px!important;height:32px!important;padding:0!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--muted)!important;display:inline-grid!important;place-items:center;flex:none}html body #app .cflt > .cstog.cstog:hover,html body #app .chead > .cstog.cstog:hover{color:var(--ink)!important}}
+@media (min-width:1024px){html body #app .cflt > .cstog.cstog,html body #app .chead > .cstog.cstog{width:32px!important;min-width:32px!important;height:32px!important;padding:0!important;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--muted)!important;display:inline-grid!important;place-items:center;flex:none}html body #app .cflt > .cstog.cstog:hover,html body #app .chead > .cstog.cstog:hover{color:var(--ink)!important}}
 /* 2026-12-26 PC 캘린더 접기 버튼: 아래 미니 달력 카드 오른쪽 선에 맞춤 */
-html body #app .cflt > .cstog.cstog{margin-left:0!important}html body #app .cflt > .cfc + .cstog.cstog{margin-left:auto!important}
-html body #app .cflt > .bdtog.cstog[aria-pressed="false"]{color:var(--accent)!important}
-html body #app .cflt > .bdtog.cstog svg{width:18px;height:18px}
+@media (min-width:1024px){html body #app .cflt > .cstog.cstog{margin-left:0!important}html body #app .cflt > .cfc + .cstog.cstog{margin-left:auto!important}html body #app .cflt > .bdtog.cstog[aria-pressed="false"]{color:var(--accent)!important}html body #app .cflt > .bdtog.cstog svg{width:18px;height:18px}}
 /* 2026-12-26 앱 캘린더 날짜: 왼쪽 정렬, 글자 크기 그대로. < > 단추는 배경 없이 아이콘만 (날짜를 가리지 않게) */
 @media (max-width:1023.98px){html body #app#app .chead .ctt.ctt{justify-content:flex-start!important;text-align:left!important;overflow:visible!important;position:relative;z-index:1;pointer-events:none}}
 html body #app#app .chead > .iconbtn.cst,html body #app#app .chead > .iconbtn.cst:hover,html body #app#app .chead > .iconbtn.cst:active{background:transparent!important;box-shadow:none!important;border-color:transparent!important;-webkit-tap-highlight-color:transparent}
@@ -5537,13 +5535,13 @@ function viewCalPage(){ if (!hasProfile()) return viewToday();
   const cal = viewCal(), C = S.cal, F = calF(), CF = calFilt(), d = C.date, t = today();
   const bdOff = LS.get("bdfold", false) === true; /* 브레인 덤프 접기(2026-12-26): 펼쳐 있으면 제목 오른쪽에 접기 단추, 접으면 필터 칩 끝(일정 옆)에 펴기 단추. PC·앱 같음 */
   const BD_SVG = off => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="${off ? "M10 13l2 2 2-2" : "M10 15l2-2 2 2"}"/></svg>`;
-  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${BD_ON && C.mode !== "year" && (bdOff || !WEB.matches) /* 2026-12-26: 앱은 접기·펴기 단추를 칩 줄 오른쪽에 둔다 */ ? `<button class="iconbtn cstog bdtog" data-act="bdfold" aria-pressed="${bdOff ? "false" : "true"}" aria-label="브레인 덤프 ${bdOff ? "펴기" : "접기"}" title="브레인 덤프 ${bdOff ? "펴기" : "접기"}">${BD_SVG(bdOff)}</button>` : ""}</div>`;
+  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${BD_ON && C.mode !== "year" && bdOff ? `<button class="iconbtn cstog bdtog" data-act="bdfold" aria-pressed="false" aria-label="브레인 덤프 펴기" title="브레인 덤프 펴기">${BD_SVG(true)}</button>` : ""}</div>`;
   /* 일 보기는 작은 달력을 둔다. 주·월·연 보기는 날짜별 할 일 목록 없이 브레인 덤프만 */
   let side = "";
   if (C.mode === "day" || C.mode === "week") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t, C.mode === "week"); /* 주 보기도 작은 달력(그 주를 띠로 표시) */
   /* 브레인 덤프: 적어 둔 생각을 달력으로 끌어다 놓으면 그날 미션으로 만든다 */
   if (BD_ON){ const bd = mineOf("dump").sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
-    if (!bdOff) side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}${WEB.matches ? `<button class="iconbtn bdtog bdin-tog" data-act="bdfold" aria-pressed="true" aria-label="브레인 덤프 접기" title="브레인 덤프 접기">${BD_SVG(false)}</button>` : ""}</div>
+    if (!bdOff) side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}<button class="iconbtn bdtog bdin-tog" data-act="bdfold" aria-pressed="true" aria-label="브레인 덤프 접기" title="브레인 덤프 접기">${BD_SVG(false)}</button></div>
     <div class="bdin"><input type="text" id="bd-in" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="떠오르는 대로 적기" value="${D("bd-in")}" aria-label="브레인 덤프"><button class="bdgo" data-act="bd-add" aria-label="털어 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
     ${bd.length ? `<div class="bdlist">${bd.map(bdRow).join("")}</div><p class="hint">달력에 끌어 놓아 미션·일정 만들기</p>` : ""}</section>`; }
   /* 연 보기는 옆 칸(필터·브레인 덤프) 없이 달력이 화면을 채운다(2026-12-21) */
