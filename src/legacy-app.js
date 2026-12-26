@@ -2993,7 +2993,17 @@ function sheetA11y(){ if (typeof document === "undefined") return; const on = !!
 document.addEventListener("keydown", e => { if (e.key !== "Tab" || !S.compose) return; const sh = $("#overlay .sheet"); if (!sh || !sh.querySelectorAll) return;
   const fs = [...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,[contenteditable=true],[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null || x === document.activeElement); if (!fs.length) return;
   const first = fs[0], last = fs[fs.length - 1], ae = document.activeElement; if (!sh.contains(ae)){ e.preventDefault(); first.focus(); } else if (e.shiftKey && ae === first){ e.preventDefault(); last.focus(); } else if (!e.shiftKey && ae === last){ e.preventDefault(); first.focus(); } });
-function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() => document.querySelectorAll("textarea[data-grow=\"all\"]").forEach(growFit)); requestAnimationFrame(() => evenLines()); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
+/* 실행 계획 칩 줄(2026-12-26): 넘치면 끝을 흐리게 해 '옆으로 더 있다'를 알리고, PC에서는 마우스 휠·끌기로 옆으로 민다 */
+const PLAN_ROW = ".plan .pchips, .plan .planlead .chips";
+function planFade(){ document.querySelectorAll(PLAN_ROW).forEach(r => { const max = r.scrollWidth - r.clientWidth; r.classList.toggle("fl", max > 2 && r.scrollLeft > 2); r.classList.toggle("fr", max > 2 && r.scrollLeft < max - 2); }); }
+document.addEventListener("scroll", e => { if (e.target && e.target.matches && e.target.matches(PLAN_ROW)) planFade(); }, true);
+addEventListener("resize", () => requestAnimationFrame(planFade));
+document.addEventListener("wheel", e => { const r = e.target.closest && e.target.closest(PLAN_ROW); if (!r || r.scrollWidth <= r.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); r.scrollLeft += e.deltaY; }, {passive:false});
+{ let pd = null; /* 마우스로 끌어서 옆으로 */
+  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button) return; const r = e.target.closest && e.target.closest(PLAN_ROW); if (!r || r.scrollWidth <= r.clientWidth) return; pd = {r, x:e.clientX, l:r.scrollLeft, moved:false}; });
+  document.addEventListener("pointermove", e => { if (!pd) return; const dx = e.clientX - pd.x; if (!pd.moved && Math.abs(dx) < 5) return; pd.moved = true; pd.r.scrollLeft = pd.l - dx; pd.r.classList.add("drag"); });
+  addEventListener("pointerup", () => { if (!pd) return; const m = pd.moved, r = pd.r; pd = null; r.classList.remove("drag"); if (m) addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); }, {capture:true, once:true}); }); }
+function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(planFade); requestAnimationFrame(() => document.querySelectorAll("textarea[data-grow=\"all\"]").forEach(growFit)); requestAnimationFrame(() => evenLines()); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
   const c = S.compose; if (!c){ $("#overlay").innerHTML = ""; sheetA11y(); return; }
   if (c.type === 'day') return calendarDaySheet(c.date);
   if (c.type === 'journal-detail'){

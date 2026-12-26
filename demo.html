@@ -3390,6 +3390,11 @@ html body .plan .pchips,html body .plan .planlead .chips{flex-wrap:nowrap!import
 html body .plan .pchips::-webkit-scrollbar,html body .plan .planlead .chips::-webkit-scrollbar{display:none}
 html body .plan .pchips > *,html body .plan .planlead .chips > *{flex:none!important;min-width:0!important;max-width:none!important}
 html body .plan .pchips .pchip>span:not(.ei),html body .plan .planlead .chips .pchip>span:not(.ei){overflow:visible!important;text-overflow:clip!important;max-width:none!important}
+/* 실행 계획 칩 줄: 옆에 더 있으면 끝을 흐리게(옆으로 밀 수 있다는 표시) */
+html body .plan .pchips.fr,html body .plan .planlead .chips.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+html body .plan .pchips.fl,html body .plan .planlead .chips.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+html body .plan .pchips.fl.fr,html body .plan .planlead .chips.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+@media (hover:hover) and (pointer:fine){html body .plan .pchips.fr,html body .plan .pchips.fl,html body .plan .planlead .chips.fr,html body .plan .planlead .chips.fl{cursor:grab}html body .plan .drag{cursor:grabbing;user-select:none}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
