@@ -3219,8 +3219,13 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(pla
       ${c.err ? `<p class="ferr" role="alert">${esc(c.err)}</p>` : ""}
       <div class="btnrow"><button class="btn sec big" data-act="sheet-close">취소</button><button class="btn big cfdel" data-act="rp-send" ${c.busy ? "disabled" : ""}>${c.busy ? "보내는 중…" : "신고하기"}</button></div>`); }
   if (c.type === "umenu"){ const u = c.u, bl = isBlocked(u);
-    const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-u="${esc(u)}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
-    return sheetWrap(esc(nameOf(u)), "", `<div class="sheetlist mlist">${bl ? item("unblock", "차단 해제", "") : item("block", "차단", "", true)}${TRIAL ? "" : item("ureport", "신고", "", true)}</div>`); }
+    /* 다른 사람 프로필 ⋯ 메뉴도 버튼 아래로 펼쳐지는 메뉴(2026-12-26) */
+    const IC = {block:"M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", unblock:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6", report:"M5 21V4h12l-2 4 2 4H5"};
+    const item = (act, ic, label, warn) => `<button class="${warn ? "warn" : ""}" data-act="${act}" data-u="${esc(u)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[ic]}"/></svg>${label}</button>`;
+    const list = (bl ? item("unblock", "unblock", "차단 해제") : item("block", "block", S.armed === "bl"+u ? "한 번 더 누르면 차단돼요" : "차단", true)) + (TRIAL ? "" : item("ureport", "report", "신고", true));
+    const r = c.rect || {top:80, bottom:80, right:innerWidth - 16}, below = innerHeight - r.bottom > 160;
+    const pos = `right:${Math.max(8, Math.round(innerWidth - r.right))}px;${below ? `top:${Math.round(r.bottom + 4)}px` : `bottom:${Math.round(innerHeight - r.top + 4)}px`}`;
+    $("#overlay").innerHTML = `<div class="ddscrim" data-act="sheet-close"><div class="ddmenu" data-act="dpstay" role="menu" aria-label="${esc(nameOf(u))} 메뉴" style="${pos}">${list}</div></div>`; return; }
   if (c.type === "logs") return sheetWrap("저널", "", `<div class="logsheet">${diaryList0() || `<p class="empty-row">아직 저널이 없어요.</p>`}</div>`);
   if (c.type === "terms" || c.type === "privacy" || c.type === "policy"){ const doc = c.type === "terms" ? TERMS : c.type === "policy" ? POLICY : PRIVACY;
     return sheetWrap(c.type === "terms" ? "이용약관" : c.type === "policy" ? "커뮤니티 운영정책" : "개인정보 처리방침", "", `<p class="legalmeta">${esc(EFFECTIVE_LABEL)} · ${esc(LEGAL_META.operator)}</p><div class="helplist legal">${doc.map(([t, body]) => `<div class="helpitem"><b>${t}</b>${body}</div>`).join("")}</div><button class="btn big full" data-act="sheet-close">확인</button>`); }
@@ -3729,7 +3734,7 @@ document.addEventListener("click", e => {
     case "setn": { const st = getSet(); st.notif[b.dataset.k] = !st.notif[b.dataset.k]; run(() => api.putMine("settings", {kind:"settings", ...st})); return; }
     case "block": { if (S.armed !== "bl"+u){ arm("bl"+u); if (S.compose) renderSheet(); return; } S.armed = null; const st = getSet(); if (S.compose && (S.compose.type === "pmenu" || S.compose.type === "umenu" || S.compose.type === "rmenu")) closeSheet();
       run(async () => { await api.putMine("settings", {kind:"settings", ...st, blocked:[...new Set([...st.blocked, u])]}); if (isFollowing(S.me, u)) await api.follow(u, false); }, () => toast(`${esc(nameOf(u))}님을 차단했어요`)); return; }
-    case "umenu": openSheet({type:"umenu", u}); return;
+    case "umenu": { const R = b.getBoundingClientRect(); openSheet({type:"umenu", u, rect:{top:R.top, bottom:R.bottom, right:R.right}}); return; }
     case "ureport": case "preport": closeSheet(); openSheet({type:"report", kind:a === "preport" ? "post" : "user", id:a === "preport" ? pid : u}); return;
     case "reditreply": closeSheet(); delete S.drafts["re-text"]; openSheet({type:"replyedit", rid:b.dataset.c}); return;
     case "submit-replyedit": { const text = ($("#re-text").value||"").trim(); if (!text){ toast("답글을 적어 주세요"); return; } const rid = c.rid;
