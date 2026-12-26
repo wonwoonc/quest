@@ -3474,6 +3474,11 @@ html body #app#app .wd-top{gap:16px!important} html body #app#app .dcal{margin-t
 /* 모서리 정리(2026-12-26 기획서 B안): 큰 카드 20, 작은 칸·탭 묶음 16, 버튼·입력 칸 12, 칩 알약, 작은 표시 6px 이하 그대로 */
 html body .btn:not(.sm),html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body textarea,html body select{border-radius:12px!important}
 html body #app#app .seg,html body #app#app .card .card{border-radius:16px!important}
+
+/* 상태 칩·위험 버튼(2026-12-26 기획서 B안): 보기만 하는 칩(진행 중·D-day·영역 표시)은 투명 + 1px 선 알약, 약한 글자, 높이 24px.
+   삭제처럼 위험한 버튼은 투명 + 1px 선 + 경고색 글자 */
+html body #app#app .st.dd,html body #app#app .tag,html body #overlay .tag{background:transparent!important;box-shadow:inset 0 0 0 1px var(--line)!important;border:0!important;color:var(--sub)!important;border-radius:999px!important;padding:3px 10px!important;min-height:24px;box-sizing:border-box;display:inline-flex;align-items:center}
+html body .btn.sec.full[style*="--warn"],html body .btn.evdelb{background:transparent!important;box-shadow:inset 0 0 0 1px var(--line)!important}
 </style>
 <!--APP_ENTRY-->
 </body></html>
