@@ -3251,6 +3251,13 @@ html body #app .tadd-pill,html body #app .morebtn.add,html body #app .btn.soft[d
 html body #app .tadd-pill:hover,html body #app .morebtn.add:hover,html body #app .btn.soft[data-act="sheet"][data-k="add"]:hover{background:var(--fill)!important;color:var(--accent)!important}
 /* 앱 버전 랭킹 칩 글자 한 단계 더 작게(9→8px) */
 @media (max-width:1023.98px){html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov) .rkc{font-size:8px!important}html body #app[data-v] .feedcard .rail > .pfrk:not(.rkov) .rkc svg{width:7px!important;height:7px!important}}
+/* 앱 연 보기(2026-12-26 A안): 날짜 숫자를 작고 가볍게, 칸 사이 여백. 오늘은 테마색 동그라미로 채워 잘 보이게 */
+@media (max-width:1023.98px){
+  html body #app .ymon{padding-left:10px!important;padding-right:10px!important}
+  html body #app .ymon .ymini{gap:3px 1px}
+  html body #app .ymon .ymini i{font-size:8.5px!important;font-weight:500!important;letter-spacing:-.3px}
+  html body #app .ymon .ymini i.t{outline:0!important;border-radius:50%!important;background:var(--accent)!important;color:var(--accent-ink)!important;font-weight:800!important;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 30%,transparent)}
+}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
