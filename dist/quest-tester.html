@@ -3479,6 +3479,12 @@ html body #app#app .seg,html body #app#app .card .card{border-radius:16px!import
    삭제처럼 위험한 버튼은 투명 + 1px 선 + 경고색 글자 */
 html body #app#app .st.dd,html body #app#app .tag,html body #overlay .tag{background:transparent!important;box-shadow:inset 0 0 0 1px var(--line)!important;border:0!important;color:var(--sub)!important;border-radius:999px!important;padding:3px 10px!important;min-height:24px;box-sizing:border-box;display:inline-flex;align-items:center}
 html body .btn.sec.full[style*="--warn"],html body .btn.evdelb{background:transparent!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+
+/* 높이 정리(2026-12-26 기획서 B안): 칩 36, 입력 칸·날짜 칸·주 버튼 48, 가로 꽉 찬 보조 버튼 44, 작은 버튼 36px */
+html body .chip,html body .opt,html body .btn.sm{height:36px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box;display:inline-flex;align-items:center}
+html body .field input:not([type=checkbox]):not([type=radio]):not([type=range]),html body .sheet input:not([type=checkbox]):not([type=radio]):not([type=range]),html body .dpbtn{height:48px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box}
+html body .btn.big{height:48px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important}
+html body .btn.full.sec:not(.big){height:44px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important}
 </style>
 <script>
 (function(){"use strict";
