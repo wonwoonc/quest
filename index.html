@@ -3443,6 +3443,12 @@ html body .apapply{margin-top:14px}
 #overlay .ddmenu button svg{width:17px;height:17px;flex:none;color:var(--sub)}
 #overlay .ddmenu button.warn{color:#E5484D}#overlay .ddmenu button.warn svg{color:inherit}
 #overlay .ddmenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+/* 연결 줄도 실행 계획처럼 한 줄 + 옆으로 넘기기 */
+html body .field .dprow.lnrow{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:12px 10px 3px 3px!important;margin:-12px -10px -3px -3px!important;gap:8px}
+html body .field .dprow.lnrow::-webkit-scrollbar{display:none}
+html body .field .dprow.lnrow > *{flex:none!important}
+html body .planbox:has(> .planarw.r:not([hidden])) > .dprow.lnrow{margin-right:18px!important}
+html body .planbox:has(> .planarw.l:not([hidden])) > .dprow.lnrow{margin-left:18px!important}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
