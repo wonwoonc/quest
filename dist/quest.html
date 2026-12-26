@@ -3349,6 +3349,15 @@ html body #app .pgc:has(.pgtl .st.done){position:relative}
 html body #app .pgc .pgtl .st.done{position:absolute!important;top:12px;left:12px;margin:0!important;z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 /* 프로필 박스: 라이트·다크 모두 테두리·그림자 없이 바탕에 녹임(2026-12-26) */
 html body #app .card.pcard{border:0!important;box-shadow:none!important}
+/* 앱: 메인 퀘스트·스테이지 화면의 수치 기록·스토리 공유·달성 칩을 작게, 투명 바탕 + 얇은 테두리(A안, 2026-12-26) */
+@media (max-width:1023.98px){
+  html body #app .btnrow.three .btn{font-size:13px!important;min-height:0!important;height:34px!important;padding:0 8px!important;background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line)!important;border:0!important}
+}
+/* 스테이지 생성 카드의 + 도 메인 퀘스트 생성 카드처럼 */
+html body #app .pladdc .wd-plus{background:transparent!important;color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--line)!important}
+html body #app .pladdc:hover .wd-plus{background:var(--fill)!important}
+html body #app .card.pladdc{border:1.5px dashed color-mix(in srgb,var(--muted) 50%,transparent)!important;background:color-mix(in srgb,var(--card) 55%,transparent)!important;box-shadow:none!important}
+html body #app .card.pladdc b{font-size:14px;font-weight:700}
 </style>
 <script>
 (function(){"use strict";
@@ -6463,7 +6472,7 @@ function viewGoal(){
     ${p.status === "done" ? `<div class="trophyline">🏆 ${agoWhen(p.doneAt)} ${sp ? "완료" : "달성"}했어요</div>` : ""}
     ${isCx(p) ? `<div class="trophyline cxline">${p.cancelAt ? `${agoWhen(p.cancelAt)} ` : ""}포기한 ${kind}예요</div>${mine && !(par && isCx(par)) ? `<button class="btn sec full" data-act="prestore" data-p="${p.id}">다시 진행하기</button>` : ""}` : ""}
     ${mine && p.status !== "done" && !isCx(p) ? (() => { const L = goalLeft(p), lock = !!(L.st || L.m); /* Q-M09: 달성할 수 없으면 버튼을 잠근 모양으로 두고 이유를 버튼 아래에 늘 보인다 */
-      return `<div class="btnrow three">${p.metric ? `<button class="btn soft mlogbtn" data-act="mlog" data-p="${p.id}">📈 수치 기록</button>` : `<button class="btn sec mlogbtn" data-act="mon" data-p="${p.id}">📈 수치 켜기</button>`}<button class="btn" data-act="compose" data-p="${p.id}">스토리</button><button class="btn gold${lock ? " locked" : ""}" data-act="pdone" data-p="${p.id}"${lock ? ` aria-disabled="true"` : ""}>${sp ? "✓ 완료" : "🏆 달성"}</button></div>`; })() : ""}
+      return `<div class="btnrow three">${p.metric ? `<button class="btn soft mlogbtn" data-act="mlog" data-p="${p.id}">📈 수치 기록</button>` : `<button class="btn sec mlogbtn" data-act="mon" data-p="${p.id}">📈 수치 켜기</button>`}<button class="btn" data-act="compose" data-p="${p.id}">스토리 공유</button><button class="btn gold${lock ? " locked" : ""}" data-act="pdone" data-p="${p.id}"${lock ? ` aria-disabled="true"` : ""}>${sp ? "✓ 완료" : "🏆 달성"}</button></div>`; })() : ""}
   </section>`;
   if (!sp && (subs.length || mine)){ const addable = mine && p.status !== "done" && !isCx(p), cxs = Object.values(S.projects).filter(x => x.parentId === p.id && isCx(x));
     h += `<div class="subhead"><h2>스테이지 <span class="num">${subs.filter(x => x.status === "done").length}/${subs.length}</span></h2></div>
