@@ -2133,14 +2133,13 @@ const privacySection = (st, me) => `<p class="sect3">개인정보 보호</p><sec
     <div class="row" style="flex-wrap:wrap"><span class="t"><b>숨길 단어</b></span></div>
     <form class="addline" data-form="hide" style="padding-top:0"><input type="text" id="set-hide" placeholder="단어 입력 후 추가" value="${D("set-hide")}" aria-label="숨길 단어"><button class="btn sm sec" type="submit">추가</button></form>
     ${st.hidden.length ? `<div class="chips" style="padding:0 20px 14px">${st.hidden.map((w,i) => `<button class="chip" data-act="unhide" data-i="${i}">${esc(w)} ✕</button>`).join("")}</div>` : ""}</section>`;
-const acctName = () => (account && account.email) || (handleOf(S.me) ? "@" + handleOf(S.me) : "아이디를 불러오는 중");
+const acctName = () => (account && account.email) || (handleOf(S.me) || "아이디를 불러오는 중");
 function viewSettings(){
   if (!hasProfile()) return viewToday();
   if (TRIAL) return viewSettingsTrial();
   const th = LS.get("theme", "system"), contact = safeUrl(LEGAL_META.contactUrl), st = getSet(), me = prof(S.me);
   let h = `<p class="sect3">계정</p><section class="card tight">
     ${account ? `<div class="row"><span class="t"><b>${esc(acctName())}</b><small>로그인 중</small></span></div>` : ""}
-    <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b></span>${I.chev}</button>` : ""}</section>`;
   h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
     <div class="row setacc"><span class="t"><b>테마 색</b><small>${ACCENTS.find(a => a[0] === accentNow())[1]}</small></span><div class="acsw" role="group" aria-label="테마 색">${ACCENTS.map(([k, l, c, cd]) => `<button data-act="accent" data-v="${k}" aria-pressed="${accentNow() === k}" aria-label="${l}" title="${l}" style="--cl:${c};--cd:${cd}"></button>`).join("")}</div></div>
