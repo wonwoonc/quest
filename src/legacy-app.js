@@ -1108,15 +1108,15 @@ function calFilt(){ const F = calF(), inP = () => true;
 const CAL_FL = [["hb", "일일 퀘스트"], ["ms", "미션"], ["ev", "일정"]];
 function viewCalPage(){ if (!hasProfile()) return viewToday();
   const cal = viewCal(), C = S.cal, F = calF(), CF = calFilt(), d = C.date, t = today();
-  const bdOff = LS.get("bdfold", false) === true; /* 휴대폰 브레인 덤프 접기 단추는 필터 칩 끝(일정 옆)에 하나(2026-12-22) */
-  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${!WEB.matches && BD_ON && C.mode !== "year" ? `<button class="iconbtn cstog bdtog" data-act="bdfold" aria-pressed="${!bdOff}" aria-label="브레인 덤프 ${bdOff ? "펴기" : "접기"}" title="브레인 덤프 ${bdOff ? "펴기" : "접기"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="${bdOff ? "M10 13l2 2 2-2" : "M10 15l2-2 2 2"}"/></svg></button>` : ""}</div>`;
+  const bdOff = LS.get("bdfold", false) === true; /* 브레인 덤프 접기(2026-12-26): 펼쳐 있으면 제목 오른쪽에 접기 단추, 접으면 필터 칩 끝(일정 옆)에 펴기 단추. PC·앱 같음 */
+  const BD_SVG = off => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="${off ? "M10 13l2 2 2-2" : "M10 15l2-2 2 2"}"/></svg>`;
+  const flt = `<div class="cflt" role="group" aria-label="보기 필터">${CAL_FL.map(([k, l]) => `<button class="cfc ${k}" data-act="calf" data-v="${k}" aria-pressed="${!!F[k]}"><i></i>${l}</button>`).join("")}${BD_ON && C.mode !== "year" && bdOff ? `<button class="iconbtn cstog bdtog" data-act="bdfold" aria-pressed="false" aria-label="브레인 덤프 펴기" title="브레인 덤프 펴기">${BD_SVG(true)}</button>` : ""}</div>`;
   /* 일 보기는 작은 달력을 둔다. 주·월·연 보기는 날짜별 할 일 목록 없이 브레인 덤프만 */
   let side = "";
   if (C.mode === "day" || C.mode === "week") side += dayMiniCal(d, CF.by(tasksByDate()), CF.by(evsByDate(), "ev"), t, C.mode === "week"); /* 주 보기도 작은 달력(그 주를 띠로 표시) */
   /* 브레인 덤프: 적어 둔 생각을 달력으로 끌어다 놓으면 그날 미션으로 만든다 */
   if (BD_ON){ const bd = mineOf("dump").sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
-    const bdF = !WEB.matches && LS.get("bdfold", false) === true; /* 휴대폰: 브레인 덤프를 PC 옆 칸처럼 통째로 접는다(접으면 제목 옆 단추로 다시 편다, 2026-12-22) */
-    if (!bdF) side += `<section class="card bdump cbd${bdF ? " fold" : ""}" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}</div>
+    if (!bdOff) side += `<section class="card bdump cbd" aria-label="브레인 덤프"><div class="csh"><b>브레인 덤프</b>${bd.length ? `<small class="num">${bd.length}</small>` : ""}<button class="iconbtn bdtog bdin-tog" data-act="bdfold" aria-pressed="true" aria-label="브레인 덤프 접기" title="브레인 덤프 접기">${BD_SVG(false)}</button></div>
     <div class="bdin"><input type="text" id="bd-in" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="떠오르는 대로 적기" value="${D("bd-in")}" aria-label="브레인 덤프"><button class="bdgo" data-act="bd-add" aria-label="털어 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
     ${bd.length ? `<div class="bdlist">${bd.map(bdRow).join("")}</div><p class="hint">달력에 끌어 놓아 미션·일정 만들기</p>` : ""}</section>`; }
   /* 연 보기는 옆 칸(필터·브레인 덤프) 없이 달력이 화면을 채운다(2026-12-21) */
@@ -2003,6 +2003,26 @@ function bdGuide(d){
   return q(i + 1, steps.length, t, ask(k), i === steps.length - 1 ? ask("drop") : step(i + 1));
 }
 const BD_ON = true; /* 브레인 덤프: + 버튼(쓰기) 페이지에서 입력 · 목록 · 분류 */
+/* 브레인 덤프 접기 모션(2026-12-26): 접으면 상자가 작아지며 '일정' 칩 옆 펴기 단추로 빨려 들어가고, 펴면 그 단추에서 상자가 커지며 나온다.
+   움직임 줄이기 설정이면 모션 없이 바로 바뀐다 */
+function bdMotion(fold, r0, ghost){
+  try { if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return; } catch { return; }
+  requestAnimationFrame(() => {
+    const btn = $(".cflt > .bdtog"), card = $(".cside .cbd");
+    if (fold){ if (!ghost || !r0 || !btn) return; const b = btn.getBoundingClientRect();
+      Object.assign(ghost.style, {position:"fixed", left:r0.left + "px", top:r0.top + "px", width:r0.width + "px", height:r0.height + "px", margin:"0", zIndex:"60", pointerEvents:"none", transformOrigin:"0 0", overflow:"hidden"});
+      ghost.removeAttribute("aria-label"); ghost.setAttribute("aria-hidden", "true"); document.body.appendChild(ghost);
+      const sx = b.width / r0.width, sy = b.height / r0.height, dx = b.left - r0.left, dy = b.top - r0.top;
+      btn.style.opacity = "0";
+      const a = ghost.animate([{transform:"translate(0,0) scale(1,1)", opacity:1, borderRadius:"16px"}, {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity:.35, borderRadius:"999px"}], {duration:380, easing:"cubic-bezier(.4,0,.2,1)"});
+      a.onfinish = a.oncancel = () => { ghost.remove(); btn.style.opacity = ""; btn.animate([{transform:"scale(.6)"}, {transform:"scale(1.12)"}, {transform:"scale(1)"}], {duration:240, easing:"ease-out"}); };
+    } else { if (!card) return; const c = card.getBoundingClientRect(); const from = window.__bdBtnRect;
+      const src = from || {left:c.left, top:c.top, width:36, height:36};
+      card.style.transformOrigin = "0 0";
+      card.animate([{transform:`translate(${src.left - c.left}px,${src.top - c.top}px) scale(${src.width / c.width},${src.height / c.height})`, opacity:.35}, {transform:"translate(0,0) scale(1,1)", opacity:1}], {duration:340, easing:"cubic-bezier(.2,0,0,1)"});
+    }
+  });
+}
 const bdRow = d => `<div class="bdr" data-id="${d.id}"><span>${esc(d.text)}</span><button class="btn sec xs" data-act="bd-sort" data-id="${d.id}">분류</button>${S.armed === "bx"+d.id ? `<button class="btn xs bdxa" data-act="bd-rm" data-id="${d.id}">삭제</button>` : `<button class="bdx" data-act="bd-rm" data-id="${d.id}" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></svg></button>`}</div>`;
 function bdSortSheet(c){
   const d = S.mine[c.id]; if (!d){ return sheetWrap("분류하기", "", `<p class="empty-row">이미 처리한 생각이에요.</p>`); }
@@ -4035,7 +4055,8 @@ document.addEventListener("click", e => {
     case "rolldis": LS.set("rolldis", today()); break;
     case "rolldel": { if (S.armed !== "rolldel") return; S.armed = null; const t0 = today(), ls = mineOf("mission").filter(m => !m.done && m.origDue && m.origDue < t0 && m.due === t0), pjs = new Set(ls.map(m => m.projectId).filter(Boolean));
       run(async () => { for (const m of ls) await api.delMine(m.id); }, () => { toast(`지난 미션 ${ls.length}개를 삭제했어요`); pjs.forEach(syncProgress); }); return; }
-    case "bdfold": LS.set("bdfold", LS.get("bdfold", false) !== true); break;
+    case "bdfold": { try { const r = b.getBoundingClientRect(); window.__bdBtnRect = {left:r.left, top:r.top, width:r.width, height:r.height}; } catch {} const fold = LS.get("bdfold", false) !== true, card = $(".cside .cbd"), r0 = card && card.getBoundingClientRect(), ghost = fold && card ? card.cloneNode(true) : null;
+      LS.set("bdfold", fold); render(); bdMotion(fold, r0, ghost); return; }
     case "stfoldall": LS.set("stfoldall", LS.get("stfoldall", false) !== true); break;
     case "cvfoldall": { LS.set("cvfoldall", LS.get("cvfoldall", false) !== true); break; }
     case "cvopenm": { LS.set("cvopenall", LS.get("cvopenall", false) !== true); break; } /* 휴대폰: 하나 접고 펴면 모든 카드가 함께 */
