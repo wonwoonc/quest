@@ -3257,7 +3257,7 @@ html body #app .tadd-pill:hover,html body #app .morebtn.add:hover,html body #app
   html body #app .ymon .ymini{gap:3px 1px}
   html body #app .ymon .ymini i{font-size:8.5px!important;font-weight:500!important;letter-spacing:-.3px}
   /* 오늘: 숫자에 맞춘 작은 둥근 정사각형. 라이트 검정·다크 흰색, 투명도 없음, 주말 색 없음(2026-12-26) */
-  html body #app .ymon .ymini i.t,html body #app .ymon .ymini i.t:nth-child(n){outline:0!important;box-sizing:border-box;width:13px;height:13px;justify-self:center;align-self:center;line-height:12px;padding:0;border-radius:3px!important;background:#000!important;color:#fff!important;font-weight:800!important}
+  html body #app .ymon .ymini i.t,html body #app .ymon .ymini i.t:nth-child(n){outline:0!important;box-sizing:border-box;width:13px;height:13px;justify-self:center;align-self:center;line-height:12px;padding:0;border-radius:3px!important;display:flex!important;align-items:center;justify-content:center;background:#000!important;color:#fff!important;font-weight:800!important}
 }
 @media (max-width:1023.98px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) body #app .ymon .ymini i.t:nth-child(n){background:#fff!important;color:#000!important}}
 @media (max-width:1023.98px){
@@ -3272,6 +3272,8 @@ html body #app .pgc .pgtl .st.done svg{width:14px;height:14px;flex:none}
 /* 프로필 박스: 오른쪽 내용을 사진 높이 기준 가운데로, 편집 버튼 작게(2026-12-26) */
 html body #app .pcard .char > div:not(.stage){grid-row:1 / span 4;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding-top:0!important;padding-bottom:0!important}
 html body #app .pcard .pedit{font-size:11px!important;padding:2px 8px!important;border-radius:7px!important;font-weight:600!important;min-height:0!important;line-height:1.4!important}
+/* 연 보기 오늘 숫자: 글꼴이 달라도 숫자 높이 기준 정가운데(2026-12-26) */
+.ymini i.t .tn{display:block;line-height:1;text-box:trim-both cap alphabetic;letter-spacing:0;transform:translate(-.25px,-.35px)}
 </style>
 <!--APP_ENTRY-->
 </body></html>

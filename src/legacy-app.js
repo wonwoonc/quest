@@ -1189,7 +1189,7 @@ function viewCal(){
     h += `<div class="ygrid">`;
     for (let mo = 0; mo < 12; mo++){ let n = 0, dn = 0; const days = new Date(y, mo+1, 0).getDate();
       let cells = ""; const off = new Date(y, mo, 1).getDay(); for (let i = 0; i < off; i++) cells += `<i class="e"></i>`;
-      for (let d = 1; d <= days; d++){ const ds = `${y}-${pad(mo+1)}-${pad(d)}`, c0 = cnt(ds); n += c0.n; dn += c0.done; cells += `<i class="${c0.n ? (c0.done === c0.n ? "l3" : c0.done ? "l2" : "l1") : ""} ${ds === t ? "t" : ""}">${d}</i>`; }
+      for (let d = 1; d <= days; d++){ const ds = `${y}-${pad(mo+1)}-${pad(d)}`, c0 = cnt(ds); n += c0.n; dn += c0.done; cells += `<i class="${c0.n ? (c0.done === c0.n ? "l3" : c0.done ? "l2" : "l1") : ""} ${ds === t ? "t" : ""}">${ds === t ? `<span class="tn">${d}</span>` : d}</i>`; }
       h += `<div class="ymon ${mo === D0.getMonth() ? "ycur" : ""}" role="button" tabindex="0" data-act="cpick" data-v="${y}-${pad(mo+1)}-01" data-m="month"><b>${mo+1}월</b><span class="ymini">${cells}</span></div>`; }
     h += `</div>`;
   }
