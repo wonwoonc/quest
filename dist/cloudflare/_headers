@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), payment=()
   Strict-Transport-Security: max-age=31536000
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-CeOMgapJCEAO55qtvItdGl0xU+h1wuCDfOcz0Io3Ho4=' 'sha256-nHlsL0bQBlHrbJF4dtYLQVLsMUn3QSMapbrFrO5TEXI=' 'sha256-0ASdaS5p+syZa/fq9mOgEUidpLyXR4xrdlIc66uRrlc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://rqoghflmyxpoqrhydgce.supabase.co; connect-src 'self' https://rqoghflmyxpoqrhydgce.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; script-src-attr 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-CeOMgapJCEAO55qtvItdGl0xU+h1wuCDfOcz0Io3Ho4=' 'sha256-nHlsL0bQBlHrbJF4dtYLQVLsMUn3QSMapbrFrO5TEXI=' 'sha256-WUA9gH99APnByy0v0XTThf5NSN1+xYU3uqgISI6jCic='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://rqoghflmyxpoqrhydgce.supabase.co; connect-src 'self' https://rqoghflmyxpoqrhydgce.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; script-src-attr 'none'
 /
   Cache-Control: no-cache
 /index.html

@@ -1392,10 +1392,10 @@ test('level up opens the profile popup',async()=>{
   h.click('sheet-close'); await h.settle();
   assert.equal(h.nodes.get('overlay').innerHTML, '');
 });
-test('own story page avatar opens the stats screen',async()=>{
+test('own story page avatar opens the stats popup',async()=>{
   const h = await profileUI(); h.route('me'); await h.settle();
   assert.match(h.nodes.get('app').innerHTML, /class="stage pf" data-act="statsheet"/);
-  h.click('statsheet'); assert.equal(h.context.location.hash, '#stats');
+  h.click('statsheet'); assert.match(h.nodes.get('overlay').innerHTML, /class="stsheet"/, '앱도 팝업으로 연다');
 });
 test('자료실 저널 서랍: lists own journals only, escaped, opens detail',async()=>{
   const base = await profileUI(), saved = base.snapshot();

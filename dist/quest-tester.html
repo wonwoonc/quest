@@ -8094,7 +8094,7 @@ document.addEventListener("click", e => {
     case "wrap-list": openSheet({type:"wraplist"}); return;
     case "wrap-off": for (const p of String(b.dataset.v || "").split(",")) if (p) acctPut("wrapOff" + p, 1); schedule(); return;
     case "wrap-nav": { const c = S.compose; if (!c || c.type !== "wrap") return; c.i = Math.max(0, Math.min(4, (c.i || 0) + (+b.dataset.v || 0))); renderSheet(); return; }
-    case "statsheet": if (WEB.matches && hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* PC는 좁은 팝업, 폰은 화면 전체 */
+    case "statsheet": if (hasProfile()) openSheet({type:"stats"}); else go("stats"); return; /* 앱·PC 모두 팝업(2026-12-26) */
     case "areainfo": openSheet({type:"areainfo", k:b.dataset.v, back:c && c.type === "stats" ? c : null}); return; /* 능력치 창에서 열면 돌아갈 수 있게(2026-12-23) */
     case "ai-more": if (c && c.type === "areainfo"){ c.all = true; renderSheet(); } return;
     case "ai-back": if (c && c.back) openSheet(c.back); else closeSheet(); return;
