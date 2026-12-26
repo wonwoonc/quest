@@ -2619,7 +2619,7 @@ function onboarding(){
   return `<h1 class="hello">프로필 만들기</h1>
     <section class="card" aria-label="프로필 만들기"><form data-form="profile">
       ${photoBlock(S.ob.face || "")}
-      <div class="field"><label class="lab" for="nick">이름</label><input type="text" id="nick" maxlength="12" data-cnt="12" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/12</p></div>
+      <div class="field"><label class="lab" for="nick">이름</label><input type="text" id="nick" maxlength="10" data-cnt="10" value="${esc(S.drafts.nick||"")}" required><p class="fcnt" id="cnt-nick">${[...String(S.drafts.nick||"")].length}/12</p></div>
       <button class="btn big full" type="submit" ${S.busy || S.ob.making ? "disabled":""}>시작하기</button></form></section>`;
 }
 
@@ -3023,7 +3023,7 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(() 
   if (c.type === "profile"){ const p = prof(S.me), fc = c.face === undefined ? p.face : c.face;
     return sheetWrap("프로필 편집", "", `
     ${photoBlock(fc || "")}
-    <div class="field"><label class="lab" for="ep-nick">이름 ${reqMark}</label><input type="text" id="ep-nick" maxlength="12" data-cnt="12" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/12</p></div>
+    <div class="field"><label class="lab" for="ep-nick">이름 ${reqMark}</label><input type="text" id="ep-nick" maxlength="10" data-cnt="10" value="${esc(S.drafts["ep-nick"] ?? p.nick ?? "")}"${ia(c, "name")}>${fe(c, "name")}<p class="fcnt" id="cnt-ep-nick">${[...String(S.drafts["ep-nick"] ?? p.nick ?? "")].length}/12</p></div>
     ${handleCan() && S.handle ? idField(c, false) : ""}
     <div class="field"><label class="lab" for="ep-bio">소개</label><textarea id="ep-bio" rows="2" maxlength="80" data-cnt="80" aria-describedby="cnt-ep-bio" placeholder="예: 매일 1% 성장하는 직장인">${esc(S.drafts["ep-bio"] ?? p.bio ?? "")}</textarea><p class="fcnt" id="cnt-ep-bio">${[...String(S.drafts["ep-bio"] ?? p.bio ?? "")].length}/80</p></div>
     <button class="btn big full" data-act="submit-profile" ${c.making ? 'disabled' : ''}>저장하기</button>`); }
@@ -4145,7 +4145,8 @@ document.addEventListener("click", e => {
     case "submit-handle": { const v = String(fval("ep-id")); if (formErr(handleError(v) ? {id:handleError(v)} : {})) return;
       S.busy = true; renderSheet(); idSave(v).then(m => { S.busy = false; if (m){ formErr({id:m}); return; } delete S.drafts["ep-id"]; closeSheet(); schedule(); }, () => { S.busy = false; formErr({id:"저장하지 못했어요. 잠시 후 다시 시도해 주세요."}); }); return; }
     case "submit-profile": { if (c.making) return; const nick = String(fval("ep-nick")).trim(), idEl = $("#ep-id"), idv = idEl && !idEl.disabled ? idEl.value : "";
-      if (formErr({...(!nick ? {name:"이름을 적어 주세요."} : {}), ...(idEl && !idEl.disabled && handleError(idv) ? {id:handleError(idv)} : {})})) return;
+      /* 이름은 10글자까지(2026-12-26). 예전에 정한 더 긴 이름은 고치지 않으면 그대로 둔다 */
+      if (formErr({...(!nick ? {name:"이름을 적어 주세요."} : [...nick].length > 10 && nick !== prof(S.me).nick ? {name:"이름은 10글자까지 쓸 수 있어요."} : {}), ...(idEl && !idEl.disabled && handleError(idv) ? {id:handleError(idv)} : {})})) return;
       const bio = ($("#ep-bio").value||"").trim();
       const save = () => run(async () => { const fk = await storeFace(c.face); await api.saveProfile({nick, bio, color:S.swatch, ...(fk !== undefined ? {face:fk, avatarStyle:c.avatarStyle || null} : {})}); }, () => { delete S.drafts["ep-nick"]; delete S.drafts["ep-bio"]; closeSheet(); toast("프로필을 저장했어요"); });
       if (idEl && !idEl.disabled && normHandle(idv) !== ((S.handle && S.handle.handle) || "")){ S.drafts["ep-nick"] = nick; S.drafts["ep-bio"] = bio; S.drafts["ep-id"] = idv; S.busy = true; renderSheet();
@@ -4192,7 +4193,7 @@ document.addEventListener("change", e => { if (e.target.id === "set-lead"){ cons
  });
 document.addEventListener("submit", e => {
   e.preventDefault(); if (!S.canWrite) return; const f = e.target;
-  if (f.dataset.form === "profile"){ if (entryScreen === 'login' || S.ob.making) return; const nick = $("#nick").value.trim(); if (!nick) return;
+  if (f.dataset.form === "profile"){ if (entryScreen === 'login' || S.ob.making) return; const nick = [...$("#nick").value.trim()].slice(0, 10).join(""); if (!nick) return;
     run(async () => { const fk = await storeFace(S.ob.face); await api.saveProfile({nick, color:S.swatch, bio:"", face:fk || null, avatarStyle:fk ? "photo" : null}); }, () => { entryScreen = null; delete S.drafts.nick; S.ob = {face:"", making:false}; if (!LS.get("firstSeen", 0)) LS.set("firstSeen", Date.now()); go('qmanage'); openSheet({type:"welcome"}); }); }
   else if (f.dataset.form === "hide"){ const w = ($("#set-hide").value||"").trim(); if (!w) return; const st = getSet();
     run(() => api.putMine("settings", {kind:"settings", ...st, hidden:[...new Set([...st.hidden, w])]}), () => { delete S.drafts["set-hide"]; }); }

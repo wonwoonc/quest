@@ -91,11 +91,11 @@ test('actual empty UI submit handler creates the local profile and opens the wel
   const html = await readFile(root+'/dist/quest.html','utf8');
   vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],h.context); h.flush();
   h.click('preview-login');
-  h.nodes.set('nick',{value:'직접 만든 로컬 프로필'});
+  h.nodes.set('nick',{value:'직접 만든 프로필'});
   const submit = name => { for (const fn of h.events.submit) fn({preventDefault(){},target:{dataset:{form:name}}}); };
   submit('profile'); await new Promise(resolve => setImmediate(resolve)); h.flush();
   let snap = JSON.parse(h.data.get('quest:foundation:empty:v2'));
-  assert.equal(snap.profiles.me.nick,'직접 만든 로컬 프로필'); assert.equal(snap.profiles.me.private,false); assert.equal(h.context.location.hash,'#qmanage'); assert.match(h.nodes.get('overlay').innerHTML,/퀘스트에 오신 걸 환영합니다/); assert.match(h.nodes.get('overlay').innerHTML,/메인 퀘스트/); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/브레인 덤프/); h.click('sheet',{k:'add',v:'big'}); assert.match(h.nodes.get('overlay').innerHTML,/id="ad-name"/);
+  assert.equal(snap.profiles.me.nick,'직접 만든 프로필'); assert.equal(snap.profiles.me.private,false); assert.equal(h.context.location.hash,'#qmanage'); assert.match(h.nodes.get('overlay').innerHTML,/퀘스트에 오신 걸 환영합니다/); assert.match(h.nodes.get('overlay').innerHTML,/메인 퀘스트/); assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/브레인 덤프/); h.click('sheet',{k:'add',v:'big'}); assert.match(h.nodes.get('overlay').innerHTML,/id="ad-name"/);
   assert.deepEqual(h.alerts,[]);
 });
 
@@ -2165,8 +2165,8 @@ test('Q-M22: unfollow asks first, the row stays with a follow button, and the no
 
 test('Q-M12/M13/M25: profile sheet refills each time with counters, backup asks first, wiping needs the typed word, danger zone is separate',async()=>{
   const h=await profileUI(),ov=()=>h.nodes.get('overlay').innerHTML;
-  h.click('sheet',{k:'profile'});const n0=h.snapshot().profiles.me.nick;assert.match(ov(),new RegExp(`id="ep-nick" maxlength="12" data-cnt="12" value="${n0}"`));assert.match(ov(),/id="cnt-ep-nick">\d+\/12<[\s\S]*?maxlength="80" data-cnt="80"[\s\S]*?id="cnt-ep-bio">\d+\/80</);
-  for(const fn of h.events.input||[])fn({target:{id:'ep-nick',value:'',dataset:{}}});h.click('sheet-close');h.click('sheet',{k:'profile'});assert.match(ov(),new RegExp(`id="ep-nick" maxlength="12" data-cnt="12" value="${n0}"`),'다시 열면 저장된 닉네임');h.click('sheet-close');
+  h.click('sheet',{k:'profile'});const n0=h.snapshot().profiles.me.nick;assert.match(ov(),new RegExp(`id="ep-nick" maxlength="10" data-cnt="10" value="${n0}"`));assert.match(ov(),/id="cnt-ep-nick">\d+\/12<[\s\S]*?maxlength="80" data-cnt="80"[\s\S]*?id="cnt-ep-bio">\d+\/80</);
+  for(const fn of h.events.input||[])fn({target:{id:'ep-nick',value:'',dataset:{}}});h.click('sheet-close');h.click('sheet',{k:'profile'});assert.match(ov(),new RegExp(`id="ep-nick" maxlength="10" data-cnt="10" value="${n0}"`),'다시 열면 저장된 닉네임');h.click('sheet-close');
   h.route('settings');const set=h.nodes.get('app').innerHTML;assert.match(set,/data-act="bkexp-ask"/);assert.doesNotMatch(set,/data-act="bkexp"[ >]/);
   assert.match(set,/데이터<\/p><section class="card tight">[\s\S]*?파일에서 기록 불러오기[\s\S]*?<\/section>[\s\S]*?데이터 삭제[\s\S]*?dangerzone[\s\S]*?data-act="bkreset-ask"/);
   h.click('bkexp-ask');assert.match(ov(),/내 기록을 파일로 저장할까요\?[\s\S]*?data-act="sheet-close">취소<[\s\S]*?data-act="bkexp">파일로 저장</);h.click('sheet-close');
