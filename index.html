@@ -3266,6 +3266,10 @@ html body #app .feedcard .acts{gap:0!important}html body #app .feedcard .acts .a
 /* 달성한 퀘스트 카드의 달성 표시: 금색 칩 + 트로피(2026-12-26 A안) */
 html body #app .pgc .pgtl .st.done{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#FFF1BF,#FFD45C)!important;color:#7A4E00!important;border:1px solid #F2C230;font-weight:800;padding:4px 10px;border-radius:999px}
 html body #app .pgc .pgtl .st.done svg{width:14px;height:14px;flex:none}
+
+/* 프로필 박스: 오른쪽 내용을 사진 높이 기준 가운데로, 편집 버튼 작게(2026-12-26) */
+html body #app .pcard .char > div:not(.stage){grid-row:1 / span 4;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding-top:0!important;padding-bottom:0!important}
+html body #app .pcard .pedit{font-size:11px!important;padding:2px 8px!important;border-radius:7px!important;font-weight:600!important;min-height:0!important;line-height:1.4!important}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>

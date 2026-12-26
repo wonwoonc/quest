@@ -2133,12 +2133,13 @@ const privacySection = (st, me) => `<p class="sect3">개인정보 보호</p><sec
     <div class="row" style="flex-wrap:wrap"><span class="t"><b>숨길 단어</b></span></div>
     <form class="addline" data-form="hide" style="padding-top:0"><input type="text" id="set-hide" placeholder="단어 입력 후 추가" value="${D("set-hide")}" aria-label="숨길 단어"><button class="btn sm sec" type="submit">추가</button></form>
     ${st.hidden.length ? `<div class="chips" style="padding:0 20px 14px">${st.hidden.map((w,i) => `<button class="chip" data-act="unhide" data-i="${i}">${esc(w)} ✕</button>`).join("")}</div>` : ""}</section>`;
+const acctName = () => (account && account.email) || (handleOf(S.me) ? "@" + handleOf(S.me) : "아이디를 불러오는 중");
 function viewSettings(){
   if (!hasProfile()) return viewToday();
   if (TRIAL) return viewSettingsTrial();
   const th = LS.get("theme", "system"), contact = safeUrl(LEGAL_META.contactUrl), st = getSet(), me = prof(S.me);
   let h = `<p class="sect3">계정</p><section class="card tight">
-    ${account ? `<div class="row"><span class="t"><b>${esc(account.email || "로그인한 계정")}</b><small>이메일로 로그인 중 · 기록이 계정에 저장돼요</small></span></div>` : ""}
+    ${account ? `<div class="row"><span class="t"><b>${esc(acctName())}</b><small>로그인 중</small></span></div>` : ""}
     <button class="row" data-act="sheet" data-k="profile"><span class="t"><b>프로필 편집</b></span>${I.chev}</button>
     ${account ? `<button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b></span>${I.chev}</button>` : ""}</section>`;
   h += `<p class="sect3">화면</p><section class="card tight"><div class="row setmode"><span class="t"><b>화면 모드</b></span><div class="seg sm">${[["system","시스템"],["light","라이트"],["dark","다크"]].map(([k,l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
@@ -2175,7 +2176,7 @@ function viewSettingsTrial(){
     <div class="row" style="flex-wrap:wrap"><span class="t"><b>숨길 단어</b></span></div>
     <form class="addline" data-form="hide" style="padding-top:0"><input type="text" id="set-hide" placeholder="단어 입력 후 추가" value="${D("set-hide")}" aria-label="숨길 단어"><button class="btn sm sec" type="submit">추가</button></form>
     ${st.hidden.length ? `<div class="chips" style="padding:0 20px 14px">${st.hidden.map((w,i) => `<button class="chip" data-act="unhide" data-i="${i}">${esc(w)} ✕</button>`).join("")}</div>` : ""}</section>`;
-  if (account) h += `<p class="sect3">로그인</p><section class="card tight"><div class="row"><span class="t"><b>${esc(account.email || "로그인한 계정")}</b><small>이메일 계정 · 기록이 계정에 저장돼요</small></span></div>
+  if (account) h += `<p class="sect3">로그인</p><section class="card tight"><div class="row"><span class="t"><b>${esc(acctName())}</b><small>로그인한 계정</small></span></div>
     <button class="row" data-act="acct-logout"><span class="t"><b>로그아웃</b><small>이 기기에서 로그아웃하고 기기의 기록 사본을 지워요</small></span>${I.chev}</button>
     <button class="row" data-act="acct-delete"><span class="t"><b class="warn-t">회원 탈퇴</b><small>계정과 서버의 모든 기록을 지워요</small></span>${I.chev}</button></section>`;
   h += `<p class="sect3">데이터</p><section class="card tight">
