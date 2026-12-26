@@ -327,7 +327,7 @@ for (const kind of ['once','sub','big','daily']) {
       h.click('ppick'); assert.match(h.nodes.get('overlay').innerHTML,/data-act="ppset" data-v="main"/);
       h.click('ppset',{v:'main'}); assert.match(h.nodes.get('overlay').innerHTML,/스테이지 생성/);
     } else if (kind === 'big') deadlineRequired(h);
-    else { assert.match(html,/data-act="rptopen"/); assert.doesNotMatch(html,/data-act="rpt"/); h.click("rptopen"); assert.match(h.nodes.get("overlay").innerHTML,/aria-label="반복"[\s\S]*data-act="rpt" data-v="weekly"/); h.click("rpt",{v:"weekly"}); assert.doesNotMatch(h.nodes.get("overlay").innerHTML,/반복 선택/); assert.match(h.nodes.get("overlay").innerHTML,/data-act="qday"/); }
+    else { assert.match(html,/data-act="rptopen"/); assert.doesNotMatch(html,/data-act="rpt"/); h.click("rptopen"); assert.match(h.nodes.get("overlay").innerHTML,/aria-label="반복"[\s\S]*data-act="rptg" data-v="week"/); h.click("rptg",{v:"week"}); assert.doesNotMatch(h.nodes.get("overlay").innerHTML,/반복 선택/); assert.match(h.nodes.get("overlay").innerHTML,/data-act="qday"/); }
   });
 }
 test('closing mission/event add without saving drops the typed name',async () => {
@@ -2249,4 +2249,14 @@ test('팝업 바탕을 눌러도 닫히지 않고 X로 닫힌다(2026-12-26)',as
   assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
   h.click('sheet-bg');assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/,'바탕을 눌러도 그대로');
   h.click('sheet-close');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/보상 추가/,'X로 닫힘');
+});
+
+test('반복 칩 4개: 매주 간격·N일 쉬는 날·N개월 몇째 주 요일·마지막 날·매년이 저장된다', async () => {
+  const {occursOn} = await import('../src/schedule.js');
+  assert.equal(occursOn({type:'monthwd', months:1, nth:2, wd:2, anchor:'2026-12-01'}, '2026-12-08'), true, '12월 둘째 화요일');
+  assert.equal(occursOn({type:'monthwd', months:1, nth:2, wd:2, anchor:'2026-12-01'}, '2026-12-15'), false);
+  assert.equal(occursOn({type:'monthwd', months:1, nth:-1, wd:4, anchor:'2026-12-01'}, '2026-12-31'), true, '12월 마지막 목요일');
+  assert.equal(occursOn({type:'monthly', day:31}, '2027-02-28'), true, '마지막 날은 짧은 달의 말일');
+  assert.equal(occursOn({type:'monthn', months:12, day:25, anchor:'2026-12-25'}, '2027-12-25'), true, '12개월마다 = 매년');
+  assert.equal(occursOn({type:'monthn', months:12, day:25, anchor:'2026-12-25'}, '2027-06-25'), false);
 });

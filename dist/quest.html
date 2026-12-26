@@ -4419,6 +4419,7 @@ const mineOf = kind => { if (MINE_KEY !== S.mine){ MINE_KEY = S.mine; MINE_OF = 
 const WDORD = [1,2,3,4,5,6,0];
 const clampN = (x,lo,hi) => Math.min(hi, Math.max(lo, +x || lo));
 const isSched = (q, t) => occursOn(qRepeat(q), koreaDate(t));
+const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
 function repeatLabel(q){
   const r = qRepeat(q), dl = WDORD.filter(i => (r.days || []).includes(i)).map(i => WD[i]).join("·");
   switch (r.type){
@@ -4426,8 +4427,9 @@ function repeatLabel(q){
     case "weekly": return (r.days || []).length >= 7 ? "매일" : "매주 " + dl;
     case "biweekly": return `${clampN(r.weeks || 2, 2, 4)}주마다 ${dl}`;
     case "every": return `${clampN(r.every || 3, 2, 30)}일마다`;
-    case "monthly": return `매월 ${clampN(r.day || 1, 1, 31)}일`;
-    case "monthn": return `${clampN(r.months || 3, 2, 6)}개월마다 ${clampN(r.day || 1, 1, 31)}일`;
+    case "monthly": return r.day >= 31 ? "매월 마지막 날" : `매월 ${clampN(r.day || 1, 1, 31)}일`;
+    case "monthn": { const m = clampN(r.months || 3, 2, 12), dd = r.day >= 31 ? "마지막 날" : `${clampN(r.day || 1, 1, 31)}일`; return m === 12 ? `매년 ${+(r.anchor || today()).slice(5, 7)}월 ${dd}` : `${m}개월마다 ${dd}`; }
+    case "monthwd": { const m = clampN(r.months || 1, 1, 12), n = +(r.nth || 1), w = `${n === -1 ? "마지막" : NTH[n - 1]} ${WD[+(r.wd ?? 1)]}요일`; return m === 1 ? `매월 ${w}` : m === 12 ? `매년 ${+(r.anchor || today()).slice(5, 7)}월 ${w}` : `${m}개월마다 ${w}`; }
     case "runrest": { const od = WDORD.filter(i => (r.offDays || []).includes(i)).map(i => WD[i]).join("·"); return `${clampN(r.on || 2, 1, 13)}일 하고 ${clampN(r.off || 1, 1, 13)}일 쉬기${od ? ` · ${od} 쉼` : ""}`; }
   }
   return "매주";
@@ -6906,15 +6908,18 @@ function difficultySelector(c,kind,field='lv') {
   return `<div class="field difficulty-selector" data-kind="${kind}"><span class="lab">난이도</span><div class="opts tri" role="group" aria-label="난이도">${Object.entries(levels).map(([k,l]) => `<button class="opt" data-act="cset" data-f="${field}" data-v="${k}" aria-pressed="${selected===k}"><span class="e">${l.e}</span><span class="t"><b>${l.n}</b></span></button>`).join('')}</div></div>`;
 }
 const RPTYPES = [["daily","매일"],["weekly","매주"],["biweekly","격주"],["every","N일마다"],["monthly","매월"],["monthn","N개월마다"],["runrest","하고 쉬기"]];
-const STEPLIM = {rweeks:[2,4], revery:[2,30], rmonths:[2,6], ron:[1,13], roff:[1,13]};
+const STEPLIM = {rweeks:[2,4], revery:[2,30], rmonths:[1,12], ron:[1,13], roff:[1,13]};
 // 화면에 보이는 기본값 = 저장되는 기본값(buildRepeat와 같아야 한다).
-const STEPDEF = {rweeks:2, revery:3, rmonths:3, ron:2, roff:1};
+const STEPDEF = {rweeks:2, revery:3, rmonths:1, ron:2, roff:1};
 const stepRow = (c, k, unit) => { const v = clampN(c[k] || STEPDEF[k], STEPLIM[k][0], STEPLIM[k][1]);
   return `<button class="chip" data-act="rstep" data-k="${k}" data-v="-1" aria-label="${unit} 줄이기">−</button><span class="chip" aria-live="polite">${v}${unit}</span><button class="chip" data-act="rstep" data-k="${k}" data-v="1" aria-label="${unit} 늘리기">+</button>`; };
 function rdayPopup(c){
   return `<div class="rdayscrim" data-act="rdayclose"><div class="rdaypop" role="dialog" aria-modal="true" aria-label="날짜 선택"><div class="rdhead"><b>날짜 선택</b><button class="link" data-act="rdayclose">닫기</button></div><div class="rdgrid">${Array.from({length:31}, (_, i) => i+1).map(d => `<button class="rdcell ${c.rday === d ? "on" : ""}" data-act="rday" data-v="${d}" aria-pressed="${c.rday === d}">${d}</button>`).join("")}</div></div></div>`;
 }
-const RPT_SHORT = {daily:"매일", weekly:"매주", biweekly:"격주", every:"N일", monthly:"매월", monthn:"N개월", runrest:"하고 쉬기"};
+/* 반복 칩 4개(2026-12-26): 매일 · 매주(요일+간격) · N일(N일마다 / 하고 쉬기) · N개월(날짜 · 몇째 주 요일 · 마지막 날, 12개월=매년). 저장 형식은 그대로 */
+const RPT_G = [["day","매일"],["week","매주"],["nday","N일"],["month","N개월"]];
+const rptGroup = t => !t ? "" : t === "daily" ? "day" : t === "weekly" || t === "biweekly" ? "week" : t === "every" || t === "runrest" ? "nday" : "month";
+const RPT_SHORT = {daily:"매일", weekly:"매주", biweekly:"매주", every:"N일", runrest:"N일", monthly:"N개월", monthn:"N개월", monthwd:"N개월"};
 const rptChip = c => `<button class="chip pchip rpsel" data-act="rptopen" aria-haspopup="dialog" aria-pressed="${!!c.rpt}"><svg class="rpic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg><span>${c.rpt ? RPT_SHORT[c.rpt] || "반복" : "반복"}</span></button>`;
 const startLabel = d => { const x = pd(d || today()); return d === today() ? "오늘부터" : `${x.getMonth()+1}월 ${x.getDate()}일부터`; };
 function repeatField(c){
@@ -6923,26 +6928,28 @@ function repeatField(c){
   if (!c.ranchor) c.ranchor = today();
   if (!c.rday) c.rday = 15;
   const t = c.rpt, days = c.days;
-  let sub = "";
-  if (t === "weekly" || t === "biweekly"){
-    sub = `<div class="field"><span class="lab">요일</span><div class="chips">${[1,2,3,4,5,6,0].map(i => `<button class="chip" data-act="qday" data-v="${i}" aria-pressed="${days.includes(i)}">${WD[i]}</button>`).join("")}<button class="chip new" data-act="qday" data-v="all">매일</button></div>${fe(c, "days")}</div>`;
-    if (t === "biweekly") sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"rweeks","주마다")}</div></div>` + sub;
-  } else if (t === "every"){
-    const ev = clampN(c.revery || 3, 2, 30), rest = ev - 1;
-    sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"revery","일마다")}</div></div>${datePick(c, "ranchor", "시작일", false, true)}`;
-  } else if (t === "monthly" || t === "monthn"){
-    sub = (t === "monthn" ? `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"rmonths","개월마다")}</div></div>` : "") +
-      `<div class="field"><span class="lab">날짜</span><div class="chips"><button class="chip" data-act="rdayopen" aria-haspopup="dialog">📅 ${c.rday}일</button></div></div>${c._rd ? rdayPopup(c) : ""}`;
+  let sub = ""; const G = rptGroup(t);
+  if (G === "week"){ const wk = t === "biweekly" ? clampN(c.rweeks || 2, 2, 4) : 1;
+    sub = `<div class="field"><span class="lab">요일</span><div class="chips">${[1,2,3,4,5,6,0].map(i => `<button class="chip" data-act="qday" data-v="${i}" aria-pressed="${days.includes(i)}">${WD[i]}</button>`).join("")}</div>${fe(c, "days")}</div>
+      <div class="field"><span class="lab">간격</span><div class="chips">${[1,2,3,4].map(n => `<button class="chip" data-act="rwk" data-v="${n}" aria-pressed="${wk === n}">${n === 1 ? "매주" : n + "주마다"}</button>`).join("")}</div></div>`;
+  } else if (G === "nday" && t === "every"){
+    sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"revery","일마다")}</div></div>${datePick(c, "ranchor", "시작일", false, true)}<button type="button" class="link rrest" data-act="rrest" data-v="1">+ 쉬는 날 넣기 (예: 2일 하고 1일 쉬기)</button>`;
+  } else if (G === "month"){ const md = c.rmode || "day";
+    sub = `<div class="field"><span class="lab">간격</span><div class="chips">${stepRow(c,"rmonths","개월마다")}</div></div>
+      <div class="field"><span class="lab">언제</span><div class="chips">${[["day","날짜"],["wd","몇째 주 요일"],["last","마지막 날"]].map(([k,l]) => `<button class="chip" data-act="rmode" data-v="${k}" aria-pressed="${md === k}">${l}</button>`).join("")}</div></div>` +
+      (md === "day" ? `<div class="field"><span class="lab">날짜</span><div class="chips"><button class="chip" data-act="rdayopen" aria-haspopup="dialog">📅 ${c.rday}일</button></div></div>${c._rd ? rdayPopup(c) : ""}` :
+       md === "wd" ? `<div class="field"><span class="lab">몇째 주</span><div class="chips">${[1,2,3,4,5,-1].map(n => `<button class="chip" data-act="rnth" data-v="${n}" aria-pressed="${+(c.rnth || 1) === n}">${n === -1 ? "마지막" : NTH[n - 1]}</button>`).join("")}</div></div><div class="field"><span class="lab">요일</span><div class="chips">${[1,2,3,4,5,6,0].map(i => `<button class="chip" data-act="rwdset" data-v="${i}" aria-pressed="${+(c.rwd ?? 1) === i}">${WD[i]}</button>`).join("")}</div></div>` : "") +
+      (+c.rmonths > 1 ? datePick(c, "ranchor", "시작 달", false, true) : "");
   } else if (t === "runrest"){
     /* 하고 쉬기: 하는 날·쉬는 날·쉬는 요일을 한 줄에(시안 A). 쉬는 요일 칩을 누르면 아래에 요일 고르기 */
     const dw = (k, unit) => { const [lo, hi] = STEPLIM[k], v = clampN(c[k] || STEPDEF[k], lo, hi); /* +/- 대신 굴려서 고르는 일 수 휠(2026-12-22) */
       return `<div class="dwbox"><div class="twc dwc" data-dw="${k}" data-lo="${lo}" data-sel="${v - lo}" role="listbox" aria-label="${unit}"><i></i>${Array.from({length:hi - lo + 1}, (_, n) => `<span>${lo + n}</span>`).join("")}<i></i></div><span class="dwu">${unit}</span></div>`; };
     const stp = (k, unit) => { const v = clampN(c[k] || STEPDEF[k], STEPLIM[k][0], STEPLIM[k][1]); return `<span class="rstp"><button type="button" data-act="rstep" data-k="${k}" data-v="-1" aria-label="${unit} 줄이기">−</button><b aria-live="polite">${v}${unit}</b><button type="button" data-act="rstep" data-k="${k}" data-v="1" aria-label="${unit} 늘리기">+</button></span>`; };
     const od = WDORD.filter(i => (c.roffd || []).includes(i));
-    sub = `<div class="field"><span class="lab">하는 날 · 쉬는 날</span><div class="rrrow">${dw("ron","일 하기")}${dw("roff","일 쉬기")}<button type="button" class="roffc" data-act="roffpop" aria-expanded="${!!c._roffp}" aria-pressed="${od.length > 0}">${od.length ? od.map(i => WD[i]).join("·") + " 쉼" : "쉬는 요일"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>${c._roffp ? `<div class="roffpop" role="group" aria-label="쉬는 요일">${[1,2,3,4,5,6,0].map(i => `<button type="button" data-act="roffd" data-v="${i}" aria-pressed="${od.includes(i)}">${WD[i]}</button>`).join("")}</div>` : ""}</div>${datePick(c, "ranchor", "시작일", false, true)}`;
+    sub = `<div class="field"><span class="lab">하는 날 · 쉬는 날</span><div class="rrrow">${dw("ron","일 하기")}${dw("roff","일 쉬기")}<button type="button" class="roffc" data-act="roffpop" aria-expanded="${!!c._roffp}" aria-pressed="${od.length > 0}">${od.length ? od.map(i => WD[i]).join("·") + " 쉼" : "쉬는 요일"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>${c._roffp ? `<div class="roffpop" role="group" aria-label="쉬는 요일">${[1,2,3,4,5,6,0].map(i => `<button type="button" data-act="roffd" data-v="${i}" aria-pressed="${od.includes(i)}">${WD[i]}</button>`).join("")}</div>` : ""}</div>${datePick(c, "ranchor", "시작일", false, true)}<button type="button" class="link rrest" data-act="rrest" data-v="0">쉬는 날 빼기</button>`;
   }
   /* 반복(2026-12-26): 따로 칸을 두지 않고 실행 계획 줄 맨 앞 칩(rptChip). 누르면 팝업에서 종류와 세부 설정을 고르고 '적용' */
-  const pop = c._rp ? `<div class="dppop" data-act="dpstay"><div class="dppop-in rppop rppop2" data-act="dpstay" role="dialog" aria-label="반복"><div class="dppop-h"><b class="dppop-t">반복</b><button class="iconbtn" data-act="rptopen" aria-label="닫기">${I.close}</button></div><div class="chips rptypes">${RPTYPES.map(([k,l]) => `<button class="chip" data-act="rpt" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join("")}</div>${sub}<button class="btn big full rpapply" data-act="rptopen"${t ? "" : " disabled"}>적용</button></div></div>` : "";
+  const pop = c._rp ? `<div class="dppop" data-act="dpstay"><div class="dppop-in rppop rppop2" data-act="dpstay" role="dialog" aria-label="반복"><div class="dppop-h"><b class="dppop-t">반복</b><button class="iconbtn" data-act="rptopen" aria-label="닫기">${I.close}</button></div><div class="chips rptypes">${RPT_G.map(([k,l]) => `<button class="chip" data-act="rptg" data-v="${k}" aria-pressed="${G === k}">${l}</button>`).join("")}</div>${sub}<button class="btn big full rpapply" data-act="rptopen"${t ? "" : " disabled"}>적용</button></div></div>` : "";
   return `${fe(c, "rpt")}${pop}`;
 }
 function buildRepeat(c){
@@ -6953,8 +6960,9 @@ function buildRepeat(c){
   if (t === "weekly") return {type:"weekly", days};
   if (t === "biweekly") return {type:"biweekly", weeks:clampN(c.rweeks || 2, 2, 4), days, anchor};
   if (t === "every") return {type:"every", every:clampN(c.revery || 3, 2, 30), anchor};
-  if (t === "monthly") return {type:"monthly", day:clampN(c.rday || 15, 1, 31)};
-  if (t === "monthn") return {type:"monthn", months:clampN(c.rmonths || 3, 2, 6), day:clampN(c.rday || 15, 1, 31), anchor};
+  if (t === "monthly" || t === "monthn" || t === "monthwd"){ const months = clampN(c.rmonths || 1, 1, 12), day = c.rmode === "last" ? 31 : clampN(c.rday || 15, 1, 31);
+    if (c.rmode === "wd") return {type:"monthwd", months, nth:+c.rnth === -1 ? -1 : clampN(c.rnth || 1, 1, 5), wd:clampN(c.rwd ?? 1, 0, 6), anchor};
+    return months === 1 ? {type:"monthly", day} : {type:"monthn", months, day, anchor}; }
   const offDays = WDORD.filter(i => (c.roffd || []).includes(i)).slice(0, 6); /* 7요일 모두 쉬면 할 날이 없어 최대 6개 */
   return {type:"runrest", on:clampN(c.ron || 2, 1, 13), off:clampN(c.roff || 1, 1, 13), anchor, ...(offDays.length ? {offDays} : {})};
 }
@@ -7864,12 +7872,21 @@ document.addEventListener("click", e => {
     case "ppok": { const k = c._pp, v = (($("#pp-in") || {}).value || "").trim(); preserveSheetDrafts(); if (k === "place") c.place = v; else if (k === "after"){ if (v || !c.afterId){ c.after = v; c.afterId = null; } } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
     case "ppclr": { preserveSheetDrafts(); if (c._pp === "place") c.place = ""; else { c.after = ""; c.afterId = null; } c._pp = null; delete S.drafts["pp-in"]; renderSheet(); return; }
     case "rptopen": preserveSheetDrafts(); c._rp = !c._rp; renderSheet(); return;
+    case "rptg": { preserveSheetDrafts(); c._rp = true; const g = b.dataset.v, was = c.rpt;
+      c.rpt = g === "day" ? "daily" : g === "week" ? ((c.rweeks || 1) > 1 && was === "biweekly" ? "biweekly" : "weekly") : g === "nday" ? (was === "runrest" ? "runrest" : "every") : (was === "monthwd" ? "monthwd" : (c.rmonths || 1) > 1 ? "monthn" : "monthly");
+      if (g === "week" && !(c.days || []).length || g === "week" && (c.days || []).length >= 7) c.days = [1,3,5];
+      if (!c.ranchor) c.ranchor = today(); renderSheet(); return; }
+    case "rwk": { preserveSheetDrafts(); const n = +b.dataset.v; if (n > 1){ c.rpt = "biweekly"; c.rweeks = n; } else c.rpt = "weekly"; renderSheet(); return; }
+    case "rrest": preserveSheetDrafts(); c.rpt = b.dataset.v === "1" ? "runrest" : "every"; renderSheet(); return;
+    case "rmode": preserveSheetDrafts(); c.rmode = b.dataset.v; c.rpt = c.rmode === "wd" ? "monthwd" : (c.rmonths || 1) > 1 ? "monthn" : "monthly"; renderSheet(); return;
+    case "rnth": preserveSheetDrafts(); c.rnth = +b.dataset.v; renderSheet(); return;
+    case "rwdset": preserveSheetDrafts(); c.rwd = +b.dataset.v; renderSheet(); return;
     case "rpt": { preserveSheetDrafts(); c._rp = true; const was = c.rpt; c.rpt = b.dataset.v;
       if (needsDays(c.rpt) && (c.days||[]).length >= 7) c.days = [];
       if (needsDays(c.rpt) && !(c.days||[]).length && needsDays(was)) c.days = [1,3,5];
       if (!c.ranchor) c.ranchor = today(); renderSheet(); return; }
     case "rstep": { preserveSheetDrafts(); const k = b.dataset.k, lim = STEPLIM[k], d = +b.dataset.v;
-      c[k] = Math.min(lim[1], Math.max(lim[0], clampN(c[k] || STEPDEF[k], lim[0], lim[1]) + d)); renderSheet(); return; }
+      c[k] = Math.min(lim[1], Math.max(lim[0], clampN(c[k] || STEPDEF[k], lim[0], lim[1]) + d)); if (k === "rmonths" && c.rpt !== "monthwd") c.rpt = c.rmonths > 1 ? "monthn" : "monthly"; renderSheet(); return; }
     case "rdayopen": { preserveSheetDrafts(); c._rd = true; renderSheet(); return; }
     case "rdayclose": { if (b.classList.contains("rdaypop") || e.target.closest("[data-act='rday']")) return; c._rd = false; renderSheet(); return; }
     case "rday": { preserveSheetDrafts(); c.rday = +b.dataset.v; c._rd = false; renderSheet(); return; }
@@ -8072,7 +8089,7 @@ document.addEventListener("click", e => {
     case "qm-clear": QM().sel = []; break;
     case "qm-do": qmDo(b.dataset.v); return;
     case "qm-open": { const k = b.dataset.k; if (k === "goal"){ openGoal(id); return; } if (k === "daily"){ const q0 = S.mine[id]; if (!q0) return; S.drafts["he-name"] = q0.name; const r0 = qRepeat(q0);
-        openSheet({type:"hedit", id, remind:q0.remind || null, rbi:rbInit(q0), place:q0.place || "", after:q0.afterId ? "" : (q0.after || ""), afterId:q0.afterId || null, days:((r0.days||q0.days||[])).slice(), hlv:lvKey(q0.lv), time:q0.time||"09:00", rpt:r0.type, rweeks:r0.weeks||2, revery:r0.every||3, rday:r0.day||15, rmonths:r0.months||3, ron:r0.on||2, roff:r0.off||1, ranchor:r0.anchor || activityDate(q0.createdAt) || today()}); return; }
+        openSheet({type:"hedit", id, remind:q0.remind || null, rbi:rbInit(q0), place:q0.place || "", after:q0.afterId ? "" : (q0.after || ""), afterId:q0.afterId || null, days:((r0.days||q0.days||[])).slice(), hlv:lvKey(q0.lv), time:q0.time||"09:00", rpt:r0.type, rweeks:r0.weeks||2, revery:r0.every||3, rday:r0.day||15, rmonths:r0.months||1, rmode:r0.type === "monthwd" ? "wd" : r0.day >= 31 ? "last" : "day", rnth:r0.nth||1, rwd:r0.wd ?? 1, ron:r0.on||2, roff:r0.off||1, ranchor:r0.anchor || activityDate(q0.createdAt) || today()}); return; }
       const m0 = S.mine[id]; if (!m0) return; S.drafts["te-name"] = m0.name; S.drafts["te-note"] = m0.note || ""; openSheet({type:"tedit", id, remind:m0.remind || null, rbi:rbInit(m0), area:areasOf(m0).length ? areasOf(m0) : (m0.projectId ? areaUp(m0.projectId).slice(0, 2) : []), time:m0.time || "", lv:m0.lv || "normal", due:m0.period ? m0.due : dueOf(m0), period:m0.period || "", projectId:m0.projectId || null}); return; }
     case "pstat": { const p = S.projects[pid]; if (!p || p.status === "done") return; const toPlan = !isPlanned(p), doc = {...p, status:toPlan ? "planned" : "active", ...(toPlan ? {} : {start:today()})}; delete doc.id;
       run(() => api.putProject(pid, doc), () => { closeSheet(); toast(toPlan ? "예정으로 바꿨어요" : "▶ 진행을 시작했어요"); }); return; }
@@ -8199,7 +8216,7 @@ document.addEventListener("click", e => {
       run(() => api.putMine(uid8(), {kind:"quest", name:n, days:[0,1,2,3,4,5,6], lv, active:true, done:{}, createdAt:Date.now()}), () => toast(`🔥 '${esc(n)}' 추가`)); return; }
     case "hedit": { e.stopPropagation(); const q = S.mine[id]; if (!q || !S.canWrite) return; S.drafts["he-name"] = q.name; const r = qRepeat(q), onD = b.dataset.d || null, ovT = onD ? (q.timeOn || {})[onD] : null;
     openSheet({type:"hedit", id, remind:q.remind || null, rbi:rbInit(q), projectId:q.projectId && S.projects[q.projectId] ? q.projectId : null, onDate:onD, dayT:ovT || null, place:q.place || "", after:q.afterId ? "" : (q.after || ""), afterId:q.afterId || null, area:areasOf(q), days:((r.days||q.days||[])).slice(), hlv:lvKey(q.lv), time:q.time||"09:00", rpt:r.type,
-      rweeks:r.weeks||2, revery:r.every||3, rday:r.day||15, rmonths:r.months||3, ron:r.on||2, roff:r.off||1, roffd:(r.offDays || []).slice(),
+      rweeks:r.weeks||2, revery:r.every||3, rday:r.day||15, rmonths:r.months||1, rmode:r.type === "monthwd" ? "wd" : r.day >= 31 ? "last" : "day", rnth:r.nth||1, rwd:r.wd ?? 1, ron:r.on||2, roff:r.off||1, roffd:(r.offDays || []).slice(),
       ranchor:r.anchor || activityDate(q.createdAt) || today()}); return; }
     case "submit-hedit": { const q = S.mine[c.id], name = String(fval("he-name")).trim(), errs = {}; if (!name) errs.name = "이름을 적어 주세요."; else if (dupQ(name, c.id)) errs.name = DUPMSG;
       // 요일은 매주·격주일 때만 필요(매일·하고 쉬기·N일마다·매월은 요일 없음)
@@ -8774,7 +8791,10 @@ function occursOn(r, d){
       const wk = Math.floor((dn + 3) / 7) - Math.floor((dayNum(anchor) + 3) / 7); return ((wk % w) + w) % w === 0; }
     case "every": { const k = dn - dayNum(anchor), e = clampN(r.every || 3, 2, 30); return k >= 0 && k % e === 0; }
     case "monthly": return da === Math.min(clampN(r.day || 1, 1, 31), dimOf(y, mo));
-    case "monthn": { const m = clampN(r.months || 3, 2, 6);
+    case "monthwd": { const m = clampN(r.months || 1, 1, 12), diff = (y - +anchor.slice(0,4)) * 12 + (mo - +anchor.slice(5,7)); /* N개월마다 몇째(또는 마지막) 무슨 요일 */
+      if (diff < 0 || diff % m !== 0 || wd !== +(r.wd ?? 1)) return false; const nth = +(r.nth || 1);
+      return nth === -1 ? da + 7 > dimOf(y, mo) : Math.ceil(da / 7) === clampN(nth, 1, 5); }
+    case "monthn": { const m = clampN(r.months || 3, 2, 12);
       const diff = (y - +anchor.slice(0,4)) * 12 + (mo - +anchor.slice(5,7));
       return diff >= 0 && diff % m === 0 && da === Math.min(clampN(r.day || 1, 1, 31), dimOf(y, mo)); }
     case "runrest": { const on = clampN(r.on || 2, 1, 13), off = clampN(r.off || 1, 1, 13), n = on + off, k = dn - dayNum(anchor);

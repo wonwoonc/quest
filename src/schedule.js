@@ -19,7 +19,10 @@ export function occursOn(r, d){
       const wk = Math.floor((dn + 3) / 7) - Math.floor((dayNum(anchor) + 3) / 7); return ((wk % w) + w) % w === 0; }
     case "every": { const k = dn - dayNum(anchor), e = clampN(r.every || 3, 2, 30); return k >= 0 && k % e === 0; }
     case "monthly": return da === Math.min(clampN(r.day || 1, 1, 31), dimOf(y, mo));
-    case "monthn": { const m = clampN(r.months || 3, 2, 6);
+    case "monthwd": { const m = clampN(r.months || 1, 1, 12), diff = (y - +anchor.slice(0,4)) * 12 + (mo - +anchor.slice(5,7)); /* N개월마다 몇째(또는 마지막) 무슨 요일 */
+      if (diff < 0 || diff % m !== 0 || wd !== +(r.wd ?? 1)) return false; const nth = +(r.nth || 1);
+      return nth === -1 ? da + 7 > dimOf(y, mo) : Math.ceil(da / 7) === clampN(nth, 1, 5); }
+    case "monthn": { const m = clampN(r.months || 3, 2, 12);
       const diff = (y - +anchor.slice(0,4)) * 12 + (mo - +anchor.slice(5,7));
       return diff >= 0 && diff % m === 0 && da === Math.min(clampN(r.day || 1, 1, 31), dimOf(y, mo)); }
     case "runrest": { const on = clampN(r.on || 2, 1, 13), off = clampN(r.off || 1, 1, 13), n = on + off, k = dn - dayNum(anchor);
