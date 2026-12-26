@@ -2244,3 +2244,9 @@ test('알림 몇 분 전: 시간이 있는 미션은 5분 단위 바퀴(정시~2
   h.click('tedit',{id:Object.keys(h.snapshot().mine).find(k=>h.snapshot().mine[k].name==='알림 미션')});ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/10분 전/);
 });
 
+test('팝업 바탕을 눌러도 닫히지 않고 X로 닫힌다(2026-12-26)',async()=>{
+  const h=await profileUI();h.route('shop');h.click('sheet',{k:'reward'});
+  assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
+  h.click('sheet-bg');assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/,'바탕을 눌러도 그대로');
+  h.click('sheet-close');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/보상 추가/,'X로 닫힘');
+});
