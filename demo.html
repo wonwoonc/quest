@@ -3398,9 +3398,11 @@ html body .plan .pchips.fl.fr,html body .plan .planlead .chips.fl.fr{-webkit-mas
 /* 실행 계획 칩 줄의 작은 < > 표시(원 없이) */
 html body .planbox{position:relative}
 html body .planarw{position:absolute;transform:translateY(-50%);z-index:2;width:22px;height:34px;padding:0;border:0;background:none;color:var(--sub);display:grid;place-items:center;cursor:pointer}
-html body .planarw.r{right:-6px}html body .planarw.l{left:-6px}
+html body .planarw.r{right:-7px}html body .planarw.l{left:-7px}
 html body .planarw svg{width:14px;height:14px}
 html body .planarw[hidden]{display:none}
+html body .planbox:has(> .planarw.r:not([hidden])) > :is(.pchips,.chips){margin-right:14px!important}
+html body .planbox:has(> .planarw.l:not([hidden])) > :is(.pchips,.chips){margin-left:14px!important}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
