@@ -3434,6 +3434,15 @@ html body .rrest:hover{background:var(--fill)}
 html body .rrrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 html body .rstp button:hover{color:var(--ink)}
 html body .apapply{margin-top:14px}
+/* 스토리 ⋯ 내려오는 메뉴 */
+#overlay .ddscrim{position:fixed;inset:0;z-index:80;background:transparent}
+#overlay .ddmenu{position:fixed;min-width:190px;max-width:calc(100vw - 16px);background:var(--card);border-radius:14px;box-shadow:0 8px 28px rgba(16,24,40,.18),0 0 0 1px var(--line);padding:6px;animation:ddin .14s ease-out}
+@keyframes ddin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#overlay .ddmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+#overlay .ddmenu button:hover{background:var(--fill)}
+#overlay .ddmenu button svg{width:17px;height:17px;flex:none;color:var(--sub)}
+#overlay .ddmenu button.warn{color:#E5484D}#overlay .ddmenu button.warn svg{color:inherit}
+#overlay .ddmenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 </style>
 <script>
 (function(){"use strict";
@@ -7230,10 +7239,15 @@ function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(pla
   if (c.type === "diary"){ const P = S.planner, dt = P.date || today(), d = S.mine["d-"+dt];
     return sheetWrap(d && !c.fromNote ? `<span class="ntkind journal">${nic("journal")}저널</span>` : `<button class="ntkind journal" data-act="nt-kpick" aria-expanded="${!!c.kpick}">${nic("journal")}저널<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`, "", (c.kpick && (!d || c.fromNote) ? `<div class="ntkpick" role="group" aria-label="종류">${noteDrawers(S).filter(K => !K.hidden).map(K => `<button class="ntkp" data-act="dj-kind" data-v="${K.k}" aria-pressed="false">${nic(K.ic)}<b>${esc(K.l)}</b></button>`).join("")}<button class="ntkp" data-act="dj-kind" data-v="journal" aria-pressed="true">${nic("journal")}<b>저널</b></button></div>` : "") + diaryPage(d, P), `<span class="ntmw"><button class="ntmenubtn" data-act="nt-emenu" aria-label="메뉴" aria-expanded="${!!c.menu}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>${c.menu ? delDrop(d ? "ldel" : "", d ? "d-" + d.date : "", d ? "ldd-" + d.date : "", edFsRow()) : ""}</span>`); }
   if (c.type === "pmenu"){ const p = S.feed[c.pid]; if (!p){ closeSheet(); return; } const mine = p.author === S.me, a = p.author, f = isFollowing(S.me, a);
-    const item = (act, label, sub2, warn) => `<button class="row mitem ${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}" data-u="${esc(a)}"><span class="t"><b>${label}</b>${sub2 ? `<small>${sub2}</small>` : ""}</span></button>`;
-    return sheetWrap(mine ? "내 스토리" : esc(nameOf(a)) + "님의 스토리", "", `<div class="sheetlist mlist">${mine
-      ? item("editpost", "수정", "") + item("ptoggle-only", p.onlyMe ? "공개로 바꾸기" : "비공개로 바꾸기", "") + item("ptoggle-reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기", "") + item("ptoggle-likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기", "") + item("delpost", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", "", true)
-      : item("follow", f ? "팔로우 취소" : "팔로우", "") + item("phide", "이 스토리 숨기기", "") + item("block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", "", true) + (TRIAL ? "" : item("preport", "신고", "", true))}</div>`); }
+    /* 스토리 ⋯ 메뉴(2026-12-26): 팝업 대신 버튼 아래로 펼쳐지는 메뉴. 아래 공간이 모자라면 위로 */
+    const IC = {editpost:"M4 20h4L19 9l-4-4L4 16v4z", only:"M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20a7 7 0 0 1 14 0", reply:"M21 12a8 8 0 0 1-12 7l-5 1 1-4A8 8 0 1 1 21 12z", likes:"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z", del:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", follow:"M12 5v14M5 12h14", hide:"M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 4l16 16", block:"M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", report:"M5 21V4h12l-2 4 2 4H5"};
+    const item = (act, ic, label, warn) => `<button class="${warn ? "warn" : ""}" data-act="${act}" data-p="${p.id}" data-u="${esc(a)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[ic]}"/></svg>${label}</button>`;
+    const list = mine
+      ? item("editpost", "editpost", "수정") + item("ptoggle-only", "only", p.onlyMe ? "공개로 바꾸기" : "비공개로 바꾸기") + item("ptoggle-reply", "reply", p.noReply ? "답글 기능 켜기" : "답글 기능 끄기") + item("ptoggle-likes", "likes", p.hideLikes ? "공감 수 보이기" : "공감 수 숨기기") + `<hr>` + item("delpost", "del", S.armed === "dp"+p.id ? "한 번 더 누르면 삭제돼요" : "삭제", true)
+      : item("follow", "follow", f ? "팔로우 취소" : "팔로우") + item("phide", "hide", "이 스토리 숨기기") + `<hr>` + item("block", "block", S.armed === "bl"+a ? "한 번 더 누르면 차단돼요" : "차단", true) + (TRIAL ? "" : item("preport", "report", "신고", true));
+    const r = c.rect || {top:80, bottom:80, right:innerWidth - 16}, below = innerHeight - r.bottom > (mine ? 300 : 240);
+    const pos = `right:${Math.max(8, Math.round(innerWidth - r.right))}px;${below ? `top:${Math.round(r.bottom + 4)}px` : `bottom:${Math.round(innerHeight - r.top + 4)}px`}`;
+    $("#overlay").innerHTML = `<div class="ddscrim" data-act="sheet-close"><div class="ddmenu" data-act="dpstay" role="menu" aria-label="${mine ? "내 스토리" : esc(nameOf(a)) + "님의 스토리"} 메뉴" style="${pos}">${list}</div></div>`; return; }
   if (c.type === "doll" && c.step === "gender"){
     // 새 캐릭터: 꾸미기 전에 성별부터 고른다(한 번 고르면 다음부터는 바로 꾸미기. 얼굴형 탭에서 바꿀 수 있다)
     const card = v => `<button class="dgen" data-act="doll-gender" data-v="${v}"><span class="dgen-fig">${dollFig(cleanDoll({gender:v}), 150)}</span><b>${PART_NAMES.gender[v]}</b></button>`;
@@ -8144,7 +8158,7 @@ document.addEventListener("click", e => {
       if (p.status !== "done"){ const ns = c.pstat === "planned" ? "planned" : "active"; if (ns === "active" && p.status === "planned") doc.start = today(); doc.status = ns; }
       const oldPar = p.parentId;
       run(async () => { doc.cover = await saveCover(c); doc.coverPos = doc.cover && posFull(cvPos(c)) || null; await api.putProject(c.pid, doc); }, () => { ["ge-title","ge-end","pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); closeSheet(); toast("수정했어요"); if (oldPar && oldPar !== doc.parentId){ syncProgress(oldPar); syncProgress(doc.parentId); } }); return; }
-    case "pmenu": e.stopPropagation(); openSheet({type:"pmenu", pid}); return;
+    case "pmenu": { e.stopPropagation(); const R = b.getBoundingClientRect(); openSheet({type:"pmenu", pid, rect:{top:R.top, bottom:R.bottom, right:R.right}}); return; }
     /* Q-M34: '수치 켜기'는 수치 칸만 있는 작은 창(삭제 버튼 없음) */
     case "mon": ["pj-ms","pj-mt","pj-unit"].forEach(k => delete S.drafts[k]); openSheet({type:"metricon", pid, unit:null}); return;
     case "submit-metricon": { const p = S.projects[c.pid]; if (!p) return; const errs = {}; if (!c.unit) errs.unit = "단위를 골라 주세요."; const mt = readMetric(c, errs); if (formErr(errs)) return;

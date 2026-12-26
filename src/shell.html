@@ -3434,6 +3434,15 @@ html body .rrest:hover{background:var(--fill)}
 html body .rrrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 html body .rstp button:hover{color:var(--ink)}
 html body .apapply{margin-top:14px}
+/* 스토리 ⋯ 내려오는 메뉴 */
+#overlay .ddscrim{position:fixed;inset:0;z-index:80;background:transparent}
+#overlay .ddmenu{position:fixed;min-width:190px;max-width:calc(100vw - 16px);background:var(--card);border-radius:14px;box-shadow:0 8px 28px rgba(16,24,40,.18),0 0 0 1px var(--line);padding:6px;animation:ddin .14s ease-out}
+@keyframes ddin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#overlay .ddmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+#overlay .ddmenu button:hover{background:var(--fill)}
+#overlay .ddmenu button svg{width:17px;height:17px;flex:none;color:var(--sub)}
+#overlay .ddmenu button.warn{color:#E5484D}#overlay .ddmenu button.warn svg{color:inherit}
+#overlay .ddmenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 </style>
 <!--APP_ENTRY-->
 </body></html>
