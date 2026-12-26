@@ -484,7 +484,7 @@ function render(){ { const a = document.activeElement; if (imeOn && a && a.close
     return;
   }
   renderTop(); renderNav();
-  if (S.mode === "loading"){ $("#app").innerHTML = loadView(); return; }
+  if (S.mode === "loading"){ if (!$("#app").querySelector(".qload")) $("#app").innerHTML = loadView(); return; }
   const a = document.activeElement, fid = a && a.id && a.closest && a.closest("#app") ? a.id : null;
   const sel = fid && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
   const v = S.view.name;

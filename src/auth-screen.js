@@ -53,6 +53,8 @@ export function mountAuth({root, body, actions, initial = {view:'login'}}) {
   let shown = null;
   // 같은 화면을 다시 그릴 때(오류 표시 등) 입력한 값과 동의 체크를 유지한다.
   const draw = () => {
+    /* 불러오는 중 화면이 이미 떠 있으면 다시 그리지 않는다(빛 움직임이 끊기지 않게). 안내 문구만 바꾼다 */
+    if (st.view === 'loading' && root.querySelector('.qload')){ body.classList.add('onboarding'); root.dataset.v = 'login'; const q = root.querySelector('.qload'), t = q.querySelector('.qlinfo'), info = st.info || ''; if (t) { if (info) t.textContent = info; else t.remove(); } else if (info) q.querySelector('.qllogo').insertAdjacentHTML('afterend', `<p class="qlinfo">${esc(info)}</p>`); shown = st.view; return; }
     const keep = shown === st.view ? [...root.querySelectorAll('input[id]')].map(el => [el.id, el.type === 'checkbox' ? el.checked : el.value]) : [];
     body.classList.add('onboarding'); root.dataset.v = 'login'; root.innerHTML = authView(st); shown = st.view;
     for (const [id, v] of keep){ const el = root.querySelector('#' + id); if (!el) continue; if (el.type === 'checkbox') el.checked = v; else el.value = v; }

@@ -59,6 +59,8 @@ export async function build() {
   } catch (e) { if (e && e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
   // 함수로 바꿔 넣는다: 문자열로 넣으면 코드 안의 $` $' $& 가 특수 문자로 해석돼 코드가 깨진다
   // 홈 화면 추가(출시판만): 설치 정보·아이콘을 루트에 둔다
+  // 출시판 첫 화면은 로그인 확인 화면과 같은 틀(앱 메뉴 없이)로 시작해서, 불러오는 중 화면이 바뀌어 보이지 않게 한다
+  cfShell = cfShell.replace('</head><body>', '</head><body class="onboarding">').replace('<main class="col stack" id="app">', '<main class="col stack" id="app" data-v="login">');
   cfShell = cfShell.replace('<title>퀘스트</title>', '<title>퀘스트</title><link rel="icon" type="image/svg+xml" href="/icon.svg?v=2"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2"><link rel="manifest" href="/manifest.webmanifest?v=2"><link rel="apple-touch-icon" href="/icon-180.png?v=2"><meta name="apple-mobile-web-app-title" content="퀘스트">');
   for (const f of ['manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png']) await writeFile(path.join(cf,f), await readFile(path.join(root,'pwa',f)));
   // 새 캐릭터(v2) 그림은 출시판에도 넣는다(2026-11-29 결정). 앱 코드보다 먼저 window.__DOLL2 를 둔다
