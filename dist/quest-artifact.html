@@ -3507,10 +3507,10 @@ html body .check{position:relative;z-index:2}
 html body .check::after{width:44px!important;height:44px!important;inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;border-radius:50%}
 
 /* 작은 누르는 곳(2026-12-26 B·C 섞은 안): 떨어져 있는 아이콘·링크는 모양 그대로 눌리는 범위만 40px, 붙어 있는 버튼(캘린더 일·주·월·연, 오늘, 미션 보기 칩)은 버튼을 키운다 */
-html body .pmenu,html body .sw,html body .wdh-t,html body button.nm,html body [data-act=sheet-close],html body [data-act=flist],html body .ntmore,html body .editp{position:relative}
+html body .pmenu,html body .sw,html body .wdh-t,html body button.nm,html body button[data-act=sheet-close],html body [data-act=flist],html body .ntmore,html body .editp{position:relative}
 html body button.nm{display:inline-block;padding-top:10px!important;padding-bottom:10px!important;margin-top:-10px!important;margin-bottom:-10px!important;vertical-align:middle}
-html body .wdh-t,html body .pmenu,html body .sw,html body [data-act=flist],html body .ntmore,html body .editp,html body [data-act=sheet-close]{z-index:1}
-html body .pmenu::before,html body .sw::before,html body .wdh-t::before,html body button.nm::before,html body [data-act=sheet-close]::before,html body [data-act=flist]::before,html body .ntmore::before,html body .editp::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,40px);height:max(100%,40px);transform:translate(-50%,-50%)}
+html body .wdh-t,html body .pmenu,html body .sw,html body [data-act=flist],html body .ntmore,html body .editp,html body button[data-act=sheet-close]{z-index:1}
+html body .pmenu::before,html body .sw::before,html body .wdh-t::before,html body button.nm::before,html body button[data-act=sheet-close]::before,html body [data-act=flist]::before,html body .ntmore::before,html body .editp::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,40px);height:max(100%,40px);transform:translate(-50%,-50%)}
 html body .cvt button{min-width:36px!important;min-height:36px!important}
 html body .ctoday{min-height:36px!important}
 html body .gmchip{min-height:32px!important}
