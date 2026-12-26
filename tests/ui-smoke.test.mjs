@@ -1384,7 +1384,7 @@ test('level up opens the profile popup',async()=>{
     h.click('sheet',{k:'add',v:'daily'}); h.nodes.set('ad-name',{value:'습관 '+i}); h.click('rpt',{v:'daily'}); h.click('tmset'); h.click('submit-add'); await h.settle();
     const q = Object.values(h.snapshot().mine).find(x => x.name === '습관 '+i);
     h.click('qcheck',{id:q.id}); await h.settle();
-    hit = /class="lvup"/.test(h.nodes.get('overlay').innerHTML);
+    hit = /class="lvup stsheet"/.test(h.nodes.get('overlay').innerHTML);
   }
   assert.ok(hit, 'level-up popup should open');
   const html = h.nodes.get('overlay').innerHTML;
@@ -2135,7 +2135,7 @@ test('Q-M11: a level-up while another sheet is open waits and opens after that s
   h.click('mcheck',{id:'t1'});await h.settle();
   h.click('sheet',{k:'reward'});assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
   h.click('mcheck',{id:'t2'});await h.settle();
-  assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/class="lvup"/);
+  assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/class="lvup stsheet"/);
   h.click('sheet-close');assert.match(h.nodes.get('overlay').innerHTML,/Lv \d+ 달성!/);
 });
 
