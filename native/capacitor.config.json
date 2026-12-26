@@ -1,9 +1,9 @@
 {
-  "appId": "dev.pages.myquestline",
+  "appId": "com.myrealquest.app",
   "appName": "Quest",
   "webDir": "www",
   "server": {
-    "url": "https://myquestline.pages.dev/",
+    "url": "https://myrealquest.com/",
     "errorPath": "index.html",
     "androidScheme": "https"
   },

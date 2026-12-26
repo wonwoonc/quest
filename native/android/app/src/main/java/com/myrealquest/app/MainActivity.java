@@ -1,4 +1,4 @@
-package dev.pages.myquestline;
+package com.myrealquest.app;
 
 import com.getcapacitor.BridgeActivity;
 
