@@ -3321,6 +3321,23 @@ html body #app .wd-addcard:hover .wd-plus{background:var(--fill)!important}
 html body #app .ph > .pfrk.phrk{display:inline-flex;align-items:center;width:auto!important;margin:0!important;flex:none}
 html body #app .ph > .pfrk.phrk .rkc{width:auto!important;padding:2px 7px!important;font-size:10px!important;gap:2px!important;letter-spacing:-.3px}
 html body #app .ph > .pfrk.phrk .rkc svg{width:9px!important;height:9px!important}
+/* PC 연 보기 오늘 표시도 앱과 같은 둥근 정사각형(라이트 검정·다크 흰색, 2026-12-26) */
+@media (min-width:1024px){
+  html body #app .ymon .ymini i.t,html body #app .ymon .ymini i.t:nth-child(n){outline:0!important;box-shadow:none!important;box-sizing:border-box;width:1.75em!important;height:1.75em!important;justify-self:center;align-self:center;padding:0;border-radius:.3em!important;background:#000!important;color:#fff!important;font-weight:800!important;display:flex!important;align-items:center;justify-content:center}
+}
+@media (min-width:1024px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) body #app .ymon .ymini i.t:nth-child(n){background:#fff!important;color:#000!important}}
+@media (min-width:1024px){:root[data-theme="dark"] body #app .ymon .ymini i.t:nth-child(n){background:#fff!important;color:#000!important}}
+/* 캘린더 일·주·월·연 칩: 투명 바탕 + 얇은 테두리 */
+html body #app .cvt{background:transparent!important;box-shadow:inset 0 0 0 1px var(--line)}
+html body #app .cvt button[aria-pressed="true"]{background:var(--accent-soft)!important;box-shadow:none!important}
+/* PC 캘린더 오늘 표시(월·주·옆 달력)도 둥근 정사각형으로(2026-12-26) */
+@media (min-width:1024px){
+  html body #app .mcell.is-today .mn,html body #app .wgc.is-today b.num,html body .mcd.tdy > span{box-sizing:border-box;width:1.75em!important;min-width:0!important;height:1.75em!important;padding:0!important;border-radius:.3em!important;background:#000!important;color:#fff!important;box-shadow:none!important;outline:0!important;font-weight:800!important;display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important}
+}
+@media (min-width:1024px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) body #app .mcell.is-today .mn,:root:not([data-theme="light"]) body #app .wgc.is-today b.num,:root:not([data-theme="light"]) body .mcd.tdy > span{background:#fff!important;color:#000!important}}
+@media (min-width:1024px){:root[data-theme="dark"] body #app .mcell.is-today .mn,:root[data-theme="dark"] body #app .wgc.is-today b.num,:root[data-theme="dark"] body .mcd.tdy > span{background:#fff!important;color:#000!important}}
+/* PC 브레인 덤프: 박스 안 접기 버튼은 숨김(옆 칸 접기 버튼이 있음) */
+@media (min-width:1024px){html body #app .cbd .csh .bdin-tog{display:none!important}}
 </style>
 <script>
 (function(){"use strict";
@@ -6036,7 +6053,7 @@ function bdMotion(fold, r0, ghost){
       ghost.removeAttribute("aria-label"); ghost.setAttribute("aria-hidden", "true"); document.body.appendChild(ghost);
       const sx = b.width / r0.width, sy = b.height / r0.height, dx = b.left - r0.left, dy = b.top - r0.top;
       btn.style.opacity = "0";
-      const a = ghost.animate([{transform:"translate(0,0) scale(1,1)", opacity:1, borderRadius:"16px"}, {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity:.35, borderRadius:"999px"}], {duration:380, easing:"cubic-bezier(.4,0,.2,1)"});
+      const a = ghost.animate([{transform:"translate(0,0) scale(1,1)", opacity:1, borderRadius:"16px"}, {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity:.6, borderRadius:"999px"}], {duration:300, easing:"cubic-bezier(.45,0,.55,1)"});
       a.onfinish = a.oncancel = () => { ghost.remove(); btn.style.opacity = ""; btn.animate([{transform:"scale(.6)"}, {transform:"scale(1.12)"}, {transform:"scale(1)"}], {duration:240, easing:"ease-out"}); };
     } else { if (!card) return; const c = card.getBoundingClientRect(); const from = window.__bdBtnRect;
       const src = from || {left:c.left, top:c.top, width:36, height:36};

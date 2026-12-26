@@ -2016,7 +2016,7 @@ function bdMotion(fold, r0, ghost){
       ghost.removeAttribute("aria-label"); ghost.setAttribute("aria-hidden", "true"); document.body.appendChild(ghost);
       const sx = b.width / r0.width, sy = b.height / r0.height, dx = b.left - r0.left, dy = b.top - r0.top;
       btn.style.opacity = "0";
-      const a = ghost.animate([{transform:"translate(0,0) scale(1,1)", opacity:1, borderRadius:"16px"}, {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity:.35, borderRadius:"999px"}], {duration:380, easing:"cubic-bezier(.4,0,.2,1)"});
+      const a = ghost.animate([{transform:"translate(0,0) scale(1,1)", opacity:1, borderRadius:"16px"}, {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity:.6, borderRadius:"999px"}], {duration:300, easing:"cubic-bezier(.45,0,.55,1)"});
       a.onfinish = a.oncancel = () => { ghost.remove(); btn.style.opacity = ""; btn.animate([{transform:"scale(.6)"}, {transform:"scale(1.12)"}, {transform:"scale(1)"}], {duration:240, easing:"ease-out"}); };
     } else { if (!card) return; const c = card.getBoundingClientRect(); const from = window.__bdBtnRect;
       const src = from || {left:c.left, top:c.top, width:36, height:36};
