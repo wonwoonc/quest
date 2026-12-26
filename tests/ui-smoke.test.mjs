@@ -2029,7 +2029,7 @@ test('Q-H01: one progress rule everywhere, no basis line on cards or detail, ach
   h.route('qmanage');const list=h.nodes.get('app').innerHTML;h.click('project',{p:'mq'});const det=h.nodes.get('app').innerHTML;
   for(const html of [list,det])assert.match(html,/80<\/b><span>점<\/span><small class="num">\/ 90점<\/small><em class="num">64%<\/em>/);
   for(const html of [list,det])assert.doesNotMatch(html,/수치 기준|미션 \d+\/\d+ 기준/,'카드·상세 모두 기준 줄이 없다');
-  assert.match(det,/끝낸 스테이지<\/h3><span class="st done">🏆 [^<]*완료<\/span>/,'완료 칩은 제목 오른쪽');
+  assert.match(det,/끝낸 스테이지<\/h3><span class="st done"><svg[^]*?<\/svg>[^<]*완료<\/span>/,'완료 칩은 제목 오른쪽(트로피 아이콘)');
   assert.match(det,/끝낸 스테이지[\s\S]*?<em class="num">100%<\/em>/,'막대는 그대로(달성은 100%)');
 });
 test('Q-H02: main and stage number records never overwrite each other; stage gains add to the main value',async()=>{
