@@ -3523,6 +3523,10 @@ html body .gmchip{min-height:32px!important}
 /* 목록 한 줄·펼치는 메뉴(2026-12-26 B안): 목록 줄 최소 48px, 펼치는 메뉴 모서리 16px */
 html body #app#app .card.tight > .row{min-height:48px;box-sizing:border-box}
 html body .ddmenu{border-radius:16px!important}
+
+/* 폰 캘린더 머리줄(2026-12-26): 일·주·월·연과 오늘 칩이 날짜 글자 길이에 따라 움직이지 않게 오른쪽에 고정. 칩 폭은 32px(높이 36px 유지)로 줄여 한 줄에 들어가게 */
+@media (max-width:1023.98px){html body .chead .cvt{margin-left:auto!important}html body .chead .cvt button{min-width:32px!important}html body .chead .ctt{min-width:0}}
+@media (max-width:380px){html body .chead{flex-wrap:wrap!important;row-gap:8px}html body .chead .csp{flex:0 0 100%!important;height:0;margin:0!important}}
 </style>
 <script type="module" src="./src/demo-entry.js"></script>
 </body></html>
