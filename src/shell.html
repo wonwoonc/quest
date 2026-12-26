@@ -3733,6 +3733,15 @@ html body #overlay button.wrx[data-act=sheet-close],html body button.wrx[data-ac
 @media (min-width:1024px){html body #app#app[data-v] .chead .ctt .cwd.cwd,html body #app#app[data-v] section.dcal.dcal.dcal.dcal.dcal.dcal .chead .ctt span.cwd.cwd{font-size:16px!important}}
 /* 2026-12-26 PC 일 보기: 요일이 작아 오른쪽이 넓어 보여서 > 단추를 4px 당겨 양쪽이 같아 보이게 */
 @media (min-width:1024px){html body #app#app .chead:has(.cwd) > .cst.fwd{margin-left:-4px!important}}
+/* 2026-12-26 아이콘-글자 여백 4px로 통일 (B안). 칩·버튼 안 아이콘 바로 뒤 글자. 메뉴 줄(10px)·PC 옆 메뉴(14px)·작은 태그는 제외 */
+html body button:is(.chip,.btn,.opt,.dpbtn,.sxadd,.ab,.cvbox):is(:has(> svg),:has(> .ei)){gap:4px!important}
+html body button:is(.chip,.btn,.opt,.dpbtn,.sxadd,.ab,.cvbox) > .ei{margin:0!important}
+html body button:is(.chip,.btn,.opt,.sxadd,.ab,.cvbox) > svg{margin-left:0!important;margin-right:0!important}
+html body button.dpbtn{display:flex!important;align-items:center;gap:4px!important}
+html body button:is(.chip,.btn,.opt,.dpbtn,.sxadd,.ab,.cvbox) > svg + span,html body button:is(.chip,.btn,.opt,.dpbtn,.sxadd,.ab,.cvbox) > .ei + span{margin-left:0!important}
+/* 2026-12-26 앱 캘린더 날짜 양옆 < > 를 날짜 가까이 (B안, 글자와 화살표 사이 약 9px) */
+@media (max-width:1023.98px){html body #app#app .chead > .cst:not(.fwd){margin-right:-7px!important}html body #app#app .chead > .cst.fwd{margin-left:-9px!important}}
+@media (max-width:380px){html body #app#app .chead > .cst:not(.fwd){margin-right:-4px!important}html body #app#app .chead > .cst.fwd{margin-left:-10px!important}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
