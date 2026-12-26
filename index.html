@@ -3558,12 +3558,16 @@ html body #overlay#overlay .rrrow:has(.roffc) .rstp b{padding:0!important}
 html body #overlay#overlay .rrrow:has(.roffc) .roffc{width:100%;min-width:0;justify-content:center;padding:0 6px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 
 /* 팝업 칩 줄(2026-12-26): 모든 팝업의 칩은 한 줄. 넘치면 실행 계획처럼 옆으로 넘기고 < > 표시. 요일 칩 7개는 칸을 나눠 늘 한 줄 */
-html body #overlay .chips,html body #overlay .appop,html body #overlay .opts{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
-html body #overlay .chips::-webkit-scrollbar,html body #overlay .appop::-webkit-scrollbar,html body #overlay .opts::-webkit-scrollbar{display:none}
-html body #overlay .chips:not(.evtype) > *,html body #overlay .appop > *{flex:none!important}
-html body #overlay .appop{gap:6px!important}html body #overlay .appop > *{width:auto!important;padding-left:12px!important;padding-right:12px!important;white-space:nowrap}
+html body #overlay .chips,html body #overlay .opts{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+html body #overlay .chips::-webkit-scrollbar,html body #overlay .opts::-webkit-scrollbar{display:none}
+html body #overlay .chips:not(.evtype) > *{flex:none!important}
 html body #overlay .chips:has(> [data-act=qday]){gap:4px!important}
 html body #overlay .chips:has(> [data-act=qday]) > *{flex:1 1 0!important;min-width:0!important;padding-left:0!important;padding-right:0!important;justify-content:center}
+
+/* 실행 계획 < > (2026-12-26): 아이콘에 딱 맞는 작은 원(카드색 + 얇은 선)으로 칩 위에서도 잘 보이게. 영역 선택은 원래대로 3개씩 2줄 */
+html body .planbox > .planarw.planarw,html body .planbox > .planarw.planarw:hover,html body .planbox > .planarw.planarw:active,html body .planbox > .planarw.planarw:focus{width:22px!important;height:22px!important;border-radius:50%!important;background:var(--card)!important;box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(0,0,0,.12)!important;color:var(--ink)!important}
+html body .planbox > .planarw.r{right:-4px!important}html body .planbox > .planarw.l{left:-4px!important}
+html body .planbox > .planarw svg{width:13px!important;height:13px!important}
 </style>
 <script type="module" src="./src/entry.js"></script>
 </body></html>
