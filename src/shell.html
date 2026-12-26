@@ -3693,6 +3693,11 @@ html body #app#app section.dcal.dcal.dcal.dcal.dcal div.row.qrow.hbq{border-radi
 @media (min-width:1024px){html body #app#app section.dcal.dcal.dcal.dcal.dcal span.mcw.sat{font-size:12.5px!important}}
 @media (max-width:1023.98px){@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) body #app#app section.dcal.dcal.dcal.dcal.dcal span.mcw.sat{color:rgb(27,30,34)!important}}:root[data-theme="light"] body #app#app section.dcal.dcal.dcal.dcal.dcal span.mcw.sat{color:rgb(27,30,34)!important}}
 
+/* 퀘스트·스테이지 화면 위 사진(2026-12-26): 카드 안쪽 여백을 16(폰)/20(PC)px로 바꾼 뒤 사진 칸이 옛 값(20px)으로 튀어나오던 것을 카드 폭에 맞춤. 위 모서리도 카드 모서리와 같게 */
+html body #app#app .card.thead > .thcv{border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0!important;overflow:hidden}
+html body #app#app .card.thead > .thcv .qcover{border-radius:0!important}
+@media (max-width:1023.98px){html body #app#app .card.thead > .thcv{margin-left:-16px!important;margin-right:-16px!important;width:calc(100% + 32px)!important}
+html body #app#app .card.pgc > .cvwrap.pgcv,html body #app#app .card.pgc > .cvwrap.dbar,html body #app#app .card.pgc > .cvwrap.dmcv{margin-left:-16px!important;margin-right:-16px!important;width:calc(100% + 32px)!important}}
 </style>
 <!--APP_ENTRY-->
 </body></html>
