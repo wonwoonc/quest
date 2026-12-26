@@ -3461,14 +3461,14 @@ html body .btn.sec.sm[aria-pressed="true"]{background:var(--accent-soft)!importa
 
 /* 여백 정리(2026-12-26 기획서 4단계 B안): 4px 단위. 폰은 카드 안 16·카드 사이 12·구역 사이 24px, PC는 20·16·32px.
    안쪽 여백이 0인 카드(목록 .tight, 커뮤니티 글, 프로필)는 그대로 두고, 목록 줄의 좌우만 같은 값으로 맞춘다 */
-html body #app#app{row-gap:12px}
+html body #app#app:not([data-v=feed]):not([data-v=post]){row-gap:12px} /* 커뮤니티 목록·스토리 자세히 보기는 구분선으로 나누므로 원래 간격(0) 그대로 */
 html body #app#app .card:not(.tight):not(.feedcard):not(.pcard){padding-left:16px!important;padding-right:16px!important}
 html body #app#app .card.today{padding-top:16px!important;padding-bottom:16px!important}
 html body #app#app .card.tight > .row{padding-left:16px!important;padding-right:16px!important}
 html body #app#app .card.tight > p.grp{margin-left:16px!important;margin-right:16px!important}
 html body #app#app .wd-top{gap:12px!important} html body #app#app .dcal{margin-top:24px!important}
 @media (min-width:1024px){
-html body #app#app{row-gap:16px}
+html body #app#app:not([data-v=feed]):not([data-v=post]){row-gap:16px}
 html body #app#app .card:not(.tight):not(.feedcard):not(.pcard){padding-left:20px!important;padding-right:20px!important}
 html body #app#app .card.tight > .row{padding-left:20px!important;padding-right:20px!important}
 html body #app#app .card.tight > p.grp{margin-left:20px!important;margin-right:20px!important}
@@ -3526,7 +3526,10 @@ html body .ddmenu{border-radius:16px!important}
 
 /* 폰 캘린더 머리줄(2026-12-26): 일·주·월·연과 오늘 칩이 날짜 글자 길이에 따라 움직이지 않게 오른쪽에 고정. 칩 폭은 32px(높이 36px 유지)로 줄여 한 줄에 들어가게 */
 @media (max-width:1023.98px){html body .chead .cvt{margin-left:auto!important}html body .chead .cvt button{min-width:32px!important}html body .chead .ctt{min-width:0}}
-@media (max-width:380px){html body .chead{flex-wrap:wrap!important;row-gap:8px}html body .chead .csp{flex:0 0 100%!important;height:0;margin:0!important}}
+/* 좁은 폰도 날짜·일주월연·오늘을 한 줄에(2026-12-26): 폭에 맞춰 날짜 칸·버튼 폭을 줄인다(높이 36px는 그대로) */
+@media (max-width:380px){html body #app .chead{flex-wrap:nowrap!important;column-gap:2px!important}html body #app .chead .ctt{flex-basis:100px!important;width:100px!important;font-size:var(--fs5)!important}html body #app .chead .cst{width:28px!important;min-width:28px!important}html body #app .chead .cvt button{min-width:28px!important;padding-left:0!important;padding-right:0!important}html body #app .chead .ctoday{padding-left:8px!important;padding-right:8px!important}}
+@media (max-width:345px){html body #app .chead .cvt button{min-width:24px!important}html body #app .chead .ctt{flex-basis:90px!important;width:90px!important;font-size:var(--fs4)!important}html body #app .chead .cst{width:24px!important;min-width:24px!important}html body #app .chead .cvt button{min-width:25px!important}html body #app .chead .ctoday{padding-left:6px!important;padding-right:6px!important}}
+@media (max-width:330px){html body #app .chead .ctt{font-size:var(--fs3)!important}}
 
 /* 앱 하단 메뉴(2026-12-26): 이름 없이 아이콘만(이름은 화면 읽기용 aria-label로 남김) */
 @media (max-width:1023.98px){html body #nav > a > span{display:none!important}html body #nav > a{justify-content:center!important}}
@@ -3542,7 +3545,7 @@ html body .ddmenu{border-radius:16px!important}
 
 /* 캘린더 머리줄(2026-12-26 A안): < 날짜 > 순서, 날짜 칸 폭 고정(가운데 맞춤)으로 보기를 바꿔도 이동 버튼·일주월연·오늘이 움직이지 않게 */
 html body #app .chead .cst:not(.fwd){order:1;margin:0!important}
-html body #app .chead .ctt{order:2;flex:0 0 108px!important;width:108px!important;min-width:0!important;text-align:center!important;justify-content:center!important;display:inline-flex!important;white-space:nowrap;margin:0!important}
+html body #app .chead .ctt{order:2;flex:0 1 108px!important;width:108px!important;min-width:0!important;overflow:hidden;text-align:center!important;justify-content:center!important;display:inline-flex!important;white-space:nowrap;margin:0!important}
 html body #app .chead .cst.fwd{order:3;margin:0!important}
 html body #app .chead .csp{order:4}html body #app .chead .cvt{order:5}html body #app .chead .ctoday{order:6}
 </style>
