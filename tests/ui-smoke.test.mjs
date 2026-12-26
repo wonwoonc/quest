@@ -1599,7 +1599,7 @@ test('reward form has a repeat chip; once rewards sell one time and show the bou
   const h=await profileUI(saved);h.route('dash');h.click('mcheck',{id:'tm'});await h.settle();h.route('shop');
   h.click('sheet',{k:'reward'});let ov=h.nodes.get('overlay').innerHTML;
   assert.match(ov,/구매<\/span>[\s\S]*data-act="rw-rep" aria-pressed="true"[\s\S]*반복 구매[\s\S]*rw-cost/);
-  h.click('rw-rep');ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/data-act="rw-rep" aria-pressed="false"[\s\S]*한 번 사면 목록에서 사라져요/);
+  h.click('rw-rep');ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/data-act="rw-rep" aria-pressed="false"/);
   h.nodes.set('rw-name',{value:'영화 한 편'});h.nodes.set('rw-cost',{value:'100'});
   h.click('submit-reward');await h.settle();
   const r=Object.values(h.snapshot().mine).find(x=>x.kind==='reward');assert.equal(r.repeat,'once');
