@@ -3422,7 +3422,11 @@ html body .stprof .stpi .barmeta{margin-top:8px!important}
 /* 능력치 수치 + 오른 값(+3): 한 줄로, 줄어들지 않게(레벨 업 팝업) */
 html body .strows{flex:none!important;width:max-content!important}
 html body .strow .stl{white-space:nowrap!important;display:inline-flex;align-items:baseline}
-html body .stbody > svg.radar{flex:1 1 auto;min-width:0}
+/* 레벨 업: 오른 능력치 칩 한 줄 */
+html body .stgain{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+html body .stgain .stgc{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+html body .stgain .stgc svg{width:14px;height:14px;color:var(--accent)}
+html body .stgain .stgc b{color:var(--accent);font-weight:800}
 </style>
 <!--APP_ENTRY-->
 </body></html>

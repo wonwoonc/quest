@@ -3422,7 +3422,11 @@ html body .stprof .stpi .barmeta{margin-top:8px!important}
 /* 능력치 수치 + 오른 값(+3): 한 줄로, 줄어들지 않게(레벨 업 팝업) */
 html body .strows{flex:none!important;width:max-content!important}
 html body .strow .stl{white-space:nowrap!important;display:inline-flex;align-items:baseline}
-html body .stbody > svg.radar{flex:1 1 auto;min-width:0}
+/* 레벨 업: 오른 능력치 칩 한 줄 */
+html body .stgain{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+html body .stgain .stgc{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+html body .stgain .stgc svg{width:14px;height:14px;color:var(--accent)}
+html body .stgain .stgc b{color:var(--accent);font-weight:800}
 </style>
 <script>
 (function(){"use strict";
@@ -5063,9 +5067,11 @@ function viewStats(gains = null){
 }
 function statCard(gains = null){
   const sp = areaSplit(), xp = sp.applied, vals = AREAS.map(([k]) => Math.floor(xp[k]));
-  const rows = AREAS.map(([k,n], i) => `<div class="strow"><span class="ste">${aIcon(k)}</span><button class="stn" data-act="areainfo" data-v="${k}" aria-label="${n} 정보 보기"><b>${n}</b></button><b class="stl num">${fmt(vals[i])}${gains && gains[k] > 0 ? `<em class="stup">+${fmt(gains[k])}</em>` : ""}</b></div>`).join("");
+  const rows = AREAS.map(([k,n], i) => `<div class="strow"><span class="ste">${aIcon(k)}</span><button class="stn" data-act="areainfo" data-v="${k}" aria-label="${n} 정보 보기"><b>${n}</b></button><b class="stl num">${fmt(vals[i])}</b></div>`).join("");
+  /* 레벨 업으로 오른 능력치는 줄 옆이 아니라 위에 한 줄로 모아 보여 준다(그래프 크기를 지키려고, 2026-12-26) */
+  const up = gains ? AREAS.filter(([k]) => gains[k] > 0).map(([k,n]) => `<span class="stgc">${aIcon(k)}${n} <b class="num">+${fmt(gains[k])}</b></span>`).join("") : "";
   return `<section class="statcard">
-    <div class="stbody"><div class="strows">${rows}</div>${radarSvg(vals)}</div>
+    ${up ? `<div class="stgain" aria-label="오른 능력치">${up}</div>` : ""}<div class="stbody"><div class="strows">${rows}</div>${radarSvg(vals)}</div>
 </section>`;
 }
 const gOrder = (a,b) => ((a.order ?? 1e9) - (b.order ?? 1e9)) || (isPlanned(a) - isPlanned(b)) || ((a.end||"9") < (b.end||"9") ? -1 : (a.end||"9") > (b.end||"9") ? 1 : 0);
@@ -7015,7 +7021,7 @@ function questPop(o){ const live = x => x.status !== "done" && !isCx(x) && !isPl
       ${ss.length ? `<div class="qsst">${ss.map(x => `<button class="qsr ${o.cur === x.id ? "sel" : ""}" data-act="${o.set}" data-v="${x.id}" aria-pressed="${o.cur === x.id}"><span class="qsrt">${esc(x.title)}</span>${x.end ? `<small>${dday(x.end)}</small>` : ""}${o.cur === x.id ? `<svg class="qsck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : ""}</button>`).join("")}</div>` : ""}</div>`; };
   const list = mains.map(card).join("") + orphan.map(x => `<div class="qsc ${o.cur === x.id ? "on" : ""}" data-qt="${esc(x.title)}"><button class="qsr ${o.cur === x.id ? "sel" : ""}" data-act="${o.set}" data-v="${x.id}"><span class="qsrt">${esc(x.title)}</span></button></div>`).join("");
   const many = mains.length + orphan.length > 4;
-  return `<div class="qsheet-bg${o.center ? " center" : ""}" data-act="dpstay"><div class="qsheet" data-act="dpstay" role="dialog" aria-label="${esc(o.title)}">${o.center ? "" : `<div class="qsgrab" aria-hidden="true"></div>`}<div class="qshd"><b>${esc(o.title)}</b><button class="iconbtn" data-act="${o.close}" aria-label="닫기">${I.close}</button></div>
+  return `<div class="qsheet-bg${o.center ? " center" : ""}" data-act="qsbg"><div class="qsheet" data-act="dpstay" role="dialog" aria-label="${esc(o.title)}">${o.center ? "" : `<div class="qsgrab" aria-hidden="true"></div>`}<div class="qshd"><b>${esc(o.title)}</b><button class="iconbtn" data-act="${o.close}" aria-label="닫기">${I.close}</button></div>
     ${many ? `<input class="qsfind" type="search" placeholder="퀘스트 찾기" aria-label="퀘스트 찾기" data-qfind>` : ""}
     <div class="qslist">${list || `<p class="empty-row">진행 중인 ${o.onlyMain ? "메인 " : ""}퀘스트가 없어요.</p>`}</div>${o.cur && !o.noOff ? `<button class="qsoff" data-act="${o.set}" data-v="">연결 안 함</button>` : ""}</div></div>`; }
 document.addEventListener("input", e => { if (!e.target || !e.target.matches || !e.target.matches("[data-qfind]")) return; const q = e.target.value.trim().toLowerCase(); e.target.closest(".qsheet").querySelectorAll(".qsc").forEach(el => { el.hidden = !!q && !(el.dataset.qt || "").toLowerCase().includes(q); }); });
@@ -7137,6 +7143,9 @@ document.addEventListener("wheel", e => { const r = e.target.closest && e.target
   document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button) return; const r = e.target.closest && e.target.closest(PLAN_ROW); if (!r || r.scrollWidth <= r.clientWidth) return; pd = {r, x:e.clientX, l:r.scrollLeft, moved:false}; });
   document.addEventListener("pointermove", e => { if (!pd) return; const dx = e.clientX - pd.x; if (!pd.moved && Math.abs(dx) < 5) return; pd.moved = true; pd.r.scrollLeft = pd.l - dx; pd.r.classList.add("drag"); });
   addEventListener("pointerup", () => { if (!pd) return; const m = pd.moved, r = pd.r; pd = null; r.classList.remove("drag"); if (m) addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); }, {capture:true, once:true}); }); }
+/* 팝업 바깥 닫기: 누르기 시작한 곳과 뗀 곳이 둘 다 바깥(바탕 자체)일 때만 */
+let BG_DOWN = null, BG_UP = null; document.addEventListener("pointerdown", e => { BG_DOWN = e.target; BG_UP = null; }, true); document.addEventListener("pointerup", e => { BG_UP = e.target; }, true);
+const bgTap = (e, bg) => e.target === bg && BG_DOWN === bg && (BG_UP === null || BG_UP === bg);
 function renderSheet(){ queueMicrotask(syncSheetHist); requestAnimationFrame(planFade); requestAnimationFrame(() => document.querySelectorAll("textarea[data-grow=\"all\"]").forEach(growFit)); requestAnimationFrame(() => evenLines()); IXC = null; if (LP && LP.sheet && $("#nfed")) bkSync(); if (S.compose && S.compose.type === "note" && S.compose === sheetDrawn) ntAuto(); /* 칩·별점 등을 눌러 다시 그릴 때도 자동 저장 */
   const c = S.compose; if (!c){ $("#overlay").innerHTML = ""; sheetA11y(); return; }
   if (c.type === 'day') return calendarDaySheet(c.date);
@@ -7874,7 +7883,8 @@ document.addEventListener("click", e => {
       if (k === "diary"){ const d = S.mine["d-"+today()]; S.planner = {cond:d ? d.cond : 70, emo:d ? d.emo : null, share:d ? !!diaryPost(d.id) : false, date:today(), edit:!!d, ro:false}; S.drafts["pl-text"] = d ? d.text : (S.drafts["pl-text"] || ""); }
        const base = {add:{kind:b.dataset.v || "once", more:b.dataset.v === "big" || b.dataset.v === "sub" || !!pid, lv:"normal", hlv:"easy", days:[0,1,2,3,4,5,6], due:b.dataset.d != null ? b.dataset.d : (!b.dataset.v || b.dataset.v === "once" ? today() : ""), period:b.dataset.per || "", projectId:pid || null, parentId:pid || null, unit:null}, mission:{today:true, projectId:null, lv:"normal"}, quest:{days:[0,1,2,3,4,5,6], lv:"easy"}, project:{unit:null}, sub:{parentId:pid || (S.view.name === "project" && S.projects[S.view.pid] && !S.projects[S.view.pid].parentId ? S.view.pid : null)}, reward:{cost:"", repeat:"repeat", rt:b.dataset.v === "get" ? "get" : "do"}, profile:{}}[k] || {};
       openSheet({type:k, ...base}); return; }
-    case "sheet-bg": return; /* 팝업 바깥(바탕)을 눌러도 닫지 않는다. X나 뒤로가기로만 닫는다(2026-12-26) */
+    case "sheet-bg": if (c && c.required) return; if (bgTap(e, b) && !(c && (c._dp === "end" || c._rp || ["add","plan","taskadd","diary","note","drawers","ntsend","fview"].includes(c.type)))) closeSheet(); return; /* 바깥을 누르면 닫는다. 단 안에서 누르고 바깥에서 뗀 건(글자 고르기·끌기) 닫지 않는다(2026-12-26) */
+    case "qsbg": if (bgTap(e, b)){ const x = b.querySelector(".qshd [data-act]"); if (x) x.click(); } return;
     case "sheet-close": closeSheet(); return;
     case "cset": { const f = b.dataset.f, toggle = f === "mood" || f === "projectId" || f === "parentId";
       if (f === "hlv" || f === "lv"){ preserveSheetDrafts(); c[f] = lvKey(b.dataset.v); renderSheet(); return; } c[f] = toggle && c[f] === b.dataset.v ? null : (b.dataset.v || null); if (f === "cost") c.cost = +b.dataset.v; renderSheet(); return; }

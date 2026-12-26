@@ -1258,7 +1258,7 @@ test('level-up popup shows how much each stat rose (+N) from the points saved up
   const h=await profileUI(saved);
   h.click('mcheck',{id:'t1'});await h.settle();h.click('mcheck',{id:'t2'});await h.settle();assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/이 됐어요/);
   h.click('mcheck',{id:'t3'});await h.settle();const html=h.nodes.get('overlay').innerHTML;
-  assert.match(html,/Lv \d+ 달성!/);assert.doesNotMatch(html,/남았어요/);assert.match(html,/체력<\/b><\/button><b class="stl num">\d+<em class="stup">\+1<\/em><\/b>/);assert.doesNotMatch(html,/지력<\/b><\/button><b class="stl num">\d+<em/);
+  assert.match(html,/Lv \d+ 달성!/);assert.doesNotMatch(html,/남았어요/);assert.match(html,/class="stgain"[^>]*>[\s\S]*?체력 <b class="num">\+1<\/b>/);assert.doesNotMatch(html,/class="stgain"[^>]*>[\s\S]*?지력 <b/);
 });
 test('main quest page shows sub quests as cards with progress and next task',async()=>{
   const base=await profileUI(),saved=base.snapshot();
@@ -2244,10 +2244,10 @@ test('알림 몇 분 전: 시간이 있는 미션은 5분 단위 바퀴(정시~2
   h.click('tedit',{id:Object.keys(h.snapshot().mine).find(k=>h.snapshot().mine[k].name==='알림 미션')});ov=h.nodes.get('overlay').innerHTML;assert.match(ov,/10분 전/);
 });
 
-test('팝업 바탕을 눌러도 닫히지 않고 X로 닫힌다(2026-12-26)',async()=>{
+test('팝업 바탕: 바깥에서 누르기 시작하지 않으면 닫히지 않고 X로 닫힌다(2026-12-26)',async()=>{
   const h=await profileUI();h.route('shop');h.click('sheet',{k:'reward'});
   assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/);
-  h.click('sheet-bg');assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/,'바탕을 눌러도 그대로');
+  h.click('sheet-bg');assert.match(h.nodes.get('overlay').innerHTML,/보상 추가/,'바깥에서 누르기 시작한 게 아니면 그대로');
   h.click('sheet-close');assert.doesNotMatch(h.nodes.get('overlay').innerHTML,/보상 추가/,'X로 닫힘');
 });
 
